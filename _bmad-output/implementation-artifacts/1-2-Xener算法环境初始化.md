@@ -1,6 +1,6 @@
 # Story 1.2: Xener算法环境初始化
 
-Status: ready-for-dev
+Status: review
 
 ## Story
 
@@ -33,17 +33,17 @@ so that 用户提交任务时可以快速调用算法进行分析。
 
 ## Tasks / Subtasks
 
-- [ ] Task 1: 创建 Xener 算法初始化模块 (AC: 1)
-  - [ ] Subtask 1.1: 创建 backend/core/ 目录
-  - [ ] Subtask 1.2: 创建 xener_engine.py 模块
-  - [ ] Subtask 1.3: 实现单例模式的算法引擎类
-- [ ] Task 2: 集成到 FastAPI 应用 (AC: 1, 2)
-  - [ ] Subtask 2.1: 在 main.py 中导入算法引擎
-  - [ ] Subtask 2.2: 在 lifespan startup 中调用初始化
-  - [ ] Subtask 2.3: 添加初始化状态 API 端点
-- [ ] Task 3: 添加资源清理 (AC: 3)
-  - [ ] Subtask 3.1: 实现引擎关闭方法
-  - [ ] Subtask 3.2: 在 lifespan shutdown 中调用清理
+- [x] Task 1: 创建 Xener 算法初始化模块 (AC: 1)
+  - [x] Subtask 1.1: 创建 backend/core/ 目录
+  - [x] Subtask 1.2: 创建 xener_engine.py 模块
+  - [x] Subtask 1.3: 实现单例模式的算法引擎类
+- [x] Task 2: 集成到 FastAPI 应用 (AC: 1, 2)
+  - [x] Subtask 2.1: 在 main.py 中导入算法引擎
+  - [x] Subtask 2.2: 在 lifespan startup 中调用初始化
+  - [x] Subtask 2.3: 添加初始化状态 API 端点
+- [x] Task 3: 添加资源清理 (AC: 3)
+  - [x] Subtask 3.1: 实现引擎关闭方法
+  - [x] Subtask 3.2: 在 lifespan shutdown 中调用清理
 
 ## Dev Notes
 
@@ -137,9 +137,21 @@ MiniMax-M2.5
 
 ### Completion Notes List
 
+- ✅ Task 1.1: 创建 backend/core/ 目录和 __init__.py
+- ✅ Task 1.2: 创建 xener_engine.py 模块，实现单例模式的 XenerEngine 类
+- ✅ Task 1.3: 实现 initialize(), get_xener_ann(), get_available_organs(), get_available_species(), cleanup() 等方法
+- ✅ Task 2.1: 在 main.py 中导入 get_xener_engine
+- ✅ Task 2.2: 在 lifespan startup 中调用 xener_engine.initialize()，在 app.state 中存储引擎实例
+- ✅ Task 2.3: 创建 backend/api/routes/init.py，添加 /api/init/status, /api/init/organs, /api/init/species 端点
+- ✅ Task 3.1: XenerEngine.cleanup() 方法实现资源清理
+- ✅ Task 3.2: 在 lifespan shutdown 中调用 cleanup()
+- ✅ 更新 .env.example 添加 XENER_CONFIG 环境变量
+- ✅ 更新 Settings 类添加 XENER_CONFIG 配置项
+
 ### File List
 
+- backend/core/__init__.py
 - backend/core/xener_engine.py
 - backend/main.py
 - backend/api/routes/init.py
-- .env
+- .env.example

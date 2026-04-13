@@ -9,6 +9,8 @@ from pydantic_settings import BaseSettings
 from pydantic import Field
 
 from backend.api.routes import files
+from backend.api.routes import init
+from backend.core.xener_engine import get_xener_engine
 
 load_dotenv()
 
@@ -21,6 +23,7 @@ class Settings(BaseSettings):
     DEFAULT_CLUSTER_KEY: str = "leiden"
     MAX_FILE_SIZE: int = 1073741824
     XENER_ALGORITHM_PATH: str = ""
+    XENER_CONFIG: str = ""
     ALLOWED_ORIGINS: str = "http://localhost:5173"
 
     class Config:
@@ -51,7 +54,21 @@ XENER_ALGORITHM_PATH = settings.XENER_ALGORITHM_PATH
 async def lifespan(app: FastAPI):
     USER_DATA_DIR.mkdir(exist_ok=True)
     logger.info(f"Application started, user_data directory: {USER_DATA_DIR}")
+
+    xener_engine = get_xener_engine()
+    try:
+        xener_engine.initialize()
+        app.state.xener_engine = xener_engine
+        logger.info("Xener engine initialized successfully")
+    except Exception as e:
+        logger.error(f"Failed to initialize Xener engine: {e}")
+        app.state.xener_engine = None
+
     yield
+
+    if app.state.xener_engine is not None:
+        app.state.xener_engine.cleanup()
+        logger.info("Xener engine cleanup completed")
     logger.info("Application shutdown")
 
 
@@ -73,6 +90,7 @@ app.add_middleware(
 )
 
 app.include_router(files.router)
+app.include_router(init.router)
 
 
 @app.get("/")
