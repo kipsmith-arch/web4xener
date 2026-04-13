@@ -65,7 +65,21 @@ class ConfigService:
                     "message": "标签只能包含字母、数字、下划线和连字符"
                 }
 
+            if len(label) > 255:
+                return {
+                    "success": False,
+                    "valid": False,
+                    "message": "标签长度不能超过255个字符"
+                }
+
             workspace_path = USER_DATA_DIR / label
+            
+            if not workspace_path.is_relative_to(USER_DATA_DIR):
+                return {
+                    "success": False,
+                    "valid": False,
+                    "message": "标签包含无效字符"
+                }
             
             if workspace_path.exists():
                 return {
@@ -84,7 +98,7 @@ class ConfigService:
             return {
                 "success": False,
                 "valid": False,
-                "message": f"验证失败: {str(e)}"
+                "message": "验证失败"
             }
 
 

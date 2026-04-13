@@ -90,6 +90,7 @@
               <el-input
                 v-model="form.label"
                 placeholder="请输入唯一标签"
+                :loading="validatingLabel"
               />
             </el-form-item>
           </el-col>
@@ -113,7 +114,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed } from 'vue'
 import { ElMessage } from 'element-plus'
 import FileUpload from './FileUpload.vue'
 import { uploadFiles } from '../api/upload.js'
@@ -150,6 +151,8 @@ const form = ref({
 const organOptions = ref([])
 const speciesOptions = ref([])
 const loadingOptions = ref(false)
+const validatingLabel = ref(false)
+let labelValidateTimer = null
 
 async function loadConfigOptions() {
   loadingOptions.value = true
@@ -167,22 +170,31 @@ async function loadConfigOptions() {
   }
 }
 
-async function validateLabelUnique(rule, value, callback) {
+function validateLabelUnique(rule, value, callback) {
+  if (labelValidateTimer) {
+    clearTimeout(labelValidateTimer)
+  }
+  
   if (!value) {
     callback(new Error('请输入任务标签'))
     return
   }
   
-  try {
-    const response = await validateLabel(value)
-    if (!response.valid) {
-      callback(new Error(response.message || '标签已存在'))
-    } else {
-      callback()
+  labelValidateTimer = setTimeout(async () => {
+    validatingLabel.value = true
+    try {
+      const response = await validateLabel(value)
+      if (!response.valid) {
+        callback(new Error(response.message || '标签已存在'))
+      } else {
+        callback()
+      }
+    } catch (error) {
+      callback(new Error('验证标签失败'))
+    } finally {
+      validatingLabel.value = false
     }
-  } catch (error) {
-    callback(new Error('验证标签失败'))
-  }
+  }, 500)
 }
 
 const rules = {
