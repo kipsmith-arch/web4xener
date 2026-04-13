@@ -4,11 +4,14 @@ import shutil
 import logging
 from pathlib import Path
 from typing import Dict, Any
+from dotenv import load_dotenv
+
 from backend.models.task import TaskSubmitRequest, TaskInfo
 
-BASE_DIR = Path(__file__).resolve().parent.parent
-USER_DATA_DIR = BASE_DIR / "user_data"
-TEMP_DIR = BASE_DIR / "temp_uploads"
+load_dotenv()
+
+USER_DATA_DIR = Path(os.getenv('USER_DATA_PATH', 'user_data'))
+TEMP_DIR = Path(os.getenv('TEMP_UPLOAD_PATH', 'temp_uploads'))
 
 logger = logging.getLogger(__name__)
 

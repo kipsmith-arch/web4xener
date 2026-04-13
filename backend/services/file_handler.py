@@ -5,6 +5,9 @@ import logging
 import aiofiles
 from pathlib import Path
 from typing import Optional, List
+from dotenv import load_dotenv
+
+load_dotenv()
 
 logger = logging.getLogger(__name__)
 
@@ -15,7 +18,7 @@ ALLOWED_EXTENSIONS = {
 
 MAX_FILE_SIZE = 1024 * 1024 * 1024
 
-TEMP_DIR = Path(__file__).parent.parent / 'temp_uploads'
+TEMP_DIR = Path(os.getenv('TEMP_UPLOAD_PATH', 'temp_uploads'))
 
 CHUNK_SIZE = 5 * 1024 * 1024
 CHUNK_THRESHOLD = 100 * 1024 * 1024
@@ -84,7 +87,7 @@ def generate_temp_filename(original_filename: str, file_type: str) -> str:
 
 class FileHandler:
     def __init__(self, temp_dir: str = None):
-        self.temp_dir = Path(temp_dir) if temp_dir else Path(__file__).parent.parent / 'temp_uploads'
+        self.temp_dir = Path(temp_dir) if temp_dir else TEMP_DIR
         self.temp_dir.mkdir(parents=True, exist_ok=True)
 
     def validate_upload(self, filename: str, file_type: str, size: int) -> tuple[bool, Optional[str]]:
