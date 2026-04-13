@@ -1,0 +1,253 @@
+<template>
+  <el-dialog
+    v-model="dialogVisible"
+    title="提交新任务"
+    width="800px"
+    :close-on-click-modal="false"
+    @close="handleClose"
+  >
+    <el-form
+      ref="formRef"
+      :model="form"
+      :rules="rules"
+      label-position="top"
+    >
+      <el-form-item label="上传文件" required>
+        <el-row :gutter="20">
+          <el-col :span="12">
+            <FileUpload
+              ref="h5adUploadRef"
+              v-model="form.h5adFile"
+              title="H5AD 文件"
+              file-type="h5ad"
+              :max-size-m-b="1024"
+              @validation-error="handleH5adError"
+              @file-change="handleH5adChange"
+            />
+          </el-col>
+          <el-col :span="12">
+            <FileUpload
+              ref="fastaUploadRef"
+              v-model="form.fastaFile"
+              title="FASTA 文件"
+              file-type="fasta"
+              :max-size-m-b="1024"
+              @validation-error="handleFastaError"
+              @file-change="handleFastaChange"
+            />
+          </el-col>
+        </el-row>
+      </el-form-item>
+
+      <el-form-item label="任务参数" required>
+        <el-row :gutter="20">
+          <el-col :span="12">
+            <el-form-item label="组织类型" prop="organ">
+              <el-select
+                v-model="form.organ"
+                placeholder="请选择组织类型"
+                style="width: 100%"
+              >
+                <el-option
+                  v-for="organ in organOptions"
+                  :key="organ"
+                  :label="organ"
+                  :value="organ"
+                />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="参考物种" prop="modelSpecies">
+              <el-select
+                v-model="form.modelSpecies"
+                multiple
+                placeholder="请选择参考物种（至少1个）"
+                style="width: 100%"
+              >
+                <el-option
+                  v-for="species in speciesOptions"
+                  :key="species"
+                  :label="species"
+                  :value="species"
+                />
+              </el-select>
+            </el-form-item>
+          </el-col>
+        </el-row>
+
+        <el-row :gutter="20">
+          <el-col :span="12">
+            <el-form-item label="Cluster Key" prop="clusterKey">
+              <el-input
+                v-model="form.clusterKey"
+                placeholder="leiden"
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="任务标签" prop="label">
+              <el-input
+                v-model="form.label"
+                placeholder="请输入唯一标签"
+              />
+            </el-form-item>
+          </el-col>
+        </el-row>
+      </el-form-item>
+    </el-form>
+
+    <template #footer>
+      <span class="dialog-footer">
+        <el-button @click="handleClose">取消</el-button>
+        <el-button
+          type="primary"
+          :loading="submitting"
+          @click="handleSubmit"
+        >
+          提交任务
+        </el-button>
+      </span>
+    </template>
+  </el-dialog>
+</template>
+
+<script setup>
+import { ref, computed } from 'vue'
+import { ElMessage } from 'element-plus'
+import FileUpload from './FileUpload.vue'
+import { uploadFiles } from '../api/upload.js'
+
+const props = defineProps({
+  visible: {
+    type: Boolean,
+    default: false
+  }
+})
+
+const emit = defineEmits(['update:visible', 'submit'])
+
+const dialogVisible = computed({
+  get: () => props.visible,
+  set: (val) => emit('update:visible', val)
+})
+
+const formRef = ref(null)
+const h5adUploadRef = ref(null)
+const fastaUploadRef = ref(null)
+const submitting = ref(false)
+
+const form = ref({
+  h5adFile: null,
+  fastaFile: null,
+  organ: '',
+  modelSpecies: [],
+  clusterKey: 'leiden',
+  label: ''
+})
+
+const organOptions = ref([])
+const speciesOptions = ref([])
+
+const rules = {
+  organ: [
+    { required: true, message: '请选择组织类型', trigger: 'change' }
+  ],
+  modelSpecies: [
+    { required: true, message: '请至少选择一个参考物种', trigger: 'change' }
+  ],
+  label: [
+    { required: true, message: '请输入任务标签', trigger: 'blur' }
+  ]
+}
+
+function handleH5adError(error) {
+  ElMessage.error(error)
+}
+
+function handleFastaError(error) {
+  ElMessage.error(error)
+}
+
+function handleH5adChange(file) {
+  form.value.h5adFile = file
+}
+
+function handleFastaChange(file) {
+  form.value.fastaFile = file
+}
+
+function handleClose() {
+  formRef.value?.resetFields()
+  form.value = {
+    h5adFile: null,
+    fastaFile: null,
+    organ: '',
+    modelSpecies: [],
+    clusterKey: 'leiden',
+    label: ''
+  }
+  h5adUploadRef.value?.clearFile()
+  fastaUploadRef.value?.clearFile()
+  dialogVisible.value = false
+}
+
+async function handleSubmit() {
+  if (!form.value.h5adFile) {
+    ElMessage.error('请上传 h5ad 文件')
+    return
+  }
+
+  if (!form.value.fastaFile) {
+    ElMessage.error('请上传 fasta 文件')
+    return
+  }
+
+  try {
+    await formRef.value?.validate()
+
+    submitting.value = true
+
+    const files = [
+      { ...form.value.h5adFile, fileType: 'h5ad' },
+      { ...form.value.fastaFile, fileType: 'fasta' }
+    ]
+
+    await uploadFiles(files)
+
+    ElMessage.success('任务提交成功')
+    handleClose()
+  } catch (error) {
+    if (error !== false) {
+      ElMessage.error(error.message || '任务提交失败')
+      console.error('提交失败:', error)
+    }
+  } finally {
+    submitting.value = false
+  }
+}
+
+function open() {
+  dialogVisible.value = true
+}
+
+defineExpose({
+  open
+})
+</script>
+
+<style scoped>
+:deep(.el-dialog__body) {
+  padding: 20px 30px;
+}
+
+:deep(.el-form-item__label) {
+  font-weight: 500;
+}
+
+.dialog-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+</style>

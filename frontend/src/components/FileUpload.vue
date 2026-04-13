@@ -1,0 +1,302 @@
+<template>
+  <div class="file-upload-wrapper">
+    <div class="upload-section">
+      <div class="upload-title">{{ title }}</div>
+      <el-upload
+        ref="uploadRef"
+        class="upload-area"
+        :class="{ 'is-dragger': isDragging }"
+        :drag="true"
+        :multiple="false"
+        :auto-upload="false"
+        :show-file-list="false"
+        :before-upload="handleBeforeUpload"
+        :on-change="handleChange"
+        :on-exceed="handleExceed"
+        :accept="accept"
+        :limit="1"
+        @drag-enter="handleDragEnter"
+        @dragleave="handleDragLeave"
+      >
+        <div class="upload-content">
+          <el-icon class="upload-icon"><UploadFilled /></el-icon>
+          <div class="upload-text">
+            将{{ fileTypeName }}文件拖到此处，或<em>点击上传</em>
+          </div>
+          <div class="upload-hint">支持格式: {{ acceptedExtensions }}, 最大 {{ maxSizeMB }}MB</div>
+        </div>
+      </el-upload>
+
+      <div v-if="file" class="file-info">
+        <div class="file-name">
+          <el-icon><Document /></el-icon>
+          <span>{{ file.name }}</span>
+        </div>
+        <div class="file-size">{{ formatFileSize(file.size) }}</div>
+        <el-button
+          type="danger"
+          link
+          @click="handleRemove"
+        >
+          <el-icon><Delete /></el-icon>
+          删除
+        </el-button>
+      </div>
+
+      <div v-if="errorMessage" class="error-message">
+        <el-icon><WarningFilled /></el-icon>
+        {{ errorMessage }}
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { ref, computed } from 'vue'
+import { UploadFilled, Document, Delete, WarningFilled } from '@element-plus/icons-vue'
+import { ElMessage } from 'element-plus'
+
+const props = defineProps({
+  modelValue: {
+    type: Object,
+    default: null
+  },
+  title: {
+    type: String,
+    required: true
+  },
+  fileType: {
+    type: String,
+    required: true,
+    validator: (value) => ['h5ad', 'fasta'].includes(value)
+  },
+  maxSizeMB: {
+    type: Number,
+    default: 1024
+  }
+})
+
+const emit = defineEmits(['update:modelValue', 'file-change', 'validation-error'])
+
+const uploadRef = ref(null)
+const file = ref(null)
+const errorMessage = ref('')
+const isDragging = ref(false)
+
+const acceptedExtensions = computed(() => {
+  return props.fileType === 'h5ad' ? '.h5ad' : '.fa, .fasta'
+})
+
+const accept = computed(() => {
+  return props.fileType === 'h5ad' ? '.h5ad' : '.fa,.fasta'
+})
+
+const fileTypeName = computed(() => {
+  return props.fileType === 'h5ad' ? 'H5AD' : 'FASTA'
+})
+
+const MAX_FILE_SIZE = computed(() => props.maxSizeMB * 1024 * 1024)
+
+function formatFileSize(size) {
+  if (size < 1024) return size + ' B'
+  if (size < 1024 * 1024) return (size / 1024).toFixed(2) + ' KB'
+  if (size < 1024 * 1024 * 1024) return (size / (1024 * 1024)).toFixed(2) + ' MB'
+  return (size / (1024 * 1024 * 1024)).toFixed(2) + ' GB'
+}
+
+function validateFile(file) {
+  const ext = file.name.split('.').pop().toLowerCase()
+
+  if (props.fileType === 'h5ad') {
+    if (ext !== 'h5ad') {
+      return '[格式错误] h5ad文件格式不正确'
+    }
+  } else if (props.fileType === 'fasta') {
+    if (!['fa', 'fasta'].includes(ext)) {
+      return '[格式错误] fasta文件格式不正确'
+    }
+  }
+
+  if (file.size > MAX_FILE_SIZE.value) {
+    return `[文件过大] 上传文件超过${props.maxSizeMB}MB限制`
+  }
+
+  return null
+}
+
+function handleBeforeUpload(rawFile) {
+  return false
+}
+
+function handleChange(uploadFile, uploadFiles) {
+  errorMessage.value = ''
+
+  if (!uploadFile || !uploadFile.raw) {
+    return
+  }
+
+  const validationError = validateFile(uploadFile.raw)
+  if (validationError) {
+    errorMessage.value = validationError
+    emit('validation-error', validationError)
+    uploadRef.value?.clearFiles()
+    return
+  }
+
+  file.value = {
+    name: uploadFile.name,
+    size: uploadFile.size,
+    raw: uploadFile.raw
+  }
+  emit('update:modelValue', file.value)
+  emit('file-change', file.value)
+}
+
+function handleExceed() {
+  ElMessage.warning('只能上传一个文件，请先删除当前文件')
+}
+
+function handleRemove() {
+  file.value = null
+  errorMessage.value = ''
+  emit('update:modelValue', null)
+  emit('file-change', null)
+  uploadRef.value?.clearFiles()
+}
+
+function handleDragEnter() {
+  isDragging.value = true
+}
+
+function handleDragLeave() {
+  isDragging.value = false
+}
+
+function getFile() {
+  return file.value
+}
+
+function clearFile() {
+  handleRemove()
+}
+
+defineExpose({
+  getFile,
+  clearFile
+})
+</script>
+
+<style scoped>
+.file-upload-wrapper {
+  width: 100%;
+}
+
+.upload-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.upload-title {
+  font-size: 14px;
+  font-weight: 500;
+  color: #303133;
+  margin-bottom: 4px;
+}
+
+.upload-area {
+  width: 100%;
+}
+
+.upload-area :deep(.el-upload-dragger) {
+  width: 100%;
+  height: 120px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px dashed #c0c4cc;
+  border-radius: 8px;
+  background-color: #fafafa;
+  transition: all 0.2s ease;
+}
+
+.upload-area :deep(.el-upload-dragger:hover),
+.upload-area.is-dragger :deep(.el-upload-dragger) {
+  border-color: #1e3a5f;
+  background-color: #ebf4ff;
+}
+
+.upload-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.upload-icon {
+  font-size: 32px;
+  color: #909399;
+}
+
+.upload-text {
+  font-size: 14px;
+  color: #606266;
+}
+
+.upload-text em {
+  color: #1e3a5f;
+  font-style: normal;
+  text-decoration: underline;
+}
+
+.upload-hint {
+  font-size: 12px;
+  color: #909399;
+}
+
+.file-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background-color: #f0f9eb;
+  border: 1px solid #e1f3d8;
+  border-radius: 6px;
+}
+
+.file-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  overflow: hidden;
+}
+
+.file-name .el-icon {
+  color: #67c23a;
+}
+
+.file-name span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file-size {
+  color: #909399;
+  font-size: 13px;
+}
+
+.error-message {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  background-color: #fef0f0;
+  border: 1px solid #fde2e2;
+  border-radius: 6px;
+  color: #f56c6c;
+  font-size: 13px;
+}
+</style>

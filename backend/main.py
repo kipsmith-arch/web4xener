@@ -8,6 +8,8 @@ from dotenv import load_dotenv
 from pydantic_settings import BaseSettings
 from pydantic import Field
 
+from backend.api.routes import files
+
 load_dotenv()
 
 
@@ -69,6 +71,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.include_router(files.router)
 
 
 @app.get("/")
