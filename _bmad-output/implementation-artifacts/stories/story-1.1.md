@@ -1,6 +1,6 @@
 # Story 1.1: 初始化项目结构和配置
 
-Status: ready-for-dev
+Status: done
 
 ## Story
 
