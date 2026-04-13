@@ -2,7 +2,7 @@
   <el-dialog
     v-model="dialogVisible"
     title="提交新任务"
-    width="800px"
+    width="720px"
     :close-on-click-modal="false"
     @close="handleClose"
   >
@@ -11,9 +11,11 @@
       :model="form"
       :rules="rules"
       label-position="top"
+      class="task-form"
     >
-      <el-form-item label="上传文件" required>
-        <el-row :gutter="20">
+      <div class="form-section">
+        <div class="section-title">上传文件</div>
+        <el-row :gutter="16">
           <el-col :span="12">
             <FileUpload
               ref="h5adUploadRef"
@@ -37,46 +39,42 @@
             />
           </el-col>
         </el-row>
-      </el-form-item>
+      </div>
 
-      <el-form-item label="任务参数" required>
-        <el-row :gutter="20">
-          <el-col :span="12">
-            <el-form-item label="组织类型" prop="organ">
-              <el-select
-                v-model="form.organ"
-                placeholder="请选择组织类型"
-                style="width: 100%"
-              >
-                <el-option
-                  v-for="organ in organOptions"
-                  :key="organ"
-                  :label="organ"
-                  :value="organ"
-                />
-              </el-select>
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="参考物种" prop="modelSpecies">
-              <el-select
-                v-model="form.modelSpecies"
-                multiple
-                placeholder="请选择参考物种（至少1个）"
-                style="width: 100%"
-              >
-                <el-option
-                  v-for="species in speciesOptions"
-                  :key="species"
-                  :label="species"
-                  :value="species"
-                />
-              </el-select>
-            </el-form-item>
-          </el-col>
-        </el-row>
+      <div class="form-section">
+        <div class="section-title">任务参数</div>
+        <el-form-item label="组织类型" prop="organ" class="form-item-inline">
+          <el-select
+            v-model="form.organ"
+            placeholder="请选择组织类型"
+            style="width: 100%"
+          >
+            <el-option
+              v-for="organ in organOptions"
+              :key="organ"
+              :label="organ"
+              :value="organ"
+            />
+          </el-select>
+        </el-form-item>
 
-        <el-row :gutter="20">
+        <el-form-item label="参考物种" prop="modelSpecies" class="form-item-inline">
+          <el-select
+            v-model="form.modelSpecies"
+            multiple
+            placeholder="请选择参考物种（至少1个）"
+            style="width: 100%"
+          >
+            <el-option
+              v-for="species in speciesOptions"
+              :key="species"
+              :label="species"
+              :value="species"
+            />
+          </el-select>
+        </el-form-item>
+
+        <el-row :gutter="16">
           <el-col :span="12">
             <el-form-item label="Cluster Key" prop="clusterKey">
               <el-input
@@ -95,7 +93,7 @@
             </el-form-item>
           </el-col>
         </el-row>
-      </el-form-item>
+      </div>
     </el-form>
 
     <template #footer>
@@ -271,6 +269,7 @@ async function handleSubmit() {
     await uploadFiles(files)
 
     ElMessage.success('任务提交成功')
+    emit('submit')
     handleClose()
   } catch (error) {
     if (error !== false) {
@@ -293,17 +292,79 @@ defineExpose({
 </script>
 
 <style scoped>
+:deep(.el-dialog__header) {
+  padding: 16px 20px;
+  margin-right: 0;
+  border-bottom: 1px solid #e8e8e8;
+}
+
+:deep(.el-dialog__title) {
+  font-size: 16px;
+  font-weight: 600;
+  color: #303133;
+}
+
 :deep(.el-dialog__body) {
-  padding: 20px 30px;
+  padding: 20px;
+}
+
+.task-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.form-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.section-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #303133;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #ebeef5;
+}
+
+.form-item-inline {
+  margin-bottom: 12px;
+}
+
+:deep(.el-form-item) {
+  margin-bottom: 12px;
 }
 
 :deep(.el-form-item__label) {
+  font-size: 13px;
   font-weight: 500;
+  color: #606266;
+  line-height: 24px;
+}
+
+:deep(.el-select) {
+  width: 100%;
+}
+
+:deep(.el-input__inner) {
+  height: 32px;
+  line-height: 32px;
 }
 
 .dialog-footer {
   display: flex;
   justify-content: flex-end;
   gap: 12px;
+}
+
+:deep(.el-button) {
+  padding: 8px 16px;
+  font-size: 13px;
+}
+
+:deep(.el-button--primary) {
+  background-color: #409eff;
+  border-color: #409eff;
 }
 </style>
