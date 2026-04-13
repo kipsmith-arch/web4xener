@@ -52,7 +52,7 @@ development_status:
   epic-2: in-progress
   2-1-用户文件上传功能: done
   2-2-参数配置界面: done
-  2-3-工作区创建和配置文件生成: review
+  2-3-工作区创建和配置文件生成: done
   2-4-大文件分片上传: backlog
   epic-2-retrospective: optional
 
