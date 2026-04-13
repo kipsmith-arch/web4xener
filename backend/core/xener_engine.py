@@ -43,7 +43,7 @@ class XenerEngine:
             logger.error(f"Failed to initialize Xener engine: {e}")
             raise
 
-    def get_xener_ann(self) -> any:
+    def get_xener_ann(self) -> Any:
         if not self._initialized:
             raise RuntimeError("Xener engine not initialized")
         return self._xener_ann

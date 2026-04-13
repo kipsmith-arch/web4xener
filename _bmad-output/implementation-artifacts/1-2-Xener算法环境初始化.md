@@ -1,6 +1,6 @@
 # Story 1.2: Xener算法环境初始化
 
-Status: review
+Status: done
 
 ## Story
 

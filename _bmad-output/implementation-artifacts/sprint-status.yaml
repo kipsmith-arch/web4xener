@@ -45,7 +45,7 @@ development_status:
   # Epic 1: 项目基础设施
   epic-1: in-progress
   1-1-初始化项目结构和配置: done
-  1-2-Xener算法环境初始化: review
+  1-2-Xener算法环境初始化: done
   epic-1-retrospective: optional
 
   # Epic 2: 任务提交与工作区管理

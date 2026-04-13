@@ -1,5 +1,7 @@
+import logging
 from fastapi import APIRouter, HTTPException, Request
-from typing import List, Set
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/init", tags=["init"])
 
@@ -32,6 +34,7 @@ async def get_available_organs(request: Request):
     xener_engine = getattr(request.app.state, 'xener_engine', None)
 
     if xener_engine is None or not xener_engine.is_initialized():
+        logger.warning("Attempted to access /organs but engine not initialized")
         raise HTTPException(status_code=503, detail="Xener engine not initialized")
 
     return {
@@ -44,6 +47,7 @@ async def get_available_species(request: Request):
     xener_engine = getattr(request.app.state, 'xener_engine', None)
 
     if xener_engine is None or not xener_engine.is_initialized():
+        logger.warning("Attempted to access /species but engine not initialized")
         raise HTTPException(status_code=503, detail="Xener engine not initialized")
 
     return {
