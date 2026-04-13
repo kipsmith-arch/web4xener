@@ -275,10 +275,11 @@ async function handleSubmit() {
 
     const uploadResults = await uploadFiles(files)
 
-    const h5adResult = uploadResults.find(r => r.data?.file_type === 'h5ad')
-    const fastaResult = uploadResults.find(r => r.data?.file_type === 'fasta')
+    const h5adResult = uploadResults[0]
+    const fastaResult = uploadResults[1]
 
     if (!h5adResult?.success || !fastaResult?.success) {
+      console.error('Upload failed:', h5adResult, fastaResult)
       throw new Error('文件上传失败')
     }
 
@@ -287,10 +288,10 @@ async function handleSubmit() {
       organ: form.value.organ,
       modelSpecies: form.value.modelSpecies,
       clusterKey: form.value.clusterKey || 'leiden',
-      h5adTempPath: h5adResult.data.temp_path,
-      fastaTempPath: fastaResult.data.temp_path,
-      h5adOriginalName: h5adResult.data.original_filename,
-      fastaOriginalName: fastaResult.data.original_filename
+      h5adTempPath: h5adResult.data?.filepath || h5adResult.data?.temp_path,
+      fastaTempPath: fastaResult.data?.filepath || fastaResult.data?.temp_path,
+      h5adOriginalName: h5adResult.data?.filename || h5adResult.data?.original_filename,
+      fastaOriginalName: fastaResult.data?.filename || fastaResult.data?.original_filename
     }
 
     const taskResponse = await createTask(taskData)
