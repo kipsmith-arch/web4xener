@@ -1,6 +1,6 @@
 import logging
 from typing import List
-from fastapi import APIRouter, UploadFile, File, HTTPException, Form
+from fastapi import APIRouter, UploadFile, File, HTTPException, Form, Query
 from fastapi.responses import JSONResponse
 
 from backend.services.file_handler import FileHandler
@@ -10,6 +10,9 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api", tags=["upload"])
 
 file_handler = FileHandler()
+
+CHUNK_SIZE = 5 * 1024 * 1024
+CHUNK_THRESHOLD = 100 * 1024 * 1024
 
 
 @router.post("/upload")
@@ -100,3 +103,83 @@ async def cleanup_upload(temp_path: str):
             "success": False,
             "message": "临时文件清理失败"
         })
+
+
+@router.post("/upload/chunk")
+async def upload_chunk(
+    upload_id: str = Form(...),
+    chunk_index: int = Form(...),
+    total_chunks: int = Form(...),
+    filename: str = Form(...),
+    chunk: UploadFile = File(...)
+):
+    try:
+        chunk_content = await chunk.read()
+
+        if len(chunk_content) > CHUNK_SIZE:
+            raise HTTPException(status_code=400, detail=f"分片大小超过限制 {CHUNK_SIZE // (1024*1024)}MB")
+
+        result = await file_handler.save_chunk(upload_id, chunk_index, chunk_content)
+
+        return JSONResponse(content={
+            "success": True,
+            "message": "分片上传成功",
+            "data": {
+                "upload_id": result['upload_id'],
+                "chunk_index": result['chunk_index'],
+                "size": result['size'],
+                "status": "uploaded"
+            }
+        })
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"分片上传失败: {e}")
+        raise HTTPException(status_code=500, detail=f"分片上传失败: {str(e)}")
+
+
+@router.post("/upload/merge")
+async def merge_chunks(
+    upload_id: str = Form(...),
+    filename: str = Form(...),
+    total_chunks: int = Form(...),
+    expected_md5: str = Form(None)
+):
+    try:
+        result = file_handler.merge_chunks(upload_id, filename, total_chunks, expected_md5)
+
+        return JSONResponse(content={
+            "success": True,
+            "message": result['message'],
+            "data": {
+                "filename": result['filename'],
+                "filepath": result['filepath'],
+                "md5": result['md5'],
+                "status": result['status']
+            }
+        })
+
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        logger.error(f"分片合并失败: {e}")
+        raise HTTPException(status_code=500, detail=f"分片合并失败: {str(e)}")
+
+
+@router.get("/upload/status")
+async def get_upload_status(
+    upload_id: str = Query(...),
+    total_chunks: int = Query(...)
+):
+    try:
+        result = file_handler.get_upload_status(upload_id, total_chunks)
+
+        return JSONResponse(content={
+            "success": True,
+            "data": result
+        })
+
+    except Exception as e:
+        logger.error(f"获取上传状态失败: {e}")
+        raise HTTPException(status_code=500, detail=f"获取上传状态失败: {str(e)}")

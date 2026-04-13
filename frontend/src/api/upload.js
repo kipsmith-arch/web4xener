@@ -23,9 +23,24 @@ uploadClient.interceptors.response.use(
 
 const ALLOWED_FILE_TYPES = ['h5ad', 'fasta', 'fa']
 
+const CHUNK_SIZE = 5 * 1024 * 1024
+const CHUNK_THRESHOLD = 100 * 1024 * 1024
+
+export function shouldUseChunkUpload(fileSize) {
+  return fileSize > CHUNK_THRESHOLD
+}
+
+export function calculateTotalChunks(fileSize) {
+  return Math.ceil(fileSize / CHUNK_SIZE)
+}
+
 export async function uploadFile(file, fileType, onProgress) {
   if (!fileType || !ALLOWED_FILE_TYPES.includes(fileType)) {
     return Promise.reject(new Error('无效的文件类型'))
+  }
+
+  if (shouldUseChunkUpload(file.size)) {
+    return uploadFileChunked(file, fileType, onProgress)
   }
 
   const formData = new FormData()
@@ -44,6 +59,74 @@ export async function uploadFile(file, fileType, onProgress) {
   return response.data
 }
 
+export async function uploadFileChunked(file, fileType, onProgress) {
+  const uploadId = generateUploadId()
+  const totalChunks = calculateTotalChunks(file.size)
+  const filename = file.name
+
+  const uploadedChunks = await queryUploadStatus(uploadId, totalChunks)
+  const startIndex = uploadedChunks.length > 0 ? Math.max(...uploadedChunks) + 1 : 0
+
+  for (let i = startIndex; i < totalChunks; i++) {
+    const start = i * CHUNK_SIZE
+    const end = Math.min(start + CHUNK_SIZE, file.size)
+    const chunk = file.slice(start, end)
+
+    const formData = new FormData()
+    formData.append('upload_id', uploadId)
+    formData.append('chunk_index', i)
+    formData.append('total_chunks', totalChunks)
+    formData.append('filename', filename)
+    formData.append('chunk', chunk)
+
+    await uploadClient.post('/api/upload/chunk', formData, {
+      onUploadProgress: (progressEvent) => {
+        if (progressEvent.total && onProgress) {
+          const chunkProgress = (progressEvent.loaded / progressEvent.total) * 100
+          const totalProgress = ((i + chunkProgress / 100) / totalChunks) * 100
+          onProgress(Math.round(totalProgress))
+        }
+      }
+    })
+  }
+
+  const mergeFormData = new FormData()
+  mergeFormData.append('upload_id', uploadId)
+  mergeFormData.append('filename', filename)
+  mergeFormData.append('total_chunks', totalChunks)
+
+  const response = await uploadClient.post('/api/upload/merge', mergeFormData)
+
+  if (onProgress) {
+    onProgress(100)
+  }
+
+  return response.data
+}
+
+export async function queryUploadStatus(uploadId, totalChunks) {
+  try {
+    const response = await axios.get(`${API_BASE_URL}/api/upload/status`, {
+      params: {
+        upload_id: uploadId,
+        total_chunks: totalChunks
+      }
+    })
+    return response.data.data.uploaded_chunks || []
+  } catch (error) {
+    console.error('Failed to query upload status:', error)
+    return []
+  }
+}
+
+function generateUploadId() {
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+    const r = Math.random() * 16 | 0
+    const v = c === 'x' ? r : (r & 0x3 | 0x8)
+    return v.toString(16)
+  })
+}
+
 export async function uploadFiles(files, onProgress) {
   const uploadPromises = files.map((file, index) => {
     return uploadFile(file.raw, file.fileType, (progress) => {
@@ -59,5 +142,9 @@ export async function uploadFiles(files, onProgress) {
 
 export default {
   uploadFile,
-  uploadFiles
+  uploadFiles,
+  uploadFileChunked,
+  queryUploadStatus,
+  shouldUseChunkUpload,
+  calculateTotalChunks
 }

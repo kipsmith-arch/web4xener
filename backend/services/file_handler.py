@@ -1,8 +1,10 @@
 import os
 import uuid
+import hashlib
 import logging
+import aiofiles
 from pathlib import Path
-from typing import Optional
+from typing import Optional, List
 
 logger = logging.getLogger(__name__)
 
@@ -14,6 +16,9 @@ ALLOWED_EXTENSIONS = {
 MAX_FILE_SIZE = 1024 * 1024 * 1024
 
 TEMP_DIR = Path(__file__).parent.parent / 'temp_uploads'
+
+CHUNK_SIZE = 5 * 1024 * 1024
+CHUNK_THRESHOLD = 100 * 1024 * 1024
 
 
 def validate_file_extension(filename: str, file_type: str) -> bool:
@@ -121,3 +126,98 @@ class FileHandler:
         except Exception as e:
             logger.error(f"Failed to cleanup temp file {temp_path}: {e}")
         return False
+
+    def get_chunk_dir(self, upload_id: str) -> Path:
+        chunk_dir = self.temp_dir / upload_id
+        chunk_dir.mkdir(parents=True, exist_ok=True)
+        return chunk_dir
+
+    async def save_chunk(self, upload_id: str, chunk_index: int, chunk: bytes) -> dict:
+        chunk_dir = self.get_chunk_dir(upload_id)
+        chunk_path = chunk_dir / f"{chunk_index}.part"
+
+        async with aiofiles.open(chunk_path, 'wb') as f:
+            await f.write(chunk)
+
+        return {
+            'upload_id': upload_id,
+            'chunk_index': chunk_index,
+            'chunk_path': str(chunk_path),
+            'size': len(chunk)
+        }
+
+    def get_upload_status(self, upload_id: str, total_chunks: int) -> dict:
+        chunk_dir = self.temp_dir / upload_id
+        if not chunk_dir.exists():
+            return {
+                'upload_id': upload_id,
+                'uploaded_chunks': [],
+                'total_chunks': total_chunks,
+                'is_complete': False
+            }
+
+        uploaded_chunks = []
+        for i in range(total_chunks):
+            chunk_path = chunk_dir / f"{i}.part"
+            if chunk_path.exists():
+                uploaded_chunks.append(i)
+
+        return {
+            'upload_id': upload_id,
+            'uploaded_chunks': uploaded_chunks,
+            'total_chunks': total_chunks,
+            'is_complete': len(uploaded_chunks) == total_chunks
+        }
+
+    def merge_chunks(self, upload_id: str, filename: str, total_chunks: int, expected_md5: str = None) -> dict:
+        chunk_dir = self.temp_dir / upload_id
+        if not chunk_dir.exists():
+            raise ValueError(f"上传会话 {upload_id} 不存在")
+
+        ext = filename.split('.')[-1].lower() if '.' in filename else 'bin'
+        output_filename = f"{upload_id}.{ext}"
+        output_path = self.temp_dir / output_filename
+
+        try:
+            with open(output_path, 'wb') as outfile:
+                md5_hash = hashlib.md5()
+                for i in range(total_chunks):
+                    chunk_path = chunk_dir / f"{i}.part"
+                    if not chunk_path.exists():
+                        raise ValueError(f"分片 {i} 缺失")
+
+                    with open(chunk_path, 'rb') as infile:
+                        chunk_data = infile.read()
+                        outfile.write(chunk_data)
+                        md5_hash.update(chunk_data)
+
+            actual_md5 = md5_hash.hexdigest()
+
+            if expected_md5 and actual_md5 != expected_md5:
+                output_path.unlink()
+                raise ValueError(f"文件完整性校验失败: 期望 MD5 {expected_md5}, 实际 MD5 {actual_md5}")
+
+            self.cleanup_chunks(upload_id)
+
+            return {
+                'filename': filename,
+                'filepath': str(output_path),
+                'md5': actual_md5,
+                'status': 'verified' if expected_md5 else 'merged',
+                'message': '文件完整性校验通过' if expected_md5 else '文件合并成功'
+            }
+        except Exception as e:
+            if output_path.exists():
+                output_path.unlink()
+            raise e
+
+    def cleanup_chunks(self, upload_id: str) -> bool:
+        try:
+            chunk_dir = self.temp_dir / upload_id
+            if chunk_dir.exists():
+                import shutil
+                shutil.rmtree(chunk_dir)
+            return True
+        except Exception as e:
+            logger.error(f"Failed to cleanup chunks for {upload_id}: {e}")
+            return False
