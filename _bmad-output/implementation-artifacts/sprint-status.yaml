@@ -35,7 +35,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 
 generated: 2026-04-13T00:00:00.000Z
-last_updated: 2026-04-13T13:00:00.000Z
+last_updated: 2026-04-13T13:30:00.000Z
 project: web_new
 project_key: NOKEY
 tracking_system: file-system
@@ -53,7 +53,7 @@ development_status:
   2-1-用户文件上传功能: done
   2-2-参数配置界面: done
   2-3-工作区创建和配置文件生成: done
-  2-4-大文件分片上传: backlog
+  2-4-大文件分片上传: ready-for-dev
   epic-2-retrospective: optional
 
   # Epic 3: 任务队列管理
