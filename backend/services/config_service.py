@@ -43,7 +43,7 @@ class ConfigService:
             logger.error(f"获取配置选项失败: {e}")
             return {
                 "success": False,
-                "error": str(e),
+                "error": "获取配置选项失败",
                 "data": None
             }
 

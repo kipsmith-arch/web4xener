@@ -114,11 +114,17 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onUnmounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import FileUpload from './FileUpload.vue'
 import { uploadFiles } from '../api/upload.js'
 import { getConfigOptions, validateLabel } from '../api/config.js'
+
+onUnmounted(() => {
+  if (labelValidateTimer) {
+    clearTimeout(labelValidateTimer)
+  }
+})
 
 const props = defineProps({
   visible: {
