@@ -113,10 +113,11 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import FileUpload from './FileUpload.vue'
 import { uploadFiles } from '../api/upload.js'
+import { getConfigOptions, validateLabel } from '../api/config.js'
 
 const props = defineProps({
   visible: {
@@ -148,6 +149,41 @@ const form = ref({
 
 const organOptions = ref([])
 const speciesOptions = ref([])
+const loadingOptions = ref(false)
+
+async function loadConfigOptions() {
+  loadingOptions.value = true
+  try {
+    const response = await getConfigOptions()
+    if (response.success && response.data) {
+      organOptions.value = response.data.organs || []
+      speciesOptions.value = response.data.species || []
+    }
+  } catch (error) {
+    console.error('加载配置选项失败:', error)
+    ElMessage.error('加载配置选项失败')
+  } finally {
+    loadingOptions.value = false
+  }
+}
+
+async function validateLabelUnique(rule, value, callback) {
+  if (!value) {
+    callback(new Error('请输入任务标签'))
+    return
+  }
+  
+  try {
+    const response = await validateLabel(value)
+    if (!response.valid) {
+      callback(new Error(response.message || '标签已存在'))
+    } else {
+      callback()
+    }
+  } catch (error) {
+    callback(new Error('验证标签失败'))
+  }
+}
 
 const rules = {
   organ: [
@@ -157,7 +193,8 @@ const rules = {
     { required: true, message: '请至少选择一个参考物种', trigger: 'change' }
   ],
   label: [
-    { required: true, message: '请输入任务标签', trigger: 'blur' }
+    { required: true, message: '请输入任务标签', trigger: 'blur' },
+    { validator: validateLabelUnique, trigger: 'blur' }
   ]
 }
 
@@ -228,6 +265,7 @@ async function handleSubmit() {
 }
 
 function open() {
+  loadConfigOptions()
   dialogVisible.value = true
 }
 
