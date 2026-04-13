@@ -1,0 +1,109 @@
+# generated: 2026-04-13T00:00:00.000Z
+# last_updated: 2026-04-13T00:00:00.000Z
+# project: web_new
+# project_key: NOKEY
+# tracking_system: file-system
+# story_location: _bmad-output/implementation-artifacts
+
+# STATUS DEFINITIONS:
+# ==================
+# Epic Status:
+#   - backlog: Epic not yet started
+#   - in-progress: Epic actively being worked on
+#   - done: All stories in epic completed
+#
+# Epic Status Transitions:
+#   - backlog → in-progress: Automatically when first story is created (via create-story)
+#   - in-progress → done: Manually when all stories reach 'done' status
+#
+# Story Status:
+#   - backlog: Story only exists in epic file
+#   - ready-for-dev: Story file created in stories folder
+#   - in-progress: Developer actively working on implementation
+#   - review: Ready for code review (via Dev's code-review workflow)
+#   - done: Story completed
+#
+# Retrospective Status:
+#   - optional: Can be completed but not required
+#   - done: Retrospective has been completed
+#
+# WORKFLOW NOTES:
+# ===============
+# - Epic transitions to 'in-progress' automatically when first story is created
+# - Stories can be worked in parallel if team capacity allows
+# - Developer typically creates next story after previous one is 'done' to incorporate learnings
+# - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
+
+generated: 2026-04-13T00:00:00.000Z
+last_updated: 2026-04-13T00:00:00.000Z
+project: web_new
+project_key: NOKEY
+tracking_system: file-system
+story_location: _bmad-output/implementation-artifacts
+
+development_status:
+  # Epic 1: 项目基础设施
+  epic-1: done
+  1-1-初始化项目结构和配置: done
+  epic-1-retrospective: optional
+
+  # Epic 2: 任务提交与工作区管理
+  epic-2: backlog
+  2-1-用户文件上传功能: backlog
+  2-2-参数配置界面: backlog
+  2-3-工作区创建和配置文件生成: backlog
+  2-4-大文件分片上传: backlog
+  epic-2-retrospective: optional
+
+  # Epic 3: 任务队列管理
+  epic-3: backlog
+  3-1-任务队列fifo管理: backlog
+  3-2-任务状态跟踪和更新: backlog
+  3-3-任务超时处理: backlog
+  epic-3-retrospective: optional
+
+  # Epic 4: 注释流程实现
+  epic-4: backlog
+  4-1-初始化任务步骤: backlog
+  4-2-获取标记基因: backlog
+  4-3-计算基因权重: backlog
+  4-4-同源映射: backlog
+  4-5-获取top基因: backlog
+  4-6-细胞注释: backlog
+  4-7-保存结果: backlog
+  epic-4-retrospective: optional
+
+  # Epic 5: 细分流程实现
+  epic-5: backlog
+  5-1-簇选择和细胞类型候选: backlog
+  5-2-执行细分分析: backlog
+  5-3-细分结果展示: backlog
+  epic-5-retrospective: optional
+
+  # Epic 6: 结果展示与下载
+  epic-6: backlog
+  6-1-任务参数展示: backlog
+  6-2-umap可视化展示: backlog
+  6-3-簇高亮显示: backlog
+  6-4-细胞类型权重表格: backlog
+  6-5-基因-细胞类型关系图展示: backlog
+  6-6-文件下载功能: backlog
+  epic-6-retrospective: optional
+
+  # Epic 7: 系统启动与队列重建
+  epic-7: backlog
+  7-1-任务队列重建: backlog
+  7-2-启动时恢复任务执行: backlog
+  epic-7-retrospective: optional
+
+  # Epic 8: 前端可视化组件库
+  epic-8: backlog
+  8-1-umap可视化组件: backlog
+  8-2-基因-细胞类型关系图组件: backlog
+  8-3-簇高亮显示功能: backlog
+  epic-8-retrospective: optional
+
+  # Epic 9: 实时状态推送
+  epic-9: backlog
+  9-1-websocket实时状态推送: backlog
+  epic-9-retrospective: optional
