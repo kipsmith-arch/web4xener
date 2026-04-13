@@ -5,7 +5,7 @@
   "private": true,
   "scripts": {
     "dev:frontend": "cd frontend && npm run dev",
-    "dev:backend": "cd backend && uvicorn main:app --reload --host 0.0.0.0 --port 8000",
+    "dev:backend": "cd .. && set PYTHONPATH=%CD% && cd backend && uvicorn main:app --reload --host 0.0.0.0 --port 8000",
     "install:all": "cd frontend && npm install && cd ../backend && pip install -r requirements.txt",
     "build:frontend": "cd frontend && npm run build"
   }

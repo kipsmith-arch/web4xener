@@ -112,7 +112,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onUnmounted } from 'vue'
+import { ref, computed, watch, onUnmounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import FileUpload from './FileUpload.vue'
 import { uploadFiles } from '../api/upload.js'
@@ -137,6 +137,12 @@ const emit = defineEmits(['update:visible', 'submit'])
 const dialogVisible = computed({
   get: () => props.visible,
   set: (val) => emit('update:visible', val)
+})
+
+watch(() => props.visible, (newVal) => {
+  if (newVal) {
+    loadConfigOptions()
+  }
 })
 
 const formRef = ref(null)
