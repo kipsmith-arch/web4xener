@@ -117,6 +117,7 @@ import { ElMessage } from 'element-plus'
 import FileUpload from './FileUpload.vue'
 import { uploadFiles } from '../api/upload.js'
 import { getConfigOptions, validateLabel } from '../api/config.js'
+import { createTask } from '../api/tasks.js'
 
 onUnmounted(() => {
   if (labelValidateTimer) {
@@ -266,7 +267,31 @@ async function handleSubmit() {
       { ...form.value.fastaFile, fileType: 'fasta' }
     ]
 
-    await uploadFiles(files)
+    const uploadResults = await uploadFiles(files)
+
+    const h5adResult = uploadResults.find(r => r.data?.file_type === 'h5ad')
+    const fastaResult = uploadResults.find(r => r.data?.file_type === 'fasta')
+
+    if (!h5adResult?.success || !fastaResult?.success) {
+      throw new Error('文件上传失败')
+    }
+
+    const taskData = {
+      label: form.value.label,
+      organ: form.value.organ,
+      modelSpecies: form.value.modelSpecies,
+      clusterKey: form.value.clusterKey || 'leiden',
+      h5adTempPath: h5adResult.data.temp_path,
+      fastaTempPath: fastaResult.data.temp_path,
+      h5adOriginalName: h5adResult.data.original_filename,
+      fastaOriginalName: fastaResult.data.original_filename
+    }
+
+    const taskResponse = await createTask(taskData)
+
+    if (!taskResponse.success) {
+      throw new Error(taskResponse.message || '任务创建失败')
+    }
 
     ElMessage.success('任务提交成功')
     emit('submit')

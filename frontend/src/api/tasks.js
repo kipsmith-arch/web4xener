@@ -1,0 +1,60 @@
+import axios from 'axios'
+
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'
+
+const apiClient = axios.create({
+  baseURL: API_BASE_URL,
+  timeout: 30000,
+  headers: {
+    'Content-Type': 'application/json'
+  }
+})
+
+apiClient.interceptors.response.use(
+  response => response,
+  error => {
+    if (error.response) {
+      const message = error.response.data?.message || error.response.data?.detail || '请求失败'
+      return Promise.reject(new Error(message))
+    }
+    return Promise.reject(error)
+  }
+)
+
+export async function createTask(taskData) {
+  const requestData = {
+    label: taskData.label,
+    organ: taskData.organ,
+    model_species: taskData.modelSpecies,
+    cluster_key: taskData.clusterKey || 'leiden',
+    h5ad_temp_path: taskData.h5adTempPath,
+    fasta_temp_path: taskData.fastaTempPath,
+    h5ad_original_name: taskData.h5adOriginalName,
+    fasta_original_name: taskData.fastaOriginalName
+  }
+
+  const response = await apiClient.post('/api/tasks', requestData)
+  return response.data
+}
+
+export async function getTaskList() {
+  const response = await apiClient.get('/api/tasks')
+  return response.data
+}
+
+export async function getTaskStatus(taskId) {
+  const response = await apiClient.get(`/api/tasks/${taskId}/status`)
+  return response.data
+}
+
+export async function deleteTask(taskId) {
+  const response = await apiClient.delete(`/api/tasks/${taskId}`)
+  return response.data
+}
+
+export default {
+  createTask,
+  getTaskList,
+  getTaskStatus,
+  deleteTask
+}
