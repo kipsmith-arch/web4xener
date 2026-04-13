@@ -114,6 +114,21 @@ async def upload_chunk(
     chunk: UploadFile = File(...)
 ):
     try:
+        file_ext = filename.split('.')[-1].lower() if '.' in filename else ''
+        allowed_exts = {'h5ad': ['h5ad'], 'fasta': ['fa', 'fasta']}
+
+        is_valid_ext = False
+        for file_type, exts in allowed_exts.items():
+            if file_ext in exts:
+                is_valid_ext = True
+                break
+
+        if not is_valid_ext:
+            raise HTTPException(
+                status_code=400,
+                detail=f"无效的文件扩展名 '{file_ext}'，仅支持 .h5ad, .fa, .fasta"
+            )
+
         chunk_content = await chunk.read()
 
         if len(chunk_content) > CHUNK_SIZE:
@@ -183,3 +198,21 @@ async def get_upload_status(
     except Exception as e:
         logger.error(f"获取上传状态失败: {e}")
         raise HTTPException(status_code=500, detail=f"获取上传状态失败: {str(e)}")
+
+
+@router.post("/upload/cleanup-old")
+async def cleanup_old_uploads(max_age_hours: int = Query(24)):
+    try:
+        cleaned_count = file_handler.cleanup_old_chunks(max_age_hours)
+
+        return JSONResponse(content={
+            "success": True,
+            "message": f"成功清理 {cleaned_count} 个过期上传会话",
+            "data": {
+                "cleaned_count": cleaned_count
+            }
+        })
+
+    except Exception as e:
+        logger.error(f"清理过期上传失败: {e}")
+        raise HTTPException(status_code=500, detail=f"清理失败: {str(e)}")

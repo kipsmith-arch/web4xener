@@ -221,3 +221,27 @@ class FileHandler:
         except Exception as e:
             logger.error(f"Failed to cleanup chunks for {upload_id}: {e}")
             return False
+
+    def cleanup_old_chunks(self, max_age_hours: int = 24) -> int:
+        cleaned_count = 0
+        try:
+            import time
+            current_time = time.time()
+            if not self.temp_dir.exists():
+                return 0
+
+            for item in self.temp_dir.iterdir():
+                if item.is_dir():
+                    try:
+                        mtime = item.stat().st_mtime
+                        age_hours = (current_time - mtime) / 3600
+                        if age_hours > max_age_hours:
+                            import shutil
+                            shutil.rmtree(item)
+                            cleaned_count += 1
+                            logger.info(f"Cleaned up old chunk directory: {item.name}")
+                    except Exception as e:
+                        logger.error(f"Failed to check/clean directory {item}: {e}")
+        except Exception as e:
+            logger.error(f"Failed to cleanup old chunks: {e}")
+        return cleaned_count

@@ -25,6 +25,8 @@ const ALLOWED_FILE_TYPES = ['h5ad', 'fasta', 'fa']
 
 const CHUNK_SIZE = 5 * 1024 * 1024
 const CHUNK_THRESHOLD = 100 * 1024 * 1024
+const MAX_RETRIES = 3
+const RETRY_DELAY = 1000
 
 export function shouldUseChunkUpload(fileSize) {
   return fileSize > CHUNK_THRESHOLD
@@ -79,15 +81,7 @@ export async function uploadFileChunked(file, fileType, onProgress) {
     formData.append('filename', filename)
     formData.append('chunk', chunk)
 
-    await uploadClient.post('/api/upload/chunk', formData, {
-      onUploadProgress: (progressEvent) => {
-        if (progressEvent.total && onProgress) {
-          const chunkProgress = (progressEvent.loaded / progressEvent.total) * 100
-          const totalProgress = ((i + chunkProgress / 100) / totalChunks) * 100
-          onProgress(Math.round(totalProgress))
-        }
-      }
-    })
+    await uploadWithRetry(formData, i, totalChunks, onProgress)
   }
 
   const mergeFormData = new FormData()
@@ -102,6 +96,30 @@ export async function uploadFileChunked(file, fileType, onProgress) {
   }
 
   return response.data
+}
+
+async function uploadWithRetry(formData, chunkIndex, totalChunks, onProgress) {
+  let lastError = null
+  for (let retry = 0; retry <= MAX_RETRIES; retry++) {
+    try {
+      await uploadClient.post('/api/upload/chunk', formData, {
+        onUploadProgress: (progressEvent) => {
+          if (progressEvent.total && onProgress) {
+            const chunkProgress = (progressEvent.loaded / progressEvent.total) * 100
+            const totalProgress = ((chunkIndex + chunkProgress / 100) / totalChunks) * 100
+            onProgress(Math.round(totalProgress))
+          }
+        }
+      })
+      return
+    } catch (error) {
+      lastError = error
+      if (retry < MAX_RETRIES) {
+        await sleep(RETRY_DELAY * (retry + 1))
+      }
+    }
+  }
+  throw lastError
 }
 
 export async function queryUploadStatus(uploadId, totalChunks) {
@@ -120,11 +138,18 @@ export async function queryUploadStatus(uploadId, totalChunks) {
 }
 
 function generateUploadId() {
+  if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+    return crypto.randomUUID()
+  }
   return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
     const r = Math.random() * 16 | 0
     const v = c === 'x' ? r : (r & 0x3 | 0x8)
     return v.toString(16)
   })
+}
+
+async function sleep(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms))
 }
 
 export async function uploadFiles(files, onProgress) {
