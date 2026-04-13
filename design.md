@@ -22,7 +22,29 @@ outdir: PRJNA662627/output
 threshold: null
 top_num: 30
 ```
-其中`model_species`字段与`organ`字段由用户输入。`non_model_fasta`字段与`non_model_h5ad`字段由系统保存用户上传的数据后自动生成文件路径。`outdir`字段由系统自动生成。
+其中`model_species`字段与`organ`字段由用户输入。`non_model_fasta`字段与`non_model_h5ad`字段由系统保存用户上传的数据后自动生成文件路径。`outdir`字段由系统自动生成，在该配置中的所有`PRJNA662627`前缀均为用户提供的任务标签。
+
+# 算法输出目录内容示例
+
+以任务标签为`PRJNA662627`为例，展示算法输出目录内容。
+
+```text
+├── PRJNA662627/
+│   ├── data_info.yaml
+│   ├── XXXX.h5ad
+│   ├── XXXX.fasta
+│   ├── ...
+│   ├── output/
+│   │   ├── xener_result.zip
+│   │   ├── celltype_weight.zip
+│   │   ├── ...
+│   │   ├── annotation/
+│   │   │   ├── cluster_0_gene2celltype.xml
+│   │   │   ├── ...
+│   │   ├── refine_output/
+│   │   │   ├── refine_04leaf guard cell-leaf mesophyll.zip
+│   │   │   ├── ...
+```
 
 # 初始化环境
 
@@ -284,7 +306,7 @@ sub_cluster.to_csv(refine_output_path / f"refine_{current_cluster}4{type_str}.zi
 
 该窗口分为上下两个区域展示该任务的执行参数与结果、亚群信息与细分功能。
 在窗口上部分展示该任务的所有参数。展示注释结果的umap(保存于`xener_result.zip`并提供下载)。
-在窗口下部分，第一行展示亚群信息：用户需要先选定簇的ID(单选框，默认0，范围限制为`xener_result[cluster_key].unique()`)。用户选择完成后展示对应簇的位置(整个数据的umap中只有该簇染色,其余为灰色)；展示细胞类型权重表格(文件`celltype_weight.zip`，按照`init_weight`列递减排序)；展示基因到细胞类型的关系(如`annotation/cluster_0_gene2celltype.xml`中保存的graph)；
+在窗口下部分，第一行展示亚群信息：用户需要先选定簇的ID(单选框，默认0，范围限制为`xener_result[cluster_key].unique()`)。用户选择完成后展示对应簇的位置(整个数据的umap中只有该簇染色,其余为灰色)；展示细胞类型权重表格(文件`celltype_weight.zip`，按照`init_weight`列递减排序)；展示基因到细胞类型的关系(如`cluster_0_gene2celltype.xml`中保存的graph)；
 在窗口下部分，第二行提供细分功能：用户选取两个细分候选细胞类型(纵向两个单选框且不能相同，范围限制为`celltype_weight['celltype'].unique()`)并点击生成，展示该簇细分后umap(保存于`refine_{current_cluster}4{type_str}.zip`并提供下载)。
 
 # 系统设计

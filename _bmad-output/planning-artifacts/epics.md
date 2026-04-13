@@ -25,10 +25,10 @@ inputDocuments:
 
 FR1: Web应用启动时初始化Xener算法环境，算法对象常驻内存
 FR2: 用户通过Web界面上传h5ad和fasta文件
-FR3: 用户选择组织类型(单选框，范围: list(xener_ann.KG.available_organ_set))
-FR4: 用户选择参考物种列表(复选框，范围: list(xener_ann.blastdb.keys()))
+FR3: 用户选择组织类型(下拉菜单，范围: list(xener_ann.KG.available_organ_set))
+FR4: 用户选择参考物种列表(多选下拉菜单，范围: list(xener_ann.blastdb.keys()))
 FR5: 用户输入Cluster Key(文本输入，默认值leiden)
-FR6: 用户输入任务标签(唯一标识)
+FR6: 用户输入任务标签(唯一标识，作为工作区文件夹名)
 FR7: 系统根据标签在USER_DATA中创建工作区文件夹
 FR8: 系统自动生成data_info.yaml配置文件
 FR9: 系统管理任务队列(FIFO)，队列容量为MAX_QUEUE_LEN
@@ -45,7 +45,7 @@ FR19: 细分流程-细胞类型选择：用户选择两个候选细胞类型(不
 FR20: 细分流程-执行细分：调用refine_single_cluster()
 FR21: 结果展示-任务参数：显示任务的所有配置参数
 FR22: 结果展示-UMAP可视化：展示细胞注释结果的UMAP图
-FR23: 结果展示-簇选择器：单选框选择不同簇
+FR23: 结果展示-簇选择器：下拉菜单选择不同簇
 FR24: 结果展示-细胞类型权重：按init_weight降序展示权重表格
 FR25: 结果展示-基因细胞类型关系图：展示XML格式的注释关系图
 FR26: 结果展示-文件下载：支持下载xener_result.zip、celltype_weight.zip等
@@ -53,6 +53,7 @@ FR27: 系统启动时扫描USER_DATA重建任务队列
 FR28: 任务超时处理：超过MAX_TIME_LIMITS强行停止任务
 FR29: 错误处理：任何系统报错以message形式返回
 FR30: 选中簇后UMAP高亮显示(其他簇显示为灰色)
+FR31: 工作区目录结构规范：USER_DATA/{label}/下包含原始文件和output/子目录
 
 ### NonFunctional Requirements
 
@@ -72,6 +73,30 @@ NFR8: 用户上传文件存储在独立工作区，不暴露敏感路径信息
 - 使用ThreadPoolExecutor实现自定义任务队列
 - Xener算法使用单例/全局模式常驻内存
 
+**工作区目录结构 (基于design.md):**
+```
+USER_DATA/{label}/
+├── {label}.h5ad          # 用户上传的h5ad文件
+├── {xxx}.fasta           # 用户上传的fasta文件
+├── data_info.yaml        # 任务配置文件
+└── output/
+    ├── xener_result.zip          # UMAP结果
+    ├── celltype_weight.zip       # 细胞类型权重
+    ├── homolo2celltype.zip      # 同源到细胞类型
+    ├── markers.zip               # 标记基因
+    ├── marker_weight.zip         # 基因权重
+    ├── gene_homolo_weight.zip   # 同源基因权重
+    ├── topk_markers.zip         # Top基因
+    ├── task_config.yaml         # 最终配置
+    ├── annotation/
+    │   ├── cluster_0_gene2celltype.xml
+    │   ├── cluster_1_gene2celltype.xml
+    │   └── ...
+    └── refine_output/
+        ├── refine_04leaf guard cell-leaf mesophyll.zip
+        └── ...
+```
+
 **新增前端可视化库 (基于implementation-readiness-report):**
 - `umap-js` 或 `plotly.js` - UMAP可视化渲染
 - `D3.js` 或 `Cytoscape.js` - 基因-细胞类型关系图可视化
@@ -89,13 +114,13 @@ UX-DR2: 任务状态显示：成功/失败/进行中(含子步骤)/排队/超时
 UX-DR3: 成功任务显示"浏览"按钮，点击弹出结果展示窗口
 UX-DR4: 页面包含"提交任务"按钮，点击弹出任务提交窗口
 UX-DR5: 任务提交窗口第一行：h5ad文件上传 + fasta文件上传(拖拽支持)
-UX-DR6: 任务提交窗口第二行：组织类型单选框 + 参考物种复选框
+UX-DR6: 任务提交窗口第二行：组织类型下拉菜单 + 参考物种多选下拉菜单
 UX-DR7: 任务提交窗口第三行：Cluster Key文本输入 + 任务标签文本输入
 UX-DR8: 所有必填字段验证生效，错误提示友好
 UX-DR9: 结果展示窗口分上下两部分：上半部分展示参数+UMAP，下半部分展示细分功能
-UX-DR10: 簇选择器单选框范围为xener_result[cluster_key].unique()
+UX-DR10: 簇选择器下拉菜单范围为xener_result[cluster_key].unique()
 UX-DR11: 细胞类型权重表格按init_weight列递减排序
-UX-DR12: 细分候选为两个纵向单选框组，范围为celltype_weight['celltype'].unique()
+UX-DR12: 细分候选为两个纵向下拉菜单，范围为celltype_weight['celltype'].unique()
 UX-DR13: 弹窗支持点击X按钮、点击遮罩、按Escape键关闭
 UX-DR14: 弹窗打开时有淡入动画
 UX-DR15: 按钮loading状态显示
@@ -105,18 +130,18 @@ UX-DR15: 按钮loading状态显示
 | FR | Epic | Story |
 |----|------|-------|
 | FR1 | Epic 1: 项目基础设施 | Story 1.1 |
-| FR2-FR8 | Epic 2: 任务提交与工作区管理 | Story 2.1-2.4 |
+| FR2-FR8, FR31 | Epic 2: 任务提交与工作区管理 | Story 2.1-2.4 |
 | FR9-FR10, FR29 | Epic 3: 任务队列管理 | Story 3.1-3.3 |
 | FR11-FR17 | Epic 4: 注释流程实现 | Story 4.1-4.7 |
-| FR18-FR20 | Epic 5: 细分流程实现 | Story 5.1-5.2 |
-| FR21-FR26, FR30 | Epic 6: 结果展示与下载 | Story 6.1-6.5 |
+| FR18-FR20 | Epic 5: 细分流程实现 | Story 5.1-5.3 |
+| FR21-FR26, FR30 | Epic 6: 结果展示与下载 | Story 6.1-6.6 |
 | FR27-FR28 | Epic 7: 系统启动与队列重建 | Story 7.1-7.2 |
 | FR22, FR25, FR30 | Epic 8: 前端可视化组件库 | Story 8.1-8.3 |
 | UX-DR2 | Epic 9: 实时状态推送 | Story 9.1 |
 
 ## Epic List
 
-- Epic 1: 项目基础设施搭建
+- Epic 1: 项目基础设施
 - Epic 2: 任务提交与工作区管理
 - Epic 3: 任务队列管理
 - Epic 4: 注释流程实现
@@ -128,7 +153,7 @@ UX-DR15: 按钮loading状态显示
 
 ---
 
-## Epic 1: 项目基础设施搭建
+## Epic 1: 项目基础设施
 
 建立项目开发环境，包括技术栈搭建、目录结构设计和基础配置。
 
@@ -188,8 +213,9 @@ So that 系统可以正确执行注释分析。
 
 **Given** 任务提交窗口打开
 **When** 页面加载完成
-**Then** 组织类型单选框显示所有可用选项(list(xener_ann.KG.available_organ_set))
-**And** 参考物种复选框显示所有可用选项(list(xener_ann.blastdb.keys()))
+**Then** 组织类型下拉菜单显示所有可用选项(list(xener_ann.KG.available_organ_set))
+**And** 参考物种多选下拉菜单显示所有可用选项(list(xener_ann.blastdb.keys()))
+**And** 支持多选并显示已选计数
 **And** Cluster Key输入框显示默认值"leiden"
 
 **Given** 用户未选择组织类型
@@ -215,16 +241,18 @@ So that 任务可以被正确执行。
 **Given** 用户提交任务参数通过验证
 **When** 后端接收到提交请求
 **Then** 在USER_DATA目录下创建以标签命名的文件夹
-**And** 将h5ad和fasta文件保存到该文件夹
+**And** 将用户上传的h5ad文件保存为 {label}/{label}.h5ad
+**And** 将用户上传的fasta文件保存为 {label}/{xxx}.fasta
+**And** 创建output子目录 {label}/output/
 **And** 生成data_info.yaml配置文件，包含:
-- non_model_fasta: 上传fasta文件路径
-- non_model_h5ad: 上传h5ad文件路径
-- outdir: output子目录路径
+- non_model_fasta: {label}/{xxx}.fasta (用户上传的fasta文件)
+- non_model_h5ad: {label}/{label}.h5ad (用户上传的h5ad文件)
+- outdir: {label}/output
 - status: "queued"
 - error_msg: ""
 - organ: 用户选择的组织
 - model_species: 用户选择的参考物种列表
-- cluster_key: 用户输入的cluster key
+- cluster_key: 用户输入的cluster key (默认为"leiden")
 
 ### Story 2.4: 大文件分片上传
 
@@ -324,8 +352,8 @@ So that 为后续分析做好准备。
 
 **Given** 任务状态为"init"
 **When** 开始执行初始化
-**Then** 创建输出目录outdir
-**And** 读取h5ad文件
+**Then** 创建输出目录 {label}/output/
+**And** 读取h5ad文件 (non_model_h5ad路径)
 **And** 如果obsm没有X_pca，则执行sc.pp.pca()
 **And** 如果obsp没有connectivities，则执行sc.pp.neighbors()
 **And** 如果没有cluster_key，执行sc.tl.leiden()
@@ -343,7 +371,7 @@ So that 识别每个细胞类型的特征基因。
 **Given** 任务状态为"get_markers"
 **When** 开始获取标记基因
 **Then** 调用xener_ann.get_markers(adata, cluster_key)
-**And** 保存结果到markers.zip
+**And** 保存结果到 {label}/output/markers.zip
 **And** 更新config的marker_gene字段
 **And** 更新status为"get_gene_weight"
 
@@ -359,7 +387,7 @@ So that 评估每个标记基因的重要性。
 **When** 开始计算基因权重
 **Then** 读取marker_gene文件
 **And** 调用xener_ann.get_gene_weight(marker_gene, method)
-**And** 保存结果到marker_weight.zip
+**And** 保存结果到 {label}/output/marker_weight.zip
 **And** 更新config的marker_weight字段
 **And** 更新status为"mapping"
 
@@ -375,7 +403,7 @@ So that 将非模型物种的基因映射到模型物种。
 **When** 开始同源映射
 **Then** 读取marker_weight和non_model_fasta
 **And** 调用xener_ann.mapping(marker_weight, non_model_fasta, model_species, outdir)
-**And** 保存结果到gene_homolo_weight.zip
+**And** 保存结果到 {label}/output/gene_homolo_weight.zip
 **And** 更新config的gene_homolo_weight字段
 **And** 更新status为"get_topk_gene"
 
@@ -391,7 +419,7 @@ So that 筛选出最有价值的候选基因。
 **When** 开始获取Top基因
 **Then** 读取gene_homolo_weight
 **And** 调用xener_ann.get_topk_gene(gene_homolo_weight, k, multihomolo)
-**And** 保存结果到topk_markers.zip
+**And** 保存结果到 {label}/output/topk_markers.zip
 **And** 更新config的topk_markers字段
 **And** 更新status为"cell_annotation"
 
@@ -407,7 +435,10 @@ So that 为每个细胞分配类型标签。
 **When** 开始细胞注释
 **Then** 读取topk_markers
 **And** 调用xener_ann.cell_annotation()
-**And** 保存celltype_weight.zip和homolo2celltype.zip
+**And** 创建 {label}/output/annotation/ 目录
+**And** 保存celltype_weight.zip到 {label}/output/
+**And** 保存homolo2celltype.zip到 {label}/output/
+**And** 生成各簇的cluster_X_gene2celltype.xml到annotation目录
 **And** 更新config的celltype_weight和homolo2celltype字段
 **And** 更新status为"saving"
 
@@ -422,8 +453,10 @@ So that 用户可以查看和下载。
 **Given** 任务状态为"saving"
 **When** 开始保存结果
 **Then** 将cluster_key列和xener列写入adata.obs
-**And** 生成UMAP坐标数据
-**And** 保存xener_result.zip
+**And** 生成UMAP坐标数据(UMAP_1, UMAP_2)
+**And** 读取cluster_key和xener列
+**And** 保存 {label}/output/xener_result.zip (包含UMAP坐标、cluster、xener列)
+**And** 保存配置到 {label}/output/task_config.yaml
 **And** 更新status为"finished"
 
 ---
@@ -442,14 +475,14 @@ So that 指定细分分析的目标。
 
 **Given** 结果展示窗口打开
 **When** 页面加载
-**Then** 簇选择器显示所有可用簇ID(xener_result[cluster_key].unique())
+**Then** 簇选择下拉菜单显示所有可用簇ID(xener_result[cluster_key].unique())
 
 **Given** 用户选择了一个簇
 **When** 簇选择变化
 **Then** 刷新细胞类型权重表格
 **And** 刷新基因-细胞类型关系图
 
-**Given** 用户选择了两个候选细胞类型
+**Given** 用户在两个下拉菜单中选择了候选细胞类型
 **When** 两个选择不同时
 **Then** 启用"生成细分"按钮
 
@@ -465,9 +498,25 @@ So that 获得细分的细胞类型结果。
 **When** 点击"生成细分"按钮
 **Then** 显示loading状态
 **And** 调用后端API执行refine_single_cluster()
-**And** 保存细分结果到refine_output/refine_{cluster}{type_str}.zip
+**And** 创建 {label}/output/refine_output/ 目录
+**And** type_str = '-'.join(sorted(celltypes))，按字母排序
+**And** 保存细分结果到 {label}/output/refine_output/refine_{cluster}4{type_str}.zip
 **And** 展示细分后的UMAP图
 **And** 提供下载链接
+
+### Story 5.3: 细分结果展示
+
+As a 用户,
+I want 查看细分后的UMAP结果,
+So that 了解细胞亚群分布。
+
+**Acceptance Criteria:**
+
+**Given** 细分分析完成
+**When** 加载细分结果
+**Then** 读取 {label}/output/refine_output/refine_{cluster}4{type_str}.zip
+**And** 渲染细分后的UMAP图
+**And** 展示细分后的细胞类型分布
 
 ---
 
@@ -502,8 +551,8 @@ So that 直观了解细胞类型分布。
 
 **Given** 任务已完成
 **When** 加载结果展示窗口
-**Then** 读取xener_result.zip中的UMAP坐标
-**And** 使用细胞类型着色渲染UMAP散点图
+**Then** 读取 {label}/output/xener_result.zip 中的UMAP坐标
+**And** 使用细胞类型(xener列)着色渲染UMAP散点图
 **And** 显示图例说明颜色对应的细胞类型
 **And** 支持鼠标悬停显示细胞信息
 
@@ -530,11 +579,25 @@ So that 了解注释的置信度。
 
 **Given** 用户选择了某个簇
 **When** 页面刷新
-**Then** 显示celltype_weight.zip中的表格
+**Then** 显示 {label}/output/celltype_weight.zip 中的表格
 **And** 按init_weight列降序排列
 **And** 显示列: celltype, init_weight, cluster_count
 
-### Story 6.5: 文件下载功能
+### Story 6.5: 基因-细胞类型关系图展示
+
+As a 用户,
+I want 查看选中簇的基因-细胞类型关系图,
+So that 了解注释的详细信息。
+
+**Acceptance Criteria:**
+
+**Given** 用户选择了某个簇
+**When** 页面刷新
+**Then** 读取 {label}/output/annotation/cluster_{id}_gene2celltype.xml
+**And** 渲染基因-细胞类型关系图
+**And** 展示节点和边的关系
+
+### Story 6.6: 文件下载功能
 
 As a 用户,
 I want 下载分析结果文件,
@@ -545,9 +608,10 @@ So that 可以在其他工具中进一步分析。
 **Given** 结果展示窗口打开
 **When** 用户点击下载按钮
 **Then** 提供以下文件下载:
-- xener_result.zip (主结果)
-- celltype_weight.zip (细胞类型权重)
-- 细分结果refine_*.zip (如果有)
+- {label}/output/xener_result.zip (主结果)
+- {label}/output/celltype_weight.zip (细胞类型权重)
+- {label}/output/annotation/cluster_{id}_gene2celltype.xml (关系图)
+- {label}/output/refine_output/refine_*.zip (细分结果)
 
 ---
 
