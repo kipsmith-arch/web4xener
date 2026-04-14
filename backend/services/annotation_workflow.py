@@ -2,12 +2,19 @@ import os
 import yaml
 import logging
 from pathlib import Path
-from typing import Dict, Any, Optional
+from typing import Dict, Any
 from dotenv import load_dotenv
 
 load_dotenv()
 
-USER_DATA_DIR = Path(os.getenv('USER_DATA_PATH', 'user_data'))
+BASE_DIR = Path(__file__).resolve().parent.parent
+_USER_DATA_PATH = os.getenv('USER_DATA_PATH', '')
+if not _user_data_path:
+    USER_DATA_DIR = BASE_DIR / 'user_data'
+else:
+    USER_DATA_DIR = Path(_USER_DATA_PATH)
+    if not USER_DATA_DIR.is_absolute():
+        USER_DATA_DIR = BASE_DIR / USER_DATA_DIR
 
 logger = logging.getLogger(__name__)
 
@@ -15,6 +22,12 @@ logger = logging.getLogger(__name__)
 class AnnotationWorkflow:
     def __init__(self):
         self._xener_engine = None
+        self._configured_tasks: Dict[str, bool] = {}
+
+    def _validate_path(self, path: Path, base_dir: Path, field_name: str) -> None:
+        resolved = path.resolve()
+        if not str(resolved).startswith(str(base_dir.resolve())):
+            raise ValueError(f"{field_name}路径不能越出用户数据目录: {path}")
 
     def _get_xener_engine(self):
         if self._xener_engine is None:
@@ -32,17 +45,21 @@ class AnnotationWorkflow:
             raise FileNotFoundError(f"配置文件不存在: {config_path}")
 
         with open(config_path, 'r', encoding='utf-8') as f:
-            return yaml.load(f, Loader=yaml.FullLoader)
+            return yaml.safe_load(f)
 
     def _save_config(self, label: str, config: Dict[str, Any]) -> None:
         config_path = self._get_config_path(label)
         with open(config_path, 'w', encoding='utf-8') as f:
             yaml.dump(config, f, default_flow_style=False, allow_unicode=True)
 
-    def _setup_logging(self, outdir: Path) -> None:
+    def _setup_logging(self, label: str, outdir: Path) -> None:
+        if label in self._configured_tasks:
+            return
+
         from xener.utils.logger import add_file_handler, logger as xener_logger
         log_file = outdir / "xener.log"
-        add_file_handler(xener_logger, log_file, disable_console=True, overwrite=True)
+        add_file_handler(xener_logger, log_file, disable_console=True, overwrite=False)
+        self._configured_tasks[label] = True
 
     def _compute_pca(self, adata: Any) -> bool:
         import scanpy as sc
@@ -77,6 +94,10 @@ class AnnotationWorkflow:
             return True
         return False
 
+    def _save_adata(self, xener_ann: Any, adata: Any, h5ad_path: str) -> None:
+        logger.info(f"保存h5ad文件: {h5ad_path}")
+        xener_ann.write_h5ad(adata, h5ad_path)
+
     def init_task(self, label: str) -> Dict[str, Any]:
         try:
             config = self._load_config(label)
@@ -89,22 +110,28 @@ class AnnotationWorkflow:
                 raise ValueError("配置文件缺少 non_model_h5ad 字段")
 
             outdir = USER_DATA_DIR / config['outdir']
+            self._validate_path(outdir, USER_DATA_DIR, 'outdir')
             outdir.mkdir(parents=True, exist_ok=True)
 
-            self._setup_logging(outdir)
+            self._setup_logging(label, outdir)
 
             xener_engine = self._get_xener_engine()
             xener_ann = xener_engine.get_xener_ann()
 
             h5ad_path = USER_DATA_DIR / non_model_h5ad
-            logger.info(f"读取h5ad文件: {h5ad_path}")
+            self._validate_path(h5ad_path, USER_DATA_DIR, 'non_model_h5ad')
+            if not h5ad_path.exists():
+                raise FileNotFoundError(f"h5ad文件不存在: {h5ad_path}")
 
+            logger.info(f"读取h5ad文件: {h5ad_path}")
             adata = xener_ann.read_h5ad(str(h5ad_path))
 
             self._compute_pca(adata)
             self._compute_neighbors(adata)
             self._compute_leiden(adata, config)
             self._compute_umap(adata)
+
+            self._save_adata(xener_ann, adata, str(h5ad_path))
 
             cluster_key = config['cluster_key']
             logger.info(f"初始化任务完成, cluster_key: {cluster_key}")
@@ -125,12 +152,12 @@ class AnnotationWorkflow:
         except Exception as e:
             logger.error(f"初始化任务失败: {e}")
             try:
-                config = self._load_config(label)
-                config['status'] = 'init'
-                config['error_msg'] = str(e)
-                self._save_config(label, config)
-            except Exception as save_error:
-                logger.error(f"保存错误状态失败: {save_error}")
+                if 'config' in dir() and config is not None:
+                    config['status'] = 'init'
+                    config['error_msg'] = str(e)
+                    self._save_config(label, config)
+            except Exception:
+                pass
 
             return {
                 "success": False,

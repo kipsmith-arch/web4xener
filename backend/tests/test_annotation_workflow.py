@@ -26,7 +26,7 @@ class TestAnnotationWorkflow:
 
     @pytest.fixture
     def workflow(self, temp_dirs):
-        with patch('backend.services.annotation_workflow.USER_DATA_DIR', temp_dirs["user_data"]):
+        with patch('backend.services.annotation_workflow.BASE_DIR', Path(temp_dirs["base"])):
             from backend.services.annotation_workflow import AnnotationWorkflow
             workflow = AnnotationWorkflow()
             yield workflow
@@ -112,6 +112,19 @@ class TestAnnotationWorkflow:
         assert path.name == "data_info.yaml"
         assert "my-task" in str(path)
 
+    def test_setup_logging_idempotent(self, workflow, temp_dirs):
+        label = "test-task"
+        outdir = temp_dirs["user_data"] / "test-task" / "output"
+        outdir.mkdir(parents=True, exist_ok=True)
+
+        with patch('backend.services.annotation_workflow.add_file_handler') as mock_add_handler:
+            workflow._setup_logging(label, outdir)
+            workflow._setup_logging(label, outdir)
+
+            assert mock_add_handler.call_count == 1
+
+        assert label in workflow._configured_tasks
+
 
 class TestComputeLogic:
     @pytest.fixture
@@ -129,7 +142,7 @@ class TestComputeLogic:
 
     @pytest.fixture
     def workflow(self, temp_dirs):
-        with patch('backend.services.annotation_workflow.USER_DATA_DIR', temp_dirs["user_data"]):
+        with patch('backend.services.annotation_workflow.BASE_DIR', Path(temp_dirs["base"])):
             from backend.services.annotation_workflow import AnnotationWorkflow
             workflow = AnnotationWorkflow()
             yield workflow
@@ -178,6 +191,56 @@ class TestComputeLogic:
     def test_umap_detection_logic_with_umap(self, workflow):
         adata = self._create_mock_adata(has_umap=True)
         assert 'X_umap' in adata.obsm and adata.obsm['X_umap'].shape[1] == 2
+
+
+class TestH5adValidation:
+    @pytest.fixture
+    def temp_dirs(self):
+        temp_base = tempfile.mkdtemp()
+        user_data_dir = Path(temp_base) / "user_data"
+        user_data_dir.mkdir(parents=True, exist_ok=True)
+
+        yield {
+            "base": temp_base,
+            "user_data": user_data_dir
+        }
+
+        shutil.rmtree(temp_base, ignore_errors=True)
+
+    @pytest.fixture
+    def workflow(self, temp_dirs):
+        with patch('backend.services.annotation_workflow.BASE_DIR', Path(temp_dirs["base"])):
+            from backend.services.annotation_workflow import AnnotationWorkflow
+            workflow = AnnotationWorkflow()
+            yield workflow
+
+    def _create_config(self, label):
+        return {
+            'label': label,
+            'organ': 'Leaf',
+            'model_species': ['Oryza_sativa'],
+            'cluster_key': 'leiden',
+            'non_model_fasta': f'{label}/{label}.fasta',
+            'non_model_h5ad': f'{label}/{label}.h5ad',
+            'outdir': f'{label}/output',
+            'status': 'init',
+            'error_msg': ''
+        }
+
+    def test_init_task_missing_h5ad_file(self, workflow, temp_dirs):
+        label = "test-task"
+        workspace = temp_dirs["user_data"] / label
+        workspace.mkdir(parents=True, exist_ok=True)
+
+        config = self._create_config(label)
+        config_path = workspace / "data_info.yaml"
+        with open(config_path, 'w', encoding='utf-8') as f:
+            yaml.dump(config, f)
+
+        result = workflow.init_task(label)
+
+        assert result["success"] == False
+        assert "h5ad文件不存在" in result["error_msg"]
 
 
 if __name__ == "__main__":
