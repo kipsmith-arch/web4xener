@@ -58,9 +58,9 @@ development_status:
 
   # Epic 3: 任务队列管理
   epic-3: in-progress
-  3-1-任务队列fifo管理: ready-for-dev
-  3-2-任务状态跟踪和更新: ready-for-dev
-  3-3-任务超时处理: ready-for-dev
+  3-1-任务队列fifo管理: review
+  3-2-任务状态跟踪和更新: review
+  3-3-任务超时处理: review
   epic-3-retrospective: optional
 
   # Epic 4: 注释流程实现

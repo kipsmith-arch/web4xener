@@ -7,6 +7,7 @@ from typing import Dict, Any
 from dotenv import load_dotenv
 
 from backend.models.task import TaskSubmitRequest, TaskInfo
+from backend.services.scheduler import task_runner
 
 load_dotenv()
 
@@ -133,6 +134,10 @@ class TaskService:
                     allow_unicode=True
                 )
             logger.info(f"Created config file: {config_path}")
+
+            success, queue_msg = task_runner.enqueue(label)
+            if not success:
+                logger.warning(f"Task {label} created but failed to enqueue: {queue_msg}")
 
             return {
                 "success": True,

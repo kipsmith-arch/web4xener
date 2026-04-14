@@ -13,6 +13,7 @@ from backend.api.routes import init
 from backend.api.routes import config
 from backend.api.routes import tasks
 from backend.core.xener_engine import get_xener_engine
+from backend.services.scheduler import task_runner
 
 load_dotenv()
 
@@ -66,11 +67,19 @@ async def lifespan(app: FastAPI):
         logger.error(f"Failed to initialize Xener engine: {e}")
         app.state.xener_engine = None
 
+    try:
+        task_runner.start()
+        logger.info("Task runner started successfully")
+    except Exception as e:
+        logger.error(f"Failed to start task runner: {e}")
+
     yield
 
     if app.state.xener_engine is not None:
         app.state.xener_engine.cleanup()
         logger.info("Xener engine cleanup completed")
+
+    task_runner.stop()
     logger.info("Application shutdown")
 
 

@@ -1,6 +1,6 @@
 # Story 3.1: 任务队列FIFO管理
 
-Status: ready-for-dev
+Status: review
 
 ---
 
@@ -29,17 +29,17 @@ So that 任务按提交顺序依次处理。
 
 ## Tasks / Subtasks
 
-- [ ] Task 1: 任务队列类实现 (AC: #1)
-  - [ ] Subtask 1.1: 实现FIFO队列数据结构
-  - [ ] Subtask 1.2: 实现enqueue方法添加到队列末尾
-  - [ ] Subtask 1.3: 实现dequeue方法获取队首任务
-- [ ] Task 2: 队列执行控制 (AC: #1)
-  - [ ] Subtask 2.1: 实现单任务执行锁机制
-  - [ ] Subtask 2.2: 任务完成后自动获取下一个任务
-- [ ] Task 3: 队列容量检查 (AC: #2)
-  - [ ] Subtask 3.1: 实现队列长度检查
-  - [ ] Subtask 3.2: 实现队列满时拒绝逻辑
-  - [ ] Subtask 3.3: 返回友好错误消息
+- [x] Task 1: 任务队列类实现 (AC: #1)
+  - [x] Subtask 1.1: 实现FIFO队列数据结构
+  - [x] Subtask 1.2: 实现enqueue方法添加到队列末尾
+  - [x] Subtask 1.3: 实现dequeue方法获取队首任务
+- [x] Task 2: 队列执行控制 (AC: #1)
+  - [x] Subtask 2.1: 实现单任务执行锁机制
+  - [x] Subtask 2.2: 任务完成后自动获取下一个任务
+- [x] Task 3: 队列容量检查 (AC: #2)
+  - [x] Subtask 3.1: 实现队列长度检查
+  - [x] Subtask 3.2: 实现队列满时拒绝逻辑
+  - [x] Subtask 3.3: 返回友好错误消息
 
 ## Dev Notes
 
@@ -160,4 +160,16 @@ BMad Dev Story Agent (Trae IDE)
 
 ### Completion Notes List
 
+- 已实现TaskQueue类，支持FIFO队列操作(enqueue/dequeue)
+- 已实现TaskRunner类，支持单任务执行和自动队里轮询
+- 已添加队列容量检查，满时返回友好错误消息
+- 已集成到main.py应用启动流程
+- 已更新task_service.py在创建任务后自动入队
+
 ### File List
+
+- backend/services/scheduler/__init__.py (新增)
+- backend/services/scheduler/task_queue.py (新增)
+- backend/services/scheduler/task_runner.py (新增)
+- backend/services/task_service.py (修改: 添加任务入队逻辑)
+- backend/main.py (修改: 添加TaskRunner启动/停止)
