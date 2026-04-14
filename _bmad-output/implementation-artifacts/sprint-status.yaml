@@ -57,10 +57,10 @@ development_status:
   epic-2-retrospective: optional
 
   # Epic 3: 任务队列管理
-  epic-3: backlog
-  3-1-任务队列fifo管理: backlog
-  3-2-任务状态跟踪和更新: backlog
-  3-3-任务超时处理: backlog
+  epic-3: in-progress
+  3-1-任务队列fifo管理: ready-for-dev
+  3-2-任务状态跟踪和更新: ready-for-dev
+  3-3-任务超时处理: ready-for-dev
   epic-3-retrospective: optional
 
   # Epic 4: 注释流程实现
