@@ -65,7 +65,7 @@ development_status:
 
   # Epic 4: 注释流程实现
   epic-4: in-progress
-  4-1-初始化任务步骤: in-progress
+  4-1-初始化任务步骤: review
   4-2-获取标记基因: backlog
   4-3-计算基因权重: backlog
   4-4-同源映射: backlog
