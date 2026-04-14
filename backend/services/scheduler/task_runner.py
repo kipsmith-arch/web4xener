@@ -3,14 +3,11 @@ import threading
 import logging
 import time
 import yaml
-from pathlib import Path
+import multiprocessing
 from typing import Optional, Callable, Dict, Any
-from datetime import datetime, timedelta
 from dotenv import load_dotenv
 
 load_dotenv()
-
-from backend.services.scheduler.task_queue import TaskQueue
 
 logger = logging.getLogger(__name__)
 
@@ -18,31 +15,119 @@ MAX_TIME_LIMITS = int(os.getenv('MAX_TIME_LIMITS', '1800'))
 MAX_QUEUE_LEN = int(os.getenv('MAX_QUEUE_LEN', '10'))
 
 
+# =============================================================================
+# 子进程执行函数（必须是模块级函数才能被 pickle）
+# =============================================================================
+
+def _subprocess_entry(task_id: str, config_path: str, cancel_event: multiprocessing.Event,
+                      started_event: multiprocessing.Event):
+    """
+    子进程入口函数，在独立进程中执行注释任务。
+    支持通过 cancel_event 优雅取消，或通过 terminate() 强制终止。
+    """
+    try:
+        started_event.set()  # 通知主线程进程已启动
+
+        from backend.services.annotation_workflow import annotation_workflow
+
+        with open(config_path, 'r', encoding='utf-8') as f:
+            config = yaml.safe_load(f)
+
+        status = config.get('status', 'queued')
+
+        status_steps = [
+            'init', 'get_markers', 'get_gene_weight', 'mapping',
+            'get_topk_gene', 'cell_annotation', 'saving', 'finished'
+        ]
+
+        while status != 'finished' and status in status_steps:
+            if cancel_event.is_set():
+                logger.info(f"Task {task_id} cancelled via event")
+                config['status'] = 'cancelled'
+                config['error_msg'] = '任务已被用户取消'
+                with open(config_path, 'w', encoding='utf-8') as f:
+                    yaml.dump(config, f, default_flow_style=False, allow_unicode=True)
+                return
+
+            if status == 'init':
+                result = annotation_workflow.init_task(task_id)
+            else:
+                # TODO: 临时实现 - 其他步骤尚未完成，先标记为 finished
+                # 后续步骤实现后需移除此逻辑
+                logger.info(f"Skipping step {status} (not fully implemented yet)")
+                config['status'] = 'finished'
+                config['error_msg'] = ''
+                break
+
+            if not result.get('success', False):
+                config['status'] = 'failed'
+                config['error_msg'] = result.get('error_msg', 'Unknown error')
+                break
+
+            config = result.get('config', config)
+            status = config.get('status', 'finished')
+
+            with open(config_path, 'w', encoding='utf-8') as f:
+                yaml.dump(config, f, default_flow_style=False, allow_unicode=True)
+
+        with open(config_path, 'w', encoding='utf-8') as f:
+            yaml.dump(config, f, default_flow_style=False, allow_unicode=True)
+
+        logger.info(f"Task {task_id} execution completed with status: {config.get('status')}")
+
+    except Exception as e:
+        logger.error(f"Task subprocess {task_id} failed: {e}")
+        try:
+            with open(config_path, 'r', encoding='utf-8') as f:
+                config = yaml.safe_load(f)
+            config['status'] = 'failed'
+            config['error_msg'] = str(e)
+            with open(config_path, 'w', encoding='utf-8') as f:
+                yaml.dump(config, f, default_flow_style=False, allow_unicode=True)
+        except Exception:
+            pass
+
+
+# =============================================================================
+# TaskRunner 主类
+# =============================================================================
+
+from backend.services.scheduler.task_queue import TaskQueue
+
+
 class TaskRunner:
     _instance = None
-    _lock = threading.Lock()
+    _instance_lock = threading.Lock()
 
     def __new__(cls):
         if cls._instance is None:
-            with cls._lock:
+            with cls._instance_lock:
                 if cls._instance is None:
                     cls._instance = super().__new__(cls)
-                    cls._instance._initialized = False
+                    # 初始化锁必须在 __new__ 中创建，避免 __init__ race condition
+                    cls._instance._init_lock = threading.Lock()
         return cls._instance
 
     def __init__(self):
-        if self._initialized:
-            return
-        self._initialized = True
+        # 注意：所有实例状态都在 _init_lock 内初始化，避免线程安全问题
+        with self._init_lock:
+            if hasattr(self, '_initialized') and self._initialized:
+                return
 
-        self._task_queue = TaskQueue(max_size=MAX_QUEUE_LEN)
-        self._executing_task: Optional[str] = None
-        self._executing_lock = threading.Lock()
-        self._running = False
-        self._worker_thread: Optional[threading.Thread] = None
-        self._timeout_check_thread: Optional[threading.Thread] = None
-        self._task_start_times: Dict[str, float] = {}
-        self._timeout_callback: Optional[Callable] = None
+            self._task_queue = TaskQueue(max_size=MAX_QUEUE_LEN)
+            self._executing_task: Optional[str] = None
+            self._executing_lock = threading.Lock()
+            self._running = False
+            self._worker_thread: Optional[threading.Thread] = None
+            self._timeout_check_thread: Optional[threading.Thread] = None
+            self._task_start_times: Dict[str, float] = {}
+            self._timeout_callback: Optional[Callable] = None
+            # 使用 multiprocessing.Event 以支持跨进程取消信号
+            self._cancel_events: Dict[str, multiprocessing.Event] = {}
+            self._cancel_lock = threading.Lock()
+            self._task_process: Optional[multiprocessing.Process] = None
+            self._task_config_path: Optional[str] = None
+            self._initialized = True
 
     def set_timeout_callback(self, callback: Callable[[str], None]):
         self._timeout_callback = callback
@@ -63,11 +148,45 @@ class TaskRunner:
 
     def stop(self):
         self._running = False
+
+        # 强制终止正在运行的任务进程
+        self._terminate_task_process()
+
+        with self._cancel_lock:
+            for event in self._cancel_events.values():
+                event.set()
+            self._cancel_events.clear()
+
         if self._worker_thread and self._worker_thread.is_alive():
             self._worker_thread.join(timeout=5)
         if self._timeout_check_thread and self._timeout_check_thread.is_alive():
             self._timeout_check_thread.join(timeout=5)
         logger.info("TaskRunner stopped")
+
+    def _terminate_task_process(self):
+        """强制终止当前运行的任务子进程"""
+        with self._executing_lock:
+            if self._task_process and self._task_process.is_alive():
+                logger.info(f"Terminating running task process: {self._task_process.name}")
+                self._task_process.terminate()  # SIGTERM
+                self._task_process.join(timeout=3)
+                if self._task_process.is_alive():
+                    logger.warning(f"Process still alive after SIGTERM, sending SIGKILL")
+                    self._task_process.kill()  # SIGKILL
+                    self._task_process.join(timeout=2)
+                self._task_process = None
+
+                # 更新任务状态为已终止
+                if self._executing_task and self._task_config_path:
+                    try:
+                        with open(self._task_config_path, 'r', encoding='utf-8') as f:
+                            config = yaml.safe_load(f)
+                        config['status'] = 'cancelled'
+                        config['error_msg'] = '任务已被系统强制终止'
+                        with open(self._task_config_path, 'w', encoding='utf-8') as f:
+                            yaml.dump(config, f, default_flow_style=False, allow_unicode=True)
+                    except Exception as e:
+                        logger.error(f"Failed to update cancelled task status: {e}")
 
     def enqueue(self, task_id: str) -> tuple[bool, str]:
         if self._task_queue.is_full():
@@ -78,6 +197,16 @@ class TaskRunner:
             return True, "任务已添加到队列"
         return False, "任务入队失败"
 
+    def _get_cancel_event(self, task_id: str) -> multiprocessing.Event:
+        with self._cancel_lock:
+            if task_id not in self._cancel_events:
+                self._cancel_events[task_id] = multiprocessing.Event()
+            return self._cancel_events[task_id]
+
+    def _clear_cancel_event(self, task_id: str):
+        with self._cancel_lock:
+            self._cancel_events.pop(task_id, None)
+
     def _run_loop(self):
         while self._running:
             task_id = self._task_queue.dequeue()
@@ -85,9 +214,14 @@ class TaskRunner:
                 time.sleep(1)
                 continue
 
-            self._execute_task(task_id)
+            self._execute_task_async(task_id)
 
-    def _execute_task(self, task_id: str):
+    def _execute_task_async(self, task_id: str):
+        """启动一个独立进程执行任务，支持强制终止"""
+        from backend.services.annotation_workflow import USER_DATA_DIR
+
+        config_path = str(USER_DATA_DIR / task_id / "data_info.yaml")
+
         with self._executing_lock:
             if self._executing_task is not None:
                 logger.warning(f"Another task {self._executing_task} is executing, re-queue {task_id}")
@@ -95,62 +229,21 @@ class TaskRunner:
                 return
             self._executing_task = task_id
             self._task_start_times[task_id] = time.time()
+            self._task_config_path = config_path
 
-        try:
-            logger.info(f"Starting task execution: {task_id}")
-            self._execute_annotation(task_id)
-        except Exception as e:
-            logger.error(f"Task {task_id} failed: {e}")
-            self._update_task_status(task_id, "failed", error_msg=str(e))
-        finally:
-            with self._executing_lock:
-                self._executing_task = None
-                self._task_start_times.pop(task_id, None)
+        # 创建跨进程取消事件
+        cancel_event = self._get_cancel_event(task_id)
+        started_event = multiprocessing.Event()
 
-    def _execute_annotation(self, label: str):
-        from backend.services.annotation_workflow import annotation_workflow
-        from backend.core.xener_engine import get_xener_engine
+        self._task_process = multiprocessing.Process(
+            target=_subprocess_entry,
+            args=(task_id, config_path, cancel_event, started_event),
+            name=f"TaskRunner-Subprocess-{task_id}"
+        )
+        self._task_process.start()
 
-        xener_engine = get_xener_engine()
-        xener_ann = xener_engine.get_xener_ann()
-
-        from backend.services.annotation_workflow import USER_DATA_DIR
-
-        config_path = USER_DATA_DIR / label / "data_info.yaml"
-        if not config_path.exists():
-            raise FileNotFoundError(f"Config file not found: {config_path}")
-
-        with open(config_path, 'r', encoding='utf-8') as f:
-            config = yaml.safe_load(f)
-
-        status = config.get('status', 'queued')
-
-        status_steps = [
-            'init', 'get_markers', 'get_gene_weight', 'mapping',
-            'get_topk_gene', 'cell_annotation', 'saving', 'finished'
-        ]
-
-        while status != 'finished' and status in status_steps:
-            if status == 'init':
-                result = annotation_workflow.init_task(label)
-            else:
-                logger.info(f"Skipping step {status} (not fully implemented yet)")
-                config['status'] = 'finished'
-                config['error_msg'] = ''
-                break
-
-            if not result.get('success', False):
-                config['status'] = 'failed'
-                config['error_msg'] = result.get('error_msg', 'Unknown error')
-                break
-
-            config = result.get('config', config)
-            status = config.get('status', 'finished')
-
-        with open(config_path, 'w', encoding='utf-8') as f:
-            yaml.dump(config, f, default_flow_style=False, allow_unicode=True)
-
-        logger.info(f"Task {label} execution completed with status: {config.get('status')}")
+        # 等待进程内部初始化完成
+        started_event.wait(timeout=5)
 
     def _update_task_status(self, label: str, status: str, error_msg: str = ""):
         from backend.services.annotation_workflow import USER_DATA_DIR
@@ -189,7 +282,15 @@ class TaskRunner:
             if elapsed > MAX_TIME_LIMITS:
                 logger.warning(f"Task {task_id} timed out after {elapsed} seconds")
                 error_msg = f"任务执行超过{MAX_TIME_LIMITS // 60}分钟，已被系统强制停止"
+
+                # 先尝试优雅取消（设置 cancel_event，让子进程在步骤边界退出）
+                cancel_event = self._get_cancel_event(task_id)
+                cancel_event.set()
+
                 self._update_task_status(task_id, "timeout", error_msg)
+
+                # 如果 cancel_event 设置后任务仍未停止，强制 terminate
+                self._terminate_task_process()
 
                 if self._timeout_callback:
                     try:
@@ -220,7 +321,7 @@ class TaskRunner:
 
         status = config.get('status', 'unknown')
         progress_steps = ['queued', 'init', 'get_markers', 'get_gene_weight', 'mapping',
-                          'get_topk_gene', 'cell_annotation', 'saving', 'finished', 'failed', 'timeout']
+                          'get_topk_gene', 'cell_annotation', 'saving', 'finished', 'failed', 'timeout', 'cancelled']
 
         progress = 0
         step_name = ""
@@ -237,7 +338,8 @@ class TaskRunner:
                 'saving': '保存结果',
                 'finished': '已完成',
                 'failed': '失败',
-                'timeout': '超时'
+                'timeout': '超时',
+                'cancelled': '已取消'
             }
             step_name = step_names.get(status, status)
 
@@ -256,6 +358,29 @@ class TaskRunner:
             "model_species": config.get('model_species', []),
             "cluster_key": config.get('cluster_key', 'leiden')
         }
+
+    def cancel_task(self, task_id: str) -> bool:
+        """
+        请求取消任务。
+        - 如果任务正在执行：设置取消事件（优雅取消）+ terminate()（强制终止）
+        - 如果任务在队列中：从队列移除
+        返回 True 表示取消请求已处理。
+        """
+        with self._executing_lock:
+            if self._executing_task == task_id:
+                cancel_event = self._get_cancel_event(task_id)
+                cancel_event.set()
+                logger.info(f"Task {task_id} cancel event set")
+
+                # 立即 terminate 强制终止进程（cancel_event.set() 是优雅取消的备用）
+                self._terminate_task_process()
+                return True
+
+        if self._task_queue.remove(task_id):
+            logger.info(f"Task {task_id} removed from queue")
+            return True
+
+        return False
 
 
 task_runner = TaskRunner()
