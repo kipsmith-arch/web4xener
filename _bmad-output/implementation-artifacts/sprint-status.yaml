@@ -35,7 +35,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 
 generated: 2026-04-13T00:00:00.000Z
-last_updated: 2026-04-13T13:30:00.000Z
+last_updated: 2026-04-14
 project: web_new
 project_key: NOKEY
 tracking_system: file-system
@@ -64,8 +64,8 @@ development_status:
   epic-3-retrospective: optional
 
   # Epic 4: 注释流程实现
-  epic-4: backlog
-  4-1-初始化任务步骤: backlog
+  epic-4: in-progress
+  4-1-初始化任务步骤: in-progress
   4-2-获取标记基因: backlog
   4-3-计算基因权重: backlog
   4-4-同源映射: backlog
