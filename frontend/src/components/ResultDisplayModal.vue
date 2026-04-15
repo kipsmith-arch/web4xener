@@ -118,7 +118,7 @@
               <el-select
                 v-model="candidateCelltype1"
                 placeholder="请选择细胞类型1"
-                style="width: 200px; margin-right: 16px;"
+                style="width: 50%; margin-right: 16px;"
                 :disabled="!selectedCluster"
                 @change="handleCandidateChange"
               >
@@ -132,7 +132,7 @@
               <el-select
                 v-model="candidateCelltype2"
                 placeholder="请选择细胞类型2"
-                style="width: 200px; margin-right: 16px;"
+                style="width: 50%; margin-right: 16px;"
                 :disabled="!selectedCluster"
                 @change="handleCandidateChange"
               >
@@ -338,10 +338,17 @@ function renderUmap(canvas, data, highlightCluster) {
   const celltypes = data.celltypes
 
   // 计算范围
+  // 处理空数组情况
+  if (!umap1.length || !umap2.length) return
+
   const xMin = Math.min(...umap1)
   const xMax = Math.max(...umap1)
   const yMin = Math.min(...umap2)
   const yMax = Math.max(...umap2)
+
+  // 处理 xMax == xMin 或 yMax == yMin 的情况
+  const xRange = xMax - xMin || 1
+  const yRange = yMax - yMin || 1
 
   // 颜色映射
   const colorMap = {}
@@ -356,8 +363,11 @@ function renderUmap(canvas, data, highlightCluster) {
 
   // 绘制点
   for (let i = 0; i < umap1.length; i++) {
-    const x = ((umap1[i] - xMin) / (xMax - xMin)) * (width - 40) + 20
-    const y = ((umap2[i] - yMin) / (yMax - yMin)) * (height - 40) + 20
+    // 跳过 NaN 值
+    if (isNaN(umap1[i]) || isNaN(umap2[i])) continue
+
+    const x = ((umap1[i] - xMin) / xRange) * (width - 40) + 20
+    const y = ((umap2[i] - yMin) / yRange) * (height - 40) + 20
 
     let color = colorMap[celltypes[i]] || '#999999'
     let alpha = 1
@@ -438,12 +448,16 @@ function handleCandidateChange() {
 function renderGeneGraph(xmlContent) {
   if (!geneGraphContainer.value) return
 
-  // 简单的SVG渲染
+  // 使用 textContent 防止 XSS，而不是 innerHTML
   geneGraphContainer.value.innerHTML = `
     <div class="gene-graph-placeholder">
-      <pre>${xmlContent.substring(0, 500)}${xmlContent.length > 500 ? '...' : ''}</pre>
+      <pre></pre>
     </div>
   `
+  const pre = geneGraphContainer.value.querySelector('pre')
+  if (pre) {
+    pre.textContent = xmlContent.substring(0, 500) + (xmlContent.length > 500 ? '...' : '')
+  }
 }
 
 // 生成细分
@@ -644,5 +658,9 @@ function handleClose() {
 
 :deep(.el-table .cell) {
   padding: 4px 8px;
+}
+
+:deep(.el-table__body-wrapper tr:hover) {
+  background-color: #F7FAFC;
 }
 </style>

@@ -36,9 +36,10 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 
 generated: 2026-04-13T00:00:00.000Z
-last_updated: 2026-04-15
+last_updated: 2026-04-16
 # 4-2 code review: clean, 2026-04-15
 # 4-6 cell_annotation: review, 2026-04-15
+# 5-1 code review: done (all issues fixed), 2026-04-16
 # epic-3 review completed: 2026-04-14
 project: web_new
 project_key: NOKEY
@@ -80,7 +81,7 @@ development_status:
 
   # Epic 5: 细分流程实现
   epic-5: in-progress
-  5-1-簇选择和细胞类型候选: review
+  5-1-簇选择和细胞类型候选: done
   5-2-执行细分分析: backlog
   5-3-细分结果展示: backlog
   epic-5-retrospective: optional

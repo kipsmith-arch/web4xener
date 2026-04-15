@@ -8,7 +8,6 @@ from pydantic import BaseModel
 import pandas as pd
 import yaml
 
-from backend.core.xener_engine import get_xener_engine
 
 logger = logging.getLogger(__name__)
 
@@ -17,6 +16,12 @@ router = APIRouter(prefix="/api", tags=["results"])
 
 def get_task_workspace(task_id: str) -> Path:
     """获取任务工作区路径，验证任务是否存在"""
+    # 验证 task_id 格式，防止路径遍历
+    if not task_id or not isinstance(task_id, str):
+        raise HTTPException(status_code=400, detail="无效的任务ID")
+    if '..' in task_id or '/' in task_id or '\\' in task_id:
+        raise HTTPException(status_code=400, detail="无效的任务ID")
+
     base_dir = Path(__file__).resolve().parent.parent.parent
     user_data_path = os.getenv('USER_DATA_PATH', '')
     if user_data_path:
@@ -31,7 +36,7 @@ def get_task_workspace(task_id: str) -> Path:
     config_file = workspace / "data_info.yaml"
 
     if not config_file.exists():
-        raise HTTPException(status_code=404, detail=f"任务 {task_id} 不存在")
+        raise HTTPException(status_code=404, detail="任务不存在")
 
     return workspace
 
@@ -66,6 +71,13 @@ class CelltypeWeightResponse(BaseModel):
     weights: List[CelltypeWeightItem]
 
 
+class UmapDataResponse(BaseModel):
+    umap: dict
+    clusters: List
+    celltypes: List[str]
+    cluster_key: str
+
+
 @router.get("/tasks/{task_id}/result/clusters", response_model=ClustersResponse)
 async def get_clusters(task_id: str):
     """获取任务结果的簇列表"""
@@ -79,7 +91,7 @@ async def get_clusters(task_id: str):
         if not xener_result_path.exists():
             raise HTTPException(
                 status_code=404,
-                detail=f"结果文件不存在: xener_result.zip"
+                detail="结果文件不存在"
             )
 
         # 读取 xener_result.zip 获取簇列表
@@ -194,7 +206,7 @@ async def get_gene_graph(
         raise HTTPException(status_code=500, detail=f"获取基因关系图失败: {str(e)}")
 
 
-@router.get("/tasks/{task_id}/result/umap")
+@router.get("/tasks/{task_id}/result/umap", response_model=UmapDataResponse)
 async def get_umap_data(task_id: str):
     """获取UMAP数据用于可视化"""
     try:
@@ -207,22 +219,22 @@ async def get_umap_data(task_id: str):
         if not xener_result_path.exists():
             raise HTTPException(
                 status_code=404,
-                detail=f"结果文件不存在: xener_result.zip"
+                detail="结果文件不存在"
             )
 
         # 读取 xener_result.zip
         df = pd.read_csv(xener_result_path)
 
         # 返回UMAP数据和聚类信息
-        return {
-            "umap": {
+        return UmapDataResponse(
+            umap={
                 "UMAP_1": df['UMAP_1'].tolist(),
                 "UMAP_2": df['UMAP_2'].tolist()
             },
-            "clusters": df[cluster_key].tolist(),
-            "celltypes": df['xener'].tolist(),
-            "cluster_key": cluster_key
-        }
+            clusters=df[cluster_key].tolist(),
+            celltypes=df['xener'].tolist(),
+            cluster_key=cluster_key
+        )
 
     except HTTPException:
         raise
