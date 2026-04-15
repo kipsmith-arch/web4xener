@@ -513,13 +513,18 @@ class AnnotationWorkflow:
                 # 保存结果文件
                 celltype_weight_file = outdir / 'celltype_weight.zip'
                 homolo2celltype_file = outdir / 'homolo2celltype.zip'
+                cluster2celltype_file = outdir / 'cluster2celltype.yaml'
 
                 celltype_weight.to_csv(celltype_weight_file, index=False)
                 homolo2celltype.to_csv(homolo2celltype_file, index=False)
+                with open(cluster2celltype_file, 'w', encoding='utf-8') as f:
+                    yaml.dump(cluster2celltype, f, default_flow_style=False, allow_unicode=True)
                 config['celltype_weight'] = str(celltype_weight_file)
                 config['homolo2celltype'] = str(homolo2celltype_file)
+                config['cluster2celltype'] = str(cluster2celltype_file)
                 logger.info(f"细胞类型权重已保存到: {celltype_weight_file}")
                 logger.info(f"同源到细胞类型映射已保存到: {homolo2celltype_file}")
+                logger.info(f"聚类到细胞类型映射已保存到: {cluster2celltype_file}")
 
             config['status'] = 'saving'
             config['error_msg'] = ''
@@ -550,6 +555,96 @@ class AnnotationWorkflow:
                 "status": "cell_annotation",
                 "error_msg": str(e),
                 "message": f"细胞注释失败: {str(e)}"
+            }
+
+    def save_results(self, label: str) -> Dict[str, Any]:
+        config = None
+        try:
+            config = self._load_config(label)
+
+            # AC2: 跳过已保存的结果
+            if config.get('status') == 'finished':
+                logger.info("保存结果已完成，跳过")
+                return {
+                    "success": True,
+                    "label": label,
+                    "status": config['status'],
+                    "message": "保存结果已完成，跳过"
+                }
+
+            config['status'] = 'saving'
+            config['error_msg'] = ''
+            self._save_config(label, config)
+
+            outdir, xener_ann, h5ad_path = self._prepare_workspace(label, config)
+
+            logger.info("保存结果")
+            adata = xener_ann.read_h5ad(str(h5ad_path))
+
+            cluster_key = config.get('cluster_key', 'leiden')
+            cluster2celltype_path = config.get('cluster2celltype', None)
+
+            if not cluster2celltype_path:
+                raise ValueError("配置文件缺少 cluster2celltype 字段")
+
+            cluster2celltype_path = Path(cluster2celltype_path)
+            self._validate_path(cluster2celltype_path, USER_DATA_DIR, 'cluster2celltype')
+            with open(cluster2celltype_path, 'r', encoding='utf-8') as f:
+                cluster2celltype = yaml.safe_load(f)
+
+            # 将cluster_key列和xener列写入adata.obs
+            adata.obs['xener'] = adata.obs[cluster_key].map(cluster2celltype)
+
+            # 生成UMAP坐标数据
+            umap_df = pd.DataFrame(
+                adata.obsm['X_umap'],
+                columns=['UMAP_1', 'UMAP_2'],
+                index=adata.obs_names
+            )
+
+            # 读取cluster_key和xener列，合并到umap_df
+            result_df = pd.concat([umap_df, adata.obs[[cluster_key, 'xener']].copy()], axis=1)
+
+            # 保存xener_result.zip
+            xener_result_file = outdir / 'xener_result.zip'
+            result_df.to_csv(xener_result_file, index=False)
+            logger.info(f"xener结果已保存到: {xener_result_file}")
+
+            # 保存配置到task_config.yaml
+            task_config_file = outdir / 'task_config.yaml'
+            with open(task_config_file, 'w', encoding='utf-8') as f:
+                yaml.dump(config, f, default_flow_style=False, allow_unicode=True)
+            logger.info(f"任务配置已保存到: {task_config_file}")
+
+            # 更新status为finished
+            config['status'] = 'finished'
+            self._save_config(label, config)
+
+            return {
+                "success": True,
+                "label": label,
+                "status": config['status'],
+                "xener_result_file": str(xener_result_file),
+                "task_config_file": str(task_config_file),
+                "message": "保存结果完成"
+            }
+
+        except Exception as e:
+            logger.error(f"保存结果失败: {e}")
+            if config is not None:
+                try:
+                    config['status'] = 'saving'
+                    config['error_msg'] = str(e)
+                    self._save_config(label, config)
+                except Exception as save_err:
+                    logger.error(f"保存配置失败: {save_err}")
+
+            return {
+                "success": False,
+                "label": label,
+                "status": "saving",
+                "error_msg": str(e),
+                "message": f"保存结果失败: {str(e)}"
             }
 
 

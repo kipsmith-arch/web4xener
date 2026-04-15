@@ -855,9 +855,11 @@ class TestCellAnnotation:
         mock_homolo2celltype = MagicMock()
         mock_homolo2celltype.to_csv = MagicMock()
 
+        mock_cluster2celltype = {'0': 'T_cell', '1': 'B_cell'}
+
         mock_xener_ann = MagicMock()
         mock_xener_ann.cell_annotation.return_value = (
-            MagicMock(),  # cluster2celltype
+            mock_cluster2celltype,  # cluster2celltype
             MagicMock(),  # cluster2max_initweight_celltype
             mock_celltype_weight,
             MagicMock(),  # cluster_celltype_ann
@@ -885,6 +887,7 @@ class TestCellAnnotation:
         assert saved_config['status'] == 'saving'
         assert 'celltype_weight' in saved_config
         assert 'homolo2celltype' in saved_config
+        assert 'cluster2celltype' in saved_config
 
     def test_cell_annotation_skip_if_exists(self, workflow, temp_dirs):
         label = "test-task"
@@ -957,6 +960,134 @@ class TestCellAnnotation:
             saved_config = yaml.safe_load(f)
 
         assert saved_config['status'] == 'cell_annotation'
+        assert saved_config['error_msg'] != ''
+
+
+class TestSaveResults:
+    def _create_config(self, label, extra_config=None):
+        config = {
+            'label': label,
+            'organ': 'Leaf',
+            'model_species': ['Oryza_sativa'],
+            'cluster_key': 'leiden',
+            'non_model_h5ad': f'{label}/{label}.h5ad',
+            'outdir': f'{label}/output',
+            'status': 'saving',
+            'error_msg': ''
+        }
+        if extra_config:
+            config.update(extra_config)
+        return config
+
+    def test_save_results_success(self, workflow, temp_dirs):
+        import pandas as pd
+        label = "test-task"
+        workspace = temp_dirs["user_data"] / label
+        workspace.mkdir(parents=True, exist_ok=True)
+        outdir = workspace / "output"
+        outdir.mkdir(parents=True, exist_ok=True)
+
+        h5ad_file = workspace / f"{label}.h5ad"
+        h5ad_file.touch()
+
+        cluster2celltype_file = workspace / "cluster2celltype.yaml"
+        with open(cluster2celltype_file, 'w', encoding='utf-8') as f:
+            yaml.dump({'0': 'T_cell', '1': 'B_cell', '2': 'NK_cell'}, f)
+
+        config = self._create_config(label, {
+            'cluster2celltype': str(cluster2celltype_file)
+        })
+        config_path = workspace / "data_info.yaml"
+        with open(config_path, 'w', encoding='utf-8') as f:
+            yaml.dump(config, f)
+
+        mock_adata = MagicMock()
+        mock_adata.obsm = {'X_umap': [[1.0, 2.0], [3.0, 4.0], [5.0, 6.0]]}
+        mock_adata.obs = pd.DataFrame({
+            'leiden': ['0', '1', '2'],
+            'xener': ['T_cell', 'B_cell', 'NK_cell']
+        })
+        mock_adata.obs_names = ['cell1', 'cell2', 'cell3']
+
+        mock_xener_ann = MagicMock()
+        mock_xener_ann.read_h5ad.return_value = mock_adata
+
+        mock_xener_engine = MagicMock()
+        mock_xener_engine.get_xener_ann.return_value = mock_xener_ann
+
+        with patch.object(workflow, '_get_xener_engine', return_value=mock_xener_engine):
+            result = workflow.save_results(label)
+
+        assert result["success"] == True
+        assert result["status"] == "finished"
+        assert "xener_result_file" in result
+        assert "task_config_file" in result
+
+        saved_config_path = workspace / "data_info.yaml"
+        with open(saved_config_path, 'r', encoding='utf-8') as f:
+            saved_config = yaml.safe_load(f)
+
+        assert saved_config['status'] == 'finished'
+
+        xener_result = outdir / 'xener_result.zip'
+        assert xener_result.exists()
+
+        task_config = outdir / 'task_config.yaml'
+        assert task_config.exists()
+
+    def test_save_results_skip_if_finished(self, workflow, temp_dirs):
+        label = "test-task"
+        workspace = temp_dirs["user_data"] / label
+        workspace.mkdir(parents=True, exist_ok=True)
+        outdir = workspace / "output"
+        outdir.mkdir(parents=True, exist_ok=True)
+
+        config = self._create_config(label)
+        config['status'] = 'finished'
+        config_path = workspace / "data_info.yaml"
+        with open(config_path, 'w', encoding='utf-8') as f:
+            yaml.dump(config, f)
+
+        result = workflow.save_results(label)
+
+        assert result["success"] == True
+        assert result["status"] == 'finished'
+        assert "跳过" in result["message"]
+
+    def test_save_results_error_handling(self, workflow, temp_dirs):
+        label = "test-task"
+        workspace = temp_dirs["user_data"] / label
+        workspace.mkdir(parents=True, exist_ok=True)
+        outdir = workspace / "output"
+        outdir.mkdir(parents=True, exist_ok=True)
+
+        h5ad_file = workspace / f"{label}.h5ad"
+        h5ad_file.touch()
+
+        config = self._create_config(label)
+        config['cluster2celltype'] = 'nonexistent.yaml'
+        config_path = workspace / "data_info.yaml"
+        with open(config_path, 'w', encoding='utf-8') as f:
+            yaml.dump(config, f)
+
+        mock_xener_engine = MagicMock()
+        mock_xener_ann = MagicMock()
+        mock_xener_ann.read_h5ad.side_effect = RuntimeError("Read error")
+        mock_xener_engine.get_xener_ann.return_value = mock_xener_ann
+
+        with patch.object(workflow, '_get_xener_engine', return_value=mock_xener_engine):
+            result = workflow.save_results(label)
+
+        assert result["success"] == False
+        assert result["status"] == "saving"
+        assert "error_msg" in result
+        assert result["error_msg"] != ""
+
+        saved_config_path = workspace / "data_info.yaml"
+        with open(saved_config_path, 'r', encoding='utf-8') as f:
+            saved_config = yaml.safe_load(f)
+
+        assert saved_config['status'] == 'saving'
         assert saved_config['error_msg'] != ''
 
 
