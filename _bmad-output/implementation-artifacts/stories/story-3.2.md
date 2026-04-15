@@ -1,6 +1,6 @@
 # Story 3.2: 任务状态跟踪和更新
 
-Status: review
+Status: done
 
 ---
 
@@ -244,3 +244,50 @@ BMad Dev Story Agent (Trae IDE)
 
 - backend/api/routes/tasks.py (修改: 添加状态查询API)
 - backend/services/scheduler/task_runner.py (修改: 添加get_task_status方法)
+
+---
+
+## Review Findings
+
+### Decision Needed (0项)
+
+无
+
+### Patch (12项)
+
+- [x] [Review][Patch] API路径重复定义 - /tasks 实际为 /api/tasks/tasks [tasks.py:58] - (已由后续提交修复)
+- [x] [Review][Patch] Singleton线程安全问题 - _initialized非原子操作 [task_runner.py:39-46] - (已由后续提交修复)
+- [x] [Review][Patch] 任务执行锁粒度问题 - _task_start_times在锁外访问 [task_runner.py:100-110] - (已由后续提交修复)
+- [x] [Review][Patch] 环境变量解析无异常保护 - 非数字值会崩溃 [task_runner.py:14-15]
+- [x] [Review][Patch] 文件并发读写无保护 - 多任务同时写data_info.yaml [task_runner.py:145-175] - (已使用进程隔离)
+- [x] [Review][Patch] 未知status值未处理 - 传入'in_progress'会显示异常 [task_runner.py:345-346]
+- [x] [Review][Patch] 任务取消后仍触发超时 - 缺少状态校验 [task_runner.py:188-198] - (已添加cancelled状态)
+- [x] [Review][Patch] user_data_path目录不存在时返回空 - 应创建目录 [tasks.py:114]
+- [x] [Review][Patch] TaskQueue max_size为0或负数无校验 [task_queue.py:11-13]
+- [x] [Review][Patch] 缺少/api/tasks/{task_id}/status端点 - Story要求但未实现 [tasks.py:80] - (已实现)
+- [x] [Review][Patch] 进度格式不匹配 - 返回percent而非"[3/7] 步骤名" [task_runner.py:350]
+- [x] [Review][Patch] Worker线程重入未保护 - start()可被多次调用 [task_runner.py:135-138] - (已修复)
+
+### Defer (2项)
+
+- [x] [Review][Defer] 前端轮询未实现 — Story标记为延期到前端阶段 [story-3.2.md]
+- [x] [Review][Defer] 超时回调异常吞没 — 不影响主流程 [task_runner.py:194-198]
+
+---
+
+### 代码审查摘要 (第二轮)
+
+| 类别 | 数量 |
+|------|------|
+| 决策需确定 | 0 |
+| 待修复 | 1 |
+| 延期处理 | 1 |
+| 已正确 | 3 |
+
+### Patch (1项)
+
+- [x] [Review][Patch] 环境变量解析逻辑有瑕疵 - or在int()内部无法捕获ValueError [task_runner.py:14-15] - 已使用_parse_int_env函数修复
+
+### Defer (1项)
+
+- [x] [Review][Defer] display_text边界情况 - 已在主流程处理 [task_runner.py:350]

@@ -67,12 +67,12 @@ development_status:
   # Epic 4: 注释流程实现
   epic-4: in-progress
   4-1-初始化任务步骤: done
-  4-2-获取标记基因: backlog
-  4-3-计算基因权重: backlog
-  4-4-同源映射: backlog
-  4-5-获取top基因: backlog
-  4-6-细胞注释: backlog
-  4-7-保存结果: backlog
+  4-2-获取标记基因: ready-for-dev
+  4-3-计算基因权重: ready-for-dev
+  4-4-同源映射: ready-for-dev
+  4-5-获取top基因: ready-for-dev
+  4-6-细胞注释: ready-for-dev
+  4-7-保存结果: ready-for-dev
   epic-4-retrospective: optional
 
   # Epic 5: 细分流程实现
