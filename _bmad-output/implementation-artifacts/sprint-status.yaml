@@ -73,7 +73,7 @@ development_status:
   4-3-计算基因权重: done
   4-4-同源映射: done
   4-5-获取top基因: done
-  4-6-细胞注释: review
+  4-6-细胞注释: done
   4-7-保存结果: ready-for-dev
   epic-4-retrospective: optional
 

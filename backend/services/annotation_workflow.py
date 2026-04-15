@@ -471,6 +471,7 @@ class AnnotationWorkflow:
                 self._validate_path(celltype_weight_path, USER_DATA_DIR, 'celltype_weight')
                 self._validate_path(homolo2celltype_path, USER_DATA_DIR, 'homolo2celltype')
                 if celltype_weight_path.exists() and homolo2celltype_path.exists():
+                    logger.info("细胞注释")
                     logger.info(f"读取已存在的细胞注释结果: celltype_weight={celltype_weight_path}, homolo2celltype={homolo2celltype_path}")
             else:
                 topk_markers_path = config.get('topk_markers', None)
@@ -505,6 +506,9 @@ class AnnotationWorkflow:
                     topk_markers, annotation_info_path, organ,
                     threshold, candidate_annotation, save=False,
                     mode=mode, decay_factor=decay_factor)
+
+                if celltype_weight is None or homolo2celltype is None:
+                    raise ValueError("cell_annotation 返回值为 None")
 
                 # 保存结果文件
                 celltype_weight_file = outdir / 'celltype_weight.zip'
