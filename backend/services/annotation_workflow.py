@@ -4,6 +4,7 @@ import logging
 from pathlib import Path
 from typing import Dict, Any
 from dotenv import load_dotenv
+import pandas as pd
 
 load_dotenv()
 
@@ -88,7 +89,8 @@ class AnnotationWorkflow:
 
     def _compute_umap(self, adata: Any) -> bool:
         import scanpy as sc
-        if 'X_umap' not in adata.obsm or adata.obsm['X_umap'].shape[1] != 2:
+        existing = adata.obsm.get('X_umap', None)
+        if existing is None or existing.shape[1] != 2:
             logger.info('计算UMAP')
             sc.tl.umap(adata)
             return True
@@ -98,30 +100,37 @@ class AnnotationWorkflow:
         logger.info(f"保存h5ad文件: {h5ad_path}")
         xener_ann.write_h5ad(adata, h5ad_path)
 
+    def _prepare_workspace(self, label: str, config: Dict[str, Any]):
+        """准备工作空间：验证路径、创建目录、设置日志"""
+        non_model_h5ad = config.get('non_model_h5ad', None)
+        if not non_model_h5ad:
+            raise ValueError("配置文件缺少 non_model_h5ad 字段")
+
+        outdir = USER_DATA_DIR / config['outdir']
+        self._validate_path(outdir, USER_DATA_DIR, 'outdir')
+        outdir.mkdir(parents=True, exist_ok=True)
+
+        self._setup_logging(label, outdir)
+
+        xener_engine = self._get_xener_engine()
+        xener_ann = xener_engine.get_xener_ann()
+
+        h5ad_path = USER_DATA_DIR / non_model_h5ad
+        self._validate_path(h5ad_path, USER_DATA_DIR, 'non_model_h5ad')
+        if not h5ad_path.exists():
+            raise FileNotFoundError(f"h5ad文件不存在: {h5ad_path}")
+
+        return outdir, xener_ann, h5ad_path
+
     def init_task(self, label: str) -> Dict[str, Any]:
+        config = None
         try:
             config = self._load_config(label)
 
             config['status'] = 'init'
             config['error_msg'] = ''
 
-            non_model_h5ad = config.get('non_model_h5ad', None)
-            if not non_model_h5ad:
-                raise ValueError("配置文件缺少 non_model_h5ad 字段")
-
-            outdir = USER_DATA_DIR / config['outdir']
-            self._validate_path(outdir, USER_DATA_DIR, 'outdir')
-            outdir.mkdir(parents=True, exist_ok=True)
-
-            self._setup_logging(label, outdir)
-
-            xener_engine = self._get_xener_engine()
-            xener_ann = xener_engine.get_xener_ann()
-
-            h5ad_path = USER_DATA_DIR / non_model_h5ad
-            self._validate_path(h5ad_path, USER_DATA_DIR, 'non_model_h5ad')
-            if not h5ad_path.exists():
-                raise FileNotFoundError(f"h5ad文件不存在: {h5ad_path}")
+            outdir, xener_ann, h5ad_path = self._prepare_workspace(label, config)
 
             logger.info(f"读取h5ad文件: {h5ad_path}")
             adata = xener_ann.read_h5ad(str(h5ad_path))
@@ -151,13 +160,13 @@ class AnnotationWorkflow:
 
         except Exception as e:
             logger.error(f"初始化任务失败: {e}")
-            try:
-                if 'config' in dir() and config is not None:
+            if config is not None:
+                try:
                     config['status'] = 'init'
                     config['error_msg'] = str(e)
                     self._save_config(label, config)
-            except Exception:
-                pass
+                except Exception:
+                    pass
 
             return {
                 "success": False,
@@ -165,6 +174,132 @@ class AnnotationWorkflow:
                 "status": "init",
                 "error_msg": str(e),
                 "message": f"初始化任务失败: {str(e)}"
+            }
+
+    def get_markers(self, label: str) -> Dict[str, Any]:
+        config = None
+        try:
+            config = self._load_config(label)
+
+            config['status'] = 'get_markers'
+            config['error_msg'] = ''
+
+            outdir, xener_ann, h5ad_path = self._prepare_workspace(label, config)
+
+            logger.info(f"读取h5ad文件: {h5ad_path}")
+            adata = xener_ann.read_h5ad(str(h5ad_path))
+
+            cluster_key = config.get('cluster_key', 'leiden')
+            logger.info("获取标记基因")
+
+            marker_gene_path = config.get('marker_gene', None)
+            if marker_gene_path and Path(marker_gene_path).exists():
+                logger.info(f"读取已存在的标记基因文件: {marker_gene_path}")
+                marker_gene = pd.read_csv(marker_gene_path)
+            else:
+                marker_gene = xener_ann.get_markers(adata, cluster_key)
+                markers_file = outdir / 'markers.zip'
+                marker_gene.to_csv(markers_file, index=False)
+                config['marker_gene'] = str(markers_file)
+                logger.info(f"标记基因已保存到: {markers_file}")
+
+            config['status'] = 'get_gene_weight'
+            config['error_msg'] = ''
+
+            self._save_config(label, config)
+
+            return {
+                "success": True,
+                "label": label,
+                "status": config['status'],
+                "marker_gene_file": config.get('marker_gene', ''),
+                "message": "获取标记基因完成"
+            }
+
+        except Exception as e:
+            logger.error(f"获取标记基因失败: {e}")
+            if config is not None:
+                try:
+                    config['status'] = 'get_markers'
+                    config['error_msg'] = str(e)
+                    self._save_config(label, config)
+                except Exception:
+                    pass
+
+            return {
+                "success": False,
+                "label": label,
+                "status": "get_markers",
+                "error_msg": str(e),
+                "message": f"获取标记基因失败: {str(e)}"
+            }
+
+    def get_gene_weight(self, label: str) -> Dict[str, Any]:
+        config = None
+        try:
+            config = self._load_config(label)
+
+            config['status'] = 'get_gene_weight'
+            config['error_msg'] = ''
+
+            marker_weight_path = config.get('marker_weight', None)
+            if marker_weight_path and Path(marker_weight_path).exists():
+                logger.info(f"读取已存在的基因权重文件: {marker_weight_path}")
+            else:
+                marker_gene_path = config.get('marker_gene', None)
+                if not marker_gene_path:
+                    raise ValueError("配置文件缺少 marker_gene 字段")
+
+                outdir = USER_DATA_DIR / config['outdir']
+                self._validate_path(outdir, USER_DATA_DIR, 'outdir')
+                outdir.mkdir(parents=True, exist_ok=True)
+
+                self._setup_logging(label, outdir)
+
+                marker_gene = pd.read_csv(marker_gene_path)
+                logger.info(f"读取标记基因文件: {marker_gene_path}")
+
+                method = config.get('marker_weight_method', 'prod')
+                logger.info(f"计算基因权重, method: {method}")
+
+                xener_engine = self._get_xener_engine()
+                xener_ann = xener_engine.get_xener_ann()
+                marker_weight = xener_ann.get_gene_weight(marker_gene, method)
+
+                marker_weight_file = outdir / 'marker_weight.zip'
+                marker_weight.to_csv(marker_weight_file, index=False)
+                config['marker_weight'] = str(marker_weight_file)
+                logger.info(f"基因权重已保存到: {marker_weight_file}")
+
+            config['status'] = 'mapping'
+            config['error_msg'] = ''
+
+            self._save_config(label, config)
+
+            return {
+                "success": True,
+                "label": label,
+                "status": config['status'],
+                "marker_weight_file": config.get('marker_weight', ''),
+                "message": "计算基因权重完成"
+            }
+
+        except Exception as e:
+            logger.error(f"计算基因权重失败: {e}")
+            if config is not None:
+                try:
+                    config['status'] = 'get_gene_weight'
+                    config['error_msg'] = str(e)
+                    self._save_config(label, config)
+                except Exception:
+                    pass
+
+            return {
+                "success": False,
+                "label": label,
+                "status": "get_gene_weight",
+                "error_msg": str(e),
+                "message": f"计算基因权重失败: {str(e)}"
             }
 
 
