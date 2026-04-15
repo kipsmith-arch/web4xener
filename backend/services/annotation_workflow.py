@@ -454,5 +454,99 @@ class AnnotationWorkflow:
                 "message": f"获取Top基因失败: {str(e)}"
             }
 
+    def cell_annotation(self, label: str) -> Dict[str, Any]:
+        config = None
+        try:
+            config = self._load_config(label)
+
+            config['status'] = 'cell_annotation'
+            config['error_msg'] = ''
+
+            # AC2: 跳过已计算的细胞注释
+            celltype_weight_path = config.get('celltype_weight', None)
+            homolo2celltype_path = config.get('homolo2celltype', None)
+            if celltype_weight_path and homolo2celltype_path:
+                celltype_weight_path = Path(celltype_weight_path)
+                homolo2celltype_path = Path(homolo2celltype_path)
+                self._validate_path(celltype_weight_path, USER_DATA_DIR, 'celltype_weight')
+                self._validate_path(homolo2celltype_path, USER_DATA_DIR, 'homolo2celltype')
+                if celltype_weight_path.exists() and homolo2celltype_path.exists():
+                    logger.info(f"读取已存在的细胞注释结果: celltype_weight={celltype_weight_path}, homolo2celltype={homolo2celltype_path}")
+            else:
+                topk_markers_path = config.get('topk_markers', None)
+                if not topk_markers_path or not str(topk_markers_path).strip():
+                    raise ValueError("配置文件缺少 topk_markers 字段")
+
+                outdir = USER_DATA_DIR / config['outdir']
+                self._validate_path(outdir, USER_DATA_DIR, 'outdir')
+                outdir.mkdir(parents=True, exist_ok=True)
+
+                self._setup_logging(label, outdir)
+
+                topk_markers = pd.read_csv(topk_markers_path)
+                logger.info(f"读取Top基因文件: {topk_markers_path}")
+
+                # 创建 annotation 目录
+                annotation_info_path = outdir / 'annotation'
+                annotation_info_path.mkdir(parents=True, exist_ok=True)
+
+                # 获取配置参数
+                organ = config.get('organ', None)
+                threshold = config.get('threshold', None)
+                candidate_annotation = config.get('candidate_annotation', None)
+                mode = config.get('mode', 'path')
+                decay_factor = config.get('decay_factor', 0.7)
+
+                logger.info(f"细胞注释, mode: {mode}, decay_factor: {decay_factor}")
+
+                xener_engine = self._get_xener_engine()
+                xener_ann = xener_engine.get_xener_ann()
+                cluster2celltype, cluster2max_initweight_celltype, celltype_weight, cluster_celltype_ann, homolo2celltype = xener_ann.cell_annotation(
+                    topk_markers, annotation_info_path, organ,
+                    threshold, candidate_annotation, save=False,
+                    mode=mode, decay_factor=decay_factor)
+
+                # 保存结果文件
+                celltype_weight_file = outdir / 'celltype_weight.zip'
+                homolo2celltype_file = outdir / 'homolo2celltype.zip'
+
+                celltype_weight.to_csv(celltype_weight_file, index=False)
+                homolo2celltype.to_csv(homolo2celltype_file, index=False)
+                config['celltype_weight'] = str(celltype_weight_file)
+                config['homolo2celltype'] = str(homolo2celltype_file)
+                logger.info(f"细胞类型权重已保存到: {celltype_weight_file}")
+                logger.info(f"同源到细胞类型映射已保存到: {homolo2celltype_file}")
+
+            config['status'] = 'saving'
+            config['error_msg'] = ''
+            self._save_config(label, config)
+
+            return {
+                "success": True,
+                "label": label,
+                "status": config['status'],
+                "celltype_weight_file": config.get('celltype_weight', ''),
+                "homolo2celltype_file": config.get('homolo2celltype', ''),
+                "message": "细胞注释完成"
+            }
+
+        except Exception as e:
+            logger.error(f"细胞注释失败: {e}")
+            if config is not None:
+                try:
+                    config['status'] = 'cell_annotation'
+                    config['error_msg'] = str(e)
+                    self._save_config(label, config)
+                except Exception as save_err:
+                    logger.error(f"保存配置失败: {save_err}")
+
+            return {
+                "success": False,
+                "label": label,
+                "status": "cell_annotation",
+                "error_msg": str(e),
+                "message": f"细胞注释失败: {str(e)}"
+            }
+
 
 annotation_workflow = AnnotationWorkflow()

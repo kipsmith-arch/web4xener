@@ -814,5 +814,151 @@ class TestGetTopkGene:
         assert "multihomolo" in result["error_msg"]
 
 
+class TestCellAnnotation:
+    def _create_config(self, label, extra_config=None):
+        config = {
+            'label': label,
+            'organ': 'Leaf',
+            'model_species': ['Oryza_sativa'],
+            'cluster_key': 'leiden',
+            'non_model_fasta': f'{label}/{label}.fasta',
+            'non_model_h5ad': f'{label}/{label}.h5ad',
+            'outdir': f'{label}/output',
+            'status': 'cell_annotation',
+            'error_msg': ''
+        }
+        if extra_config:
+            config.update(extra_config)
+        return config
+
+    def test_cell_annotation_success(self, workflow, temp_dirs):
+        label = "test-task"
+        workspace = temp_dirs["user_data"] / label
+        workspace.mkdir(parents=True, exist_ok=True)
+        outdir = workspace / "output"
+        outdir.mkdir(parents=True, exist_ok=True)
+
+        topk_markers_file = workspace / "topk_markers.zip"
+        topk_markers_file.write_text("gene,weight\nGene1,0.5\nGene2,0.6")
+
+        config = self._create_config(label, {
+            'topk_markers': str(topk_markers_file),
+            'mode': 'path',
+            'decay_factor': 0.7
+        })
+        config_path = workspace / "data_info.yaml"
+        with open(config_path, 'w', encoding='utf-8') as f:
+            yaml.dump(config, f)
+
+        mock_celltype_weight = MagicMock()
+        mock_celltype_weight.to_csv = MagicMock()
+        mock_homolo2celltype = MagicMock()
+        mock_homolo2celltype.to_csv = MagicMock()
+
+        mock_xener_ann = MagicMock()
+        mock_xener_ann.cell_annotation.return_value = (
+            MagicMock(),  # cluster2celltype
+            MagicMock(),  # cluster2max_initweight_celltype
+            mock_celltype_weight,
+            MagicMock(),  # cluster_celltype_ann
+            mock_homolo2celltype
+        )
+
+        mock_xener_engine = MagicMock()
+        mock_xener_engine.get_xener_ann.return_value = mock_xener_ann
+
+        with patch.object(workflow, '_get_xener_engine', return_value=mock_xener_engine):
+            with patch('pandas.read_csv') as mock_read_csv:
+                mock_read_csv.return_value = MagicMock()
+                result = workflow.cell_annotation(label)
+
+        assert result["success"] == True
+        assert result["status"] == "saving"
+        assert "celltype_weight_file" in result
+        assert "homolo2celltype_file" in result
+        assert mock_xener_ann.cell_annotation.called
+
+        saved_config_path = workspace / "data_info.yaml"
+        with open(saved_config_path, 'r', encoding='utf-8') as f:
+            saved_config = yaml.safe_load(f)
+
+        assert saved_config['status'] == 'saving'
+        assert 'celltype_weight' in saved_config
+        assert 'homolo2celltype' in saved_config
+
+    def test_cell_annotation_skip_if_exists(self, workflow, temp_dirs):
+        label = "test-task"
+        workspace = temp_dirs["user_data"] / label
+        workspace.mkdir(parents=True, exist_ok=True)
+        outdir = workspace / "output"
+        outdir.mkdir(parents=True, exist_ok=True)
+
+        existing_celltype_weight_file = workspace / "celltype_weight.zip"
+        existing_celltype_weight_file.write_text("celltype,weight\nT_cell,0.5")
+
+        existing_homolo2celltype_file = workspace / "homolo2celltype.zip"
+        existing_homolo2celltype_file.write_text("homolo_gene,celltype\nOsGene1,T_cell")
+
+        config = self._create_config(label, {
+            'celltype_weight': str(existing_celltype_weight_file),
+            'homolo2celltype': str(existing_homolo2celltype_file)
+        })
+        config_path = workspace / "data_info.yaml"
+        with open(config_path, 'w', encoding='utf-8') as f:
+            yaml.dump(config, f)
+
+        mock_xener_engine = MagicMock()
+        mock_xener_ann = MagicMock()
+        mock_xener_engine.get_xener_ann.return_value = mock_xener_ann
+
+        with patch.object(workflow, '_get_xener_engine', return_value=mock_xener_engine):
+            with patch('pandas.read_csv') as mock_read_csv:
+                mock_read_csv.return_value = MagicMock()
+                result = workflow.cell_annotation(label)
+
+        assert result["success"] == True
+        assert result["status"] == "saving"
+        assert not mock_xener_ann.cell_annotation.called
+
+    def test_cell_annotation_error_handling(self, workflow, temp_dirs):
+        label = "test-task"
+        workspace = temp_dirs["user_data"] / label
+        workspace.mkdir(parents=True, exist_ok=True)
+        outdir = workspace / "output"
+        outdir.mkdir(parents=True, exist_ok=True)
+
+        topk_markers_file = workspace / "topk_markers.zip"
+        topk_markers_file.write_text("gene,weight\nGene1,0.5")
+
+        config = self._create_config(label, {
+            'topk_markers': str(topk_markers_file)
+        })
+        config_path = workspace / "data_info.yaml"
+        with open(config_path, 'w', encoding='utf-8') as f:
+            yaml.dump(config, f)
+
+        mock_xener_engine = MagicMock()
+        mock_xener_ann = MagicMock()
+        mock_xener_ann.cell_annotation.side_effect = RuntimeError("Cell annotation error")
+        mock_xener_engine.get_xener_ann.return_value = mock_xener_ann
+
+        with patch.object(workflow, '_get_xener_engine', return_value=mock_xener_engine):
+            with patch('pandas.read_csv') as mock_read_csv:
+                mock_read_csv.return_value = MagicMock()
+                result = workflow.cell_annotation(label)
+
+        assert result["success"] == False
+        assert result["status"] == "cell_annotation"
+        assert "error_msg" in result
+        assert result["error_msg"] != ""
+
+        saved_config_path = workspace / "data_info.yaml"
+        with open(saved_config_path, 'r', encoding='utf-8') as f:
+            saved_config = yaml.safe_load(f)
+
+        assert saved_config['status'] == 'cell_annotation'
+        assert saved_config['error_msg'] != ''
+
+
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])
