@@ -9,6 +9,8 @@ logger = logging.getLogger(__name__)
 
 class TaskQueue:
     def __init__(self, max_size: int = 10):
+        if max_size <= 0:
+            max_size = 1
         self._queue = deque()
         self._max_size = max_size
         self._lock = threading.Lock()

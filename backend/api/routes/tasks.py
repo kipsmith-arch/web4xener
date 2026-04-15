@@ -29,6 +29,7 @@ class TaskStatusResponse(BaseModel):
     total_steps: int
     progress_percent: int
     step_name: str
+    display_text: str
     error_msg: str
     organ: str
     model_species: List[str]
@@ -109,6 +110,9 @@ async def list_tasks():
                 user_data_dir = base_dir / user_data_path
         else:
             user_data_dir = base_dir / "user_data"
+
+        if not user_data_dir.exists():
+            user_data_dir.mkdir(parents=True, exist_ok=True)
 
         tasks = []
         if user_data_dir.exists():

@@ -11,8 +11,19 @@ load_dotenv()
 
 logger = logging.getLogger(__name__)
 
-MAX_TIME_LIMITS = int(os.getenv('MAX_TIME_LIMITS', '1800'))
-MAX_QUEUE_LEN = int(os.getenv('MAX_QUEUE_LEN', '10'))
+def _parse_int_env(key: str, default: int) -> int:
+    value = os.getenv(key)
+    if value is None or value == '':
+        return default
+    try:
+        return int(value)
+    except ValueError:
+        logger.warning(f"Invalid value for {key}={value}, using default {default}")
+        return default
+
+
+MAX_TIME_LIMITS = _parse_int_env('MAX_TIME_LIMITS', 1800)
+MAX_QUEUE_LEN = _parse_int_env('MAX_QUEUE_LEN', 10)
 
 
 # =============================================================================
@@ -342,9 +353,12 @@ class TaskRunner:
                 'cancelled': '已取消'
             }
             step_name = step_names.get(status, status)
+        else:
+            step_name = '未知状态'
 
         total_steps = 7
         progress_percent = int((progress / total_steps) * 100) if progress > 0 else 0
+        display_text = f"[{progress}/{total_steps}] {step_name}" if progress > 0 else step_name
 
         return {
             "task_id": label,
@@ -353,6 +367,7 @@ class TaskRunner:
             "total_steps": total_steps,
             "progress_percent": progress_percent,
             "step_name": step_name,
+            "display_text": display_text,
             "error_msg": config.get('error_msg', ''),
             "organ": config.get('organ', ''),
             "model_species": config.get('model_species', []),

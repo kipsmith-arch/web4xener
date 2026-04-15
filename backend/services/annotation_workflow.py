@@ -9,7 +9,7 @@ load_dotenv()
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 _USER_DATA_PATH = os.getenv('USER_DATA_PATH', '')
-if not _user_data_path:
+if not _USER_DATA_PATH:
     USER_DATA_DIR = BASE_DIR / 'user_data'
 else:
     USER_DATA_DIR = Path(_USER_DATA_PATH)
