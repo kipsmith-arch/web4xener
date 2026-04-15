@@ -1,0 +1,648 @@
+<template>
+  <el-dialog
+    v-model="dialogVisible"
+    :title="`结果展示 - ${taskInfo.label}`"
+    width="900px"
+    :close-on-click-modal="false"
+    @close="handleClose"
+  >
+    <div class="result-container">
+      <!-- 上半部分: 任务概览 -->
+      <div class="section">
+        <div class="section-title">任务参数</div>
+        <div class="params-grid">
+          <div class="param-item">
+            <span class="param-label">提交时间:</span>
+            <span class="param-value">{{ taskInfo.submitTime || '-' }}</span>
+          </div>
+          <div class="param-item">
+            <span class="param-label">组织:</span>
+            <span class="param-value">{{ taskInfo.organ || '-' }}</span>
+          </div>
+          <div class="param-item">
+            <span class="param-label">参考物种:</span>
+            <span class="param-value">{{ taskInfo.modelSpecies?.join(', ') || '-' }}</span>
+          </div>
+          <div class="param-item">
+            <span class="param-label">Cluster Key:</span>
+            <span class="param-value">{{ taskInfo.clusterKey || 'leiden' }}</span>
+          </div>
+        </div>
+
+        <div class="section-title" style="margin-top: 16px;">UMAP可视化</div>
+        <div class="umap-container" v-loading="loadingUmap">
+          <div v-if="umapError" class="umap-error">{{ umapError }}</div>
+          <canvas ref="umapCanvas" class="umap-canvas"></canvas>
+        </div>
+        <el-button
+          type="primary"
+          size="small"
+          :loading="downloading"
+          @click="downloadResult"
+          style="margin-top: 12px;"
+        >
+          下载 xener_result.zip
+        </el-button>
+      </div>
+
+      <!-- 下半部分: 细分功能 -->
+      <div class="section">
+        <div class="section-title">细分功能</div>
+
+        <!-- 第一行: 簇选择和权重表格 -->
+        <el-row :gutter="16">
+          <el-col :span="8">
+            <div class="cluster-selector">
+              <span class="selector-label">选择簇ID:</span>
+              <el-select
+                v-model="selectedCluster"
+                placeholder="请选择簇ID"
+                style="width: 200px;"
+                @change="handleClusterChange"
+              >
+                <el-option
+                  v-for="cluster in clusters"
+                  :key="cluster"
+                  :label="`簇 ${cluster}`"
+                  :value="cluster"
+                />
+              </el-select>
+            </div>
+          </el-col>
+        </el-row>
+
+        <el-row :gutter="16" style="margin-top: 16px;">
+          <!-- 细胞类型权重表格 -->
+          <el-col :span="12">
+            <div class="panel">
+              <div class="panel-title">细胞类型权重</div>
+              <el-table
+                :data="celltypeWeights"
+                style="width: 100%"
+                :row-height="36"
+                v-loading="loadingWeights"
+                empty-text="请先选择簇"
+              >
+                <el-table-column prop="celltype" label="细胞类型" />
+                <el-table-column prop="init_weight" label="权重" width="80">
+                  <template #default="{ row }">
+                    {{ row.init_weight.toFixed(4) }}
+                  </template>
+                </el-table-column>
+                <el-table-column prop="cluster_count" label="细胞数" width="80" />
+              </el-table>
+            </div>
+          </el-col>
+
+          <!-- 基因-细胞类型关系图 -->
+          <el-col :span="12">
+            <div class="panel">
+              <div class="panel-title">基因-细胞类型关系图</div>
+              <div
+                ref="geneGraphContainer"
+                class="gene-graph-container"
+                v-loading="loadingGeneGraph"
+                empty-text="请先选择簇"
+              >
+                <div v-if="!selectedCluster" class="empty-text">请先选择簇</div>
+              </div>
+            </div>
+          </el-col>
+        </el-row>
+
+        <!-- 第二行: 细分候选选择 -->
+        <el-row :gutter="16" style="margin-top: 16px;">
+          <el-col :span="24">
+            <div class="refine-selector">
+              <span class="selector-label">细分候选:</span>
+              <el-select
+                v-model="candidateCelltype1"
+                placeholder="请选择细胞类型1"
+                style="width: 200px; margin-right: 16px;"
+                :disabled="!selectedCluster"
+                @change="handleCandidateChange"
+              >
+                <el-option
+                  v-for="celltype in availableCelltypes1"
+                  :key="celltype"
+                  :label="celltype"
+                  :value="celltype"
+                />
+              </el-select>
+              <el-select
+                v-model="candidateCelltype2"
+                placeholder="请选择细胞类型2"
+                style="width: 200px; margin-right: 16px;"
+                :disabled="!selectedCluster"
+                @change="handleCandidateChange"
+              >
+                <el-option
+                  v-for="celltype in availableCelltypes2"
+                  :key="celltype"
+                  :label="celltype"
+                  :value="celltype"
+                />
+              </el-select>
+              <el-button
+                type="primary"
+                :disabled="!canGenerate"
+                :loading="generating"
+                @click="handleGenerate"
+              >
+                生成细分
+              </el-button>
+            </div>
+            <div v-if="generateError" class="error-text">{{ generateError }}</div>
+          </el-col>
+        </el-row>
+
+        <!-- 细分结果UMAP -->
+        <el-row v-if="refineResult" :gutter="16" style="margin-top: 16px;">
+          <el-col :span="24">
+            <div class="panel">
+              <div class="panel-title">细分结果</div>
+              <canvas ref="refineCanvas" class="umap-canvas"></canvas>
+              <el-button
+                type="primary"
+                size="small"
+                :loading="downloadingRefine"
+                @click="downloadRefineResult"
+                style="margin-top: 12px;"
+              >
+                下载细分结果
+              </el-button>
+            </div>
+          </el-col>
+        </el-row>
+      </div>
+    </div>
+  </el-dialog>
+</template>
+
+<script setup>
+import { ref, computed, watch } from 'vue'
+import { ElMessage } from 'element-plus'
+import {
+  getClusters,
+  getCelltypes,
+  getCelltypeWeight,
+  getGeneGraph,
+  getUmapData
+} from '../api/results.js'
+
+const props = defineProps({
+  visible: {
+    type: Boolean,
+    default: false
+  },
+  taskInfo: {
+    type: Object,
+    default: () => ({})
+  }
+})
+
+const emit = defineEmits(['update:visible'])
+
+// 对话框状态
+const dialogVisible = computed({
+  get: () => props.visible,
+  set: (val) => emit('update:visible', val)
+})
+
+// 簇选择
+const clusters = ref([])
+const clusterKey = ref('leiden')
+const selectedCluster = ref(null)
+
+// 细胞类型
+const celltypes = ref([])
+const candidateCelltype1 = ref(null)
+const candidateCelltype2 = ref(null)
+
+// 权重表格
+const celltypeWeights = ref([])
+const loadingWeights = ref(false)
+
+// 基因关系图
+const geneGraphContainer = ref(null)
+const loadingGeneGraph = ref(false)
+
+// UMAP
+const umapCanvas = ref(null)
+const refineCanvas = ref(null)
+const loadingUmap = ref(false)
+const umapError = ref('')
+const umapData = ref(null)
+
+// 细分结果
+const refineResult = ref(null)
+
+// 加载状态
+const downloading = ref(false)
+const downloadingRefine = ref(false)
+const generating = ref(false)
+const generateError = ref('')
+
+// 计算属性: 可用于候选1的细胞类型 (排除候选2已选的)
+const availableCelltypes1 = computed(() => {
+  if (!candidateCelltype2.value) {
+    return celltypes.value
+  }
+  return celltypes.value.filter(c => c !== candidateCelltype2.value)
+})
+
+// 计算属性: 可用于候选2的细胞类型 (排除候选1已选的)
+const availableCelltypes2 = computed(() => {
+  if (!candidateCelltype1.value) {
+    return celltypes.value
+  }
+  return celltypes.value.filter(c => c !== candidateCelltype1.value)
+})
+
+// 计算属性: 是否可以生成细分
+const canGenerate = computed(() => {
+  return selectedCluster.value !== null
+    && candidateCelltype1.value !== null
+    && candidateCelltype2.value !== null
+    && candidateCelltype1.value !== candidateCelltype2.value
+})
+
+// 监听对话框打开
+watch(() => props.visible, (newVal) => {
+  if (newVal && props.taskInfo?.label) {
+    loadInitialData()
+  }
+})
+
+// 加载初始数据
+async function loadInitialData() {
+  const taskId = props.taskInfo.label
+
+  try {
+    // 加载簇列表
+    const clustersResponse = await getClusters(taskId)
+    clusters.value = clustersResponse.clusters
+    clusterKey.value = clustersResponse.cluster_key
+
+    // 加载细胞类型列表
+    const celltypesResponse = await getCelltypes(taskId)
+    celltypes.value = celltypesResponse.celltypes
+
+    // 加载UMAP数据
+    await loadUmapData(taskId)
+
+    // 默认选中第一个簇
+    if (clusters.value.length > 0) {
+      selectedCluster.value = clusters.value[0]
+      await handleClusterChange(selectedCluster.value)
+    }
+  } catch (error) {
+    console.error('加载初始数据失败:', error)
+    ElMessage.error('加载数据失败')
+  }
+}
+
+// 加载UMAP数据
+async function loadUmapData(taskId) {
+  loadingUmap.value = true
+  umapError.value = ''
+
+  try {
+    umapData.value = await getUmapData(taskId)
+    renderUmap(umapCanvas.value, umapData.value, null)
+  } catch (error) {
+    console.error('加载UMAP数据失败:', error)
+    umapError.value = '加载UMAP数据失败'
+  } finally {
+    loadingUmap.value = false
+  }
+}
+
+// 渲染UMAP
+function renderUmap(canvas, data, highlightCluster) {
+  if (!canvas || !data) return
+
+  const ctx = canvas.getContext('2d')
+  const width = canvas.parentElement.clientWidth || 600
+  const height = 400
+
+  canvas.width = width
+  canvas.height = height
+
+  // 清空画布
+  ctx.clearRect(0, 0, width, height)
+
+  const umap1 = data.umap.UMAP_1
+  const umap2 = data.umap.UMAP_2
+  const clusters = data.clusters
+  const celltypes = data.celltypes
+
+  // 计算范围
+  const xMin = Math.min(...umap1)
+  const xMax = Math.max(...umap1)
+  const yMin = Math.min(...umap2)
+  const yMax = Math.max(...umap2)
+
+  // 颜色映射
+  const colorMap = {}
+  const uniqueCelltypes = [...new Set(celltypes)]
+  const colors = [
+    '#E63946', '#457B9D', '#2A9D8F', '#E9C46A', '#F4A261',
+    '#264653', '#8AB17D', '#BABB74', '#1D3557', '#A8DADC'
+  ]
+  uniqueCelltypes.forEach((ct, i) => {
+    colorMap[ct] = colors[i % colors.length]
+  })
+
+  // 绘制点
+  for (let i = 0; i < umap1.length; i++) {
+    const x = ((umap1[i] - xMin) / (xMax - xMin)) * (width - 40) + 20
+    const y = ((umap2[i] - yMin) / (yMax - yMin)) * (height - 40) + 20
+
+    let color = colorMap[celltypes[i]] || '#999999'
+    let alpha = 1
+
+    // 如果指定了高亮簇，其他簇变灰
+    if (highlightCluster !== null && clusters[i] !== highlightCluster) {
+      color = '#CCCCCC'
+      alpha = 0.3
+    }
+
+    ctx.fillStyle = color
+    ctx.globalAlpha = alpha
+    ctx.beginPath()
+    ctx.arc(x, y, 2, 0, Math.PI * 2)
+    ctx.fill()
+  }
+
+  ctx.globalAlpha = 1
+}
+
+// 簇选择变化
+async function handleClusterChange(cluster) {
+  if (!cluster) return
+
+  // 重置候选
+  candidateCelltype1.value = null
+  candidateCelltype2.value = null
+  generateError.value = ''
+  refineResult.value = null
+
+  // 加载权重表格
+  loadingWeights.value = true
+  try {
+    const taskId = props.taskInfo.label
+    const response = await getCelltypeWeight(taskId, cluster)
+    celltypeWeights.value = response.weights
+  } catch (error) {
+    console.error('加载权重失败:', error)
+    ElMessage.error('加载权重数据失败')
+  } finally {
+    loadingWeights.value = false
+  }
+
+  // 加载基因关系图
+  loadingGeneGraph.value = true
+  try {
+    const taskId = props.taskInfo.label
+    const xmlContent = await getGeneGraph(taskId, cluster)
+    renderGeneGraph(xmlContent)
+  } catch (error) {
+    console.error('加载基因关系图失败:', error)
+    if (geneGraphContainer.value) {
+      geneGraphContainer.value.innerHTML = '<div class="error-text">加载基因关系图失败</div>'
+    }
+  } finally {
+    loadingGeneGraph.value = false
+  }
+
+  // 重新渲染UMAP (高亮选中簇)
+  if (umapData.value) {
+    renderUmap(umapCanvas.value, umapData.value, cluster)
+  }
+}
+
+// 候选变化
+function handleCandidateChange() {
+  generateError.value = ''
+
+  // 检查是否选择了相同的细胞类型
+  if (candidateCelltype1.value && candidateCelltype2.value) {
+    if (candidateCelltype1.value === candidateCelltype2.value) {
+      generateError.value = '两个候选细胞类型不能相同'
+    }
+  }
+}
+
+// 渲染基因关系图 (简化版本，后续可使用D3.js)
+function renderGeneGraph(xmlContent) {
+  if (!geneGraphContainer.value) return
+
+  // 简单的SVG渲染
+  geneGraphContainer.value.innerHTML = `
+    <div class="gene-graph-placeholder">
+      <pre>${xmlContent.substring(0, 500)}${xmlContent.length > 500 ? '...' : ''}</pre>
+    </div>
+  `
+}
+
+// 生成细分
+async function handleGenerate() {
+  if (!canGenerate.value) return
+
+  generating.value = true
+  generateError.value = ''
+
+  try {
+    // TODO: 调用后端API执行细分分析 (Story 5.2)
+    ElMessage.info('细分分析功能将在Story 5.2中实现')
+  } catch (error) {
+    console.error('生成细分失败:', error)
+    generateError.value = '生成细分失败'
+    ElMessage.error('生成细分失败')
+  } finally {
+    generating.value = false
+  }
+}
+
+// 下载结果
+async function downloadResult() {
+  downloading.value = true
+  try {
+    // TODO: 实现文件下载 (Story 6.6)
+    ElMessage.info('下载功能将在Story 6.6中实现')
+  } finally {
+    downloading.value = false
+  }
+}
+
+// 下载细分结果
+async function downloadRefineResult() {
+  downloadingRefine.value = true
+  try {
+    // TODO: 实现文件下载 (Story 6.6)
+    ElMessage.info('下载功能将在Story 6.6中实现')
+  } finally {
+    downloadingRefine.value = false
+  }
+}
+
+// 关闭对话框
+function handleClose() {
+  // 重置状态
+  clusters.value = []
+  selectedCluster.value = null
+  celltypes.value = []
+  candidateCelltype1.value = null
+  candidateCelltype2.value = null
+  celltypeWeights.value = []
+  refineResult.value = null
+  umapData.value = null
+  dialogVisible.value = false
+}
+</script>
+
+<style scoped>
+.result-container {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.section {
+  padding: 12px;
+  background: #f5f7fa;
+  border-radius: 4px;
+}
+
+.section-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #303133;
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #e8e8e8;
+}
+
+.params-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.param-item {
+  display: flex;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.param-label {
+  color: #606266;
+}
+
+.param-value {
+  color: #303133;
+}
+
+.umap-container {
+  width: 100%;
+  height: 400px;
+  background: #fff;
+  border: 1px solid #e8e8e8;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.umap-canvas {
+  max-width: 100%;
+}
+
+.umap-error {
+  color: #E53E3E;
+  font-size: 13px;
+}
+
+.cluster-selector,
+.refine-selector {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.selector-label {
+  font-size: 13px;
+  color: #606266;
+}
+
+.panel {
+  background: #fff;
+  border: 1px solid #e8e8e8;
+  border-radius: 4px;
+  padding: 12px;
+}
+
+.panel-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #303133;
+  margin-bottom: 8px;
+}
+
+.gene-graph-container {
+  min-height: 200px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  color: #909399;
+}
+
+.gene-graph-placeholder {
+  width: 100%;
+  overflow: auto;
+}
+
+.gene-graph-placeholder pre {
+  font-size: 11px;
+  color: #606266;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.empty-text {
+  color: #909399;
+  font-size: 13px;
+}
+
+.error-text {
+  color: #E53E3E;
+  font-size: 12px;
+  margin-top: 8px;
+}
+
+:deep(.el-dialog__header) {
+  padding: 16px 20px;
+  margin-right: 0;
+  border-bottom: 1px solid #e8e8e8;
+}
+
+:deep(.el-dialog__title) {
+  font-size: 16px;
+  font-weight: 600;
+  color: #303133;
+}
+
+:deep(.el-dialog__body) {
+  padding: 20px;
+}
+
+:deep(.el-table) {
+  font-size: 12px;
+}
+
+:deep(.el-table .cell) {
+  padding: 4px 8px;
+}
+</style>
