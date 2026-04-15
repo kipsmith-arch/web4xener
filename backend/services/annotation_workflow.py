@@ -408,7 +408,11 @@ class AnnotationWorkflow:
                 logger.info(f"读取同源映射结果文件: {gene_homolo_weight_path}")
 
                 k = config.get('top_num', 40)
+                if not isinstance(k, int) or k <= 0:
+                    raise ValueError(f"top_num 必须为正整数，当前值: {k}")
                 multihomolo = config.get('multihomolo', True)
+                if not isinstance(multihomolo, bool):
+                    raise ValueError(f"multihomolo 必须为布尔值，当前值: {multihomolo}")
                 logger.info(f"获取Top基因, k: {k}, multihomolo: {multihomolo}")
 
                 xener_engine = self._get_xener_engine()
