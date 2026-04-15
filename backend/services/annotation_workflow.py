@@ -302,5 +302,81 @@ class AnnotationWorkflow:
                 "message": f"计算基因权重失败: {str(e)}"
             }
 
+    def mapping(self, label: str) -> Dict[str, Any]:
+        config = None
+        try:
+            config = self._load_config(label)
+
+            config['status'] = 'mapping'
+            config['error_msg'] = ''
+
+            gene_homolo_weight_path = config.get('gene_homolo_weight', None)
+            if gene_homolo_weight_path and Path(gene_homolo_weight_path).exists():
+                logger.info(f"读取已存在的同源映射结果文件: {gene_homolo_weight_path}")
+            else:
+                marker_weight_path = config.get('marker_weight', None)
+                if not marker_weight_path:
+                    raise ValueError("配置文件缺少 marker_weight 字段")
+
+                outdir = USER_DATA_DIR / config['outdir']
+                self._validate_path(outdir, USER_DATA_DIR, 'outdir')
+                outdir.mkdir(parents=True, exist_ok=True)
+
+                self._setup_logging(label, outdir)
+
+                marker_weight = pd.read_csv(marker_weight_path)
+                logger.info(f"读取基因权重文件: {marker_weight_path}")
+
+                non_model_fasta = config.get('non_model_fasta', None)
+                if not non_model_fasta:
+                    raise ValueError("配置文件缺少 non_model_fasta 字段")
+
+                model_species = config.get('model_species', None)
+                if not model_species:
+                    raise ValueError("配置文件缺少 model_species 字段")
+
+                logger.info("执行同源映射")
+
+                xener_engine = self._get_xener_engine()
+                xener_ann = xener_engine.get_xener_ann()
+                xener_ann.blastp_result_path = None
+                gene_homolo_weight = xener_ann.mapping(marker_weight, non_model_fasta, model_species, outdir)
+
+                gene_homolo_weight_file = outdir / 'gene_homolo_weight.zip'
+                gene_homolo_weight.to_csv(gene_homolo_weight_file, index=False)
+                config['gene_homolo_weight'] = str(gene_homolo_weight_file)
+                logger.info(f"同源映射结果已保存到: {gene_homolo_weight_file}")
+
+            config['status'] = 'get_topk_gene'
+            config['error_msg'] = ''
+
+            self._save_config(label, config)
+
+            return {
+                "success": True,
+                "label": label,
+                "status": config['status'],
+                "gene_homolo_weight_file": config.get('gene_homolo_weight', ''),
+                "message": "同源映射完成"
+            }
+
+        except Exception as e:
+            logger.error(f"同源映射失败: {e}")
+            if config is not None:
+                try:
+                    config['status'] = 'mapping'
+                    config['error_msg'] = str(e)
+                    self._save_config(label, config)
+                except Exception:
+                    pass
+
+            return {
+                "success": False,
+                "label": label,
+                "status": "mapping",
+                "error_msg": str(e),
+                "message": f"同源映射失败: {str(e)}"
+            }
+
 
 annotation_workflow = AnnotationWorkflow()

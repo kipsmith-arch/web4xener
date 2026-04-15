@@ -487,5 +487,135 @@ class TestGetGeneWeight:
         assert saved_config['error_msg'] != ''
 
 
+class TestMapping:
+    def _create_config(self, label, extra_config=None):
+        config = {
+            'label': label,
+            'organ': 'Leaf',
+            'model_species': ['Oryza_sativa'],
+            'cluster_key': 'leiden',
+            'non_model_fasta': f'{label}/{label}.fasta',
+            'non_model_h5ad': f'{label}/{label}.h5ad',
+            'outdir': f'{label}/output',
+            'status': 'mapping',
+            'error_msg': ''
+        }
+        if extra_config:
+            config.update(extra_config)
+        return config
+
+    def test_mapping_success(self, workflow, temp_dirs):
+        label = "test-task"
+        workspace = temp_dirs["user_data"] / label
+        workspace.mkdir(parents=True, exist_ok=True)
+        outdir = workspace / "output"
+        outdir.mkdir(parents=True, exist_ok=True)
+
+        marker_weight_file = workspace / "marker_weight.zip"
+        marker_weight_file.write_text("gene,weight\nGene1,0.5\nGene2,0.6")
+
+        config = self._create_config(label, {
+            'marker_weight': str(marker_weight_file)
+        })
+        config_path = workspace / "data_info.yaml"
+        with open(config_path, 'w', encoding='utf-8') as f:
+            yaml.dump(config, f)
+
+        mock_gene_homolo_weight = MagicMock()
+        mock_gene_homolo_weight.to_csv = MagicMock()
+
+        mock_xener_ann = MagicMock()
+        mock_xener_ann.mapping.return_value = mock_gene_homolo_weight
+
+        mock_xener_engine = MagicMock()
+        mock_xener_engine.get_xener_ann.return_value = mock_xener_ann
+
+        with patch.object(workflow, '_get_xener_engine', return_value=mock_xener_engine):
+            with patch('pandas.read_csv') as mock_read_csv:
+                mock_read_csv.return_value = MagicMock()
+                result = workflow.mapping(label)
+
+        assert result["success"] == True
+        assert result["status"] == "get_topk_gene"
+        assert "gene_homolo_weight_file" in result
+        assert mock_xener_ann.mapping.called
+
+        saved_config_path = workspace / "data_info.yaml"
+        with open(saved_config_path, 'r', encoding='utf-8') as f:
+            saved_config = yaml.safe_load(f)
+
+        assert saved_config['status'] == 'get_topk_gene'
+        assert 'gene_homolo_weight' in saved_config
+
+    def test_mapping_skip_if_exists(self, workflow, temp_dirs):
+        label = "test-task"
+        workspace = temp_dirs["user_data"] / label
+        workspace.mkdir(parents=True, exist_ok=True)
+        outdir = workspace / "output"
+        outdir.mkdir(parents=True, exist_ok=True)
+
+        existing_gene_homolo_weight_file = workspace / "gene_homolo_weight.zip"
+        existing_gene_homolo_weight_file.write_text("gene,homolo_gene,weight\nGene1,OsGene1,0.5")
+
+        config = self._create_config(label, {
+            'gene_homolo_weight': str(existing_gene_homolo_weight_file)
+        })
+        config_path = workspace / "data_info.yaml"
+        with open(config_path, 'w', encoding='utf-8') as f:
+            yaml.dump(config, f)
+
+        mock_xener_engine = MagicMock()
+        mock_xener_ann = MagicMock()
+        mock_xener_engine.get_xener_ann.return_value = mock_xener_ann
+
+        with patch.object(workflow, '_get_xener_engine', return_value=mock_xener_engine):
+            with patch('pandas.read_csv') as mock_read_csv:
+                mock_read_csv.return_value = MagicMock()
+                result = workflow.mapping(label)
+
+        assert result["success"] == True
+        assert result["status"] == "get_topk_gene"
+        assert not mock_xener_ann.mapping.called
+
+    def test_mapping_error_handling(self, workflow, temp_dirs):
+        label = "test-task"
+        workspace = temp_dirs["user_data"] / label
+        workspace.mkdir(parents=True, exist_ok=True)
+        outdir = workspace / "output"
+        outdir.mkdir(parents=True, exist_ok=True)
+
+        marker_weight_file = workspace / "marker_weight.zip"
+        marker_weight_file.write_text("gene,weight\nGene1,0.5")
+
+        config = self._create_config(label, {
+            'marker_weight': str(marker_weight_file)
+        })
+        config_path = workspace / "data_info.yaml"
+        with open(config_path, 'w', encoding='utf-8') as f:
+            yaml.dump(config, f)
+
+        mock_xener_engine = MagicMock()
+        mock_xener_ann = MagicMock()
+        mock_xener_ann.mapping.side_effect = RuntimeError("Mapping error")
+        mock_xener_engine.get_xener_ann.return_value = mock_xener_ann
+
+        with patch.object(workflow, '_get_xener_engine', return_value=mock_xener_engine):
+            with patch('pandas.read_csv') as mock_read_csv:
+                mock_read_csv.return_value = MagicMock()
+                result = workflow.mapping(label)
+
+        assert result["success"] == False
+        assert result["status"] == "mapping"
+        assert "error_msg" in result
+        assert result["error_msg"] != ""
+
+        saved_config_path = workspace / "data_info.yaml"
+        with open(saved_config_path, 'r', encoding='utf-8') as f:
+            saved_config = yaml.safe_load(f)
+
+        assert saved_config['status'] == 'mapping'
+        assert saved_config['error_msg'] != ''
+
+
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])
