@@ -617,5 +617,137 @@ class TestMapping:
         assert saved_config['error_msg'] != ''
 
 
+class TestGetTopkGene:
+    def _create_config(self, label, extra_config=None):
+        config = {
+            'label': label,
+            'organ': 'Leaf',
+            'model_species': ['Oryza_sativa'],
+            'cluster_key': 'leiden',
+            'non_model_fasta': f'{label}/{label}.fasta',
+            'non_model_h5ad': f'{label}/{label}.h5ad',
+            'outdir': f'{label}/output',
+            'status': 'get_topk_gene',
+            'error_msg': ''
+        }
+        if extra_config:
+            config.update(extra_config)
+        return config
+
+    def test_get_topk_gene_success(self, workflow, temp_dirs):
+        label = "test-task"
+        workspace = temp_dirs["user_data"] / label
+        workspace.mkdir(parents=True, exist_ok=True)
+        outdir = workspace / "output"
+        outdir.mkdir(parents=True, exist_ok=True)
+
+        gene_homolo_weight_file = workspace / "gene_homolo_weight.zip"
+        gene_homolo_weight_file.write_text("gene,homolo_gene,weight\nGene1,OsGene1,0.5\nGene2,OsGene2,0.6")
+
+        config = self._create_config(label, {
+            'gene_homolo_weight': str(gene_homolo_weight_file),
+            'top_num': 40,
+            'multihomolo': True
+        })
+        config_path = workspace / "data_info.yaml"
+        with open(config_path, 'w', encoding='utf-8') as f:
+            yaml.dump(config, f)
+
+        mock_topk_markers = MagicMock()
+        mock_topk_markers.to_csv = MagicMock()
+
+        mock_xener_ann = MagicMock()
+        mock_xener_ann.get_topk_gene.return_value = mock_topk_markers
+
+        mock_xener_engine = MagicMock()
+        mock_xener_engine.get_xener_ann.return_value = mock_xener_ann
+
+        with patch.object(workflow, '_get_xener_engine', return_value=mock_xener_engine):
+            with patch('pandas.read_csv') as mock_read_csv:
+                mock_read_csv.return_value = MagicMock()
+                result = workflow.get_topk_gene(label)
+
+        assert result["success"] == True
+        assert result["status"] == "cell_annotation"
+        assert "topk_markers_file" in result
+        assert mock_xener_ann.get_topk_gene.called
+
+        saved_config_path = workspace / "data_info.yaml"
+        with open(saved_config_path, 'r', encoding='utf-8') as f:
+            saved_config = yaml.safe_load(f)
+
+        assert saved_config['status'] == 'cell_annotation'
+        assert 'topk_markers' in saved_config
+
+    def test_get_topk_gene_skip_if_exists(self, workflow, temp_dirs):
+        label = "test-task"
+        workspace = temp_dirs["user_data"] / label
+        workspace.mkdir(parents=True, exist_ok=True)
+        outdir = workspace / "output"
+        outdir.mkdir(parents=True, exist_ok=True)
+
+        existing_topk_markers_file = workspace / "topk_markers.zip"
+        existing_topk_markers_file.write_text("gene,weight\nGene1,0.5")
+
+        config = self._create_config(label, {
+            'topk_markers': str(existing_topk_markers_file)
+        })
+        config_path = workspace / "data_info.yaml"
+        with open(config_path, 'w', encoding='utf-8') as f:
+            yaml.dump(config, f)
+
+        mock_xener_engine = MagicMock()
+        mock_xener_ann = MagicMock()
+        mock_xener_engine.get_xener_ann.return_value = mock_xener_ann
+
+        with patch.object(workflow, '_get_xener_engine', return_value=mock_xener_engine):
+            with patch('pandas.read_csv') as mock_read_csv:
+                mock_read_csv.return_value = MagicMock()
+                result = workflow.get_topk_gene(label)
+
+        assert result["success"] == True
+        assert result["status"] == "cell_annotation"
+        assert not mock_xener_ann.get_topk_gene.called
+
+    def test_get_topk_gene_error_handling(self, workflow, temp_dirs):
+        label = "test-task"
+        workspace = temp_dirs["user_data"] / label
+        workspace.mkdir(parents=True, exist_ok=True)
+        outdir = workspace / "output"
+        outdir.mkdir(parents=True, exist_ok=True)
+
+        gene_homolo_weight_file = workspace / "gene_homolo_weight.zip"
+        gene_homolo_weight_file.write_text("gene,homolo_gene,weight\nGene1,OsGene1,0.5")
+
+        config = self._create_config(label, {
+            'gene_homolo_weight': str(gene_homolo_weight_file)
+        })
+        config_path = workspace / "data_info.yaml"
+        with open(config_path, 'w', encoding='utf-8') as f:
+            yaml.dump(config, f)
+
+        mock_xener_engine = MagicMock()
+        mock_xener_ann = MagicMock()
+        mock_xener_ann.get_topk_gene.side_effect = RuntimeError("Get topk gene error")
+        mock_xener_engine.get_xener_ann.return_value = mock_xener_ann
+
+        with patch.object(workflow, '_get_xener_engine', return_value=mock_xener_engine):
+            with patch('pandas.read_csv') as mock_read_csv:
+                mock_read_csv.return_value = MagicMock()
+                result = workflow.get_topk_gene(label)
+
+        assert result["success"] == False
+        assert result["status"] == "get_topk_gene"
+        assert "error_msg" in result
+        assert result["error_msg"] != ""
+
+        saved_config_path = workspace / "data_info.yaml"
+        with open(saved_config_path, 'r', encoding='utf-8') as f:
+            saved_config = yaml.safe_load(f)
+
+        assert saved_config['status'] == 'get_topk_gene'
+        assert saved_config['error_msg'] != ''
+
+
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])

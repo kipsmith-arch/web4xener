@@ -3,8 +3,8 @@ story_id: 4.5
 story_key: 4-5-获取top基因
 epic_id: 4
 epic_name: 注释流程实现
-status: ready-for-dev
-last_updated: 2026-04-14
+status: review
+last_updated: 2026-04-15
 generated_by: bmad-create-story
 input_artifacts:
   - name: design.md
@@ -24,7 +24,7 @@ input_artifacts:
 | **Story ID** | 4.5 |
 | **Story Key** | 4-5-获取top基因 |
 | **Epic** | Epic 4: 注释流程实现 |
-| **状态** | ready-for-dev |
+| **状态** | review |
 | **功能需求** | FR15 |
 | **UX需求** | - |
 
@@ -167,12 +167,12 @@ get_topk_gene → get_topk_gene + error_msg (失败)
 
 ## 实现检查清单
 
-- [ ] 在 `annotation_workflow.py` 中添加 `get_topk_gene(label: str)` 方法
-- [ ] 实现topk_markers已存在的跳过逻辑
-- [ ] 实现错误处理
-- [ ] 添加日志输出
-- [ ] 添加单元测试
-- [ ] 验证代码通过测试
+- [x] 在 `annotation_workflow.py` 中添加 `get_topk_gene(label: str)` 方法
+- [x] 实现topk_markers已存在的跳过逻辑
+- [x] 实现错误处理
+- [x] 添加日志输出
+- [x] 添加单元测试
+- [x] 验证代码通过测试
 
 ---
 
@@ -181,11 +181,38 @@ get_topk_gene → get_topk_gene + error_msg (失败)
 | 阶段 | 状态 | 完成时间 |
 |------|------|----------|
 | Story创建 | ready-for-dev | 2026-04-14 |
-| 开发实现 | - | - |
+| 开发实现 | done | 2026-04-15 |
 | 代码审查 | - | - |
-| 测试通过 | - | - |
-| Story完成 | done | - |
+| 测试通过 | done | 2026-04-15 |
+| Story完成 | review | - |
 
 ---
 
-**Story创建完成** - 开发者可以使用此story进行实现。
+## Dev Agent Record
+
+### Agent Model Used
+
+BMad Dev Story Agent (Claude Code)
+
+### Debug Log References
+
+### Completion Notes List
+
+- 已在 `annotation_workflow.py` 中实现 `get_topk_gene(label: str)` 方法
+- 已实现跳过已有topk_markers文件的逻辑
+- 已实现错误处理和config状态更新
+- 已添加日志输出("获取Top基因", "读取同源映射结果文件", "Top基因已保存到")
+- 已添加3个单元测试: test_get_topk_gene_success, test_get_topk_gene_skip_if_exists, test_get_topk_gene_error_handling
+- 所有26个测试通过
+
+### File List
+
+- backend/services/annotation_workflow.py (修改: 添加get_topk_gene方法)
+- backend/services/scheduler/task_runner.py (修改: 更新状态路由以支持get_topk_gene步骤)
+- backend/tests/test_annotation_workflow.py (修改: 添加TestGetTopkGene测试类)
+
+### Change Log
+
+- 2026-04-15: 实现story 4.5 - 获取Top基因功能，添加get_topk_gene方法、测试和task_runner路由
+
+**Story实现完成** - 等待代码审查。

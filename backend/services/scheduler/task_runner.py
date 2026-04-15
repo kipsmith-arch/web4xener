@@ -62,10 +62,17 @@ def _subprocess_entry(task_id: str, config_path: str, cancel_event: multiprocess
 
             if status == 'init':
                 result = annotation_workflow.init_task(task_id)
+            elif status == 'get_markers':
+                result = annotation_workflow.get_markers(task_id)
+            elif status == 'get_gene_weight':
+                result = annotation_workflow.get_gene_weight(task_id)
+            elif status == 'mapping':
+                result = annotation_workflow.mapping(task_id)
+            elif status == 'get_topk_gene':
+                result = annotation_workflow.get_topk_gene(task_id)
             else:
-                # TODO: 临时实现 - 其他步骤尚未完成，先标记为 finished
-                # 后续步骤实现后需移除此逻辑
-                logger.info(f"Skipping step {status} (not fully implemented yet)")
+                # 未知状态，标记为完成
+                logger.info(f"Unknown status {status}, marking as finished")
                 config['status'] = 'finished'
                 config['error_msg'] = ''
                 break

@@ -378,5 +378,77 @@ class AnnotationWorkflow:
                 "message": f"同源映射失败: {str(e)}"
             }
 
+    def get_topk_gene(self, label: str) -> Dict[str, Any]:
+        config = None
+        try:
+            config = self._load_config(label)
+
+            config['status'] = 'get_topk_gene'
+            config['error_msg'] = ''
+
+            topk_markers_path = config.get('topk_markers', None)
+            if topk_markers_path:
+                topk_markers_path = Path(topk_markers_path)
+                self._validate_path(topk_markers_path, USER_DATA_DIR, 'topk_markers')
+                if topk_markers_path.exists():
+                    logger.info(f"读取已存在的Top基因文件: {topk_markers_path}")
+                    pd.read_csv(topk_markers_path)
+            else:
+                gene_homolo_weight_path = config.get('gene_homolo_weight', None)
+                if not gene_homolo_weight_path or not str(gene_homolo_weight_path).strip():
+                    raise ValueError("配置文件缺少 gene_homolo_weight 字段")
+
+                outdir = USER_DATA_DIR / config['outdir']
+                self._validate_path(outdir, USER_DATA_DIR, 'outdir')
+                outdir.mkdir(parents=True, exist_ok=True)
+
+                self._setup_logging(label, outdir)
+
+                gene_homolo_weight = pd.read_csv(gene_homolo_weight_path)
+                logger.info(f"读取同源映射结果文件: {gene_homolo_weight_path}")
+
+                k = config.get('top_num', 40)
+                multihomolo = config.get('multihomolo', True)
+                logger.info(f"获取Top基因, k: {k}, multihomolo: {multihomolo}")
+
+                xener_engine = self._get_xener_engine()
+                xener_ann = xener_engine.get_xener_ann()
+                topk_markers = xener_ann.get_topk_gene(gene_homolo_weight, k, multihomolo)
+
+                topk_markers_file = outdir / 'topk_markers.zip'
+                topk_markers.to_csv(topk_markers_file, index=False)
+                config['topk_markers'] = str(topk_markers_file)
+                logger.info(f"Top基因已保存到: {topk_markers_file}")
+
+            config['status'] = 'cell_annotation'
+            config['error_msg'] = ''
+            self._save_config(label, config)
+
+            return {
+                "success": True,
+                "label": label,
+                "status": config['status'],
+                "topk_markers_file": config.get('topk_markers', ''),
+                "message": "获取Top基因完成"
+            }
+
+        except Exception as e:
+            logger.error(f"获取Top基因失败: {e}")
+            if config is not None:
+                try:
+                    config['status'] = 'get_topk_gene'
+                    config['error_msg'] = str(e)
+                    self._save_config(label, config)
+                except Exception as save_err:
+                    logger.error(f"保存配置失败: {save_err}")
+
+            return {
+                "success": False,
+                "label": label,
+                "status": "get_topk_gene",
+                "error_msg": str(e),
+                "message": f"获取Top基因失败: {str(e)}"
+            }
+
 
 annotation_workflow = AnnotationWorkflow()
