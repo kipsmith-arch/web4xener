@@ -3,7 +3,7 @@ story_id: 4.5
 story_key: 4-5-获取top基因
 epic_id: 4
 epic_name: 注释流程实现
-status: review
+status: done
 last_updated: 2026-04-15
 generated_by: bmad-create-story
 input_artifacts:
@@ -182,9 +182,9 @@ get_topk_gene → get_topk_gene + error_msg (失败)
 |------|------|----------|
 | Story创建 | ready-for-dev | 2026-04-14 |
 | 开发实现 | done | 2026-04-15 |
-| 代码审查 | - | - |
+| 代码审查 | done | 2026-04-15 |
 | 测试通过 | done | 2026-04-15 |
-| Story完成 | review | - |
+| Story完成 | done | 2026-04-15 |
 
 ---
 
@@ -214,5 +214,16 @@ BMad Dev Story Agent (Claude Code)
 ### Change Log
 
 - 2026-04-15: 实现story 4.5 - 获取Top基因功能，添加get_topk_gene方法、测试和task_runner路由
+- 2026-04-15: 二次审查修复 Issue 2（添加 top_num/multihomolo 类型验证），添加2个参数验证测试，28个测试全部通过
 
-**Story实现完成** - 等待代码审查。
+---
+
+## Review Findings
+
+- [x] [Review][Patch] `top_num` 类型验证 [annotation_workflow.py:411-412] — 已修复，添加正整数检查
+- [x] [Review][Patch] `multihomolo` 类型验证 [annotation_workflow.py:414-415] — 已修复，添加布尔值检查
+- [x] [Review][Defer] 非原子操作（孤儿文件风险）[annotation_workflow.py:422-425] — 延期，架构级改造
+- [x] [Review][Defer] 跳过分支中 `pd.read_csv` 结果未使用 [annotation_workflow.py:395] — 延期，LOW级别
+- [x] [Review][Defer] 测试 mock 覆盖质量 [test_annotation_workflow.py] — 延期，LOW级别
+
+**Story审查完成** - 可以合并。
