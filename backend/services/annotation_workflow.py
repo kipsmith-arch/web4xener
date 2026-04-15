@@ -307,15 +307,16 @@ class AnnotationWorkflow:
         try:
             config = self._load_config(label)
 
-            config['status'] = 'mapping'
-            config['error_msg'] = ''
-
             gene_homolo_weight_path = config.get('gene_homolo_weight', None)
-            if gene_homolo_weight_path and Path(gene_homolo_weight_path).exists():
-                logger.info(f"读取已存在的同源映射结果文件: {gene_homolo_weight_path}")
+            if gene_homolo_weight_path:
+                gene_homolo_weight_path = Path(gene_homolo_weight_path)
+                self._validate_path(gene_homolo_weight_path, USER_DATA_DIR, 'gene_homolo_weight')
+                if gene_homolo_weight_path.exists():
+                    logger.info(f"读取已存在的同源映射结果文件: {gene_homolo_weight_path}")
+                    pd.read_csv(gene_homolo_weight_path)
             else:
                 marker_weight_path = config.get('marker_weight', None)
-                if not marker_weight_path:
+                if not marker_weight_path or not str(marker_weight_path).strip():
                     raise ValueError("配置文件缺少 marker_weight 字段")
 
                 outdir = USER_DATA_DIR / config['outdir']
@@ -328,14 +329,14 @@ class AnnotationWorkflow:
                 logger.info(f"读取基因权重文件: {marker_weight_path}")
 
                 non_model_fasta = config.get('non_model_fasta', None)
-                if not non_model_fasta:
+                if not non_model_fasta or not str(non_model_fasta).strip():
                     raise ValueError("配置文件缺少 non_model_fasta 字段")
 
                 model_species = config.get('model_species', None)
-                if not model_species:
-                    raise ValueError("配置文件缺少 model_species 字段")
+                if not model_species or not isinstance(model_species, list) or len(model_species) == 0:
+                    raise ValueError("配置文件缺少 model_species 字段或格式无效")
 
-                logger.info("执行同源映射")
+                logger.info("同源映射")
 
                 xener_engine = self._get_xener_engine()
                 xener_ann = xener_engine.get_xener_ann()
@@ -349,7 +350,6 @@ class AnnotationWorkflow:
 
             config['status'] = 'get_topk_gene'
             config['error_msg'] = ''
-
             self._save_config(label, config)
 
             return {
@@ -367,8 +367,8 @@ class AnnotationWorkflow:
                     config['status'] = 'mapping'
                     config['error_msg'] = str(e)
                     self._save_config(label, config)
-                except Exception:
-                    pass
+                except Exception as save_err:
+                    logger.error(f"保存配置失败: {save_err}")
 
             return {
                 "success": False,
