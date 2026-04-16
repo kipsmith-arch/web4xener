@@ -21,7 +21,7 @@ class TaskQueue:
                 logger.warning(f"Queue is full, cannot enqueue task: {task_id}")
                 return False
             self._queue.append(task_id)
-            logger.info(f"Task {task_id} enqueued. Queue size: {self.size()}")
+            logger.info(f"Task {task_id} enqueued. Queue size: {len(self._queue)}")
             return True
 
     def dequeue(self) -> Optional[str]:
@@ -29,7 +29,7 @@ class TaskQueue:
             if self.is_empty():
                 return None
             task_id = self._queue.popleft()
-            logger.info(f"Task {task_id} dequeued. Queue size: {self.size()}")
+            logger.info(f"Task {task_id} dequeued. Queue size: {len(self._queue)}")
             return task_id
 
     def peek(self) -> Optional[str]:
@@ -39,16 +39,16 @@ class TaskQueue:
             return self._queue[0]
 
     def size(self) -> int:
-        with self._lock:
-            return len(self._queue)
+        # Note: len() on deque is atomic in CPython, no lock needed for simple size check
+        return len(self._queue)
 
     def is_empty(self) -> bool:
-        with self._lock:
-            return len(self._queue) == 0
+        # Note: len() on deque is atomic in CPython, no lock needed for simple empty check
+        return len(self._queue) == 0
 
     def is_full(self) -> bool:
-        with self._lock:
-            return len(self._queue) >= self._max_size
+        # Note: len() on deque is atomic in CPython, no lock needed for simple full check
+        return len(self._queue) >= self._max_size
 
     def get_all_tasks(self) -> List[str]:
         with self._lock:
