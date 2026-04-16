@@ -1,5 +1,6 @@
 # generated: 2026-04-13T00:00:00.000Z
 # last_updated: 2026-04-16
+# 7-1 story created: ready-for-dev, 2026-04-16
 # 6-6 code review: done (clean), 2026-04-16
 # 5-1: story created, 2026-04-15
 # project: web_new
@@ -104,8 +105,8 @@ development_status:
   epic-6-retrospective: optional
 
   # Epic 7: 系统启动与队列重建
-  epic-7: backlog
-  7-1-任务队列重建: backlog
+  epic-7: in-progress
+  7-1-任务队列重建: review
   7-2-启动时恢复任务执行: backlog
   epic-7-retrospective: optional
 

@@ -155,6 +155,9 @@ class TaskRunner:
             logger.warning("TaskRunner is already running")
             return
 
+        # 重建队列：扫描USER_DATA恢复未完成的任务
+        self._reconstruct_queue()
+
         self._running = True
         self._worker_thread = threading.Thread(target=self._run_loop, daemon=True, name="TaskRunner-Worker")
         self._worker_thread.start()
@@ -163,6 +166,66 @@ class TaskRunner:
         self._timeout_check_thread.start()
 
         logger.info("TaskRunner started")
+
+    def _reconstruct_queue(self):
+        """重建任务队列，扫描USER_DATA恢复未完成的任务"""
+        from backend.services.annotation_workflow import USER_DATA_DIR
+
+        logger.info("Starting queue reconstruction...")
+
+        if not USER_DATA_DIR.exists():
+            logger.info("USER_DATA directory does not exist, skipping reconstruction")
+            return
+
+        reconstructed_count = 0
+        running_count = 0
+        queued_count = 0
+
+        for task_folder in USER_DATA_DIR.iterdir():
+            if not task_folder.is_dir():
+                continue
+
+            # 跳过output和refine_output等子目录
+            if task_folder.name in ['output', 'refine_output', 'temp_uploads']:
+                continue
+
+            data_info_path = task_folder / "data_info.yaml"
+            if not data_info_path.exists():
+                continue
+
+            try:
+                with open(data_info_path, 'r', encoding='utf-8') as f:
+                    config = yaml.safe_load(f)
+
+                task_id = task_folder.name
+                status = config.get('status', '')
+                error_msg = config.get('error_msg', '')
+
+                # 判断是否需要重新入队
+                # status != "finished" 且 error_msg为空 = 正在运行或正在排队
+                if status != 'finished' and not error_msg:
+                    # 正在运行或正在排队的任务需要重新入队
+                    if status and status != 'queued':
+                        # 有status但不是finished，说明正在执行某个步骤
+                        logger.info(f"Task {task_id} was in status '{status}', will resume from checkpoint")
+                        running_count += 1
+                    else:
+                        logger.info(f"Task {task_id} was queued, adding to queue")
+                        queued_count += 1
+
+                    success = self._task_queue.enqueue(task_id)
+                    if success:
+                        reconstructed_count += 1
+                        logger.info(f"Task {task_id} added to queue during reconstruction")
+                    else:
+                        logger.warning(f"Failed to add task {task_id} to queue (may be full)")
+
+            except Exception as e:
+                logger.error(f"Error reading task config for {task_folder.name}: {e}")
+                continue
+
+        logger.info(f"Queue reconstruction completed: {reconstructed_count} tasks re-queued "
+                    f"({running_count} running/resuming, {queued_count} queued)")
 
     def stop(self):
         self._running = False
