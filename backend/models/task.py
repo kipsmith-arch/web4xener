@@ -32,3 +32,4 @@ class TaskInfo(BaseModel):
     outdir: str
     status: str = "queued"
     error_msg: str = ""
+    submit_time: Optional[str] = None

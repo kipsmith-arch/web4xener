@@ -378,7 +378,8 @@ class TaskRunner:
             "error_msg": config.get('error_msg', ''),
             "organ": config.get('organ', ''),
             "model_species": config.get('model_species', []),
-            "cluster_key": config.get('cluster_key', 'leiden')
+            "cluster_key": config.get('cluster_key', 'leiden'),
+            "submit_time": config.get('submit_time')
         }
 
     def cancel_task(self, task_id: str) -> bool:

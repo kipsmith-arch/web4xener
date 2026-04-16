@@ -4,6 +4,7 @@ import shutil
 import logging
 from pathlib import Path
 from typing import Dict, Any
+from datetime import datetime
 from dotenv import load_dotenv
 
 from backend.models.task import TaskSubmitRequest, TaskInfo
@@ -122,7 +123,8 @@ class TaskService:
                 non_model_h5ad=f"{label}/{h5ad_filename}",
                 outdir=f"{label}/output",
                 status="queued",
-                error_msg=""
+                error_msg="",
+                submit_time=datetime.now().isoformat()
             )
 
             config_path = workspace_path / "data_info.yaml"
