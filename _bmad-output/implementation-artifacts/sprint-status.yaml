@@ -1,5 +1,5 @@
 # generated: 2026-04-13T00:00:00.000Z
-# last_updated: 2026-04-15
+# last_updated: 2026-04-16
 # 5-1: story created, 2026-04-15
 # project: web_new
 # project_key: NOKEY
@@ -37,6 +37,7 @@
 
 generated: 2026-04-13T00:00:00.000Z
 # 6-3 story created: 2026-04-16
+# 6-5 story created: 2026-04-16
 # 6-3 story review: 2026-04-16
 # 5-3 story created: 2026-04-16
 # 6-1 story created: 2026-04-16
@@ -97,7 +98,7 @@ development_status:
   6-2-umap可视化展示: done
   6-3-簇高亮显示: done
   6-4-细胞类型权重表格: done
-  6-5-基因-细胞类型关系图展示: backlog
+  6-5-基因-细胞类型关系图展示: review
   6-6-文件下载功能: backlog
   epic-6-retrospective: optional
 

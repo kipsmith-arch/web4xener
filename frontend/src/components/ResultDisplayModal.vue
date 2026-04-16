@@ -217,6 +217,7 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
 import { ElMessage } from 'element-plus'
+import * as d3 from 'd3'
 import {
   getClusters,
   getCelltypes,
@@ -1010,19 +1011,146 @@ function handleCandidateChange() {
   }
 }
 
-// 渲染基因关系图 (简化版本，后续可使用D3.js)
+// 渲染基因关系图 (使用D3.js力导向图)
 function renderGeneGraph(xmlContent) {
   if (!geneGraphContainer.value) return
 
-  // 使用 textContent 防止 XSS，而不是 innerHTML
-  geneGraphContainer.value.innerHTML = `
-    <div class="gene-graph-placeholder">
-      <pre></pre>
-    </div>
-  `
-  const pre = geneGraphContainer.value.querySelector('pre')
-  if (pre) {
-    pre.textContent = xmlContent.substring(0, 500) + (xmlContent.length > 500 ? '...' : '')
+  // 清空容器
+  d3.select(geneGraphContainer.value).selectAll('*').remove()
+
+  // 解析XML数据
+  const parser = new DOMParser()
+  const xmlDoc = parser.parseFromString(xmlContent, 'text/xml')
+
+  // 提取节点和边
+  const nodes = []
+  const links = []
+  const nodeMap = {}
+
+  // 解析节点 (基因和细胞类型)
+  xmlDoc.querySelectorAll('node').forEach(node => {
+    const id = node.getAttribute('id')
+    const type = node.getAttribute('type') || 'gene'
+    const label = node.querySelector('label')?.textContent || id
+    const weight = parseFloat(node.querySelector('weight')?.textContent) || 1
+
+    const nodeObj = { id, type, label, weight }
+    nodes.push(nodeObj)
+    nodeMap[id] = nodeObj
+  })
+
+  // 解析边 (关系)
+  xmlDoc.querySelectorAll('edge').forEach(edge => {
+    const source = edge.getAttribute('source')
+    const target = edge.getAttribute('target')
+    const weight = parseFloat(edge.querySelector('weight')?.textContent) || 1
+
+    if (nodeMap[source] && nodeMap[target]) {
+      links.push({ source, target, weight })
+    }
+  })
+
+  if (nodes.length === 0) {
+    geneGraphContainer.value.innerHTML = '<div class="empty-text">关系图数据为空</div>'
+    return
+  }
+
+  // 创建D3力导向图
+  const container = geneGraphContainer.value
+  const width = container.clientWidth || 350
+  const height = 250
+
+  const svg = d3.select(container)
+    .append('svg')
+    .attr('width', width)
+    .attr('height', height)
+    .attr('viewBox', [0, 0, width, height])
+
+  // 定义缩放行为
+  const zoom = d3.zoom()
+    .scaleExtent([0.5, 3])
+    .on('zoom', (event) => {
+      g.attr('transform', event.transform)
+    })
+
+  svg.call(zoom)
+
+  const g = svg.append('g')
+
+  // 创建力导向模拟
+  const simulation = d3.forceSimulation(nodes)
+    .force('link', d3.forceLink(links).id(d => d.id).distance(60))
+    .force('charge', d3.forceManyBody().strength(-150))
+    .force('center', d3.forceCenter(width / 2, height / 2))
+    .force('collision', d3.forceCollide().radius(20))
+
+  // 绘制边
+  const link = g.append('g')
+    .attr('class', 'links')
+    .selectAll('line')
+    .data(links)
+    .join('line')
+    .attr('stroke', '#999')
+    .attr('stroke-opacity', 0.6)
+    .attr('stroke-width', d => Math.sqrt(d.weight) * 2)
+
+  // 绘制节点
+  const node = g.append('g')
+    .attr('class', 'nodes')
+    .selectAll('g')
+    .data(nodes)
+    .join('g')
+    .call(d3.drag()
+      .on('start', dragstarted)
+      .on('drag', dragged)
+      .on('end', dragended))
+
+  // 节点圆形
+  node.append('circle')
+    .attr('r', d => 5 + d.weight * 8)
+    .attr('fill', d => d.type === 'gene' ? '#457B9D' : '#2A9D8F')
+    .attr('stroke', '#fff')
+    .attr('stroke-width', 1.5)
+
+  // 节点标签
+  node.append('text')
+    .text(d => d.label.length > 10 ? d.label.substring(0, 10) + '...' : d.label)
+    .attr('x', 8)
+    .attr('y', 4)
+    .attr('font-size', '9px')
+    .attr('fill', '#333')
+
+  // 悬停提示
+  node.append('title')
+    .text(d => `${d.label}\n类型: ${d.type}\n权重: ${d.weight.toFixed(4)}`)
+
+  // 更新位置
+  simulation.on('tick', () => {
+    link
+      .attr('x1', d => d.source.x)
+      .attr('y1', d => d.source.y)
+      .attr('x2', d => d.target.x)
+      .attr('y2', d => d.target.y)
+
+    node.attr('transform', d => `translate(${d.x},${d.y})`)
+  })
+
+  // 拖拽函数
+  function dragstarted(event) {
+    if (!event.active) simulation.alphaTarget(0.3).restart()
+    event.subject.fx = event.subject.x
+    event.subject.fy = event.subject.y
+  }
+
+  function dragged(event) {
+    event.subject.fx = event.x
+    event.subject.fy = event.y
+  }
+
+  function dragended(event) {
+    if (!event.active) simulation.alphaTarget(0)
+    event.subject.fx = null
+    event.subject.fy = null
   }
 }
 
