@@ -37,6 +37,7 @@
 
 generated: 2026-04-13T00:00:00.000Z
 last_updated: 2026-04-16
+# 5-3 story created: 2026-04-16
 # 4-2 code review: clean, 2026-04-15
 # 4-6 cell_annotation: review, 2026-04-15
 # 5-1 code review: done (all issues fixed), 2026-04-16
@@ -83,7 +84,7 @@ development_status:
   epic-5: in-progress
   5-1-簇选择和细胞类型候选: done
   5-2-执行细分分析: done
-  5-3-细分结果展示: backlog
+  5-3-细分结果展示: review
   epic-5-retrospective: optional
 
   # Epic 6: 结果展示与下载

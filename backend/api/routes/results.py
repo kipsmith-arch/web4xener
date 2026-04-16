@@ -78,6 +78,12 @@ class UmapDataResponse(BaseModel):
     cluster_key: str
 
 
+class RefineUmapResponse(BaseModel):
+    umap: dict
+    celltypes: List[str]
+    cluster: int
+
+
 @router.get("/tasks/{task_id}/result/clusters", response_model=ClustersResponse)
 async def get_clusters(task_id: str):
     """获取任务结果的簇列表"""
@@ -241,3 +247,43 @@ async def get_umap_data(task_id: str):
     except Exception as e:
         logger.error(f"获取UMAP数据失败: {e}")
         raise HTTPException(status_code=500, detail=f"获取UMAP数据失败: {str(e)}")
+
+
+@router.get("/tasks/{task_id}/result/refine-umap", response_model=RefineUmapResponse)
+async def get_refine_umap(
+    task_id: str,
+    cluster_id: int = Query(..., description="簇ID"),
+    type_str: str = Query(..., description="细胞类型字符串，使用双下划线分隔")
+):
+    """获取细分结果的UMAP数据"""
+    try:
+        workspace = get_task_workspace(task_id)
+        # 构建文件名: refine_{cluster}4{type_str}.zip
+        # type_str 使用双下划线分隔，例如: leaf__guard__cell__leaf__mesophyll
+        filename = f"refine_{cluster_id}4{type_str}.zip"
+        refine_result_path = workspace / "output" / "refine_output" / filename
+
+        if not refine_result_path.exists():
+            raise HTTPException(
+                status_code=404,
+                detail=f"细分结果文件不存在: {filename}"
+            )
+
+        # 读取 refine_*.zip 文件
+        df = pd.read_csv(refine_result_path)
+
+        # 返回UMAP数据和细胞类型
+        return RefineUmapResponse(
+            umap={
+                "UMAP_1": df['UMAP_1'].tolist(),
+                "UMAP_2": df['UMAP_2'].tolist()
+            },
+            celltypes=df['refine'].tolist(),
+            cluster=cluster_id
+        )
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"获取细分UMAP数据失败: {e}")
+        raise HTTPException(status_code=500, detail=f"获取细分UMAP数据失败: {str(e)}")

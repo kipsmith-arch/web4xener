@@ -189,7 +189,8 @@ import {
   getCelltypeWeight,
   getGeneGraph,
   getUmapData,
-  refineCluster
+  refineCluster,
+  getRefineUmapData
 } from '../api/results.js'
 
 const props = defineProps({
@@ -238,6 +239,8 @@ const umapData = ref(null)
 
 // 细分结果
 const refineResult = ref(null)
+const refineParams = ref(null)
+const refineLoading = ref(false)
 
 // 加载状态
 const downloading = ref(false)
@@ -322,6 +325,29 @@ async function loadUmapData(taskId) {
   }
 }
 
+// 加载细分UMAP数据
+async function loadRefineUmapData(taskId) {
+  if (!refineParams.value) return
+
+  refineLoading.value = true
+  try {
+    const data = await getRefineUmapData(
+      taskId,
+      refineParams.value.cluster,
+      refineParams.value.celltype1,
+      refineParams.value.celltype2
+    )
+    refineResult.value = data
+    // 渲染细分UMAP
+    renderRefineUmap(refineCanvas.value, data)
+  } catch (error) {
+    console.error('加载细分UMAP数据失败:', error)
+    ElMessage.error('加载细分结果失败')
+  } finally {
+    refineLoading.value = false
+  }
+}
+
 // 渲染UMAP
 function renderUmap(canvas, data, highlightCluster) {
   if (!canvas || !data) return
@@ -384,6 +410,65 @@ function renderUmap(canvas, data, highlightCluster) {
 
     ctx.fillStyle = color
     ctx.globalAlpha = alpha
+    ctx.beginPath()
+    ctx.arc(x, y, 2, 0, Math.PI * 2)
+    ctx.fill()
+  }
+
+  ctx.globalAlpha = 1
+}
+
+// 渲染细分UMAP
+function renderRefineUmap(canvas, data) {
+  if (!canvas || !data) return
+
+  const ctx = canvas.getContext('2d')
+  const width = canvas.parentElement.clientWidth || 600
+  const height = 400
+
+  canvas.width = width
+  canvas.height = height
+
+  // 清空画布
+  ctx.clearRect(0, 0, width, height)
+
+  const umap1 = data.umap.UMAP_1
+  const umap2 = data.umap.UMAP_2
+  const refineCelltypes = data.celltypes
+
+  // 计算范围
+  if (!umap1.length || !umap2.length) return
+
+  const xMin = Math.min(...umap1)
+  const xMax = Math.max(...umap1)
+  const yMin = Math.min(...umap2)
+  const yMax = Math.max(...umap2)
+
+  const xRange = xMax - xMin || 1
+  const yRange = yMax - yMin || 1
+
+  // 颜色映射
+  const colorMap = {}
+  const uniqueCelltypes = [...new Set(refineCelltypes)]
+  const colors = [
+    '#E63946', '#457B9D', '#2A9D8F', '#E9C46A', '#F4A261',
+    '#264653', '#8AB17D', '#BABB74', '#1D3557', '#A8DADC'
+  ]
+  uniqueCelltypes.forEach((ct, i) => {
+    colorMap[ct] = colors[i % colors.length]
+  })
+
+  // 绘制点
+  for (let i = 0; i < umap1.length; i++) {
+    if (isNaN(umap1[i]) || isNaN(umap2[i])) continue
+
+    const x = ((umap1[i] - xMin) / xRange) * (width - 40) + 20
+    const y = ((umap2[i] - yMin) / yRange) * (height - 40) + 20
+
+    const color = colorMap[refineCelltypes[i]] || '#999999'
+
+    ctx.fillStyle = color
+    ctx.globalAlpha = 1
     ctx.beginPath()
     ctx.arc(x, y, 2, 0, Math.PI * 2)
     ctx.fill()
@@ -483,8 +568,14 @@ async function handleGenerate() {
 
     if (result.success) {
       ElMessage.success('细分分析完成')
-      // 刷新UMAP数据
-      await loadUmapData(taskId)
+      // 保存细分参数
+      refineParams.value = {
+        cluster: selectedCluster.value,
+        celltype1: candidateCelltype1.value,
+        celltype2: candidateCelltype2.value
+      }
+      // 加载并显示细分UMAP结果
+      await loadRefineUmapData(taskId)
     } else {
       generateError.value = result.error || '细分分析失败'
       ElMessage.error(result.error || '细分分析失败')

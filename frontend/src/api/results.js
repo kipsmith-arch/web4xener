@@ -87,3 +87,23 @@ export async function getRefineList(taskId) {
   const response = await axios.get(`${BASE_URL}/tasks/${taskId}/result/refine-list`)
   return response.data
 }
+
+/**
+ * 获取细分结果的UMAP数据
+ * @param {string} taskId - 任务ID
+ * @param {number} clusterId - 簇ID
+ * @param {string} celltype1 - 第一个候选细胞类型
+ * @param {string} celltype2 - 第二个候选细胞类型
+ * @returns {Promise<{umap: {UMAP_1: number[], UMAP_2: number[]}, celltypes: string[], cluster: number}>}
+ */
+export async function getRefineUmapData(taskId, clusterId, celltype1, celltype2) {
+  const celltypes = [celltype1, celltype2].sort()  // 按字母排序
+  const typeStr = celltypes.join('__')  // 使用双下划线分隔
+  const response = await axios.get(`${BASE_URL}/tasks/${taskId}/result/refine-umap`, {
+    params: {
+      cluster_id: clusterId,
+      type_str: typeStr
+    }
+  })
+  return response.data
+}
