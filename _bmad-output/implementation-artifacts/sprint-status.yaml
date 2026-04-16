@@ -111,8 +111,8 @@ development_status:
   epic-7-retrospective: optional
 
   # Epic 8: 前端可视化组件库
-  epic-8: backlog
-  8-1-umap可视化组件: backlog
+  epic-8: in-progress
+  8-1-umap可视化组件: review
   8-2-基因-细胞类型关系图组件: backlog
   8-3-簇高亮显示功能: backlog
   epic-8-retrospective: optional
