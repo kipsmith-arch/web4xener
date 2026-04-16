@@ -60,3 +60,30 @@ export async function getUmapData(taskId) {
   const response = await axios.get(`${BASE_URL}/tasks/${taskId}/result/umap`)
   return response.data
 }
+
+/**
+ * 执行细分分析
+ * @param {string} taskId - 任务ID
+ * @param {number} clusterId - 簇ID
+ * @param {string} celltype1 - 第一个候选细胞类型
+ * @param {string} celltype2 - 第二个候选细胞类型
+ * @returns {Promise<{success: boolean, refine_output?: string, error?: string}>}
+ */
+export async function refineCluster(taskId, clusterId, celltype1, celltype2) {
+  const response = await axios.post(`${BASE_URL}/tasks/${taskId}/refine`, {
+    cluster_id: clusterId,
+    celltype1: celltype1,
+    celltype2: celltype2
+  })
+  return response.data
+}
+
+/**
+ * 获取细分结果列表
+ * @param {string} taskId - 任务ID
+ * @returns {Promise<{refine_results: Array<{filename: string, cluster_id: number, celltypes: string[]}>}>}
+ */
+export async function getRefineList(taskId) {
+  const response = await axios.get(`${BASE_URL}/tasks/${taskId}/result/refine-list`)
+  return response.data
+}

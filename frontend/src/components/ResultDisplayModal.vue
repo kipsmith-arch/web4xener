@@ -58,6 +58,7 @@
                 v-model="selectedCluster"
                 placeholder="请选择簇ID"
                 style="width: 200px;"
+                :disabled="isRefining"
                 @change="handleClusterChange"
               >
                 <el-option
@@ -119,7 +120,7 @@
                 v-model="candidateCelltype1"
                 placeholder="请选择细胞类型1"
                 style="width: 50%; margin-right: 16px;"
-                :disabled="!selectedCluster"
+                :disabled="!selectedCluster || isRefining"
                 @change="handleCandidateChange"
               >
                 <el-option
@@ -133,7 +134,7 @@
                 v-model="candidateCelltype2"
                 placeholder="请选择细胞类型2"
                 style="width: 50%; margin-right: 16px;"
-                :disabled="!selectedCluster"
+                :disabled="!selectedCluster || isRefining"
                 @change="handleCandidateChange"
               >
                 <el-option
@@ -145,11 +146,11 @@
               </el-select>
               <el-button
                 type="primary"
-                :disabled="!canGenerate"
-                :loading="generating"
+                :disabled="!canGenerate || isRefining"
+                :loading="isRefining"
                 @click="handleGenerate"
               >
-                生成细分
+                {{ isRefining ? '细分中...' : '生成细分' }}
               </el-button>
             </div>
             <div v-if="generateError" class="error-text">{{ generateError }}</div>
@@ -187,7 +188,8 @@ import {
   getCelltypes,
   getCelltypeWeight,
   getGeneGraph,
-  getUmapData
+  getUmapData,
+  refineCluster
 } from '../api/results.js'
 
 const props = defineProps({
@@ -241,7 +243,9 @@ const refineResult = ref(null)
 const downloading = ref(false)
 const downloadingRefine = ref(false)
 const generating = ref(false)
+const isRefining = ref(false)
 const generateError = ref('')
+const refineLoading = ref(false)
 
 // 计算属性: 可用于候选1的细胞类型 (排除候选2已选的)
 const availableCelltypes1 = computed(() => {
@@ -464,17 +468,33 @@ function renderGeneGraph(xmlContent) {
 async function handleGenerate() {
   if (!canGenerate.value) return
 
+  isRefining.value = true
   generating.value = true
   generateError.value = ''
 
   try {
-    // TODO: 调用后端API执行细分分析 (Story 5.2)
-    ElMessage.info('细分分析功能将在Story 5.2中实现')
+    const taskId = props.taskInfo.label
+    const result = await refineCluster(
+      taskId,
+      selectedCluster.value,
+      candidateCelltype1.value,
+      candidateCelltype2.value
+    )
+
+    if (result.success) {
+      ElMessage.success('细分分析完成')
+      // 刷新UMAP数据
+      await loadUmapData(taskId)
+    } else {
+      generateError.value = result.error || '细分分析失败'
+      ElMessage.error(result.error || '细分分析失败')
+    }
   } catch (error) {
     console.error('生成细分失败:', error)
-    generateError.value = '生成细分失败'
-    ElMessage.error('生成细分失败')
+    generateError.value = error.response?.data?.detail || '生成细分失败'
+    ElMessage.error(error.response?.data?.detail || '生成细分失败')
   } finally {
+    isRefining.value = false
     generating.value = false
   }
 }
@@ -512,6 +532,7 @@ function handleClose() {
   celltypeWeights.value = []
   refineResult.value = null
   umapData.value = null
+  isRefining.value = false
   dialogVisible.value = false
 }
 </script>

@@ -82,7 +82,7 @@ development_status:
   # Epic 5: 细分流程实现
   epic-5: in-progress
   5-1-簇选择和细胞类型候选: done
-  5-2-执行细分分析: backlog
+  5-2-执行细分分析: review
   5-3-细分结果展示: backlog
   epic-5-retrospective: optional
 

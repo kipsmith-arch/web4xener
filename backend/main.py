@@ -13,6 +13,7 @@ from backend.api.routes import init
 from backend.api.routes import config
 from backend.api.routes import tasks
 from backend.api.routes import results
+from backend.api.routes import refine
 from backend.core.xener_engine import get_xener_engine
 from backend.services.scheduler import task_runner
 
@@ -106,6 +107,7 @@ app.include_router(init.router)
 app.include_router(config.router)
 app.include_router(tasks.router)
 app.include_router(results.router)
+app.include_router(refine.router)
 
 
 @app.get("/")
