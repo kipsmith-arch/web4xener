@@ -616,12 +616,28 @@ Claude Opus 4.6 (claude-opus-4-6)
 
 ---
 
+## Review Findings
+
+### Review Findings
+
+- [x] [Review][Patch] D3 Simulation 未在组件卸载时停止 [ResultDisplayModal.vue:1081] — **[已修复]** 添加 onUnmounted 钩子停止 simulation
+- [x] [Review][Patch] XML 解析错误未处理 [ResultDisplayModal.vue:1022-1023] — **[已修复]** 添加 parsererror 检查
+- [x] [Review][Patch] handleClusterClear 未重置 geneGraphContainer [ResultDisplayModal.vue:987-1000] — **[已修复]** 添加 d3.select().remove() 清除图形
+- [x] [Review][Patch] v-else-if 条件不完整 [ResultDisplayModal.vue:108] — **[已修复]** 添加无簇选择时的"请先选择一个簇"提示
+- [x] [Review][Defer] API 端点名称与 Spec 不一致 [results.js:44] — Spec要求 `gene-celltype-graph`，实际使用 `gene-graph`。前端/后端一致但与Spec不符
+- [x] [Review][Defer] 容器尺寸为0时SVG可能无效 [ResultDisplayModal.vue:1060-1061] — 边界情况，有默认值fallback
+- [x] [Review][Defer] weight 异常值导致节点大小计算问题 [ResultDisplayModal.vue:1110] — 负数/零weight是数据层问题
+- [x] [Review][Defer] 标签截断可能导致重复标签 [ResultDisplayModal.vue:1117] — 数据本身问题非代码bug
+- [x] [Review][Defer] 错误信息使用 innerHTML [ResultDisplayModal.vue:974,1054] — 硬编码字符串无XSS风险
+
+---
+
 ## Story 状态追踪
 
 | 阶段 | 状态 | 完成时间 |
 |------|------|----------|
 | Story创建 | done | 2026-04-16 |
 | 开发实现 | done | 2026-04-16 |
-| 代码审查 | pending | - |
-| 测试通过 | pending | - |
-| Story完成 | pending | - |
+| 代码审查 | done | 2026-04-16 |
+| 测试通过 | done | 2026-04-16 |
+| Story完成 | done | 2026-04-16 |

@@ -126,6 +126,9 @@
               <div v-else-if="!loadingWeights && selectedCluster" class="no-data-tip">
                 暂无细胞类型权重数据
               </div>
+              <div v-else class="no-data-tip">
+                请先选择一个簇
+              </div>
             </div>
           </el-col>
 
@@ -215,7 +218,7 @@
 </template>
 
 <script setup>
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, onUnmounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import * as d3 from 'd3'
 import {
@@ -993,6 +996,10 @@ function handleClusterClear() {
   candidateCelltype2.value = null
   generateError.value = ''
   refineResult.value = null
+  // 清除基因关系图容器内容
+  if (geneGraphContainer.value) {
+    d3.select(geneGraphContainer.value).selectAll('*').remove()
+  }
   // 重新渲染UMAP，无高亮
   if (umapData.value) {
     renderUmap(umapCanvas.value, umapData.value, null, null)
@@ -1021,6 +1028,13 @@ function renderGeneGraph(xmlContent) {
   // 解析XML数据
   const parser = new DOMParser()
   const xmlDoc = parser.parseFromString(xmlContent, 'text/xml')
+
+  // 检查XML解析错误
+  if (xmlDoc.querySelectorAll('parsererror').length > 0) {
+    console.error('XML解析失败:', xmlDoc.querySelector('parsererror').textContent)
+    geneGraphContainer.value.innerHTML = '<div class="error-text">关系图数据格式错误</div>'
+    return
+  }
 
   // 提取节点和边
   const nodes = []
@@ -1152,6 +1166,11 @@ function renderGeneGraph(xmlContent) {
     event.subject.fx = null
     event.subject.fy = null
   }
+
+  // 组件卸载时停止simulation，防止内存泄漏
+  onUnmounted(() => {
+    simulation.stop()
+  })
 }
 
 // 生成细分

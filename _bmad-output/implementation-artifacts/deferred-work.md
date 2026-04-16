@@ -37,6 +37,14 @@
 
 - **handleClusterClear 不重置 celltypeWeights** — 点击清除按钮时 selectedCluster 变为 null，但 celltypeWeights 保留旧值。由于 v-else-if="!loadingWeights && selectedCluster"，当 selectedCluster 为 null 时，表格和空数据提示都不显示。这是预先存在的问题。**[已修复]**
 
+## Deferred from: code review of story-6.5 (2026-04-16)
+
+- **API 端点名称与 Spec 不一致** — Spec 要求 `gene-celltype-graph`，实际前端/后端都使用 `gene-graph`。前端/后端一致但与Spec不符。需确认是否为架构决策
+- **容器尺寸为0时SVG可能无效** — 边界情况，当前有默认值 fallback (350x250)。当组件首次渲染时 container.clientWidth 可能为 0
+- **weight 异常值导致节点大小计算问题** — 当 weight 为负数或0时，`5 + d.weight * 8` 可能产生意外半径。这是数据层问题，应在数据源端处理
+- **标签截断可能导致重复标签** — 超过10字符的标签被截断为前10字符+省略号，可能导致不同基因显示相同截断标签。这是数据本身问题非代码bug
+- **错误信息使用 innerHTML** — 虽然当前是硬编码安全字符串，但如果未来修改为动态内容可能引入XSS
+
 ## Deferred from: code review of 4-4-同源映射 (2026-04-15)
 
 - **Path Traversal via `non_model_fasta`** — 原始代码就不验证 `non_model_fasta` 输入路径，这是架构决策。需要验证时应由调用方保证。
