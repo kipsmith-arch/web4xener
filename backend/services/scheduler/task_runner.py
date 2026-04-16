@@ -167,8 +167,19 @@ class TaskRunner:
 
         logger.info("TaskRunner started")
 
+    # 有效的任务状态列表（允许重新入队的状态）
+    _VALID_TASK_STATUSES = {'init', 'get_markers', 'get_gene_weight', 'mapping', 'get_topk_gene', 'cell_annotation', 'saving', 'queued'}
+
     def _reconstruct_queue(self):
-        """重建任务队列，扫描USER_DATA恢复未完成的任务"""
+        """重建任务队列，扫描USER_DATA恢复未完成的任务
+
+        状态映射规则（对应AC3）:
+        - status="finished" → 成功，不入队
+        - error_msg不为空 → 失败，不入队
+        - status="timeout" → 运行超时，不入队
+        - status in VALID_TASK_STATUSES 且 error_msg为空 → 入队
+        - 无status字段且error_msg为空 → 入队（视为正在排队）
+        """
         from backend.services.annotation_workflow import USER_DATA_DIR
 
         logger.info("Starting queue reconstruction...")
@@ -180,15 +191,13 @@ class TaskRunner:
         reconstructed_count = 0
         running_count = 0
         queued_count = 0
+        failed_count = 0
 
         for task_folder in USER_DATA_DIR.iterdir():
             if not task_folder.is_dir():
                 continue
 
-            # 跳过output和refine_output等子目录
-            if task_folder.name in ['output', 'refine_output', 'temp_uploads']:
-                continue
-
+            # 通过data_info.yaml是否存在来判断是否是任务目录（替代硬编码跳过列表）
             data_info_path = task_folder / "data_info.yaml"
             if not data_info_path.exists():
                 continue
@@ -201,31 +210,55 @@ class TaskRunner:
                 status = config.get('status', '')
                 error_msg = config.get('error_msg', '')
 
-                # 判断是否需要重新入队
-                # status != "finished" 且 error_msg为空 = 正在运行或正在排队
-                if status != 'finished' and not error_msg:
-                    # 正在运行或正在排队的任务需要重新入队
-                    if status and status != 'queued':
-                        # 有status但不是finished，说明正在执行某个步骤
-                        logger.info(f"Task {task_id} was in status '{status}', will resume from checkpoint")
-                        running_count += 1
-                    else:
-                        logger.info(f"Task {task_id} was queued, adding to queue")
-                        queued_count += 1
+                # AC3状态判断
+                if status == 'finished':
+                    # 成功，不入队
+                    continue
+                if error_msg:
+                    # 失败，不入队
+                    failed_count += 1
+                    logger.info(f"Task {task_id} failed with error: {error_msg[:50]}...")
+                    continue
+                if status == 'timeout':
+                    # 运行超时，不入队
+                    logger.info(f"Task {task_id} timed out, not re-queuing")
+                    continue
+                if status in ('failed', 'cancelled'):
+                    # 已知失败状态（忽略error_msg是否为空）
+                    failed_count += 1
+                    logger.info(f"Task {task_id} has status '{status}', not re-queuing")
+                    continue
 
-                    success = self._task_queue.enqueue(task_id)
-                    if success:
-                        reconstructed_count += 1
-                        logger.info(f"Task {task_id} added to queue during reconstruction")
-                    else:
-                        logger.warning(f"Failed to add task {task_id} to queue (may be full)")
+                # 只有有效任务状态才入队（P1/P2: 白名单检查）
+                if status and status not in self._VALID_TASK_STATUSES:
+                    # 未知状态，跳过
+                    logger.warning(f"Task {task_id} has unknown status '{status}', skipping")
+                    continue
+
+                # 判断是正在运行还是正在排队
+                if status and status != 'queued':
+                    logger.info(f"Task {task_id} was in status '{status}', will resume from checkpoint")
+                    running_count += 1
+                else:
+                    logger.info(f"Task {task_id} was queued, adding to queue")
+                    queued_count += 1
+
+                # 入队
+                success = self._task_queue.enqueue(task_id)
+                if success:
+                    reconstructed_count += 1
+                    logger.info(f"Task {task_id} added to queue during reconstruction")
+                else:
+                    # P3: 队列满时任务静默丢失 - 已有警告日志
+                    logger.warning(f"Failed to add task {task_id} to queue (may be full)")
 
             except Exception as e:
                 logger.error(f"Error reading task config for {task_folder.name}: {e}")
                 continue
 
+        # P5: 日志包含各任务状态统计
         logger.info(f"Queue reconstruction completed: {reconstructed_count} tasks re-queued "
-                    f"({running_count} running/resuming, {queued_count} queued)")
+                    f"({running_count} running/resuming, {queued_count} queued, {failed_count} failed)")
 
     def stop(self):
         self._running = False

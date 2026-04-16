@@ -100,6 +100,40 @@ class TestQueueReconstruction:
         # 失败任务不应该入队
         runner._task_queue.enqueue.assert_not_called()
 
+    def test_reconstruct_with_failed_task_no_error_msg(self, mock_user_data_dir):
+        """测试包含失败任务(无error_msg)，不应入队"""
+        task_dir = mock_user_data_dir / "failed_task_no_msg"
+        task_dir.mkdir()
+        self._create_task_config(task_dir, status="failed", error_msg="")
+
+        from backend.services.scheduler.task_runner import TaskRunner
+
+        runner = TaskRunner.__new__(TaskRunner)
+        runner._task_queue = MagicMock()
+        runner._running = False
+
+        runner._reconstruct_queue()
+
+        # 失败任务不应该入队（即使error_msg为空）
+        runner._task_queue.enqueue.assert_not_called()
+
+    def test_reconstruct_with_cancelled_task(self, mock_user_data_dir):
+        """测试包含取消任务，不应入队"""
+        task_dir = mock_user_data_dir / "cancelled_task"
+        task_dir.mkdir()
+        self._create_task_config(task_dir, status="cancelled", error_msg="")
+
+        from backend.services.scheduler.task_runner import TaskRunner
+
+        runner = TaskRunner.__new__(TaskRunner)
+        runner._task_queue = MagicMock()
+        runner._running = False
+
+        runner._reconstruct_queue()
+
+        # 取消任务不应该入队
+        runner._task_queue.enqueue.assert_not_called()
+
     def test_reconstruct_with_running_task(self, mock_user_data_dir):
         """测试包含正在运行的任务，应入队并从断点继续"""
         task_dir = mock_user_data_dir / "running_task"

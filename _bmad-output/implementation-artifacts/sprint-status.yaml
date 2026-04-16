@@ -106,7 +106,7 @@ development_status:
 
   # Epic 7: 系统启动与队列重建
   epic-7: in-progress
-  7-1-任务队列重建: review
+  7-1-任务队列重建: done
   7-2-启动时恢复任务执行: backlog
   epic-7-retrospective: optional
 
