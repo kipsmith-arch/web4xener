@@ -1,3 +1,24 @@
+"""
+TaskQueue - 线程安全的任务队列实现
+
+设计原则:
+- 使用 RLock (可重入锁) 实现线程安全
+- RLock 允许同一线程多次获取锁，避免了 enqueue()/dequeue() 调用 is_full()/is_empty() 时的死锁
+- 所有公共方法都是线程安全的
+
+队列状态流转:
+    enqueue() → dequeue()
+       ↓            ↑
+    (队满拒绝)   (队空返回None)
+
+入队判断逻辑:
+    if is_full() → 拒绝入队，返回 False
+    else → append 到 deque，返回 True
+
+出队判断逻辑:
+    if is_empty() → 返回 None
+    else → popleft() 并返回 task_id
+"""
 import threading
 import logging
 from collections import deque
@@ -8,15 +29,48 @@ logger = logging.getLogger(__name__)
 
 
 class TaskQueue:
+    """
+    线程安全的有界任务队列
+
+    特性:
+    - 有界队列: 最大容量由 max_size 指定
+    - 线程安全: 使用 RLock 保护所有操作
+    - FIFO: 先入队的任务先出队
+
+    注意: RLock vs Lock
+    - Lock: 同一线程重复 acquire 会死锁
+    - RLock: 同一线程可以重复 acquire (锁计数)，不会死锁
+    这允许 enqueue() 在持有锁时调用 is_full()，而 is_full() 内部也需要获取锁
+    """
+
     def __init__(self, max_size: int = 10):
+        """
+        初始化任务队列
+
+        Args:
+            max_size: 队列最大容量，默认10
+        """
         if max_size <= 0:
             max_size = 1
-        self._queue = deque()
+        self._queue = deque()  # deque 是线程安全的，支持 O(1) 的 append/popleft
         self._max_size = max_size
-        self._lock = threading.Lock()
+        self._lock = threading.RLock()  # 可重入锁，允许同一线程多次获取
 
     def enqueue(self, task_id: str) -> bool:
+        """
+        入队操作
+
+        在持有锁的情况下检查队列是否已满，然后添加任务
+
+        Args:
+            task_id: 任务标识符
+
+        Returns:
+            True: 入队成功
+            False: 队列已满，拒绝入队
+        """
         with self._lock:
+            # is_full() 内部也会获取 self._lock，但由于是 RLock，不会死锁
             if self.is_full():
                 logger.warning(f"Queue is full, cannot enqueue task: {task_id}")
                 return False
@@ -25,6 +79,18 @@ class TaskQueue:
             return True
 
     def dequeue(self) -> Optional[str]:
+        """
+        出队操作
+
+        在持有锁的情况下检查队列是否为空，然后移除并返回队首任务
+
+        Args:
+            None
+
+        Returns:
+            task_id: 队首任务标识符
+            None: 队列为空
+        """
         with self._lock:
             if self.is_empty():
                 return None
@@ -33,28 +99,74 @@ class TaskQueue:
             return task_id
 
     def peek(self) -> Optional[str]:
+        """
+        查看队首任务（不移除）
+
+        Returns:
+            task_id: 队首任务标识符
+            None: 队列为空
+        """
         with self._lock:
             if self.is_empty():
                 return None
             return self._queue[0]
 
     def size(self) -> int:
-        # Note: len() on deque is atomic in CPython, no lock needed for simple size check
-        return len(self._queue)
+        """
+        获取当前队列大小
+
+        注意: 虽然 len(deque) 在 CPython 中是原子的，但为了保证所有方法的锁一致性，
+        仍然在锁保护下执行
+
+        Returns:
+            当前队列中的任务数量
+        """
+        with self._lock:
+            return len(self._queue)
 
     def is_empty(self) -> bool:
-        # Note: len() on deque is atomic in CPython, no lock needed for simple empty check
-        return len(self._queue) == 0
+        """
+        检查队列是否为空
+
+        Returns:
+            True: 队列为空
+            False: 队列非空
+        """
+        with self._lock:
+            return len(self._queue) == 0
 
     def is_full(self) -> bool:
-        # Note: len() on deque is atomic in CPython, no lock needed for simple full check
-        return len(self._queue) >= self._max_size
+        """
+        检查队列是否已满
+
+        Returns:
+            True: 队列已满
+            False: 队列未满
+        """
+        with self._lock:
+            return len(self._queue) >= self._max_size
 
     def get_all_tasks(self) -> List[str]:
+        """
+        获取队列中所有任务的快照
+
+        Returns:
+            任务 ID 列表（按入队顺序）
+        """
         with self._lock:
             return list(self._queue)
 
     def remove(self, task_id: str) -> bool:
+        """
+        从队列中移除指定任务
+
+        Args:
+            task_id: 要移除的任务标识符
+
+        Returns:
+            True: 移除成功
+            False: 任务不在队列中
+        """
         with self._lock:
             try:
                 self._queue.remove(task_id)
@@ -65,6 +177,7 @@ class TaskQueue:
                 return False
 
     def clear(self):
+        """清空队列"""
         with self._lock:
             self._queue.clear()
             logger.info("Queue cleared")

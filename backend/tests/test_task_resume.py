@@ -5,6 +5,19 @@ Story 7.2: 启动时恢复任务执行 - 集成测试
 - AC1: 队列重建完成后自动执行未完成的任务
 - AC2: 正在运行的任务从断点继续（通过data_info.yaml中的status字段恢复）
 - AC3: 正在排队的任务开始执行
+
+测试策略:
+- 使用 MagicMock 隔离 TaskRunner 依赖，进行单元测试
+- 使用真实的 TaskQueue 进行队列行为测试
+- 使用临时目录模拟 USER_DATA，避免污染真实数据
+
+断点续行原理:
+    _subprocess_entry 读取 data_info.yaml 中的 status 字段:
+    - status='init' → 从 init 开始执行
+    - status='get_markers' → 跳过 init，从 get_markers 开始执行
+    - status='queued' 或无 status → 视为新任务，从 init 开始
+    - status='finished' → 不执行
+    - status='failed/timeout' → 不执行（错误状态不恢复）
 """
 import os
 import pytest
@@ -18,23 +31,50 @@ from unittest.mock import patch, MagicMock, call
 
 
 class TestTaskResumeAfterReconstruction:
-    """测试队列重建后任务自动执行"""
+    """
+    测试队列重建后任务自动执行
+
+    验证 Story 7.2 的三个验收标准:
+    - AC1: 队列重建后任务自动入队并执行
+    - AC2: 正在运行任务从断点继续
+    - AC3: 排队任务从头开始执行
+    """
 
     @pytest.fixture
     def temp_user_data(self):
-        """创建临时用户数据目录"""
+        """
+        创建临时用户数据目录
+
+        Yields:
+            Path: 临时目录路径，测试后自动清理
+        """
         temp_dir = tempfile.mkdtemp()
         yield Path(temp_dir)
         shutil.rmtree(temp_dir, ignore_errors=True)
 
     @pytest.fixture
     def mock_user_data_dir(self, temp_user_data):
-        """Mock USER_DATA_DIR到临时目录"""
+        """
+        Mock USER_DATA_DIR 到临时目录
+
+        Args:
+            temp_user_data: 临时目录 fixture
+
+        Yields:
+            Path: 临时目录路径
+        """
         with patch('backend.services.annotation_workflow.USER_DATA_DIR', temp_user_data):
             yield temp_user_data
 
     def _create_task_config(self, task_folder: Path, status: str = "queued", error_msg: str = ""):
-        """创建任务配置文件"""
+        """
+        创建任务配置文件 data_info.yaml
+
+        Args:
+            task_folder: 任务文件夹路径
+            status: 任务状态 (queued/init/get_markers/...)
+            error_msg: 错误信息（如果有）
+        """
         config = {
             "label": task_folder.name,
             "status": status,
@@ -47,11 +87,18 @@ class TestTaskResumeAfterReconstruction:
             yaml.dump(config, f, default_flow_style=False, allow_unicode=True)
 
     def test_auto_start_after_reconstruction(self, mock_user_data_dir):
-        """[AC1] 验证start()后任务自动执行
+        """
+        [AC1] 验证 start() 后任务自动执行
 
         Given: 队列中有待执行的任务
-        When: TaskRunner.start()被调用
-        Then: 任务被dequeue并执行
+        When: TaskRunner.start() 被调用
+        Then: 任务被 dequeue 并执行
+
+        测试流程:
+        1. 创建测试任务 (status=queued)
+        2. 模拟 _reconstruct_queue() 入队
+        3. 模拟 _run_loop() 出队并执行
+        4. 验证 _execute_task_async 被调用
         """
         # 创建测试任务
         task_dir = mock_user_data_dir / "test_task"
@@ -60,7 +107,8 @@ class TestTaskResumeAfterReconstruction:
 
         from backend.services.scheduler.task_runner import TaskRunner
 
-        # 创建新的TaskRunner实例（绕过单例）
+        # 创建新的 TaskRunner 实例（绕过单例）
+        # 使用 __new__ + 手动赋值来创建不完全初始化的对象
         runner = TaskRunner.__new__(TaskRunner)
         runner._task_queue = MagicMock()
         runner._running = False
@@ -77,10 +125,10 @@ class TestTaskResumeAfterReconstruction:
         runner._initialized = True
         runner._init_lock = MagicMock()
 
-        # 模拟_reconstruct_queue将任务入队
+        # 模拟 _reconstruct_queue 将任务入队
         runner._task_queue.enqueue.return_value = True
 
-        # 模拟dequeue返回任务ID（任务被取出执行）
+        # 模拟 dequeue 返回任务 ID（任务被取出执行）
         runner._task_queue.dequeue.return_value = "test_task"
 
         # 执行重建队列
@@ -89,22 +137,27 @@ class TestTaskResumeAfterReconstruction:
         # 验证任务被入队
         runner._task_queue.enqueue.assert_called_once_with("test_task")
 
-        # 模拟_run_loop的行为: dequeue后调用_execute_task_async
+        # 模拟 _run_loop 的行为: dequeue 后调用 _execute_task_async
         with patch.object(runner, '_execute_task_async') as mock_execute:
-            # 模拟_run_loop从队列取出任务
+            # 模拟 _run_loop 从队列取出任务
             task_id = runner._task_queue.dequeue()
             if task_id:
                 runner._execute_task_async(task_id)
 
-            # AC1验证: 任务被取出并执行
+            # AC1 验证: 任务被取出并执行
             mock_execute.assert_called_once_with("test_task")
 
     def test_resume_from_checkpoint(self, mock_user_data_dir):
-        """[AC2] 验证正在运行任务从断点继续
+        """
+        [AC2] 验证正在运行任务从断点继续
 
-        Given: 系统重启前有一个任务正在执行（状态为get_markers）
+        Given: 系统重启前有一个任务正在执行（状态为 get_markers）
         When: 队列重建后该任务被重新入队并开始执行
-        Then: 该任务从data_info.yaml中的status字段继续，不重复执行已完成步骤
+        Then: 该任务从 data_info.yaml 中的 status 字段继续，不重复执行已完成步骤
+
+        断点续行验证:
+        - status='get_markers' 说明 init 已完成
+        - _subprocess_entry 会跳过 init，从 get_markers 继续
         """
         # 创建测试任务，状态为正在执行的中间步骤
         task_dir = mock_user_data_dir / "running_task"
@@ -113,65 +166,73 @@ class TestTaskResumeAfterReconstruction:
 
         from backend.services.scheduler.task_runner import TaskRunner
 
-        # 模拟从config读取状态
+        # 模拟从 config 读取状态
         config_path = task_dir / "data_info.yaml"
         with open(config_path, 'r', encoding='utf-8') as f:
             config = yaml.safe_load(f)
 
-        # AC2验证: 状态为get_markers，意味着init已完成
+        # AC2 验证: 状态为 get_markers，意味着 init 已完成
         assert config['status'] == 'get_markers'
         assert config['error_msg'] == ''
 
-        # 验证_subprocess_entry会从正确的步骤继续
-        # 通过检查status_steps列表确认断点续行逻辑
+        # 验证 _subprocess_entry 会从正确的步骤继续
+        # 通过检查 status_steps 列表确认断点续行逻辑
         status_steps = [
             'init', 'get_markers', 'get_gene_weight', 'mapping',
             'get_topk_gene', 'cell_annotation', 'saving', 'finished'
         ]
 
         current_status = config['status']
-        # 断点续行: 应该从get_markers开始，而不是init
+        # 断点续行: 应该从 get_markers 开始，而不是 init
         assert status_steps.index(current_status) > 0  # 不是第一个步骤
 
     def test_start_queued_task_from_beginning(self, mock_user_data_dir):
-        """[AC3] 验证排队任务从头开始执行
-
-        Given: 系统重启前有一个任务在排队（状态为queued）
-        When: 队列重建后该任务被重新入队并开始执行
-        Then: 该任务从头开始执行init步骤
         """
-        # 创建测试任务，状态为queued
+        [AC3] 验证排队任务从头开始执行
+
+        Given: 系统重启前有一个任务在排队（状态为 queued）
+        When: 队列重建后该任务被重新入队并开始执行
+        Then: 该任务从头开始执行 init 步骤
+
+        排队任务识别:
+        - status='queued' 不在 status_steps 中
+        - _subprocess_entry 会将其视为新任务，从 init 开始
+        """
+        # 创建测试任务，状态为 queued
         task_dir = mock_user_data_dir / "queued_task"
         task_dir.mkdir()
         self._create_task_config(task_dir, status="queued", error_msg="")
 
         from backend.services.scheduler.task_runner import TaskRunner
 
-        # 读取config验证状态
+        # 读取 config 验证状态
         config_path = task_dir / "data_info.yaml"
         with open(config_path, 'r', encoding='utf-8') as f:
             config = yaml.safe_load(f)
 
-        # AC3验证: status为queued，应该从init开始
+        # AC3 验证: status 为 queued，应该从 init 开始
         assert config['status'] == 'queued'
         assert config['error_msg'] == ''
 
-        # _subprocess_entry中，status='queued'时默认从init开始
-        # 因为status不在status_steps中，会从头开始
+        # _subprocess_entry 中，status='queued' 时默认从 init 开始
+        # 因为 status 不在 status_steps 中，会从头开始
         status_steps = [
             'init', 'get_markers', 'get_gene_weight', 'mapping',
             'get_topk_gene', 'cell_annotation', 'saving', 'finished'
         ]
 
-        # queued不在status_steps中，所以会从头(init)开始
+        # queued 不在 status_steps 中，所以会从头(init)开始
         assert config['status'] not in status_steps
 
     def test_multiple_tasks_auto_execute_in_order(self, mock_user_data_dir):
-        """验证队列重建后多个任务依次执行
+        """
+        验证队列重建后多个任务依次执行
 
         Given: 队列中有多个待执行的任务
-        When: TaskRunner启动后
-        Then: 任务按照FIFO顺序依次执行
+        When: TaskRunner 启动后
+        Then: 任务按照 FIFO 顺序依次执行
+
+        使用真实的 TaskQueue 验证 FIFO 特性
         """
         # 创建多个测试任务
         task1_dir = mock_user_data_dir / "task_1"
@@ -194,19 +255,20 @@ class TestTaskResumeAfterReconstruction:
         queue.enqueue("task_2")
         queue.enqueue("task_3")
 
-        # FIFO验证: 应该按顺序出队
+        # FIFO 验证: 应该按顺序出队
         assert queue.dequeue() == "task_1"
         assert queue.dequeue() == "task_2"
         assert queue.dequeue() == "task_3"
 
     def test_running_task_status_preserved(self, mock_user_data_dir):
-        """验证正在运行任务的状态被正确保存和恢复
-
-        Given: 任务在执行过程中被中断（状态为get_gene_weight）
-        When: 系统重启后队列重建
-        Then: 任务从get_gene_weight步骤继续
         """
-        # 创建测试任务，状态为get_gene_weight
+        验证正在运行任务的状态被正确保存和恢复
+
+        Given: 任务在执行过程中被中断（状态为 get_gene_weight）
+        When: 系统重启后队列重建
+        Then: 任务从 get_gene_weight 步骤继续
+        """
+        # 创建测试任务，状态为 get_gene_weight
         task_dir = mock_user_data_dir / "interrupted_task"
         task_dir.mkdir()
         self._create_task_config(task_dir, status="get_gene_weight", error_msg="")
@@ -224,11 +286,19 @@ class TestTaskResumeAfterReconstruction:
         runner._task_queue.enqueue.assert_called_once_with("interrupted_task")
 
     def test_mixed_task_statuses_reconstruction(self, mock_user_data_dir):
-        """验证混合状态任务重建
+        """
+        验证混合状态任务重建
 
         Given: 不同状态的任务混合存在
         When: 执行队列重建
         Then: 正确的任务被入队，错误状态的任务不入队
+
+        入队规则:
+        - finished: 不入队（已完成）
+        - failed: 不入队（失败）
+        - timeout: 不入队（超时）
+        - 其他 (init/get_markers/.../saving): 入队（可恢复）
+        - queued 或无 status: 入队（从头开始）
         """
         # 已完成 - 不入队
         finished_dir = mock_user_data_dir / "finished_task"
@@ -263,22 +333,27 @@ class TestTaskResumeAfterReconstruction:
 
         runner._reconstruct_queue()
 
-        # 只有running_task和queued_task应该入队
+        # 只有 running_task 和 queued_task 应该入队
         assert runner._task_queue.enqueue.call_count == 2
         runner._task_queue.enqueue.assert_any_call("running_task")
         runner._task_queue.enqueue.assert_any_call("queued_task")
 
     def test_status_field_none_queues_task(self, mock_user_data_dir):
-        """验证无status字段的任务被当作排队任务处理
+        """
+        验证无 status 字段的任务被当作排队任务处理
 
-        Given: 任务没有status字段
+        Given: 任务没有 status 字段
         When: 执行队列重建
         Then: 该任务被入队并从头开始执行
+
+        兼容旧版本:
+        - 旧版本任务可能没有 status 字段
+        - 视为新任务，从 init 开始
         """
         task_dir = mock_user_data_dir / "nostatus_task"
         task_dir.mkdir()
 
-        # 创建没有status字段的配置
+        # 创建没有 status 字段的配置
         config = {
             "label": task_dir.name,
             "error_msg": "",
@@ -295,58 +370,228 @@ class TestTaskResumeAfterReconstruction:
 
         runner._reconstruct_queue()
 
-        # 无status的任务应该入队
+        # 无 status 的任务应该入队
         runner._task_queue.enqueue.assert_called_once_with("nostatus_task")
 
 
 class TestSubprocessEntryResume:
-    """测试_subprocess_entry的断点续行功能"""
+    """
+    测试 _subprocess_entry 的断点续行功能
+
+    _subprocess_entry 是子进程入口函数，负责:
+    1. 读取 data_info.yaml 获取当前状态
+    2. 根据 status 决定从哪个步骤开始执行
+    3. 循环执行未完成的步骤，直到 finished
+
+    状态流转:
+        queued/init → get_markers → get_gene_weight → mapping →
+        get_topk_gene → cell_annotation → saving → finished
+    """
 
     def test_subprocess_resumes_from_correct_step(self):
-        """验证_subprocess_entry从config中的status继续执行"""
-        # 这个测试验证_subprocess_entry的逻辑
-        # 状态为get_markers时，应该跳过init步骤
+        """
+        验证 _subprocess_entry 从 config 中的 status 继续执行
 
+        场景: status='get_markers'
+        预期: 跳过 init，从 get_markers 开始执行
+
+        while 循环逻辑:
+        while status != 'finished' and status in status_steps:
+            # 执行当前步骤
+            # status = next_step
+        """
+        # 状态步骤定义
         status_steps = [
             'init', 'get_markers', 'get_gene_weight', 'mapping',
             'get_topk_gene', 'cell_annotation', 'saving', 'finished'
         ]
 
-        # 模拟config状态为get_markers
+        # 模拟 config 状态为 get_markers
         config_status = 'get_markers'
         assert config_status in status_steps
 
-        # 验证get_markers不是第一步
+        # 验证 get_markers 不是第一步
         step_index = status_steps.index(config_status)
-        assert step_index > 0  # 不是init
+        assert step_index > 0  # 不是 init
 
-        # 验证while循环会从get_markers开始执行
-        # 因为status != 'finished' 且 status in status_steps
+        # 验证 while 循环会从 get_markers 开始执行
+        # 因为 status != 'finished' 且 status in status_steps
         current_status = config_status
         while current_status != 'finished' and current_status in status_steps:
             # 模拟执行当前步骤
             if current_status == 'get_markers':
-                # 这里会调用annotation_workflow.get_markers
+                # 这里会调用 annotation_workflow.get_markers
                 break
             current_status = status_steps[status_steps.index(current_status) + 1]
 
     def test_queued_task_starts_from_init(self):
-        """验证status='queued'时任务从头开始"""
+        """
+        验证 status='queued' 时任务从头开始
+
+        场景: status='queued'
+        预期: _subprocess_entry 将其视为新任务，从 init 开始
+
+        原理:
+        - 'queued' 不在 status_steps 列表中
+        - while 条件 'queued' not in status_steps 为 False，循环不执行
+        - 代码检测到 status 不在列表中，会设置 status = 'init'
+        """
         status_steps = [
             'init', 'get_markers', 'get_gene_weight', 'mapping',
             'get_topk_gene', 'cell_annotation', 'saving', 'finished'
         ]
 
-        # status='queued'不在status_steps中，所以while条件不满足，会从头开始
+        # status='queued' 不在 status_steps 中，所以 while 条件不满足，会从头开始
         config_status = 'queued'
         assert config_status not in status_steps
 
-        # 模拟_subprocess_entry的逻辑
+        # 模拟 _subprocess_entry 的逻辑
         status = config_status  # 'queued'
 
-        # while条件: status != 'finished' and status in status_steps
+        # while 条件: status != 'finished' and status in status_steps
         # 'queued' not in status_steps, so the loop starts from 'init'
         if status not in status_steps:
-            status = 'init'  # 默认从init开始
+            status = 'init'  # 默认从 init 开始
 
         assert status == 'init'
+
+
+class TestTaskQueueConcurrency:
+    """
+    测试 TaskQueue 并发安全性
+
+    TaskQueue 使用 RLock 实现线程安全:
+    - enqueue/dequeue 等操作在持有锁的情况下调用 is_full/is_empty
+    - Lock 会导致死锁（重入检测），RLock 不会
+    - 所有公共方法都是原子的
+
+    并发测试场景:
+    1. 多线程同时入队，验证不超过 max_size
+    2. 多线程同时入队/出队，验证数据一致性
+    3. RLock 重入验证
+    """
+
+    def _get_queue_class(self):
+        """获取 TaskQueue 类（延迟导入）"""
+        from backend.services.scheduler.task_queue import TaskQueue
+        return TaskQueue
+
+    def test_concurrent_enqueue_respects_max_size(self):
+        """
+        验证并发入队时队列大小不超过 max_size
+
+        场景:
+        - max_size=10
+        - 20 个线程同时尝试入队
+        - 每个线程入队 5 个任务
+
+        预期:
+        - 只有 10 个任务入队成功
+        - 队列大小始终 <= max_size
+        """
+        TaskQueue = self._get_queue_class()
+        queue = TaskQueue(max_size=10)
+        num_threads = 20
+        items_per_thread = 5
+        successful_enqueues = 0
+        lock = threading.Lock()
+
+        def enqueue_items(start_idx):
+            nonlocal successful_enqueues
+            for i in range(items_per_thread):
+                task_id = f"task_{start_idx + i}"
+                if queue.enqueue(task_id):
+                    with lock:
+                        successful_enqueues += 1
+
+        threads = [threading.Thread(target=enqueue_items, args=(i * items_per_thread,)) for i in range(num_threads)]
+
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+
+        # 最多只能有 max_size 个任务入队
+        assert queue.size() <= 10
+        assert successful_enqueues == 10  # 只有 10 个成功入队
+
+    def test_concurrent_enqueue_dequeue_correct(self):
+        """
+        验证并发入队和出队时队列状态正确
+
+        场景:
+        - 初始入队 500 个任务
+        - 两个线程各入队 100 个新任务
+        - 两个线程各出队 150 个任务
+
+        预期:
+        - 队列大小不超过 max_size
+        - 出队的任务都是有效字符串
+        """
+        TaskQueue = self._get_queue_class()
+        queue = TaskQueue(max_size=100)
+        num_operations = 500
+
+        for i in range(num_operations):
+            queue.enqueue(f"task_{i}")
+
+        results = []
+        lock = threading.Lock()
+
+        def enqueue_range(start, count):
+            for i in range(count):
+                queue.enqueue(f"new_task_{start}_{i}")
+
+        def dequeue_range(count):
+            for _ in range(count):
+                result = queue.dequeue()
+                if result is not None:
+                    with lock:
+                        results.append(result)
+
+        threads = [
+            threading.Thread(target=enqueue_range, args=(0, 100)),
+            threading.Thread(target=enqueue_range, args=(100, 100)),
+            threading.Thread(target=dequeue_range, args=(150,)),
+            threading.Thread(target=dequeue_range, args=(150,)),
+        ]
+
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+
+        # 验证最终队列大小合理（不超过 max_size）
+        assert queue.size() <= 100
+        # 验证所有出队的任务都是有效的
+        for r in results:
+            assert isinstance(r, str)
+
+    def test_rlock_allows_same_thread_reentrant_calls(self):
+        """
+        验证 RLock 允许同一线程重入（解决死锁问题）
+
+        关键场景:
+        enqueue() 持有 self._lock 时调用 is_full()
+        is_full() 内部也需要获取 self._lock
+
+        使用 Lock: 会死锁（重入检测）
+        使用 RLock: 不会死锁（重入计数 +1，但立即返回）
+
+        本测试直接操作 _lock 来验证 RLock 的重入特性
+        """
+        TaskQueue = self._get_queue_class()
+        queue = TaskQueue(max_size=5)
+
+        # 在持有锁的情况下调用 is_full() 和 is_empty()
+        # 使用 RLock 不会死锁
+        with queue._lock:
+            assert queue.is_full() == False
+            assert queue.is_empty() == True
+            queue.enqueue("task_1")
+            assert queue.is_empty() == False
+            assert queue.is_full() == False
+
+        # 验证数据正确
+        assert queue.size() == 1
+        assert queue.dequeue() == "task_1"
