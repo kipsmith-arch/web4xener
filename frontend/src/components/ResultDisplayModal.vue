@@ -986,6 +986,12 @@ async function handleClusterChange(cluster) {
 function handleClusterClear() {
   selectedCluster.value = null
   highlightedCelltype.value = null
+  // 重置权重表格和候选选择（与handleClusterChange和handleClose保持一致）
+  celltypeWeights.value = []
+  candidateCelltype1.value = null
+  candidateCelltype2.value = null
+  generateError.value = ''
+  refineResult.value = null
   // 重新渲染UMAP，无高亮
   if (umapData.value) {
     renderUmap(umapCanvas.value, umapData.value, null, null)

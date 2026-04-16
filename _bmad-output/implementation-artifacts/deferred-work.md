@@ -33,6 +33,10 @@
 - **缺少对称的handleCelltypeClear**: handleClusterClear存在但无对应的handleCelltypeClear。这是Story 6.2的设计不对称，非当前变更引入
 - **renderUmap调用签名不一致**: 不同调用路径使用不同参数组合，代码质量观察，非功能性缺陷
 
+## Deferred from: code review of 6-4-细胞类型权重表格 (2026-04-16)
+
+- **handleClusterClear 不重置 celltypeWeights** — 点击清除按钮时 selectedCluster 变为 null，但 celltypeWeights 保留旧值。由于 v-else-if="!loadingWeights && selectedCluster"，当 selectedCluster 为 null 时，表格和空数据提示都不显示。这是预先存在的问题。**[已修复]**
+
 ## Deferred from: code review of 4-4-同源映射 (2026-04-15)
 
 - **Path Traversal via `non_model_fasta`** — 原始代码就不验证 `non_model_fasta` 输入路径，这是架构决策。需要验证时应由调用方保证。
