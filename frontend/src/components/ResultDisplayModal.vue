@@ -368,7 +368,10 @@ async function loadUmapData(taskId) {
 
 // 计算图例数据
 function calculateLegendData() {
-  if (!umapData.value) return
+  if (!umapData.value?.celltypes?.length) {
+    legendData.value = []
+    return
+  }
   const uniqueCelltypes = [...new Set(umapData.value.celltypes)]
   const colorMap = {}
   uniqueCelltypes.forEach((ct, i) => {
@@ -469,22 +472,69 @@ function renderUmap(canvas, data, highlightCluster, highlightCelltype = null) {
   ctx.globalAlpha = 1
 }
 
-// 鼠标悬停处理
+// 鼠标悬停处理 (带节流，保留最新坐标)
+let hoverRafId = null
+let pendingX = 0
+let pendingY = 0
 function handleUmapHover(event) {
   if (!umapData.value || !umapCanvas.value) return
+  pendingX = event.clientX  // 只保存坐标值，避免事件对象引用问题
+  pendingY = event.clientY
+  if (hoverRafId) return  // 已有帧在队列中，等下一帧处理最新事件
+  hoverRafId = requestAnimationFrame(() => {
+    hoverRafId = null
+    _doHandleUmapHover(pendingX, pendingY)
+  })
+}
 
+function _doHandleUmapHover(clientX, clientY) {
+  if (!umapData.value || !umapCanvas.value) return  // 添加null检查
   const canvas = umapCanvas.value
   const rect = canvas.getBoundingClientRect()
-  const x = event.clientX - rect.left
-  const y = event.clientY - rect.top
 
-  const point = findClosestPoint(x, y, canvas, umapData.value)
+  const point = findClosestPoint(
+    clientX - rect.left,
+    clientY - rect.top,
+    canvas,
+    umapData.value
+  )
   if (point) {
     hoveredCell.value = point
-    tooltipStyle.value = {
-      left: `${x + 10}px`,
-      top: `${y + 10}px`
+    // 计算tooltip位置，确保不溢出视口
+    const tooltipWidth = 150
+    const tooltipHeight = 90
+    const padding = 10
+    const viewportWidth = window.innerWidth
+    const viewportHeight = window.innerHeight
+    const canvasLeft = rect.left
+    const canvasTop = rect.top
+    let left = clientX - rect.left + padding
+    let top = clientY - rect.top + padding
+
+    // 计算绝对位置用于边界检查
+    let absLeft = canvasLeft + left
+    let absTop = canvasTop + top
+
+    // 先检查左边界
+    if (absLeft < padding) {
+      left = padding - canvasLeft
+      absLeft = padding
     }
+    // 先检查上边界
+    if (absTop < padding) {
+      top = padding - canvasTop
+      absTop = padding
+    }
+
+    // 检查右边界
+    if (absLeft + tooltipWidth > viewportWidth) {
+      left = viewportWidth - canvasLeft - tooltipWidth - padding
+    }
+    // 检查下边界
+    if (absTop + tooltipHeight > viewportHeight) {
+      top = viewportHeight - canvasTop - tooltipHeight - padding
+    }
+    tooltipStyle.value = { left: `${left}px`, top: `${top}px` }
   } else {
     hoveredCell.value = null
   }
@@ -492,26 +542,58 @@ function handleUmapHover(event) {
 
 // 找到最近的点
 function findClosestPoint(px, py, canvas, data) {
-  const width = canvas.width
-  const height = canvas.height
+  const width = canvas.width || 600
+  const height = canvas.height || 400
+  if (width <= 0 || height <= 0) return null
+
+  // 验证 data.umap 和 data.celltypes 存在
+  if (!data?.umap?.UMAP_1 || !data?.umap?.UMAP_2 || !data?.celltypes) return null
 
   const umap1 = data.umap.UMAP_1
   const umap2 = data.umap.UMAP_2
   const celltypes = data.celltypes
 
-  const xMin = Math.min(...umap1)
-  const xMax = Math.max(...umap1)
-  const yMin = Math.min(...umap2)
-  const yMax = Math.max(...umap2)
+  if (!umap1.length || !umap2.length || !celltypes.length) return null
+
+  // 过滤出有效的数值数据点用于计算范围
+  const validIndices = []
+  const validUmaps1 = []
+  const validUmaps2 = []
+  for (let i = 0; i < Math.min(umap1.length, umap2.length); i++) {
+    const v1 = Number(umap1[i])
+    const v2 = Number(umap2[i])
+    if (!isNaN(v1) && !isNaN(v2) && isFinite(v1) && isFinite(v2)) {
+      validIndices.push(i)
+      validUmaps1.push(v1)
+      validUmaps2.push(v2)
+    }
+  }
+
+  if (validUmaps1.length === 0) return null
+
+  // 使用循环代替展开运算符，避免大数据集栈溢出
+  let xMin = validUmaps1[0], xMax = validUmaps1[0]
+  let yMin = validUmaps2[0], yMax = validUmaps2[0]
+  for (let i = 1; i < validUmaps1.length; i++) {
+    if (validUmaps1[i] < xMin) xMin = validUmaps1[i]
+    if (validUmaps1[i] > xMax) xMax = validUmaps1[i]
+    if (validUmaps2[i] < yMin) yMin = validUmaps2[i]
+    if (validUmaps2[i] > yMax) yMax = validUmaps2[i]
+  }
+
   const xRange = xMax - xMin || 1
   const yRange = yMax - yMin || 1
 
   let closestIndex = -1
   let minDist = Infinity
 
-  for (let i = 0; i < umap1.length; i++) {
-    const pointX = ((umap1[i] - xMin) / xRange) * (width - 40) + 20
-    const pointY = ((umap2[i] - yMin) / yRange) * (height - 40) + 20
+  for (let k = 0; k < validIndices.length; k++) {
+    const i = validIndices[k]
+    const v1 = validUmaps1[k]
+    const v2 = validUmaps2[k]
+
+    const pointX = ((v1 - xMin) / xRange) * (width - 40) + 20
+    const pointY = ((v2 - yMin) / yRange) * (height - 40) + 20
     const dist = Math.sqrt((px - pointX) ** 2 + (py - pointY) ** 2)
     if (dist < minDist && dist < 20) {
       minDist = dist
@@ -519,7 +601,8 @@ function findClosestPoint(px, py, canvas, data) {
     }
   }
 
-  if (closestIndex >= 0) {
+  if (closestIndex >= 0 && closestIndex < celltypes.length
+      && closestIndex < umap1.length && closestIndex < umap2.length) {
     return {
       index: closestIndex,
       umap1: umap1[closestIndex],
@@ -802,6 +885,16 @@ async function downloadRefineResult() {
 
 // 关闭对话框
 function handleClose() {
+  // 重置UMAP交互状态
+  hoveredCell.value = null
+  highlightedCelltype.value = null
+  legendData.value = []
+  tooltipStyle.value = {}
+  // 取消悬停动画帧
+  if (hoverRafId) {
+    cancelAnimationFrame(hoverRafId)
+    hoverRafId = null
+  }
   // 重置状态
   clusters.value = []
   selectedCluster.value = null

@@ -3,7 +3,7 @@ story_id: 6.2
 story_key: 6-2-umap可视化展示
 epic_id: 6
 epic_name: 结果展示与下载
-status: review
+status: done
 last_updated: 2026-04-16
 generated_by: bmad-create-story
 input_artifacts:
@@ -504,6 +504,39 @@ Claude Opus 4.6 (claude-opus-4-6)
 
 ---
 
+## Review Findings
+
+### Decision Needed
+- [ ] [Review][Decision] (无)
+
+### Patch (已修复)
+- [x] [Review][Patch] Tooltip定位未考虑canvas内部坐标偏移 [ResultDisplayModal.vue:478-481] — **已修复**: tooltip现在使用绝对定位并考虑视口边界**
+- [x] [Review][Patch] findClosestPoint缺少边界检查(NaN/Infinity风险) [ResultDisplayModal.vue:498-499] — **已修复**: 添加了width/height检查和NaN跳过**
+- [x] [Review][Patch] mousemove未节流，大数据量时性能问题 [ResultDisplayModal.vue:35-36] — **已修复**: 使用requestAnimationFrame节流**
+- [x] [Review][Patch] Tooltip可能溢出视口 [ResultDisplayModal.vue:482-484] — **已修复**: 添加了视口边界检测**
+- [x] [Review][Patch] 模态框关闭时未清理hover/highlight状态 [ResultDisplayModal.vue:869] — **已修复**: handleClose现在重置所有交互状态**
+- [x] [Review][Patch] data.umap/celltypes未验证 [ResultDisplayModal.vue:514-559] — **已修复**: 添加Optional Chaining和存在性检查**
+- [x] [Review][Patch] NaN污染Math.min/max [ResultDisplayModal.vue:525-532] — **已修复**: 先过滤有效数值再计算min/max**
+- [x] [Review][Patch] 非数值字符串通过isNaN检查 [ResultDisplayModal.vue:537-540] — **已修复**: 使用Number()转换后验证**
+- [x] [Review][Patch] celltypes长度不匹配 [ResultDisplayModal.vue:550-556] — **已修复**: 验证index < celltypes.length**
+- [x] [Review][Patch] calculateLegendData空数据处理 [ResultDisplayModal.vue:370-381] — **已修复**: 验证celltypes存在且非空**
+- [x] [Review][Patch] Tooltip视口边界检查坐标混淆 [ResultDisplayModal.vue:504-509] — **已修复**: 使用一致的画布相对坐标计算**
+- [x] [Review][Patch] Tooltip左侧边界未检查 [ResultDisplayModal.vue:508-509] — **已修复**: 添加了左边界和上边界检查**
+- [x] [Review][Patch] 大数据集Math.min栈溢出风险 [ResultDisplayModal.vue:561-564] — **已修复**: 使用循环代替展开运算符**
+- [x] [Review][Patch] RAF节流丢弃事件 [ResultDisplayModal.vue:479-484] — **已修复**: 使用pendingEvent保留最新事件**
+- [x] [Review][Patch] pendingEvent保存事件对象位置已过时 [ResultDisplayModal.vue:479-488] — **已修复**: 改用pendingX/pendingY保存坐标值**
+- [x] [Review][Patch] handleClose未清空pendingEvent [ResultDisplayModal.vue:871-880] — **已修复**: 已改用坐标值，无需清理**
+- [x] [Review][Patch] _doHandleUmapHover无umapData空检查 [ResultDisplayModal.vue:491-514] — **已修复**: 函数开头添加null检查**
+- [x] [Review][Patch] 左边界检查顺序错误 [ResultDisplayModal.vue:508-517] — **已修复**: 重新排序边界检查，先左后右**
+- [x] [Review][Patch] closestIndex不验证umap1/umap2长度 [ResultDisplayModal.vue:604-610] — **已修复**: 添加数组长度验证**
+
+### Defer
+- [x] [Review][Defer] renderUmap调用签名不一致(highlightCluster vs highlightCelltype) [ResultDisplayModal.vue:359,866] — deferred, 两个功能共存但各自独立
+- [x] [Review][Defer] 颜色常量在模块级别共享 [ResultDisplayModal.vue:224-228] — deferred, 多实例场景暂不适用
+- [x] [Review][Defer] 图例颜色超过10种时颜色冲突 [ResultDisplayModal.vue:366-376] — deferred, 10色板对实际场景足够
+
+---
+
 ## Change Log
 
 | 日期 | 变更内容 |
@@ -512,3 +545,7 @@ Claude Opus 4.6 (claude-opus-4-6)
 | 2026-04-16 | 开发实现 - 添加图例组件、悬停交互、细胞类型高亮功能 |
 | 2026-04-16 | 代码审查 - 修复重复声明 refineLoading bug |
 | 2026-04-16 | 完成开发 - 前端构建通过 |
+| 2026-04-16 | 第二轮审查 - 修复5个patch (tooltip/节流/状态清理) |
+| 2026-04-16 | 第三轮审查 - 修复6个patch (数据验证/NaN处理/边界检查) |
+| 2026-04-16 | 第四轮审查 - 修复4个patch (坐标系/栈溢出/事件丢弃) |
+| 2026-04-16 | 第五轮审查 - 修复6个patch (坐标保存/空检查/边界顺序/数组验证) |

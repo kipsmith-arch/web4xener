@@ -13,6 +13,21 @@
 
 - **organ 默认为空字符串** — TaskDetailResponse 的 organ 字段默认为空字符串而非 None。这是 API 设计的权衡，不影响功能。
 
+## Deferred from: code review of 6-2-umap可视化展示 (2026-04-16)
+
+- **renderUmap调用签名不一致** — highlightCluster 和 highlightCelltype 两个功能共存但函数签名混用。需后续重构分离。
+- **颜色常量在模块级别共享** — COLORS 数组在模块级别，多个模态框实例可能颜色碰撞。暂不适用当前场景。
+- **图例颜色超过10种时颜色冲突** — modulo 导致颜色重复，实际场景暂不需修复。
+
+## Deferred from: code review of 6-2-umap可视化展示 (第三轮, 2026-04-16)
+
+- **第二轮审查因API过载未能完成** — Blind Hunter和Acceptance Auditor层失败，当前结果基于Edge Case Hunter的发现
+
+## Deferred from: code review of 6-2-umap可视化展示 (第四轮, 2026-04-16)
+
+- **handleClose竞态条件** — cancelAnimationFrame后RAF回调仍可能在主线程运行并写入hoveredCell。建议: 在状态清理前添加标志位检查
+- **RAF节流设计权衡** — 当前实现丢弃队列中的事件是性能优化选择，快速移动鼠标时tooltip可能滞后。可接受的设计权衡
+
 ## Deferred from: code review of 4-4-同源映射 (2026-04-15)
 
 - **Path Traversal via `non_model_fasta`** — 原始代码就不验证 `non_model_fasta` 输入路径，这是架构决策。需要验证时应由调用方保证。
