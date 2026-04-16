@@ -305,3 +305,116 @@ async def get_refine_umap(
     except Exception as e:
         logger.error(f"获取细分UMAP数据失败: {e}")
         raise HTTPException(status_code=500, detail=f"获取细分UMAP数据失败: {str(e)}")
+
+
+# ============ 文件下载端点 ============
+
+@router.get("/tasks/{task_id}/download/xener-result")
+async def download_xener_result(task_id: str):
+    """下载 xener_result.zip 主结果文件"""
+    try:
+        workspace = get_task_workspace(task_id)
+        file_path = workspace / "output" / "xener_result.zip"
+
+        if not file_path.exists():
+            raise HTTPException(
+                status_code=404,
+                detail="xener_result.zip 文件不存在"
+            )
+
+        return FileResponse(
+            file_path,
+            media_type="application/octet-stream",
+            filename=f"{task_id}_xener_result.zip"
+        )
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"下载 xener_result 失败: {e}")
+        raise HTTPException(status_code=500, detail=f"下载失败: {str(e)}")
+
+
+@router.get("/tasks/{task_id}/download/celltype-weight")
+async def download_celltype_weight(task_id: str):
+    """下载 celltype_weight.zip 细胞类型权重文件"""
+    try:
+        workspace = get_task_workspace(task_id)
+        file_path = workspace / "output" / "celltype_weight.zip"
+
+        if not file_path.exists():
+            raise HTTPException(
+                status_code=404,
+                detail="celltype_weight.zip 文件不存在"
+            )
+
+        return FileResponse(
+            file_path,
+            media_type="application/octet-stream",
+            filename=f"{task_id}_celltype_weight.zip"
+        )
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"下载 celltype_weight 失败: {e}")
+        raise HTTPException(status_code=500, detail=f"下载失败: {str(e)}")
+
+
+@router.get("/tasks/{task_id}/download/gene-graph/{cluster}")
+async def download_gene_graph(task_id: str, cluster: int):
+    """下载指定簇的基因-细胞类型关系图 XML"""
+    try:
+        workspace = get_task_workspace(task_id)
+        file_path = workspace / "output" / "annotation" / f"cluster_{cluster}_gene2celltype.xml"
+
+        if not file_path.exists():
+            raise HTTPException(
+                status_code=404,
+                detail=f"基因关系图文件不存在: cluster_{cluster}_gene2celltype.xml"
+            )
+
+        return FileResponse(
+            file_path,
+            media_type="application/xml",
+            filename=f"cluster_{cluster}_gene2celltype.xml"
+        )
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"下载基因关系图失败: {e}")
+        raise HTTPException(status_code=500, detail=f"下载失败: {str(e)}")
+
+
+@router.get("/tasks/{task_id}/download/refine-result")
+async def download_refine_result(task_id: str, filename: str = Query(..., description="细分结果文件名")):
+    """下载细分结果文件"""
+    try:
+        # 验证 filename 格式：只允许字母、数字、下划线、连字符、点号
+        if not re.match(r'^[\w\-\.]+$', filename):
+            raise HTTPException(
+                status_code=400,
+                detail=f"无效的文件名格式: {filename}"
+            )
+
+        workspace = get_task_workspace(task_id)
+        file_path = workspace / "output" / "refine_output" / filename
+
+        if not file_path.exists():
+            raise HTTPException(
+                status_code=404,
+                detail=f"细分结果文件不存在: {filename}"
+            )
+
+        return FileResponse(
+            file_path,
+            media_type="application/octet-stream",
+            filename=filename
+        )
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"下载细分结果失败: {e}")
+        raise HTTPException(status_code=500, detail=f"下载失败: {str(e)}")

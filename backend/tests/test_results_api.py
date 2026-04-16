@@ -259,3 +259,142 @@ class TestGetRefineUmap:
         # 缺少必需参数
         response = client.get(f"/api/tasks/{task_id}/result/refine-umap")
         assert response.status_code == 422  # FastAPI validation error
+
+
+class TestDownloadXenerResult:
+    """测试下载 xener_result.zip"""
+
+    def test_download_xener_result_success(self, client_with_temp_workspace):
+        """测试成功下载 xener_result.zip"""
+        client, task_id = client_with_temp_workspace
+        response = client.get(f"/api/tasks/{task_id}/download/xener-result")
+
+        assert response.status_code == 200
+        assert response.headers['content-type'] == 'application/octet-stream'
+        assert f"{task_id}_xener_result.zip" in response.headers.get('content-disposition', '')
+
+    def test_download_xener_result_not_found(self, client_with_temp_workspace, temp_workspace):
+        """测试文件不存在返回404"""
+        client, task_id = client_with_temp_workspace
+
+        # 删除文件
+        xener_result_path = temp_workspace / "output" / "xener_result.zip"
+        xener_result_path.unlink()
+
+        response = client.get(f"/api/tasks/{task_id}/download/xener-result")
+        assert response.status_code == 404
+        assert "xener_result.zip" in response.json()['detail']
+
+    def test_download_xener_result_task_not_found(self, client_with_temp_workspace, monkeypatch):
+        """测试任务不存在返回404"""
+        client, task_id = client_with_temp_workspace
+        monkeypatch.setenv('USER_DATA_PATH', '/nonexistent_path')
+
+        response = client.get(f"/api/tasks/nonexistent_task/download/xener-result")
+        assert response.status_code == 404
+
+
+class TestDownloadCelltypeWeight:
+    """测试下载 celltype_weight.zip"""
+
+    def test_download_celltype_weight_success(self, client_with_temp_workspace):
+        """测试成功下载 celltype_weight.zip"""
+        client, task_id = client_with_temp_workspace
+        response = client.get(f"/api/tasks/{task_id}/download/celltype-weight")
+
+        assert response.status_code == 200
+        assert response.headers['content-type'] == 'application/octet-stream'
+        assert f"{task_id}_celltype_weight.zip" in response.headers.get('content-disposition', '')
+
+    def test_download_celltype_weight_not_found(self, client_with_temp_workspace, temp_workspace):
+        """测试文件不存在返回404"""
+        client, task_id = client_with_temp_workspace
+
+        # 删除文件
+        weight_path = temp_workspace / "output" / "celltype_weight.zip"
+        weight_path.unlink()
+
+        response = client.get(f"/api/tasks/{task_id}/download/celltype-weight")
+        assert response.status_code == 404
+        assert "celltype_weight.zip" in response.json()['detail']
+
+
+class TestDownloadGeneGraph:
+    """测试下载基因-细胞类型关系图"""
+
+    def test_download_gene_graph_success(self, client_with_temp_workspace):
+        """测试成功下载基因关系图 XML"""
+        client, task_id = client_with_temp_workspace
+        response = client.get(f"/api/tasks/{task_id}/download/gene-graph/0")
+
+        assert response.status_code == 200
+        assert response.headers['content-type'] == 'application/xml'
+        assert "cluster_0_gene2celltype.xml" in response.headers.get('content-disposition', '')
+
+    def test_download_gene_graph_not_found(self, client_with_temp_workspace):
+        """测试文件不存在返回404"""
+        client, task_id = client_with_temp_workspace
+        response = client.get(f"/api/tasks/{task_id}/download/gene-graph/999")
+
+        assert response.status_code == 404
+        assert "cluster_999_gene2celltype.xml" in response.json()['detail']
+
+
+class TestDownloadRefineResult:
+    """测试下载细分结果"""
+
+    def test_download_refine_result_success(self, client_with_temp_workspace, temp_workspace):
+        """测试成功下载细分结果"""
+        client, task_id = client_with_temp_workspace
+
+        # 创建细分输出目录和测试文件
+        refine_output_dir = temp_workspace / "output" / "refine_output"
+        refine_output_dir.mkdir()
+
+        # 创建测试文件
+        refine_data = pd.DataFrame({
+            'UMAP_1': [1.5, 2.5, 3.5],
+            'UMAP_2': [2.5, 3.5, 4.5],
+            'refine': ['celltype_a', 'celltype_a', 'celltype_b']
+        })
+        filename = "refine_04celltype_a__celltype_b.zip"
+        refine_data.to_csv(refine_output_dir / filename, index=False)
+
+        response = client.get(
+            f"/api/tasks/{task_id}/download/refine-result",
+            params={"filename": filename}
+        )
+
+        assert response.status_code == 200
+        assert response.headers['content-type'] == 'application/octet-stream'
+        assert filename in response.headers.get('content-disposition', '')
+
+    def test_download_refine_result_not_found(self, client_with_temp_workspace, temp_workspace):
+        """测试文件不存在返回404"""
+        client, task_id = client_with_temp_workspace
+
+        # 创建细分输出目录但不创建文件
+        refine_output_dir = temp_workspace / "output" / "refine_output"
+        refine_output_dir.mkdir()
+
+        filename = "refine_04celltype_a__celltype_b.zip"
+        response = client.get(
+            f"/api/tasks/{task_id}/download/refine-result",
+            params={"filename": filename}
+        )
+
+        assert response.status_code == 404
+        assert filename in response.json()['detail']
+
+    def test_download_refine_result_invalid_filename(self, client_with_temp_workspace):
+        """测试无效文件名格式返回400"""
+        client, task_id = client_with_temp_workspace
+
+        # 尝试路径遍历攻击
+        response = client.get(
+            f"/api/tasks/{task_id}/download/refine-result",
+            params={"filename": "../../../etc/passwd"}
+        )
+
+        assert response.status_code == 400
+        assert "无效的文件名格式" in response.json()['detail']

@@ -107,3 +107,93 @@ export async function getRefineUmapData(taskId, clusterId, celltype1, celltype2)
   })
   return response.data
 }
+
+// ============ 文件下载函数 ============
+
+/**
+ * 下载 xener_result.zip 主结果文件
+ * @param {string} taskId - 任务ID (label)
+ * @returns {Promise<void>}
+ */
+export async function downloadXenerResult(taskId) {
+  const response = await axios.get(
+    `${BASE_URL}/tasks/${taskId}/download/xener-result`,
+    { responseType: 'blob' }
+  )
+  // 创建下载链接
+  const url = window.URL.createObjectURL(new Blob([response.data]))
+  const link = document.createElement('a')
+  link.href = url
+  link.setAttribute('download', `${taskId}_xener_result.zip`)
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  window.URL.revokeObjectURL(url)
+}
+
+/**
+ * 下载 celltype_weight.zip 细胞类型权重文件
+ * @param {string} taskId - 任务ID (label)
+ * @returns {Promise<void>}
+ */
+export async function downloadCelltypeWeight(taskId) {
+  const response = await axios.get(
+    `${BASE_URL}/tasks/${taskId}/download/celltype-weight`,
+    { responseType: 'blob' }
+  )
+  const url = window.URL.createObjectURL(new Blob([response.data]))
+  const link = document.createElement('a')
+  link.href = url
+  link.setAttribute('download', `${taskId}_celltype_weight.zip`)
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  window.URL.revokeObjectURL(url)
+}
+
+/**
+ * 下载基因-细胞类型关系图 XML
+ * @param {string} taskId - 任务ID (label)
+ * @param {number} clusterId - 簇ID
+ * @returns {Promise<void>}
+ */
+export async function downloadGeneGraph(taskId, clusterId) {
+  const response = await axios.get(
+    `${BASE_URL}/tasks/${taskId}/download/gene-graph/${clusterId}`,
+    { responseType: 'blob' }
+  )
+  const url = window.URL.createObjectURL(new Blob([response.data]))
+  const link = document.createElement('a')
+  link.href = url
+  link.setAttribute('download', `cluster_${clusterId}_gene2celltype.xml`)
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  window.URL.revokeObjectURL(url)
+}
+
+/**
+ * 下载细分结果文件
+ * @param {string} taskId - 任务ID (label)
+ * @param {number} clusterId - 簇ID
+ * @param {string} typeStr - 类型字符串 (用于构建文件名)
+ * @returns {Promise<void>}
+ */
+export async function downloadRefineResult(taskId, clusterId, typeStr) {
+  const filename = `refine_${clusterId}4${typeStr}.zip`
+  const response = await axios.get(
+    `${BASE_URL}/tasks/${taskId}/download/refine-result`,
+    {
+      params: { filename },
+      responseType: 'blob'
+    }
+  )
+  const url = window.URL.createObjectURL(new Blob([response.data]))
+  const link = document.createElement('a')
+  link.href = url
+  link.setAttribute('download', filename)
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  window.URL.revokeObjectURL(url)
+}

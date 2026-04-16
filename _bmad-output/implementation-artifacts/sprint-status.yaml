@@ -99,7 +99,7 @@ development_status:
   6-3-簇高亮显示: done
   6-4-细胞类型权重表格: done
   6-5-基因-细胞类型关系图展示: done
-  6-6-文件下载功能: backlog
+  6-6-文件下载功能: review
   epic-6-retrospective: optional
 
   # Epic 7: 系统启动与队列重建

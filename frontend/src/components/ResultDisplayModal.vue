@@ -129,6 +129,16 @@
               <div v-else class="no-data-tip">
                 请先选择一个簇
               </div>
+              <el-button
+                type="primary"
+                size="small"
+                :disabled="celltypeWeights.length === 0"
+                :loading="downloadingCelltypeWeight"
+                @click="handleDownloadCelltypeWeight"
+                style="margin-top: 8px;"
+              >
+                下载 celltype_weight.zip
+              </el-button>
             </div>
           </el-col>
 
@@ -144,6 +154,16 @@
               >
                 <div v-if="!selectedCluster" class="empty-text">请先选择簇</div>
               </div>
+              <el-button
+                type="primary"
+                size="small"
+                :disabled="!selectedCluster"
+                :loading="downloadingGeneGraph"
+                @click="handleDownloadGeneGraph"
+                style="margin-top: 8px;"
+              >
+                下载关系图
+              </el-button>
             </div>
           </el-col>
         </el-row>
@@ -204,7 +224,7 @@
                 type="primary"
                 size="small"
                 :loading="downloadingRefine"
-                @click="downloadRefineResult"
+                @click="handleRefineDownload"
                 style="margin-top: 12px;"
               >
                 下载细分结果
@@ -228,7 +248,11 @@ import {
   getGeneGraph,
   getUmapData,
   refineCluster,
-  getRefineUmapData
+  getRefineUmapData,
+  downloadXenerResult,
+  downloadCelltypeWeight,
+  downloadGeneGraph,
+  downloadRefineResult
 } from '../api/results.js'
 
 // 固定颜色色板
@@ -295,6 +319,8 @@ const refineLoading = ref(false)
 // 加载状态
 const downloading = ref(false)
 const downloadingRefine = ref(false)
+const downloadingGeneGraph = ref(false)
+const downloadingCelltypeWeight = ref(false)
 const generating = ref(false)
 const isRefining = ref(false)
 const generateError = ref('')
@@ -1218,21 +1244,86 @@ async function handleGenerate() {
 async function downloadResult() {
   downloading.value = true
   try {
-    // TODO: 实现文件下载 (Story 6.6)
-    ElMessage.info('下载功能将在Story 6.6中实现')
+    await downloadXenerResult(taskInfo.value.label)
+    ElMessage.success('下载成功')
+  } catch (error) {
+    console.error('下载失败:', error)
+    if (error.response?.status === 404) {
+      ElMessage.error('xener_result.zip 文件不存在')
+    } else {
+      ElMessage.error('下载失败')
+    }
   } finally {
     downloading.value = false
   }
 }
 
 // 下载细分结果
-async function downloadRefineResult() {
+async function handleRefineDownload() {
+  if (!refineResult.value || !refineParams.value) {
+    ElMessage.warning('请先生成细分结果')
+    return
+  }
   downloadingRefine.value = true
   try {
-    // TODO: 实现文件下载 (Story 6.6)
-    ElMessage.info('下载功能将在Story 6.6中实现')
+    const { cluster, celltype1, celltype2 } = refineParams.value
+    const celltypes = [celltype1, celltype2].sort((a, b) => a.localeCompare(b))
+    const typeStr = celltypes.join('__')
+    await downloadRefineResult(taskInfo.value.label, cluster, typeStr)
+    ElMessage.success('下载成功')
+  } catch (error) {
+    console.error('下载失败:', error)
+    if (error.response?.status === 404) {
+      ElMessage.error('细分结果文件不存在')
+    } else {
+      ElMessage.error('下载失败')
+    }
   } finally {
     downloadingRefine.value = false
+  }
+}
+
+// 下载基因-细胞类型关系图
+async function handleDownloadGeneGraph() {
+  if (!selectedCluster.value) {
+    ElMessage.warning('请先选择一个簇')
+    return
+  }
+  downloadingGeneGraph.value = true
+  try {
+    await downloadGeneGraph(taskInfo.value.label, selectedCluster.value)
+    ElMessage.success('下载成功')
+  } catch (error) {
+    console.error('下载失败:', error)
+    if (error.response?.status === 404) {
+      ElMessage.error('关系图文件不存在')
+    } else {
+      ElMessage.error('下载失败')
+    }
+  } finally {
+    downloadingGeneGraph.value = false
+  }
+}
+
+// 下载细胞类型权重
+async function handleDownloadCelltypeWeight() {
+  if (celltypeWeights.value.length === 0) {
+    ElMessage.warning('暂无细胞类型权重数据可下载')
+    return
+  }
+  downloadingCelltypeWeight.value = true
+  try {
+    await downloadCelltypeWeight(taskInfo.value.label)
+    ElMessage.success('下载成功')
+  } catch (error) {
+    console.error('下载失败:', error)
+    if (error.response?.status === 404) {
+      ElMessage.error('celltype_weight.zip 文件不存在')
+    } else {
+      ElMessage.error('下载失败')
+    }
+  } finally {
+    downloadingCelltypeWeight.value = false
   }
 }
 
