@@ -409,9 +409,179 @@ async function loadRefineUmapData(taskId) {
 }
 
 // 渲染UMAP
+// AC3: 高亮过渡效果状态
+const umapTransition = {
+  isAnimating: false,
+  rafId: null,
+  // 上一状态的highlight参数用于交叉淡入淡出
+  prevHighlightCluster: null,
+  prevHighlightCelltype: null,
+  // 当前状态的highlight参数
+  currHighlightCluster: null,
+  currHighlightCelltype: null,
+  // 动画参数
+  duration: 200, // ms
+  startTime: 0,
+  // Canvas和数据引用
+  canvas: null,
+  data: null,
+  // 离屏canvas用于存储上一状态
+  offscreenCanvas: null
+}
+
+// easeInOut缓动函数
+function easeInOutCubic(t) {
+  return t < 0.5
+    ? 4 * t * t * t
+    : 1 - Math.pow(-2 * t + 2, 3) / 2
+}
+
+// AC3: 高亮过渡效果 - 交叉淡入淡出实现
 function renderUmap(canvas, data, highlightCluster, highlightCelltype = null) {
   if (!canvas || !data) return
 
+  // 如果已有动画在进行，先停止
+  if (umapTransition.isAnimating && umapTransition.rafId) {
+    cancelAnimationFrame(umapTransition.rafId)
+  }
+
+  const container = canvas.parentElement
+
+  // AC3: 高亮过渡效果 (200ms ease-in-out)
+  if (container && container.classList.contains('umap-container') &&
+      (highlightCluster !== umapTransition.currHighlightCluster ||
+       highlightCelltype !== umapTransition.currHighlightCelltype)) {
+
+    // 保存当前状态到离屏canvas（用于交叉淡入淡出）
+    if (!umapTransition.offscreenCanvas) {
+      umapTransition.offscreenCanvas = document.createElement('canvas')
+    }
+    umapTransition.offscreenCanvas.width = canvas.width
+    umapTransition.offscreenCanvas.height = canvas.height
+    const offCtx = umapTransition.offscreenCanvas.getContext('2d')
+    offCtx.drawImage(canvas, 0, 0)
+
+    // 保存前一个状态的高亮参数
+    umapTransition.prevHighlightCluster = umapTransition.currHighlightCluster
+    umapTransition.prevHighlightCelltype = umapTransition.currHighlightCelltype
+
+    // 设置新状态
+    umapTransition.currHighlightCluster = highlightCluster
+    umapTransition.currHighlightCelltype = highlightCelltype
+    umapTransition.canvas = canvas
+    umapTransition.data = data
+    umapTransition.startTime = performance.now()
+    umapTransition.isAnimating = true
+
+    // 启动交叉淡入淡出动画
+    umapTransition.rafId = requestAnimationFrame(animateUmapTransition)
+  } else {
+    // 直接渲染（无过渡）
+    umapTransition.currHighlightCluster = highlightCluster
+    umapTransition.currHighlightCelltype = highlightCelltype
+    doRenderUmap(canvas, data, highlightCluster, highlightCelltype)
+  }
+}
+
+// AC3: 交叉淡入淡出动画
+function animateUmapTransition(timestamp) {
+  if (!umapTransition.isAnimating) return
+
+  const elapsed = timestamp - umapTransition.startTime
+  const progress = Math.min(elapsed / umapTransition.duration, 1)
+  const easedProgress = easeInOutCubic(progress)
+
+  const { canvas, data, offscreenCanvas, prevHighlightCluster, prevHighlightCelltype,
+          currHighlightCluster, currHighlightCelltype } = umapTransition
+
+  if (!canvas || !data) {
+    umapTransition.isAnimating = false
+    return
+  }
+
+  const ctx = canvas.getContext('2d')
+  const width = canvas.width
+  const height = canvas.height
+
+  // 清空画布
+  ctx.clearRect(0, 0, width, height)
+
+  // 绘制前一个状态（淡出）
+  if (prevHighlightCluster !== null || prevHighlightCelltype !== null) {
+    ctx.globalAlpha = 1 - easedProgress
+    doRenderUmapToContext(ctx, width, height, data, prevHighlightCluster, prevHighlightCelltype)
+  }
+
+  // 绘制当前状态（淡入）
+  ctx.globalAlpha = easedProgress
+  doRenderUmapToContext(ctx, width, height, data, currHighlightCluster, currHighlightCelltype)
+
+  ctx.globalAlpha = 1
+
+  if (progress < 1) {
+    umapTransition.rafId = requestAnimationFrame(animateUmapTransition)
+  } else {
+    // 动画结束，渲染最终状态
+    umapTransition.isAnimating = false
+    umapTransition.rafId = null
+    ctx.clearRect(0, 0, width, height)
+    doRenderUmap(canvas, data, currHighlightCluster, currHighlightCelltype)
+  }
+}
+
+// AC3: 渲染UMAP到指定context（用于交叉淡入淡出）
+function doRenderUmapToContext(ctx, width, height, data, highlightCluster, highlightCelltype) {
+  const umap1 = data.umap.UMAP_1
+  const umap2 = data.umap.UMAP_2
+  const clusters = data.clusters
+  const celltypes = data.celltypes
+
+  if (!umap1.length || !umap2.length) return
+
+  const xMin = Math.min(...umap1)
+  const xMax = Math.max(...umap1)
+  const yMin = Math.min(...umap2)
+  const yMax = Math.max(...umap2)
+  const xRange = xMax - xMin || 1
+  const yRange = yMax - yMin || 1
+
+  const colorMap = {}
+  const uniqueCelltypes = [...new Set(celltypes)]
+  uniqueCelltypes.forEach((ct, i) => {
+    colorMap[ct] = COLORS[i % COLORS.length]
+  })
+
+  for (let i = 0; i < umap1.length; i++) {
+    if (isNaN(umap1[i]) || isNaN(umap2[i])) continue
+
+    const x = ((umap1[i] - xMin) / xRange) * (width - 40) + 20
+    const y = ((umap2[i] - yMin) / yRange) * (height - 40) + 20
+
+    const pointCluster = clusters[i]
+    let color = colorMap[celltypes[i]] || '#999999'
+    let alpha = 1
+
+    if (highlightCluster !== null) {
+      if (pointCluster !== highlightCluster) {
+        color = '#CCCCCC'
+        alpha = 0.3
+      }
+    } else if (highlightCelltype !== null) {
+      if (celltypes[i] !== highlightCelltype) {
+        color = '#CCCCCC'
+        alpha = 0.3
+      }
+    }
+
+    ctx.fillStyle = color
+    ctx.globalAlpha = alpha
+    ctx.beginPath()
+    ctx.arc(x, y, 2, 0, Math.PI * 2)
+    ctx.fill()
+  }
+}
+
+function doRenderUmap(canvas, data, highlightCluster, highlightCelltype) {
   const ctx = canvas.getContext('2d')
   const width = canvas.parentElement.clientWidth || 600
   const height = 400
@@ -763,10 +933,10 @@ function renderRefineUmap(canvas, data) {
 
 // 簇选择变化
 async function handleClusterChange(cluster) {
-  if (!cluster) return
-
   // 清除细胞类型高亮（簇高亮和细胞类型高亮互斥）
   highlightedCelltype.value = null
+
+  if (!cluster) return
 
   // 重置候选
   candidateCelltype1.value = null
@@ -811,12 +981,7 @@ async function handleClusterChange(cluster) {
 // 清除簇选择（取消高亮）
 function handleClusterClear() {
   selectedCluster.value = null
-  // 重置候选
-  candidateCelltype1.value = null
-  candidateCelltype2.value = null
-  generateError.value = ''
-  refineResult.value = null
-  celltypeWeights.value = []
+  highlightedCelltype.value = null
   // 重新渲染UMAP，无高亮
   if (umapData.value) {
     renderUmap(umapCanvas.value, umapData.value, null, null)

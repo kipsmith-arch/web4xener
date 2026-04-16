@@ -28,6 +28,11 @@
 - **handleClose竞态条件** — cancelAnimationFrame后RAF回调仍可能在主线程运行并写入hoveredCell。建议: 在状态清理前添加标志位检查
 - **RAF节流设计权衡** — 当前实现丢弃队列中的事件是性能优化选择，快速移动鼠标时tooltip可能滞后。可接受的设计权衡
 
+## Deferred from: code review of story-6.3 (2026-04-16)
+
+- **缺少对称的handleCelltypeClear**: handleClusterClear存在但无对应的handleCelltypeClear。这是Story 6.2的设计不对称，非当前变更引入
+- **renderUmap调用签名不一致**: 不同调用路径使用不同参数组合，代码质量观察，非功能性缺陷
+
 ## Deferred from: code review of 4-4-同源映射 (2026-04-15)
 
 - **Path Traversal via `non_model_fasta`** — 原始代码就不验证 `non_model_fasta` 输入路径，这是架构决策。需要验证时应由调用方保证。
