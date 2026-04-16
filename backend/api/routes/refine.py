@@ -15,7 +15,7 @@ router = APIRouter(prefix="/api", tags=["refine"])
 def get_task_workspace(task_id: str) -> Path:
     """获取任务工作区路径，验证任务是否存在"""
     # 验证 task_id 格式，防止路径遍历
-    if not task_id or not isinstance(task_id, str):
+    if not task_id or not isinstance(task_id, str) or not task_id.strip():
         raise HTTPException(status_code=400, detail="无效的任务ID")
     if '..' in task_id or '/' in task_id or '\\' in task_id:
         raise HTTPException(status_code=400, detail="无效的任务ID")
@@ -49,11 +49,6 @@ class RefineSuccessResponse(BaseModel):
     success: bool
     refine_output: str
     message: str
-
-
-class RefineErrorResponse(BaseModel):
-    success: bool
-    error: str
 
 
 class RefineResultItem(BaseModel):

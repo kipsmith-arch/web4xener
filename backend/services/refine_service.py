@@ -102,6 +102,8 @@ class RefineService:
                 umap_df = pd.read_csv(xener_result_path, index_col=0)
                 sub_cluster = umap_df[umap_df[cluster_key] == cluster_id].copy()
                 logger.info(f"子簇形状: {sub_cluster.shape}")
+                if sub_cluster.empty:
+                    raise ValueError(f"指定的簇ID {cluster_id} 在xener结果中不存在或为空")
             else:
                 raise FileNotFoundError(f"xener_result文件不存在: {xener_result_path}")
 
@@ -111,7 +113,7 @@ class RefineService:
 
             # 构建 celltypes 列表并排序
             celltypes = sorted([celltype1, celltype2])
-            type_str = '-'.join(celltypes)
+            type_str = '__'.join(celltypes)  # 使用双下划线分隔，避免细胞类型名称中的连字符干扰
 
             # 调用细分算法
             logger.info(f"执行细分分析: cluster={cluster_id}, celltypes={celltypes}")
@@ -134,6 +136,7 @@ class RefineService:
             sub_cluster['refine'] = adata.obs['refine']
 
             # 生成输出文件名: refine_{cluster}4{type_str}.zip
+            # type_str 使用双下划线分隔，例如: refine_0__epidermal-cell__leaf-mesophyll.zip
             output_filename = f"refine_{cluster_id}4{type_str}.zip"
             output_file = refine_output_path / output_filename
 
@@ -173,7 +176,7 @@ class RefineService:
             for file in refine_output_path.glob("refine_*.zip"):
                 filename = file.name
                 # 解析文件名: refine_{cluster}4{type_str}.zip
-                # 例如: refine_4leaf guard cell-leaf mesophyll.zip
+                # 例如: refine_0__epidermal-cell__leaf-mesophyll.zip (type_str使用双下划线分隔)
                 parts = filename.replace("refine_", "").replace(".zip", "").split("4")
                 if len(parts) == 2:
                     cluster_id_str = parts[0]
@@ -183,7 +186,7 @@ class RefineService:
                     except ValueError:
                         cluster_id = cluster_id_str
 
-                    celltypes = type_str.split("-")
+                    celltypes = type_str.split("__")  # 使用双下划线分隔
                     refine_results.append({
                         "filename": filename,
                         "cluster_id": cluster_id,
