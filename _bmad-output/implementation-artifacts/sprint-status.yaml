@@ -39,7 +39,7 @@ generated: 2026-04-13T00:00:00.000Z
 last_updated: 2026-04-16
 # 5-3 story created: 2026-04-16
 # 6-1 story created: 2026-04-16
-# 6-1 story review: 2026-04-16
+# 6-1 story review: done (2 patches fixed, 1 deferred), 2026-04-16
 # 4-2 code review: clean, 2026-04-15
 # 4-6 cell_annotation: review, 2026-04-15
 # 5-1 code review: done (all issues fixed), 2026-04-16
@@ -91,7 +91,7 @@ development_status:
 
   # Epic 6: 结果展示与下载
   epic-6: in-progress
-  6-1-任务参数展示: review
+  6-1-任务参数展示: done
   6-2-umap可视化展示: backlog
   6-3-簇高亮显示: backlog
   6-4-细胞类型权重表格: backlog

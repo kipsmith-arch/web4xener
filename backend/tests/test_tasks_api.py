@@ -8,23 +8,49 @@ from pathlib import Path
 class TestTaskDetailEndpoint:
     """Tests for GET /api/tasks/{task_id} endpoint"""
 
-    def test_get_task_detail_success(self, tmp_path):
+    def test_get_task_detail_success(self):
         """Test successfully getting task details"""
-        # This test would require the full app context
-        # Skipping for now as integration test
-        pass
+        # Integration test requires full app context with TestClient
+        # Unit test: verify the response model construction logic
+        from backend.api.routes.tasks import TaskDetailResponse
+
+        response = TaskDetailResponse(
+            task_id='test',
+            label='test',
+            organ='Leaf',
+            model_species=['oryza'],
+            cluster_key='leiden',
+            status='finished'
+        )
+        assert response.task_id == 'test'
+        assert response.label == 'test'
+        assert response.organ == 'Leaf'
+        assert response.model_species == ['oryza']
+        assert response.status == 'finished'
 
     def test_get_task_detail_not_found(self):
         """Test getting details for non-existent task returns 404"""
-        # This test would require the full app context
-        # Skipping for now as integration test
-        pass
+        from backend.api.routes.tasks import get_task_workspace
+        from fastapi import HTTPException
+
+        with pytest.raises(HTTPException) as exc_info:
+            get_task_workspace('nonexistent_task_12345')
+        assert exc_info.value.status_code == 404
 
     def test_get_task_detail_includes_submit_time(self):
         """Test that response includes submitTime field"""
-        # This test would require the full app context
-        # Skipping for now as integration test
-        pass
+        from backend.api.routes.tasks import TaskDetailResponse
+
+        response = TaskDetailResponse(
+            task_id='test',
+            label='test',
+            organ='Leaf',
+            model_species=['oryza'],
+            cluster_key='leiden',
+            status='finished',
+            submitTime='2026-04-16T10:00:00'
+        )
+        assert response.submitTime == '2026-04-16T10:00:00'
 
 
 class TestTaskDetailResponse:

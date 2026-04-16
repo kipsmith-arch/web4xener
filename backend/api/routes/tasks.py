@@ -112,6 +112,8 @@ def get_task_workspace(task_id: str) -> Path:
         raise HTTPException(status_code=400, detail="无效的任务ID")
     if '..' in task_id or '/' in task_id or '\\' in task_id:
         raise HTTPException(status_code=400, detail="无效的任务ID")
+    if not task_id.strip():
+        raise HTTPException(status_code=400, detail="无效的任务ID")
 
     base_dir = Path(__file__).resolve().parent.parent.parent
     user_data_path = os.getenv('USER_DATA_PATH', '')
@@ -160,6 +162,9 @@ async def get_task_detail(task_id: str):
         )
     except HTTPException:
         raise
+    except yaml.YAMLError as e:
+        logger.error(f"任务配置文件解析失败: {e}")
+        raise HTTPException(status_code=500, detail="任务配置文件格式错误")
     except Exception as e:
         logger.error(f"获取任务详情失败: {e}")
         raise HTTPException(status_code=500, detail=str(e))
