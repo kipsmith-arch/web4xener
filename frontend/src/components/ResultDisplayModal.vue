@@ -30,9 +30,37 @@
         </div>
 
         <div class="section-title" style="margin-top: 16px;">UMAP可视化</div>
-        <div class="umap-container" v-loading="loadingUmap">
-          <div v-if="umapError" class="umap-error">{{ umapError }}</div>
-          <canvas ref="umapCanvas" class="umap-canvas"></canvas>
+        <div class="umap-wrapper">
+          <div class="umap-canvas-container" v-loading="loadingUmap">
+            <div v-if="umapError" class="umap-error">{{ umapError }}</div>
+            <canvas
+              ref="umapCanvas"
+              class="umap-canvas"
+              @mousemove="handleUmapHover"
+              @mouseleave="hideTooltip"
+            ></canvas>
+            <!-- 悬浮提示框 -->
+            <div v-if="hoveredCell" class="umap-tooltip" :style="tooltipStyle">
+              <div>细胞索引: {{ hoveredCell.index }}</div>
+              <div>UMAP_1: {{ hoveredCell.umap1.toFixed(4) }}</div>
+              <div>UMAP_2: {{ hoveredCell.umap2.toFixed(4) }}</div>
+              <div>细胞类型: {{ hoveredCell.celltype }}</div>
+            </div>
+          </div>
+          <!-- 图例 -->
+          <div class="umap-legend">
+            <div class="legend-title">细胞类型</div>
+            <div
+              v-for="item in legendData"
+              :key="item.celltype"
+              class="legend-item"
+              :class="{ active: highlightedCelltype === item.celltype }"
+              @click="toggleHighlight(item.celltype)"
+            >
+              <span class="legend-color" :style="{ background: item.color }"></span>
+              <span class="legend-label">{{ item.celltype }}</span>
+            </div>
+          </div>
         </div>
         <el-button
           type="primary"
@@ -193,6 +221,12 @@ import {
   getRefineUmapData
 } from '../api/results.js'
 
+// 固定颜色色板
+const COLORS = [
+  '#E63946', '#457B9D', '#2A9D8F', '#E9C46A', '#F4A261',
+  '#264653', '#8AB17D', '#BABB74', '#1D3557', '#A8DADC'
+]
+
 const props = defineProps({
   visible: {
     type: Boolean,
@@ -237,6 +271,12 @@ const loadingUmap = ref(false)
 const umapError = ref('')
 const umapData = ref(null)
 
+// 图例和交互
+const legendData = ref([])
+const hoveredCell = ref(null)
+const tooltipStyle = ref({})
+const highlightedCelltype = ref(null)
+
 // 细分结果
 const refineResult = ref(null)
 const refineParams = ref(null)
@@ -248,7 +288,6 @@ const downloadingRefine = ref(false)
 const generating = ref(false)
 const isRefining = ref(false)
 const generateError = ref('')
-const refineLoading = ref(false)
 
 // 计算属性: 可用于候选1的细胞类型 (排除候选2已选的)
 const availableCelltypes1 = computed(() => {
@@ -317,12 +356,28 @@ async function loadUmapData(taskId) {
   try {
     umapData.value = await getUmapData(taskId)
     renderUmap(umapCanvas.value, umapData.value, null)
+    // 计算图例数据
+    calculateLegendData()
   } catch (error) {
     console.error('加载UMAP数据失败:', error)
     umapError.value = '加载UMAP数据失败'
   } finally {
     loadingUmap.value = false
   }
+}
+
+// 计算图例数据
+function calculateLegendData() {
+  if (!umapData.value) return
+  const uniqueCelltypes = [...new Set(umapData.value.celltypes)]
+  const colorMap = {}
+  uniqueCelltypes.forEach((ct, i) => {
+    colorMap[ct] = COLORS[i % COLORS.length]
+  })
+  legendData.value = uniqueCelltypes.map(ct => ({
+    celltype: ct,
+    color: colorMap[ct]
+  }))
 }
 
 // 加载细分UMAP数据
@@ -349,7 +404,7 @@ async function loadRefineUmapData(taskId) {
 }
 
 // 渲染UMAP
-function renderUmap(canvas, data, highlightCluster) {
+function renderUmap(canvas, data, highlightCluster, highlightCelltype = null) {
   if (!canvas || !data) return
 
   const ctx = canvas.getContext('2d')
@@ -383,12 +438,8 @@ function renderUmap(canvas, data, highlightCluster) {
   // 颜色映射
   const colorMap = {}
   const uniqueCelltypes = [...new Set(celltypes)]
-  const colors = [
-    '#E63946', '#457B9D', '#2A9D8F', '#E9C46A', '#F4A261',
-    '#264653', '#8AB17D', '#BABB74', '#1D3557', '#A8DADC'
-  ]
   uniqueCelltypes.forEach((ct, i) => {
-    colorMap[ct] = colors[i % colors.length]
+    colorMap[ct] = COLORS[i % COLORS.length]
   })
 
   // 绘制点
@@ -402,8 +453,8 @@ function renderUmap(canvas, data, highlightCluster) {
     let color = colorMap[celltypes[i]] || '#999999'
     let alpha = 1
 
-    // 如果指定了高亮簇，其他簇变灰
-    if (highlightCluster !== null && clusters[i] !== highlightCluster) {
+    // 如果指定了高亮细胞类型，其他细胞类型变灰
+    if (highlightCelltype !== null && celltypes[i] !== highlightCelltype) {
       color = '#CCCCCC'
       alpha = 0.3
     }
@@ -416,6 +467,85 @@ function renderUmap(canvas, data, highlightCluster) {
   }
 
   ctx.globalAlpha = 1
+}
+
+// 鼠标悬停处理
+function handleUmapHover(event) {
+  if (!umapData.value || !umapCanvas.value) return
+
+  const canvas = umapCanvas.value
+  const rect = canvas.getBoundingClientRect()
+  const x = event.clientX - rect.left
+  const y = event.clientY - rect.top
+
+  const point = findClosestPoint(x, y, canvas, umapData.value)
+  if (point) {
+    hoveredCell.value = point
+    tooltipStyle.value = {
+      left: `${x + 10}px`,
+      top: `${y + 10}px`
+    }
+  } else {
+    hoveredCell.value = null
+  }
+}
+
+// 找到最近的点
+function findClosestPoint(px, py, canvas, data) {
+  const width = canvas.width
+  const height = canvas.height
+
+  const umap1 = data.umap.UMAP_1
+  const umap2 = data.umap.UMAP_2
+  const celltypes = data.celltypes
+
+  const xMin = Math.min(...umap1)
+  const xMax = Math.max(...umap1)
+  const yMin = Math.min(...umap2)
+  const yMax = Math.max(...umap2)
+  const xRange = xMax - xMin || 1
+  const yRange = yMax - yMin || 1
+
+  let closestIndex = -1
+  let minDist = Infinity
+
+  for (let i = 0; i < umap1.length; i++) {
+    const pointX = ((umap1[i] - xMin) / xRange) * (width - 40) + 20
+    const pointY = ((umap2[i] - yMin) / yRange) * (height - 40) + 20
+    const dist = Math.sqrt((px - pointX) ** 2 + (py - pointY) ** 2)
+    if (dist < minDist && dist < 20) {
+      minDist = dist
+      closestIndex = i
+    }
+  }
+
+  if (closestIndex >= 0) {
+    return {
+      index: closestIndex,
+      umap1: umap1[closestIndex],
+      umap2: umap2[closestIndex],
+      celltype: celltypes[closestIndex]
+    }
+  }
+  return null
+}
+
+// 隐藏tooltip
+function hideTooltip() {
+  hoveredCell.value = null
+}
+
+// 切换高亮细胞类型
+function toggleHighlight(celltype) {
+  if (highlightedCelltype.value === celltype) {
+    highlightedCelltype.value = null
+  } else {
+    highlightedCelltype.value = celltype
+  }
+  // 重新渲染UMAP
+  if (umapCanvas.value && umapData.value) {
+    renderUmap(umapCanvas.value, umapData.value, null, highlightedCelltype.value)
+  }
 }
 
 // 渲染细分UMAP
@@ -739,8 +869,86 @@ function handleClose() {
   justify-content: center;
 }
 
+.umap-wrapper {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.umap-canvas-container {
+  flex: 1;
+  position: relative;
+  background: #fff;
+  border: 1px solid #e8e8e8;
+  border-radius: 4px;
+  min-height: 400px;
+}
+
 .umap-canvas {
   max-width: 100%;
+  display: block;
+}
+
+.umap-tooltip {
+  position: absolute;
+  background: rgba(0, 0, 0, 0.8);
+  color: white;
+  padding: 8px 12px;
+  border-radius: 4px;
+  font-size: 12px;
+  pointer-events: none;
+  z-index: 10;
+  line-height: 1.6;
+}
+
+.umap-legend {
+  width: 150px;
+  background: #fff;
+  border: 1px solid #e8e8e8;
+  border-radius: 4px;
+  padding: 12px;
+}
+
+.legend-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #303133;
+  margin-bottom: 8px;
+  border-bottom: 1px solid #e8e8e8;
+  padding-bottom: 8px;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  cursor: pointer;
+  font-size: 12px;
+  color: #606266;
+  transition: all 0.2s;
+}
+
+.legend-item:hover {
+  background: #f5f7fa;
+}
+
+.legend-item.active {
+  background: #e8e8e8;
+  font-weight: 500;
+}
+
+.legend-color {
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.legend-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .umap-error {
