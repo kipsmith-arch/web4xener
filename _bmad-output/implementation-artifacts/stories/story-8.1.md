@@ -550,3 +550,19 @@ Claude Opus 4.6 (claude-opus-4-6)
 | 2026-04-17 | 初始创建 - Story 8.1 规格文档 |
 | 2026-04-17 | 开发实现 - 创建UmapViewer.vue组件，使用plotly.js实现UMAP可视化 |
 | 2026-04-17 | 完成开发 - 前端构建通过 |
+
+---
+
+### Review Findings
+
+- [x] [Review][Patch] Props validator uses wrong path `value.data.celltypes` [UmapViewer.vue:23] — validator 检查 `value.data.celltypes`，但 data 作为整体 prop 传入，应为 `value.celltypes` **[已修复]**
+- [x] [Review][Patch] setHighlightCelltype destructures array as object [UmapViewer.vue:270-286] — `props.data.celltypes.map()` 返回对象数组 `[{color, opacity}, ...]`，解构为 `{ colors, opacities }` 得到 `undefined` **[已修复]**
+- [x] [Review][Patch] highlightCelltype null check misses `undefined` [UmapViewer.vue:55] — `props.highlightCelltype === null` 不捕获 `undefined` 情况，应用 `== null` **[已修复]**
+- [ ] [Review][Patch] Extraneous `colorbar: {}` in marker config [UmapViewer.vue:94] — 传入空的 `colorbar: {}` 会导致 Plotly 在图例旁渲染额外 colorbar
+- [x] [Review][Defer] colorMap.value[type] returns undefined for unknown types [UmapViewer.vue:267] — deferred, pre-existing
+
+---
+
+## Deferred from: code review (2026-04-17)
+
+- **colorMap.value[type] returns undefined for unknown types**: 当传入的 celltype 在 colorMap 中不存在时，返回 undefined。这是现有色板设计的已知限制。

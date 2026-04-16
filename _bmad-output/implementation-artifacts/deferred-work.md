@@ -45,6 +45,10 @@
 - **标签截断可能导致重复标签** — 超过10字符的标签被截断为前10字符+省略号，可能导致不同基因显示相同截断标签。这是数据本身问题非代码bug
 - **错误信息使用 innerHTML** — 虽然当前是硬编码安全字符串，但如果未来修改为动态内容可能引入XSS
 
+## Deferred from: code review of story-8.1 (2026-04-17)
+
+- **colorMap.value[type] returns undefined for unknown types**: 当传入的 celltype 在 colorMap 中不存在时，返回 undefined。这是现有色板设计的已知限制。
+
 ## Deferred from: code review of 4-4-同源映射 (2026-04-15)
 
 - **Path Traversal via `non_model_fasta`** — 原始代码就不验证 `non_model_fasta` 输入路径，这是架构决策。需要验证时应由调用方保证。

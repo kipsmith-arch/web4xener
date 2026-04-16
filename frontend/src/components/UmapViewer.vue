@@ -77,13 +77,13 @@ const colorMap = computed(() => {
 // Get marker colors based on highlight state
 function getMarkerColors() {
   const colors = props.data.celltypes.map(type => {
-    if (props.highlightCelltype === null) {
+    if (props.highlightCelltype == null) {
       return colorMap.value[type]
     }
     return type === props.highlightCelltype ? colorMap.value[type] : '#CCCCCC'
   })
   const opacities = props.data.celltypes.map(type => {
-    if (props.highlightCelltype === null) {
+    if (props.highlightCelltype == null) {
       return 0.8
     }
     return type === props.highlightCelltype ? 0.8 : 0.3
@@ -280,7 +280,7 @@ async function setHighlightCelltype(celltype) {
   if (!plotRef.value) return
 
   const newCelltype = celltype === '' ? null : celltype
-  const { colors, opacities } = props.data.celltypes.map(type => {
+  const items = props.data.celltypes.map(type => {
     if (newCelltype === null) {
       return { color: colorMap.value[type], opacity: 0.8 }
     }
@@ -288,9 +288,11 @@ async function setHighlightCelltype(celltype) {
       ? { color: colorMap.value[type], opacity: 0.8 }
       : { color: '#CCCCCC', opacity: 0.3 }
   })
+  const colors = items.map(item => item.color)
+  const opacities = items.map(item => item.opacity)
 
   await Plotly.restyle(plotRef.value, {
-    marker: { color: colors.map(c => c.color), opacity: opacities.map(o => o.opacity) }
+    marker: { color: colors, opacity: opacities }
   }, [0])
 }
 
