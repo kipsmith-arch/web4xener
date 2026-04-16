@@ -1,4 +1,5 @@
 import os
+import re
 import logging
 from pathlib import Path
 from typing import List, Optional
@@ -258,6 +259,14 @@ async def get_refine_umap(
     """获取细分结果的UMAP数据"""
     try:
         workspace = get_task_workspace(task_id)
+
+        # 验证 type_str 格式：只允许字母、数字、下划线
+        if not re.match(r'^[\w]+$', type_str):
+            raise HTTPException(
+                status_code=400,
+                detail=f"无效的 type_str 格式: {type_str}"
+            )
+
         # 构建文件名: refine_{cluster}4{type_str}.zip
         # type_str 使用双下划线分隔，例如: leaf__guard__cell__leaf__mesophyll
         filename = f"refine_{cluster_id}4{type_str}.zip"
@@ -271,6 +280,15 @@ async def get_refine_umap(
 
         # 读取 refine_*.zip 文件
         df = pd.read_csv(refine_result_path)
+
+        # 验证必需列存在
+        required_columns = ['UMAP_1', 'UMAP_2', 'refine']
+        missing_columns = [col for col in required_columns if col not in df.columns]
+        if missing_columns:
+            raise HTTPException(
+                status_code=500,
+                detail=f"细分结果文件缺少必需列: {', '.join(missing_columns)}"
+            )
 
         # 返回UMAP数据和细胞类型
         return RefineUmapResponse(

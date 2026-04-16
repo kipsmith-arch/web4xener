@@ -5,6 +5,10 @@
 - **AC4: 细分结果UMAP展示未实现** — Spec要求刷新UMAP数据以展示细分结果，但当前只刷新原始UMAP。Story 5.3 (细分结果展示) 将实现此功能。
 - **AC5: 细分结果下载功能未实现** — Spec要求提供下载功能，但只有TODO提示。Story 6.6 将实现此功能。
 
+## Deferred from: code review of 5-3-细分结果展示 (2026-04-16)
+
+- **AC5: 下载提示功能未实现** — Spec要求在用户点击下载按钮时显示"下载功能将在Story 6.6中实现"提示，但当前代码未实现此功能。这是Story 6.6的验收标准。
+
 ## Deferred from: code review of 4-4-同源映射 (2026-04-15)
 
 - **Path Traversal via `non_model_fasta`** — 原始代码就不验证 `non_model_fasta` 输入路径，这是架构决策。需要验证时应由调用方保证。

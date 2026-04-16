@@ -97,7 +97,7 @@ export async function getRefineList(taskId) {
  * @returns {Promise<{umap: {UMAP_1: number[], UMAP_2: number[]}, celltypes: string[], cluster: number}>}
  */
 export async function getRefineUmapData(taskId, clusterId, celltype1, celltype2) {
-  const celltypes = [celltype1, celltype2].sort()  // 按字母排序
+  const celltypes = [celltype1, celltype2].sort((a, b) => a.localeCompare(b))  // 按字母排序
   const typeStr = celltypes.join('__')  // 使用双下划线分隔
   const response = await axios.get(`${BASE_URL}/tasks/${taskId}/result/refine-umap`, {
     params: {

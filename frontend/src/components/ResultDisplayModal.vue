@@ -160,7 +160,7 @@
         <!-- 细分结果UMAP -->
         <el-row v-if="refineResult" :gutter="16" style="margin-top: 16px;">
           <el-col :span="24">
-            <div class="panel">
+            <div class="panel" v-loading="refineLoading">
               <div class="panel-title">细分结果</div>
               <canvas ref="refineCanvas" class="umap-canvas"></canvas>
               <el-button
@@ -341,7 +341,7 @@ async function loadRefineUmapData(taskId) {
     // 渲染细分UMAP
     renderRefineUmap(refineCanvas.value, data)
   } catch (error) {
-    console.error('加载细分UMAP数据失败:', error)
+    console.error('加载细分UMAP数据失败:', error?.message || error)
     ElMessage.error('加载细分结果失败')
   } finally {
     refineLoading.value = false
@@ -425,6 +425,9 @@ function renderRefineUmap(canvas, data) {
   const ctx = canvas.getContext('2d')
   const width = canvas.parentElement.clientWidth || 600
   const height = 400
+  const margin = { top: 10, right: 20, bottom: 30, left: 40 }
+  const plotWidth = width - margin.left - margin.right
+  const plotHeight = height - margin.top - margin.bottom
 
   canvas.width = width
   canvas.height = height
@@ -462,8 +465,8 @@ function renderRefineUmap(canvas, data) {
   for (let i = 0; i < umap1.length; i++) {
     if (isNaN(umap1[i]) || isNaN(umap2[i])) continue
 
-    const x = ((umap1[i] - xMin) / xRange) * (width - 40) + 20
-    const y = ((umap2[i] - yMin) / yRange) * (height - 40) + 20
+    const x = ((umap1[i] - xMin) / xRange) * plotWidth + margin.left
+    const y = height - margin.bottom - ((umap2[i] - yMin) / yRange) * plotHeight
 
     const color = colorMap[refineCelltypes[i]] || '#999999'
 
@@ -475,6 +478,61 @@ function renderRefineUmap(canvas, data) {
   }
 
   ctx.globalAlpha = 1
+
+  // 绘制坐标轴
+  ctx.strokeStyle = '#666666'
+  ctx.lineWidth = 1
+  ctx.fillStyle = '#666666'
+  ctx.font = '10px Arial'
+
+  // X轴
+  ctx.beginPath()
+  ctx.moveTo(margin.left, height - margin.bottom)
+  ctx.lineTo(width - margin.right, height - margin.bottom)
+  ctx.stroke()
+
+  // Y轴
+  ctx.beginPath()
+  ctx.moveTo(margin.left, height - margin.bottom)
+  ctx.lineTo(margin.left, margin.top)
+  ctx.stroke()
+
+  // X轴刻度和标签
+  const xTicks = 5
+  for (let i = 0; i <= xTicks; i++) {
+    const x = margin.left + (i / xTicks) * plotWidth
+    const value = xMin + (i / xTicks) * xRange
+    ctx.beginPath()
+    ctx.moveTo(x, height - margin.bottom)
+    ctx.lineTo(x, height - margin.bottom + 4)
+    ctx.stroke()
+    ctx.textAlign = 'center'
+    ctx.fillText(value.toFixed(2), x, height - margin.bottom + 14)
+  }
+
+  // Y轴刻度和标签
+  const yTicks = 5
+  for (let i = 0; i <= yTicks; i++) {
+    const y = height - margin.bottom - (i / yTicks) * plotHeight
+    const value = yMin + (i / yTicks) * yRange
+    ctx.beginPath()
+    ctx.moveTo(margin.left - 4, y)
+    ctx.lineTo(margin.left, y)
+    ctx.stroke()
+    ctx.textAlign = 'right'
+    ctx.fillText(value.toFixed(2), margin.left - 6, y + 3)
+  }
+
+  // 轴标签
+  ctx.font = '11px Arial'
+  ctx.textAlign = 'center'
+  ctx.fillText('UMAP_1', width / 2, height - 4)
+
+  ctx.save()
+  ctx.translate(12, height / 2)
+  ctx.rotate(-Math.PI / 2)
+  ctx.fillText('UMAP_2', 0, 0)
+  ctx.restore()
 }
 
 // 簇选择变化

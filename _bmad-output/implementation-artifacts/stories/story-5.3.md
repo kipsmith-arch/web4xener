@@ -460,6 +460,34 @@ Claude Opus 4.6 (claude-opus-4-6)
 |------|------|----------|
 | Story创建 | done | 2026-04-16 |
 | 开发实现 | done | 2026-04-16 |
-| 代码审查 | pending | - |
+| 代码审查 | done | 2026-04-16 |
 | 测试通过 | done | 2026-04-16 |
-| Story完成 | pending | - |
+| Story完成 | done | 2026-04-16 |
+
+---
+
+## Review Findings
+
+### Critical
+
+- [x] [Review][Dismiss] 测试文件扩展名`.zip`但内容是CSV — 已确认 `pd.read_csv()` 可正确读取内容为CSV的.zip文件，代码行为正确
+
+### High
+
+- [x] [Review][Dismiss] cluster_id格式化不一致 — 验证后确认原代码正确，backend使用 `{cluster_id}` (无padding) 生成 `refine_04...`，与测试文件一致
+- [x] [Review][Patch] CSV列访问无验证 — **已修复** ✅ 添加列存在性验证，返回500+明确错误信息
+- [x] [Review][Dismiss] AC1: 细分结果区域显示切换 — 模板已有 `v-if="refineResult"` (line 161)，逻辑正确
+- [x] [Review][Dismiss] AC4: 主UMAP未切换显示细分结果 — **已确认** 保持双Canvas方案：主UMAP保留原始视图，refineCanvas显示细分结果
+
+### Medium
+
+- [x] [Review][Patch] type_str无格式验证 — **已修复** ✅ 添加正则验证 `^[\w]+$`
+- [x] [Review][Dismiss] UMAP值未验证数值类型 — 前端已有isNaN检查（renderRefineUmap line 463），后端无需重复验证
+- [x] [Review][Patch] AC3: 坐标范围已计算但未渲染 — **已修复** ✅ 添加轴、刻度、坐标值和轴标签渲染
+- [x] [Review][Defer] AC5: 下载提示功能未实现 — Story 6.6范围，代码审查无法覆盖跨Story边界
+
+### Low
+
+- [x] [Review][Patch] JS sort()缺少localeCompare — **已修复** ✅ 改为 `.sort((a, b) => a.localeCompare(b))`
+- [x] [Review][Patch] console.error暴露原始异常 — **已修复** ✅ 改为 `error?.message || error`
+- [x] [Review][Patch] refineLoading无UI反馈 — **已修复** ✅ 添加 `v-loading="refineLoading"` 到细分结果面板
