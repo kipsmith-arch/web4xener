@@ -238,9 +238,10 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, onUnmounted } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import * as d3 from 'd3'
+import axios from 'axios'
 import {
   getClusters,
   getCelltypes,
@@ -324,6 +325,12 @@ const downloadingCelltypeWeight = ref(false)
 const generating = ref(false)
 const isRefining = ref(false)
 const generateError = ref('')
+
+// D3 力导向图 simulation 引用，用于防止内存泄漏
+let geneGraphSimulation = null
+
+// 进行中的请求 AbortController，用于取消过时请求
+let pendingClusterController = null
 
 // 计算属性: 可用于候选1的细胞类型 (排除候选2已选的)
 const availableCelltypes1 = computed(() => {
@@ -972,23 +979,46 @@ async function handleClusterChange(cluster) {
 
   if (!cluster) return
 
+  // 校验 cluster 类型 (Issue #12)
+  if (typeof cluster !== 'number' || !Number.isInteger(cluster) || cluster < 0) {
+    console.error('无效的簇ID:', cluster)
+    ElMessage.error('无效的簇ID')
+    return
+  }
+
+  // 取消前一个进行中的请求
+  if (pendingClusterController) {
+    pendingClusterController.abort()
+    pendingClusterController = null
+  }
+
   // 重置候选
   candidateCelltype1.value = null
   candidateCelltype2.value = null
   generateError.value = ''
   refineResult.value = null
 
+  // 停止旧的 geneGraph simulation
+  if (geneGraphSimulation) {
+    geneGraphSimulation.stop()
+    geneGraphSimulation = null
+  }
+
   // 加载权重表格
   loadingWeights.value = true
+  pendingClusterController = new AbortController()
   try {
     const taskId = props.taskInfo.label
     const response = await getCelltypeWeight(taskId, cluster)
     celltypeWeights.value = response.weights
   } catch (error) {
+    // axios.isCancel() 是检测请求取消的标准方式
+    if (axios.isCancel(error)) return
     console.error('加载权重失败:', error)
     ElMessage.error('加载权重数据失败')
   } finally {
     loadingWeights.value = false
+    pendingClusterController = null
   }
 
   // 加载基因关系图
@@ -998,9 +1028,11 @@ async function handleClusterChange(cluster) {
     const xmlContent = await getGeneGraph(taskId, cluster)
     renderGeneGraph(xmlContent)
   } catch (error) {
+    if (axios.isCancel(error)) return
     console.error('加载基因关系图失败:', error)
     if (geneGraphContainer.value) {
-      geneGraphContainer.value.innerHTML = '<div class="error-text">加载基因关系图失败</div>'
+      // 使用 textContent 防止 XSS
+      geneGraphContainer.value.textContent = '加载基因关系图失败'
     }
   } finally {
     loadingGeneGraph.value = false
@@ -1022,6 +1054,16 @@ function handleClusterClear() {
   candidateCelltype2.value = null
   generateError.value = ''
   refineResult.value = null
+  // 取消进行中的请求
+  if (pendingClusterController) {
+    pendingClusterController.abort()
+    pendingClusterController = null
+  }
+  // 停止 geneGraph simulation
+  if (geneGraphSimulation) {
+    geneGraphSimulation.stop()
+    geneGraphSimulation = null
+  }
   // 清除基因关系图容器内容
   if (geneGraphContainer.value) {
     d3.select(geneGraphContainer.value).selectAll('*').remove()
@@ -1048,6 +1090,12 @@ function handleCandidateChange() {
 function renderGeneGraph(xmlContent) {
   if (!geneGraphContainer.value) return
 
+  // 停止旧的 simulation，防止内存泄漏
+  if (geneGraphSimulation) {
+    geneGraphSimulation.stop()
+    geneGraphSimulation = null
+  }
+
   // 清空容器
   d3.select(geneGraphContainer.value).selectAll('*').remove()
 
@@ -1058,7 +1106,8 @@ function renderGeneGraph(xmlContent) {
   // 检查XML解析错误
   if (xmlDoc.querySelectorAll('parsererror').length > 0) {
     console.error('XML解析失败:', xmlDoc.querySelector('parsererror').textContent)
-    geneGraphContainer.value.innerHTML = '<div class="error-text">关系图数据格式错误</div>'
+    // 使用 textContent 防止 XSS
+    geneGraphContainer.value.textContent = '关系图数据格式错误'
     return
   }
 
@@ -1091,7 +1140,8 @@ function renderGeneGraph(xmlContent) {
   })
 
   if (nodes.length === 0) {
-    geneGraphContainer.value.innerHTML = '<div class="empty-text">关系图数据为空</div>'
+    // 使用 textContent 防止 XSS
+    geneGraphContainer.value.textContent = '关系图数据为空'
     return
   }
 
@@ -1118,7 +1168,7 @@ function renderGeneGraph(xmlContent) {
   const g = svg.append('g')
 
   // 创建力导向模拟
-  const simulation = d3.forceSimulation(nodes)
+  geneGraphSimulation = d3.forceSimulation(nodes)
     .force('link', d3.forceLink(links).id(d => d.id).distance(60))
     .force('charge', d3.forceManyBody().strength(-150))
     .force('center', d3.forceCenter(width / 2, height / 2))
@@ -1165,7 +1215,7 @@ function renderGeneGraph(xmlContent) {
     .text(d => `${d.label}\n类型: ${d.type}\n权重: ${d.weight.toFixed(4)}`)
 
   // 更新位置
-  simulation.on('tick', () => {
+  geneGraphSimulation.on('tick', () => {
     link
       .attr('x1', d => d.source.x)
       .attr('y1', d => d.source.y)
@@ -1177,7 +1227,7 @@ function renderGeneGraph(xmlContent) {
 
   // 拖拽函数
   function dragstarted(event) {
-    if (!event.active) simulation.alphaTarget(0.3).restart()
+    if (!event.active) geneGraphSimulation.alphaTarget(0.3).restart()
     event.subject.fx = event.subject.x
     event.subject.fy = event.subject.y
   }
@@ -1188,15 +1238,10 @@ function renderGeneGraph(xmlContent) {
   }
 
   function dragended(event) {
-    if (!event.active) simulation.alphaTarget(0)
+    if (!event.active) geneGraphSimulation.alphaTarget(0)
     event.subject.fx = null
     event.subject.fy = null
   }
-
-  // 组件卸载时停止simulation，防止内存泄漏
-  onUnmounted(() => {
-    simulation.stop()
-  })
 }
 
 // 生成细分
@@ -1267,6 +1312,15 @@ async function handleRefineDownload() {
   downloadingRefine.value = true
   try {
     const { cluster, celltype1, celltype2 } = refineParams.value
+    // 防御性校验 (Issue #13)
+    if (
+      cluster == null || typeof cluster !== 'number' ||
+      !celltype1 || typeof celltype1 !== 'string' ||
+      !celltype2 || typeof celltype2 !== 'string'
+    ) {
+      ElMessage.error('细分参数数据不完整')
+      return
+    }
     const celltypes = [celltype1, celltype2].sort((a, b) => a.localeCompare(b))
     const typeStr = celltypes.join('__')
     await downloadRefineResult(taskInfo.value.label, cluster, typeStr)

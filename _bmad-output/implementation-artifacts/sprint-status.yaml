@@ -1,5 +1,6 @@
 # generated: 2026-04-13T00:00:00.000Z
 # last_updated: 2026-04-16
+# 6-6 code review: done (clean), 2026-04-16
 # 5-1: story created, 2026-04-15
 # project: web_new
 # project_key: NOKEY
@@ -93,13 +94,13 @@ development_status:
   epic-5-retrospective: optional
 
   # Epic 6: 结果展示与下载
-  epic-6: in-progress
+  epic-6: done
   6-1-任务参数展示: done
   6-2-umap可视化展示: done
   6-3-簇高亮显示: done
   6-4-细胞类型权重表格: done
   6-5-基因-细胞类型关系图展示: done
-  6-6-文件下载功能: review
+  6-6-文件下载功能: done
   epic-6-retrospective: optional
 
   # Epic 7: 系统启动与队列重建

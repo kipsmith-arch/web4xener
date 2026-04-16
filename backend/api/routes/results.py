@@ -309,25 +309,69 @@ async def get_refine_umap(
 
 # ============ 文件下载端点 ============
 
+# 最大文件大小限制: 10GB
+MAX_FILE_SIZE = 10 * 1024 * 1024 * 1024
+
+
+def _safe_file_response(file_path: Path, workspace: Path, media_type: str, filename: str, not_found_detail: str):
+    """安全地返回文件响应，防止 TOCTOU 和路径遍历攻击。
+
+    Args:
+        file_path: 要返回的文件路径
+        workspace: 工作区根路径（用于安全验证）
+        media_type: 文件 MIME 类型
+        filename: 下载时使用的文件名
+        not_found_detail: 文件不存在时返回的错误详情（由调用方提供，保持具体性）
+    """
+    # 解析符号链接并规范化路径
+    try:
+        resolved = file_path.resolve()
+    except (OSError, RuntimeError) as e:
+        logger.error(f"路径解析失败: {e}")
+        raise HTTPException(status_code=500, detail="文件路径解析失败")
+
+    # 验证路径在 workspace 内（防止 .. 绕过）
+    workspace_resolved = workspace.resolve()
+    try:
+        resolved.relative_to(workspace_resolved)
+    except ValueError:
+        logger.warning(f"路径遍历尝试: {resolved} 不在 workspace {workspace_resolved} 内")
+        raise HTTPException(status_code=403, detail="禁止访问该文件")
+
+    # 验证是普通文件
+    if not resolved.is_file():
+        raise HTTPException(status_code=404, detail=not_found_detail)
+
+    # 验证文件大小
+    try:
+        file_size = resolved.stat().st_size
+    except OSError as e:
+        logger.error(f"获取文件大小失败: {e}")
+        raise HTTPException(status_code=500, detail="无法读取文件")
+
+    if file_size > MAX_FILE_SIZE:
+        logger.warning(f"文件超过大小限制: {resolved} ({file_size} bytes)")
+        raise HTTPException(status_code=413, detail="文件过大")
+
+    if file_size == 0:
+        logger.warning(f"文件为空: {resolved}")
+        raise HTTPException(status_code=404, detail=not_found_detail)
+
+    return FileResponse(resolved, media_type=media_type, filename=filename)
+
+
 @router.get("/tasks/{task_id}/download/xener-result")
 async def download_xener_result(task_id: str):
     """下载 xener_result.zip 主结果文件"""
     try:
         workspace = get_task_workspace(task_id)
         file_path = workspace / "output" / "xener_result.zip"
-
-        if not file_path.exists():
-            raise HTTPException(
-                status_code=404,
-                detail="xener_result.zip 文件不存在"
-            )
-
-        return FileResponse(
-            file_path,
+        return _safe_file_response(
+            file_path, workspace,
             media_type="application/octet-stream",
-            filename=f"{task_id}_xener_result.zip"
+            filename=f"{task_id}_xener_result.zip",
+            not_found_detail="xener_result.zip 文件不存在"
         )
-
     except HTTPException:
         raise
     except Exception as e:
@@ -341,19 +385,12 @@ async def download_celltype_weight(task_id: str):
     try:
         workspace = get_task_workspace(task_id)
         file_path = workspace / "output" / "celltype_weight.zip"
-
-        if not file_path.exists():
-            raise HTTPException(
-                status_code=404,
-                detail="celltype_weight.zip 文件不存在"
-            )
-
-        return FileResponse(
-            file_path,
+        return _safe_file_response(
+            file_path, workspace,
             media_type="application/octet-stream",
-            filename=f"{task_id}_celltype_weight.zip"
+            filename=f"{task_id}_celltype_weight.zip",
+            not_found_detail="celltype_weight.zip 文件不存在"
         )
-
     except HTTPException:
         raise
     except Exception as e:
@@ -364,22 +401,18 @@ async def download_celltype_weight(task_id: str):
 @router.get("/tasks/{task_id}/download/gene-graph/{cluster}")
 async def download_gene_graph(task_id: str, cluster: int):
     """下载指定簇的基因-细胞类型关系图 XML"""
+    # 验证 cluster 为非负整数
+    if not isinstance(cluster, int) or cluster < 0:
+        raise HTTPException(status_code=400, detail="无效的簇ID：必须为非负整数")
     try:
         workspace = get_task_workspace(task_id)
         file_path = workspace / "output" / "annotation" / f"cluster_{cluster}_gene2celltype.xml"
-
-        if not file_path.exists():
-            raise HTTPException(
-                status_code=404,
-                detail=f"基因关系图文件不存在: cluster_{cluster}_gene2celltype.xml"
-            )
-
-        return FileResponse(
-            file_path,
+        return _safe_file_response(
+            file_path, workspace,
             media_type="application/xml",
-            filename=f"cluster_{cluster}_gene2celltype.xml"
+            filename=f"cluster_{cluster}_gene2celltype.xml",
+            not_found_detail=f"基因关系图文件不存在: cluster_{cluster}_gene2celltype.xml"
         )
-
     except HTTPException:
         raise
     except Exception as e:
@@ -400,19 +433,12 @@ async def download_refine_result(task_id: str, filename: str = Query(..., descri
 
         workspace = get_task_workspace(task_id)
         file_path = workspace / "output" / "refine_output" / filename
-
-        if not file_path.exists():
-            raise HTTPException(
-                status_code=404,
-                detail=f"细分结果文件不存在: {filename}"
-            )
-
-        return FileResponse(
-            file_path,
+        return _safe_file_response(
+            file_path, workspace,
             media_type="application/octet-stream",
-            filename=filename
+            filename=filename,
+            not_found_detail=f"细分结果文件不存在: {filename}"
         )
-
     except HTTPException:
         raise
     except Exception as e:

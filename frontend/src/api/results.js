@@ -118,10 +118,17 @@ export async function getRefineUmapData(taskId, clusterId, celltype1, celltype2)
 export async function downloadXenerResult(taskId) {
   const response = await axios.get(
     `${BASE_URL}/tasks/${taskId}/download/xener-result`,
-    { responseType: 'blob' }
+    { responseType: 'blob', validateStatus: () => true }
   )
-  // 创建下载链接
-  const url = window.URL.createObjectURL(new Blob([response.data]))
+  if (!response.status.toString().startsWith('2')) {
+    const message = response.data?.detail || `服务器错误 (${response.status})`
+    throw Object.assign(new Error(message), { response })
+  }
+  const blob = response.data
+  if (!blob || blob.size === 0) {
+    throw Object.assign(new Error('文件为空'), { response })
+  }
+  const url = window.URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url
   link.setAttribute('download', `${taskId}_xener_result.zip`)
@@ -139,9 +146,17 @@ export async function downloadXenerResult(taskId) {
 export async function downloadCelltypeWeight(taskId) {
   const response = await axios.get(
     `${BASE_URL}/tasks/${taskId}/download/celltype-weight`,
-    { responseType: 'blob' }
+    { responseType: 'blob', validateStatus: () => true }
   )
-  const url = window.URL.createObjectURL(new Blob([response.data]))
+  if (!response.status.toString().startsWith('2')) {
+    const message = response.data?.detail || `服务器错误 (${response.status})`
+    throw Object.assign(new Error(message), { response })
+  }
+  const blob = response.data
+  if (!blob || blob.size === 0) {
+    throw Object.assign(new Error('文件为空'), { response })
+  }
+  const url = window.URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url
   link.setAttribute('download', `${taskId}_celltype_weight.zip`)
@@ -160,9 +175,17 @@ export async function downloadCelltypeWeight(taskId) {
 export async function downloadGeneGraph(taskId, clusterId) {
   const response = await axios.get(
     `${BASE_URL}/tasks/${taskId}/download/gene-graph/${clusterId}`,
-    { responseType: 'blob' }
+    { responseType: 'blob', validateStatus: () => true }
   )
-  const url = window.URL.createObjectURL(new Blob([response.data]))
+  if (!response.status.toString().startsWith('2')) {
+    const message = response.data?.detail || `服务器错误 (${response.status})`
+    throw Object.assign(new Error(message), { response })
+  }
+  const blob = response.data
+  if (!blob || blob.size === 0) {
+    throw Object.assign(new Error('文件为空'), { response })
+  }
+  const url = window.URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url
   link.setAttribute('download', `cluster_${clusterId}_gene2celltype.xml`)
@@ -180,15 +203,31 @@ export async function downloadGeneGraph(taskId, clusterId) {
  * @returns {Promise<void>}
  */
 export async function downloadRefineResult(taskId, clusterId, typeStr) {
+  // 验证输入参数，防止构造畸形文件名
+  if (clusterId == null || typeof clusterId !== 'number' || clusterId < 0 || !Number.isInteger(clusterId)) {
+    throw Object.assign(new Error('无效的簇ID'), { response: null })
+  }
+  if (!typeStr || typeof typeStr !== 'string') {
+    throw Object.assign(new Error('无效的细胞类型字符串'), { response: null })
+  }
   const filename = `refine_${clusterId}4${typeStr}.zip`
   const response = await axios.get(
     `${BASE_URL}/tasks/${taskId}/download/refine-result`,
     {
-      params: { filename },
-      responseType: 'blob'
+      params: { filename: encodeURIComponent(filename) },
+      responseType: 'blob',
+      validateStatus: () => true
     }
   )
-  const url = window.URL.createObjectURL(new Blob([response.data]))
+  if (!response.status.toString().startsWith('2')) {
+    const message = response.data?.detail || `服务器错误 (${response.status})`
+    throw Object.assign(new Error(message), { response })
+  }
+  const blob = response.data
+  if (!blob || blob.size === 0) {
+    throw Object.assign(new Error('文件为空'), { response })
+  }
+  const url = window.URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url
   link.setAttribute('download', filename)
