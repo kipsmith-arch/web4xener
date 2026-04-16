@@ -87,7 +87,9 @@
                 placeholder="请选择簇ID"
                 style="width: 200px;"
                 :disabled="isRefining"
+                clearable
                 @change="handleClusterChange"
+                @clear="handleClusterClear"
               >
                 <el-option
                   v-for="cluster in clusters"
@@ -453,13 +455,22 @@ function renderUmap(canvas, data, highlightCluster, highlightCelltype = null) {
     const x = ((umap1[i] - xMin) / xRange) * (width - 40) + 20
     const y = ((umap2[i] - yMin) / yRange) * (height - 40) + 20
 
+    const pointCluster = clusters[i]
     let color = colorMap[celltypes[i]] || '#999999'
     let alpha = 1
 
-    // 如果指定了高亮细胞类型，其他细胞类型变灰
-    if (highlightCelltype !== null && celltypes[i] !== highlightCelltype) {
-      color = '#CCCCCC'
-      alpha = 0.3
+    // 簇高亮逻辑 - 优先于细胞类型高亮
+    if (highlightCluster !== null) {
+      if (pointCluster !== highlightCluster) {
+        color = '#CCCCCC'
+        alpha = 0.3
+      }
+    } else if (highlightCelltype !== null) {
+      // 细胞类型高亮逻辑（簇高亮为空时生效）
+      if (celltypes[i] !== highlightCelltype) {
+        color = '#CCCCCC'
+        alpha = 0.3
+      }
     }
 
     ctx.fillStyle = color
@@ -624,6 +635,8 @@ function toggleHighlight(celltype) {
     highlightedCelltype.value = null
   } else {
     highlightedCelltype.value = celltype
+    // 清除簇高亮（簇高亮和细胞类型高亮互斥）
+    selectedCluster.value = null
   }
   // 重新渲染UMAP
   if (umapCanvas.value && umapData.value) {
@@ -752,6 +765,9 @@ function renderRefineUmap(canvas, data) {
 async function handleClusterChange(cluster) {
   if (!cluster) return
 
+  // 清除细胞类型高亮（簇高亮和细胞类型高亮互斥）
+  highlightedCelltype.value = null
+
   // 重置候选
   candidateCelltype1.value = null
   candidateCelltype2.value = null
@@ -789,6 +805,21 @@ async function handleClusterChange(cluster) {
   // 重新渲染UMAP (高亮选中簇)
   if (umapData.value) {
     renderUmap(umapCanvas.value, umapData.value, cluster)
+  }
+}
+
+// 清除簇选择（取消高亮）
+function handleClusterClear() {
+  selectedCluster.value = null
+  // 重置候选
+  candidateCelltype1.value = null
+  candidateCelltype2.value = null
+  generateError.value = ''
+  refineResult.value = null
+  celltypeWeights.value = []
+  // 重新渲染UMAP，无高亮
+  if (umapData.value) {
+    renderUmap(umapCanvas.value, umapData.value, null, null)
   }
 }
 
