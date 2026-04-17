@@ -54,7 +54,7 @@ def _subprocess_entry(task_id: str, config_path: str, cancel_event: multiprocess
         status = config.get('status', 'queued')
 
         status_steps = [
-            'init', 'get_markers', 'get_gene_weight', 'mapping',
+            'queued', 'init', 'get_markers', 'get_gene_weight', 'mapping',
             'get_topk_gene', 'cell_annotation', 'saving', 'finished'
         ]
 
