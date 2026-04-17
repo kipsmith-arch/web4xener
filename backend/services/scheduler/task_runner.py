@@ -171,6 +171,7 @@ class TaskRunner:
             self._running = False
             self._worker_thread: Optional[threading.Thread] = None
             self._timeout_check_thread: Optional[threading.Thread] = None
+            self._status_broadcast_thread: Optional[threading.Thread] = None
             self._task_start_times: Dict[str, float] = {}
             self._timeout_callback: Optional[Callable] = None
             # 使用 multiprocessing.Event 以支持跨进程取消信号
@@ -178,6 +179,8 @@ class TaskRunner:
             self._cancel_lock = threading.Lock()
             self._task_process: Optional[multiprocessing.Process] = None
             self._task_config_path: Optional[str] = None
+            # 追踪上次已知状态，用于检测状态变化
+            self._last_known_status: Dict[str, str] = {}
             self._initialized = True
 
     def set_timeout_callback(self, callback: Callable[[str], None]):
@@ -197,6 +200,10 @@ class TaskRunner:
 
         self._timeout_check_thread = threading.Thread(target=self._timeout_check_loop, daemon=True, name="TaskRunner-Timeout")
         self._timeout_check_thread.start()
+
+        # 启动状态广播线程
+        self._status_broadcast_thread = threading.Thread(target=self._status_broadcast_loop, daemon=True, name="TaskRunner-StatusBroadcast")
+        self._status_broadcast_thread.start()
 
         logger.info("TaskRunner started")
 
@@ -310,6 +317,8 @@ class TaskRunner:
             self._worker_thread.join(timeout=5)
         if self._timeout_check_thread and self._timeout_check_thread.is_alive():
             self._timeout_check_thread.join(timeout=5)
+        if self._status_broadcast_thread and self._status_broadcast_thread.is_alive():
+            self._status_broadcast_thread.join(timeout=5)
         logger.info("TaskRunner stopped")
 
     def _terminate_task_process(self):
@@ -412,7 +421,9 @@ class TaskRunner:
 
             self._task_process = None
 
+            # 清理最后已知状态
             if task_id:
+                self._last_known_status.pop(task_id, None)
                 logger.info(f"Task {task_id} subprocess finished")
 
     def _execute_task_async(self, item: 'TaskItem'):
@@ -438,6 +449,11 @@ class TaskRunner:
             self._executing_task = task_id
             self._task_start_times[task_id] = time.time()
             self._task_config_path = config_path
+
+        # 初始化该任务的最后已知状态
+        current_status = self.get_task_status(task_id)
+        if current_status:
+            self._last_known_status[task_id] = current_status.get('status', '')
 
         # 创建跨进程取消事件
         cancel_event = self._get_cancel_event(task_id)
@@ -513,6 +529,54 @@ class TaskRunner:
                         self._timeout_callback(task_id)
                     except Exception as e:
                         logger.error(f"Timeout callback failed: {e}")
+
+    def _status_broadcast_loop(self):
+        """定时检查任务状态变化并通过WebSocket推送"""
+        while self._running:
+            time.sleep(1)  # 每秒检查一次
+            self._check_and_broadcast_status()
+
+    def _check_and_broadcast_status(self):
+        """检查状态变化并广播到WebSocket"""
+        with self._executing_lock:
+            task_id = self._executing_task
+
+        if not task_id:
+            return
+
+        try:
+            status = self.get_task_status(task_id)
+            if not status:
+                return
+
+            current_status = status.get('status')
+            last_status = self._last_known_status.get(task_id)
+
+            # 状态发生变化时广播
+            if last_status != current_status:
+                self._last_known_status[task_id] = current_status
+                logger.info(f"Broadcasting status change for task {task_id}: {last_status} -> {current_status}")
+
+                # 通过WebSocket广播状态
+                try:
+                    from backend.services.websocket_manager import connection_manager
+                    # 需要在事件循环中执行
+                    loop = None
+                    try:
+                        import asyncio
+                        loop = asyncio.get_event_loop()
+                    except RuntimeError:
+                        pass
+
+                    if loop and loop.is_running():
+                        asyncio.create_task(connection_manager.broadcast_to_task(task_id, status))
+                    else:
+                        # 如果没有运行中的事件循环，直接调用（可能在主线程中）
+                        logger.debug(f"No asyncio loop running, status update will be picked up on next poll")
+                except Exception as e:
+                    logger.error(f"Failed to broadcast status: {e}")
+        except Exception as e:
+            logger.error(f"Error in _check_and_broadcast_status: {e}")
 
     def get_queue_status(self) -> Dict[str, Any]:
         with self._executing_lock:

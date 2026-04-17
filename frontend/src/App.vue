@@ -29,9 +29,18 @@
                     {{ (row.model_species || []).join(', ') }}
                   </template>
                 </el-table-column>
-                <el-table-column prop="status" label="状态" width="100">
+                <el-table-column prop="status" label="状态" width="180">
                   <template #default="{ row }">
                     <el-tag :type="getStatusType(row.status)">{{ getStatusText(row.status) }}</el-tag>
+                    <div v-if="isRunningStatus(row.status)" class="task-progress">
+                      <el-progress
+                        :percentage="row.progress_percent || 0"
+                        :status="getProgressStatus(row.status)"
+                        :show-text="false"
+                        :stroke-width="4"
+                      />
+                      <span class="progress-text">{{ row.display_text || row.step_name }}</span>
+                    </div>
                   </template>
                 </el-table-column>
                 <el-table-column label="操作" width="120">
@@ -67,10 +76,11 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
 import axios from 'axios'
 import TaskSubmitModal from './components/TaskSubmitModal.vue'
 import ResultDisplayModal from './components/ResultDisplayModal.vue'
+import { websocketService } from './services/websocketService'
 
 const showTaskModal = ref(false)
 const showResultModal = ref(false)
@@ -78,12 +88,55 @@ const taskList = ref([])
 const currentTaskInfo = ref({})
 const loadingTasks = ref(false)
 
+// WebSocket状态更新处理
+function handleStatusUpdate(statusData) {
+  // 更新对应任务的进度信息
+  const index = taskList.value.findIndex(
+    t => t.task_id === statusData.task_id || t.label === statusData.task_id
+  )
+  if (index !== -1) {
+    taskList.value[index] = {
+      ...taskList.value[index],
+      status: statusData.status,
+      progress: statusData.progress,
+      total_steps: statusData.total_steps,
+      progress_percent: statusData.progress_percent,
+      display_text: statusData.display_text,
+      step_name: statusData.step_name,
+      error_msg: statusData.error_msg
+    }
+  }
+}
+
+// 判断是否为运行中状态
+function isRunningStatus(status) {
+  return ['init', 'get_markers', 'get_gene_weight', 'mapping',
+          'get_topk_gene', 'cell_annotation', 'saving', 'queued'].includes(status)
+}
+
+// 获取进度条状态
+function getProgressStatus(status) {
+  if (status === 'failed') return 'exception'
+  if (status === 'timeout') return 'warning'
+  return null
+}
+
 // 加载任务列表
 async function loadTaskList() {
   loadingTasks.value = true
   try {
     const response = await axios.get('/api/tasks')
     taskList.value = response.data.tasks || []
+
+    // 找到正在运行的任务，订阅WebSocket
+    const runningTask = taskList.value.find(t => isRunningStatus(t.status))
+    if (runningTask) {
+      websocketService.subscribe(
+        runningTask.task_id || runningTask.label,
+        null,
+        handleStatusUpdate
+      )
+    }
   } catch (error) {
     console.error('加载任务列表失败:', error)
     ElMessage.error('加载任务列表失败，请稍后重试')
@@ -169,6 +222,11 @@ function handleTaskSubmit() {
 onMounted(() => {
   loadTaskList()
 })
+
+// 页面卸载时断开WebSocket
+onUnmounted(() => {
+  websocketService.disconnect()
+})
 </script>
 
 <style>
@@ -197,5 +255,15 @@ onMounted(() => {
 
 .el-main {
   padding: 20px;
+}
+
+.task-progress {
+  margin-top: 4px;
+}
+
+.progress-text {
+  font-size: 11px;
+  color: #909399;
+  margin-top: 2px;
 }
 </style>

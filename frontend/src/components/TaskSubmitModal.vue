@@ -118,6 +118,7 @@ import FileUpload from './FileUpload.vue'
 import { uploadFiles } from '../api/upload.js'
 import { getConfigOptions, validateLabel } from '../api/config.js'
 import { createTask } from '../api/tasks.js'
+import { websocketService } from '../services/websocketService.js'
 
 onUnmounted(() => {
   if (labelValidateTimer) {
@@ -132,7 +133,7 @@ const props = defineProps({
   }
 })
 
-const emit = defineEmits(['update:visible', 'submit'])
+const emit = defineEmits(['update:visible', 'submit', 'status-update'])
 
 const dialogVisible = computed({
   get: () => props.visible,
@@ -298,6 +299,14 @@ async function handleSubmit() {
 
     if (!taskResponse.success) {
       throw new Error(taskResponse.message || '任务创建失败')
+    }
+
+    // 任务提交成功后，订阅WebSocket获取实时状态
+    const taskId = taskResponse.data?.label || taskResponse.task_id
+    if (taskId) {
+      websocketService.subscribe(taskId, null, (statusData) => {
+        emit('status-update', statusData)
+      })
     }
 
     ElMessage.success('任务提交成功')

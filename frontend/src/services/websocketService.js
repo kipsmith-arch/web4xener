@@ -1,0 +1,140 @@
+import axios from 'axios'
+
+const MAX_RECONNECT_ATTEMPTS = 3
+const POLLING_INTERVAL = 5000 // 5秒
+
+class WebSocketService {
+  constructor() {
+    this.ws = null
+    this.taskId = null
+    this.reconnectAttempts = 0
+    this.isPolling = false
+    this.pollingTimer = null
+    this.onMessage = null
+    this.onStatusChange = null
+  }
+
+  subscribe(taskId, onMessage, onStatusChange) {
+    this.taskId = taskId
+    this.onMessage = onMessage
+    this.onStatusChange = onStatusChange
+    this.connect()
+  }
+
+  connect() {
+    try {
+      // 构建WebSocket URL，使用当前页面相同的协议和主机
+      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
+      const host = window.location.host
+      const wsUrl = `${protocol}//${host}/api/ws/status`
+
+      this.ws = new WebSocket(wsUrl)
+
+      this.ws.onopen = () => {
+        console.log('WebSocket connected')
+        this.reconnectAttempts = 0
+        this.send({ action: 'subscribe', task_id: this.taskId })
+      }
+
+      this.ws.onmessage = (event) => {
+        try {
+          const data = JSON.parse(event.data)
+          if (this.onMessage) {
+            this.onMessage(data)
+          }
+          if (this.onStatusChange) {
+            this.onStatusChange(data)
+          }
+          // 如果是最终状态，关闭连接
+          if (['finished', 'failed', 'timeout', 'cancelled'].includes(data.status)) {
+            this.disconnect()
+          }
+        } catch (e) {
+          console.error('Failed to parse WebSocket message:', e)
+        }
+      }
+
+      this.ws.onclose = () => {
+        console.log('WebSocket closed')
+        this.handleDisconnect()
+      }
+
+      this.ws.onerror = (error) => {
+        console.error('WebSocket error:', error)
+        this.handleDisconnect()
+      }
+    } catch (e) {
+      console.error('Failed to create WebSocket:', e)
+      this.handleDisconnect()
+    }
+  }
+
+  handleDisconnect() {
+    if (this.reconnectAttempts < MAX_RECONNECT_ATTEMPTS) {
+      this.reconnectAttempts++
+      console.log(`Attempting to reconnect (${this.reconnectAttempts}/${MAX_RECONNECT_ATTEMPTS})`)
+      setTimeout(() => this.connect(), 1000 * this.reconnectAttempts)
+    } else {
+      console.log('Max reconnect attempts reached, falling back to polling')
+      this.startPolling()
+    }
+  }
+
+  startPolling() {
+    if (this.isPolling) return
+    this.isPolling = true
+    this.poll()
+  }
+
+  async poll() {
+    if (!this.isPolling || !this.taskId) return
+
+    try {
+      const response = await axios.get(`/api/tasks/${this.taskId}/status`)
+      const data = response.data
+
+      if (this.onStatusChange) {
+        this.onStatusChange(data)
+      }
+
+      // 如果是最终状态，停止轮询
+      if (['finished', 'failed', 'timeout', 'cancelled'].includes(data.status)) {
+        this.stopPolling()
+        return
+      }
+    } catch (e) {
+      console.error('Polling error:', e)
+    }
+
+    this.pollingTimer = setTimeout(() => this.poll(), POLLING_INTERVAL)
+  }
+
+  stopPolling() {
+    this.isPolling = false
+    if (this.pollingTimer) {
+      clearTimeout(this.pollingTimer)
+      this.pollingTimer = null
+    }
+  }
+
+  disconnect() {
+    this.stopPolling()
+    if (this.ws) {
+      try {
+        this.send({ action: 'unsubscribe', task_id: this.taskId })
+        this.ws.close()
+      } catch (e) {
+        console.error('Error closing WebSocket:', e)
+      }
+      this.ws = null
+    }
+  }
+
+  send(data) {
+    if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+      this.ws.send(JSON.stringify(data))
+    }
+  }
+}
+
+export const websocketService = new WebSocketService()
