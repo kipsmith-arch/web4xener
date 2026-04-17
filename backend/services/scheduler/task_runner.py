@@ -154,6 +154,7 @@ class TaskRunner:
             self._cancel_lock = threading.Lock()
             self._task_process: Optional[multiprocessing.Process] = None
             self._task_config_path: Optional[str] = None
+            self._executing_config: Optional[Dict[str, Any]] = None
             self._initialized = True
 
     def set_timeout_callback(self, callback: Callable[[str], None]):
@@ -441,7 +442,16 @@ class TaskRunner:
             args=(task_id, config_path, cancel_event, started_event, config),
             name=f"TaskRunner-Subprocess-{task_id}"
         )
-        self._task_process.start()
+        try:
+            self._task_process.start()
+        except Exception as e:
+            logger.error(f"Failed to start task process for {task_id}: {e}")
+            with self._executing_lock:
+                self._executing_task = None
+                self._executing_config = None
+                self._task_config_path = None
+            self._task_process = None
+            return
 
         # 等待进程内部初始化完成
         started_event.wait(timeout=5)

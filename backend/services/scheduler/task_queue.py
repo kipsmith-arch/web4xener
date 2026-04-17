@@ -187,9 +187,11 @@ class TaskQueue:
                 if item.task_id == task_id:
                     del self._queue[i]
                     logger.info(f"Task {task_id} removed from queue")
-                    return True
-            logger.warning(f"Task {task_id} not found in queue")
-            return False
+                    break
+            else:
+                logger.warning(f"Task {task_id} not found in queue")
+                return False
+            return True
 
     def clear(self):
         """清空队列"""
