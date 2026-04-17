@@ -322,7 +322,25 @@ class TaskRunner:
             self._cancel_events.pop(task_id, None)
 
     def _run_loop(self):
+        """
+        主工作循环
+
+        设计原则:
+        1. 先检查 _executing_task，确保同一时刻只有一个任务在执行
+        2. 只有确认没有任务在执行时，才从队列取出任务
+        3. 任务执行完成后（子进程结束），清除 _executing_task
+        """
         while self._running:
+            # 检查是否有已完成的任务进程需要清理
+            self._cleanup_finished_task()
+
+            # 先检查是否有任务正在执行，有则等待
+            with self._executing_lock:
+                if self._executing_task is not None:
+                    time.sleep(1)
+                    continue
+
+            # 没有任务在执行，才从队列取出任务
             task_id = self._task_queue.dequeue()
             if task_id is None:
                 time.sleep(1)
@@ -330,15 +348,44 @@ class TaskRunner:
 
             self._execute_task_async(task_id)
 
+    def _cleanup_finished_task(self):
+        """
+        检查并清理已完成的子进程
+
+        当子进程结束后（正常完成/失败/超时），清除执行状态标记
+        这样新的任务才能被取出执行
+        """
+        if self._task_process is None:
+            return
+
+        if not self._task_process.is_alive():
+            task_id = None
+            with self._executing_lock:
+                if self._executing_task is not None:
+                    task_id = self._executing_task
+                    self._executing_task = None
+                    self._task_config_path = None
+
+            self._task_process = None
+
+            if task_id:
+                logger.info(f"Task {task_id} finished, state cleared")
+
     def _execute_task_async(self, task_id: str):
-        """启动一个独立进程执行任务，支持强制终止"""
+        """
+        启动一个独立进程执行任务，支持强制终止
+
+        注意: _executing_task 应在 _run_loop 的 _cleanup_finished_task 中清除，
+        不在此处清除（因为子进程可能还在运行）
+        """
         from backend.services.annotation_workflow import USER_DATA_DIR
 
         config_path = str(USER_DATA_DIR / task_id / "data_info.yaml")
 
         with self._executing_lock:
             if self._executing_task is not None:
-                logger.warning(f"Another task {self._executing_task} is executing, re-queue {task_id}")
+                # 理论上这里不会到达，因为 _run_loop 已经检查过了
+                logger.error(f"Unexpected: task {task_id} but another task {self._executing_task} is executing")
                 self._task_queue.enqueue(task_id)
                 return
             self._executing_task = task_id
