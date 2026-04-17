@@ -55,7 +55,9 @@ input_artifacts:
 **Given** UMAP图已渲染
 **When** 鼠标悬停在某个细胞点上
 **Then** 显示浮动提示框 (tooltip)
-**And** 提示框包含: 细胞索引、UMAP_1坐标、UMAP_2坐标、细胞类型
+**And** 提示框不受位置限制（可溢出容器边界）
+**And** 提示框宽度始终根据内容自适应
+**And** 提示框包含: 簇ID、细胞类型
 
 ### AC3: 缩放和平移
 
@@ -528,13 +530,17 @@ Claude Opus 4.6 (claude-opus-4-6)
    - 簇高亮功能 (setHighlightCelltype方法)
    - PNG导出功能 (downloadPng方法)
 4. **Props API设计**:
-   - data: UMAP数据对象
+   - data: UMAP数据对象 (含clusters数组支持簇ID显示)
    - height/width: 尺寸配置
    - cellColors: 自定义颜色映射
    - highlightCelltype: 高亮细胞类型
    - showLegend/showToolbar: 显示控制
 5. **暴露方法**: downloadPng, resetZoom, setHighlightCelltype
-6. **验证**: 前端构建成功 (npm run build 通过)
+6. **自定义Tooltip实现**:
+   - 不受容器位置限制（溢出可见）
+   - 宽度根据内容自适应（white-space: nowrap）
+   - 显示簇ID和细胞类型
+7. **验证**: 前端构建成功 (npm run build 通过)
 
 ### File List
 
@@ -550,6 +556,7 @@ Claude Opus 4.6 (claude-opus-4-6)
 | 2026-04-17 | 初始创建 - Story 8.1 规格文档 |
 | 2026-04-17 | 开发实现 - 创建UmapViewer.vue组件，使用plotly.js实现UMAP可视化 |
 | 2026-04-17 | 完成开发 - 前端构建通过 |
+| 2026-04-17 | 调整tooltip - 简化内容为仅显示簇ID和细胞类型 |
 | 2026-04-17 | 代码审查完成 - 3个patch已修复，1个defer |
 
 ---

@@ -41,9 +41,7 @@
             ></canvas>
             <!-- 悬浮提示框 -->
             <div v-if="hoveredCell" class="umap-tooltip" :style="tooltipStyle">
-              <div>细胞索引: {{ hoveredCell.index }}</div>
-              <div>UMAP_1: {{ hoveredCell.umap1.toFixed(4) }}</div>
-              <div>UMAP_2: {{ hoveredCell.umap2.toFixed(4) }}</div>
+              <div>簇ID: {{ hoveredCell.clusterId ?? '-' }}</div>
               <div>细胞类型: {{ hoveredCell.celltype }}</div>
             </div>
           </div>
@@ -825,11 +823,13 @@ function findClosestPoint(px, py, canvas, data) {
 
   if (closestIndex >= 0 && closestIndex < celltypes.length
       && closestIndex < umap1.length && closestIndex < umap2.length) {
+    const clusterId = data.clusters ? data.clusters[closestIndex] : null
     return {
       index: closestIndex,
       umap1: umap1[closestIndex],
       umap2: umap2[closestIndex],
-      celltype: celltypes[closestIndex]
+      celltype: celltypes[closestIndex],
+      clusterId
     }
   }
   return null
@@ -1490,6 +1490,7 @@ function handleClose() {
   pointer-events: none;
   z-index: 10;
   line-height: 1.6;
+  white-space: nowrap;
 }
 
 .umap-legend {

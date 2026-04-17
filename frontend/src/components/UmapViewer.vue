@@ -1,6 +1,22 @@
 <template>
   <div ref="containerRef" class="umap-viewer">
     <div ref="plotRef" class="umap-plot"></div>
+    <!-- 自定义Tooltip - 不受容器限制，宽度自适应 -->
+    <div
+      v-if="hoveredCell"
+      ref="tooltipRef"
+      class="umap-tooltip"
+      :style="tooltipStyle"
+    >
+      <div class="tooltip-row">
+        <span class="tooltip-label">簇ID:</span>
+        <span class="tooltip-value">{{ hoveredCell.clusterId || '-' }}</span>
+      </div>
+      <div class="tooltip-row">
+        <span class="tooltip-label">细胞类型:</span>
+        <span class="tooltip-value">{{ hoveredCell.celltype }}</span>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -54,6 +70,13 @@ const emit = defineEmits(['cell-hover', 'cell-click', 'legend-item-click'])
 const containerRef = ref(null)
 const plotRef = ref(null)
 
+// Hovered cell state
+const hoveredCell = ref(null)
+const tooltipPosition = ref({ x: 0, y: 0 })
+
+// Hover sequence counter for discarding stale events
+let hoverSeq = 0
+
 // Fixed color palette (from ux-design-specification.md)
 const COLORS = [
   '#E63946', '#457B9D', '#2A9D8F', '#E9C46A', '#F4A261',
@@ -106,11 +129,7 @@ function buildTrace() {
       opacity: opacities
     },
     text: props.data.celltypes,
-    hovertemplate:
-      '索引: %{pointIndex}<br>' +
-      'UMAP_1: %{x:.4f}<br>' +
-      'UMAP_2: %{y:.4f}<br>' +
-      '类型: %{text}<extra></extra>'
+    hoverinfo: 'skip'
   }
 }
 
@@ -129,7 +148,7 @@ function buildLayout() {
       bordercolor: '#ddd',
       borderwidth: 1
     },
-    hovermode: 'closest',
+    hovermode: 'none',  // 完全禁用Plotly内置hover，由自定义tooltip接管
     dragmode: 'pan',
     plot_bgcolor: '#ffffff',
     paper_bgcolor: '#ffffff',
@@ -177,21 +196,56 @@ async function initPlot() {
 
   // Register event handlers
   plotRef.value.on('plotly_hover', handleHover)
+  plotRef.value.on('plotly_unhover', handleUnhover)
   plotRef.value.on('plotly_click', handleClick)
   plotRef.value.on('plotly_legendclick', handleLegendClick)
 }
 
-// Handle hover event
+// Handle hover event - 使用自定义tooltip
 function handleHover(data) {
+  if (!containerRef.value) return
   if (!data.points || data.points.length === 0) return
+
+  // Discard stale hover events
+  const currentSeq = ++hoverSeq
+
   const point = data.points[0]
   const index = point.pointIndex
+
+  // Bounds check
+  if (index < 0 || index >= props.data.celltypes.length) return
+
+  // 获取簇ID（如果有）
+  const clusterId = props.data.clusters && index < props.data.clusters.length
+    ? props.data.clusters[index]
+    : null
+
+  // Check if event is stale
+  if (currentSeq !== hoverSeq) return
+
+  hoveredCell.value = {
+    celltype: props.data.celltypes[index],
+    clusterId
+  }
+
+  // 计算tooltip位置（相对于视口，使用fixed定位）
+  tooltipPosition.value = {
+    x: data.event.clientX + 15,
+    y: data.event.clientY + 15
+  }
+
   emit('cell-hover', {
     index,
     umap1: props.data.umap.UMAP_1[index],
     umap2: props.data.umap.UMAP_2[index],
-    celltype: props.data.celltypes[index]
+    celltype: props.data.celltypes[index],
+    clusterId
   })
+}
+
+// Handle unhover event - 隐藏tooltip
+function handleUnhover() {
+  hoveredCell.value = null
 }
 
 // Handle click event
@@ -213,6 +267,19 @@ function handleLegendClick(data) {
   emit('legend-item-click', celltype)
   return true
 }
+
+// Computed tooltip style - 绝对定位，不受容器overflow限制，带视口边界检测
+const tooltipStyle = computed(() => {
+  const x = tooltipPosition.value.x
+  const y = tooltipPosition.value.y
+  // 确保不超出视口
+  const maxX = typeof window !== 'undefined' ? window.innerWidth - 200 : 1000
+  const maxY = typeof window !== 'undefined' ? window.innerHeight - 100 : 600
+  return {
+    left: `${Math.min(x, maxX)}px`,
+    top: `${Math.min(y, maxY)}px`
+  }
+})
 
 // Update marker colors when highlight changes
 async function updateColors() {
@@ -313,10 +380,42 @@ onBeforeUnmount(() => {
   width: 100%;
   background: #fff;
   border-radius: 8px;
-  overflow: hidden;
+  position: relative;
+  /* overflow: hidden; 注释掉，允许tooltip溢出 */
 }
 
 .umap-plot {
   width: 100%;
+}
+
+/* 自定义Tooltip样式 - fixed定位，不换行，宽度由内容决定 */
+.umap-tooltip {
+  position: fixed;
+  z-index: 9999;
+  background: rgba(0, 0, 0, 0.85);
+  color: #fff;
+  padding: 10px 14px;
+  border-radius: 6px;
+  font-size: 12px;
+  pointer-events: none;
+  line-height: 1.6;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+.tooltip-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tooltip-label {
+  color: #aaa;
+  flex-shrink: 0;
+}
+
+.tooltip-value {
+  color: #fff;
+  font-weight: 500;
 }
 </style>
