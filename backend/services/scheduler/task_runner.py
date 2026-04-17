@@ -31,23 +31,34 @@ MAX_QUEUE_LEN = _parse_int_env('MAX_QUEUE_LEN', 10)
 # =============================================================================
 
 def _subprocess_entry(task_id: str, config_path: str, cancel_event: multiprocessing.Event,
-                      started_event: multiprocessing.Event, config: Dict[str, Any]):
+                      started_event: multiprocessing.Event):
     """
     子进程入口函数，在独立进程中执行注释任务。
     支持通过 cancel_event 优雅取消，或通过 terminate() 强制终止。
 
-    config 参数由调用方从队列中传入，避免频繁读写文件。
-    每个步骤执行前后会更新 config，任务完成后由调用方写回文件。
+    设计原则：
+    1. config 文件是唯一事实来源，每个步骤后立即写文件
+    2. 子进程开始时从文件读取 config，不依赖调用方传入
+    3. Linux fork: xener_engine 已初始化在父进程内存中
+    4. Windows spawn: xener_engine 需要在子进程重新初始化
 
     Args:
         task_id: 任务标识符
-        config_path: config 文件路径（仅在异常时使用）
+        config_path: config 文件路径
         cancel_event: 取消事件
         started_event: 启动完成事件
-        config: 任务配置（从队列中传入）
     """
     try:
         started_event.set()  # 通知主线程进程已启动
+
+        # 从文件读取 config（Windows spawn 模式下调用方传入的 config 已失效）
+        with open(config_path, 'r', encoding='utf-8') as f:
+            config = yaml.safe_load(f)
+
+        # Windows spawn 模式需要重新初始化 xener_engine
+        # Linux fork 模式：xener_engine 已在父进程初始化，子进程通过 fork 继承
+        from backend.core.xener_engine import get_xener_engine
+        get_xener_engine().initialize()
 
         from backend.services.annotation_workflow import annotation_workflow
 
@@ -63,12 +74,19 @@ def _subprocess_entry(task_id: str, config_path: str, cancel_event: multiprocess
                 logger.info(f"Task {task_id} cancelled via event")
                 config['status'] = 'cancelled'
                 config['error_msg'] = '任务已被用户取消'
-                return  # 由调用方写回 config
+                with open(config_path, 'w', encoding='utf-8') as f:
+                    yaml.dump(config, f, default_flow_style=False, allow_unicode=True)
+                return
 
-            # 将当前 config 写入文件，供 annotation_workflow 读取
-            with open(config_path, 'w', encoding='utf-8') as f:
-                yaml.dump(config, f, default_flow_style=False, allow_unicode=True)
+            # queued 状态视为新任务，直接跳到 init
+            if status == 'queued':
+                config['status'] = 'init'
+                with open(config_path, 'w', encoding='utf-8') as f:
+                    yaml.dump(config, f, default_flow_style=False, allow_unicode=True)
+                status = 'init'
+                continue
 
+            # 执行工作流步骤
             if status == 'init':
                 result = annotation_workflow.init_task(task_id)
             elif status == 'get_markers':
@@ -79,36 +97,42 @@ def _subprocess_entry(task_id: str, config_path: str, cancel_event: multiprocess
                 result = annotation_workflow.mapping(task_id)
             elif status == 'get_topk_gene':
                 result = annotation_workflow.get_topk_gene(task_id)
-            elif status == 'queued':
-                # queued 状态视为新任务，从 init 开始
-                status = 'init'
-                continue  # 不调用 workflow，直接进入下一个状态
+            elif status == 'cell_annotation':
+                result = annotation_workflow.cell_annotation(task_id)
+            elif status == 'saving':
+                result = annotation_workflow.save_results(task_id)
             else:
                 # 未知状态，标记为完成
                 logger.info(f"Unknown status {status}, marking as finished")
                 config['status'] = 'finished'
                 config['error_msg'] = ''
-                break
+                with open(config_path, 'w', encoding='utf-8') as f:
+                    yaml.dump(config, f, default_flow_style=False, allow_unicode=True)
+                return
 
-            # 从 annotation_workflow 写入的 config 文件中读取更新后的状态
-            with open(config_path, 'r', encoding='utf-8') as f:
-                config = yaml.safe_load(f)
-
+            # 检查步骤执行结果
             if not result.get('success', False):
                 config['status'] = 'failed'
                 config['error_msg'] = result.get('error_msg', 'Unknown error')
-                break
+                with open(config_path, 'w', encoding='utf-8') as f:
+                    yaml.dump(config, f, default_flow_style=False, allow_unicode=True)
+                return
+
+            # 读取 annotation_workflow 更新后的状态
+            with open(config_path, 'r', encoding='utf-8') as f:
+                config = yaml.safe_load(f)
 
             status = config.get('status', 'finished')
 
-        # 最终状态由调用方写回文件
         logger.info(f"Task {task_id} execution completed with status: {config.get('status')}")
 
     except Exception as e:
         logger.error(f"Task subprocess {task_id} failed: {e}")
-        config['status'] = 'failed'
-        config['error_msg'] = str(e)
         try:
+            with open(config_path, 'r', encoding='utf-8') as f:
+                config = yaml.safe_load(f)
+            config['status'] = 'failed'
+            config['error_msg'] = str(e)
             with open(config_path, 'w', encoding='utf-8') as f:
                 yaml.dump(config, f, default_flow_style=False, allow_unicode=True)
         except Exception:
@@ -154,7 +178,6 @@ class TaskRunner:
             self._cancel_lock = threading.Lock()
             self._task_process: Optional[multiprocessing.Process] = None
             self._task_config_path: Optional[str] = None
-            self._executing_config: Optional[Dict[str, Any]] = None
             self._initialized = True
 
     def set_timeout_callback(self, callback: Callable[[str], None]):
@@ -253,9 +276,9 @@ class TaskRunner:
                     logger.info(f"Task {task_id} was queued, adding to queue")
                     queued_count += 1
 
-                # 入队 - 使用 TaskItem 包含 task_id 和 config
+                # 入队 - TaskItem 仅包含 task_id
                 from backend.services.scheduler.task_queue import TaskItem
-                item = TaskItem(task_id, config)
+                item = TaskItem(task_id)
                 success = self._task_queue.enqueue(item)
                 if success:
                     reconstructed_count += 1
@@ -314,13 +337,12 @@ class TaskRunner:
                     except Exception as e:
                         logger.error(f"Failed to update cancelled task status: {e}")
 
-    def enqueue(self, task_id: str, config: Dict[str, Any]) -> tuple[bool, str]:
+    def enqueue(self, task_id: str) -> tuple[bool, str]:
         """
         将任务添加到执行队列
 
         Args:
             task_id: 任务标识符
-            config: 任务配置（会被存储在队列中）
 
         Returns:
             (success, message)
@@ -329,7 +351,7 @@ class TaskRunner:
             return False, "任务队列已满，请稍后重试"
 
         from backend.services.scheduler.task_queue import TaskItem
-        item = TaskItem(task_id, config)
+        item = TaskItem(task_id)
         success = self._task_queue.enqueue(item)
         if success:
             return True, "任务已添加到队列"
@@ -376,42 +398,29 @@ class TaskRunner:
         """
         检查并清理已完成的子进程
 
-        当子进程结束后（正常完成/失败/超时），清除执行状态标记，
-        并将最终的 config 写回文件
+        子进程退出后，清除执行状态标记。
+        注意：config 状态由子进程直接写入文件，无需再写回。
         """
         if self._task_process is None:
             return
 
         if not self._task_process.is_alive():
-            task_id = None
-            config = None
-            config_path = None
             with self._executing_lock:
-                if self._executing_task is not None:
-                    task_id = self._executing_task
-                    config = getattr(self, '_executing_config', None)
-                    config_path = self._task_config_path
-                    self._executing_task = None
-                    self._executing_config = None
-                    self._task_config_path = None
+                task_id = self._executing_task
+                self._executing_task = None
+                self._task_config_path = None
 
             self._task_process = None
 
-            if task_id and config and config_path:
-                # 将最终的 config 写回文件
-                try:
-                    with open(config_path, 'w', encoding='utf-8') as f:
-                        yaml.dump(config, f, default_flow_style=False, allow_unicode=True)
-                    logger.info(f"Task {task_id} finished, config saved")
-                except Exception as e:
-                    logger.error(f"Failed to save config for task {task_id}: {e}")
+            if task_id:
+                logger.info(f"Task {task_id} subprocess finished")
 
     def _execute_task_async(self, item: 'TaskItem'):
         """
         启动一个独立进程执行任务，支持强制终止
 
         Args:
-            item: TaskItem 对象，包含 task_id 和 config
+            item: TaskItem 对象，包含 task_id（config 从文件读取）
 
         注意: _executing_task 应在 _run_loop 的 _cleanup_finished_task 中清除，
         不在此处清除（因为子进程可能还在运行）
@@ -419,19 +428,16 @@ class TaskRunner:
         from backend.services.annotation_workflow import USER_DATA_DIR
 
         task_id = item.task_id
-        config = item.config
         config_path = str(USER_DATA_DIR / task_id / "data_info.yaml")
 
         with self._executing_lock:
             if self._executing_task is not None:
-                # 理论上这里不会到达，因为 _run_loop 已经检查过了
                 logger.error(f"Unexpected: task {task_id} but another task {self._executing_task} is executing")
                 self._task_queue.enqueue(item)
                 return
             self._executing_task = task_id
             self._task_start_times[task_id] = time.time()
             self._task_config_path = config_path
-            self._executing_config = config  # 保存 config 以便完成后写回
 
         # 创建跨进程取消事件
         cancel_event = self._get_cancel_event(task_id)
@@ -439,7 +445,7 @@ class TaskRunner:
 
         self._task_process = multiprocessing.Process(
             target=_subprocess_entry,
-            args=(task_id, config_path, cancel_event, started_event, config),
+            args=(task_id, config_path, cancel_event, started_event),
             name=f"TaskRunner-Subprocess-{task_id}"
         )
         try:
@@ -448,7 +454,6 @@ class TaskRunner:
             logger.error(f"Failed to start task process for {task_id}: {e}")
             with self._executing_lock:
                 self._executing_task = None
-                self._executing_config = None
                 self._task_config_path = None
             self._task_process = None
             return

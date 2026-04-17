@@ -331,7 +331,8 @@ class AnnotationWorkflow:
                 non_model_fasta = config.get('non_model_fasta', None)
                 if not non_model_fasta or not str(non_model_fasta).strip():
                     raise ValueError("配置文件缺少 non_model_fasta 字段")
-
+                non_model_fasta = USER_DATA_DIR / non_model_fasta
+                
                 model_species = config.get('model_species', None)
                 if not model_species or not isinstance(model_species, list) or len(model_species) == 0:
                     raise ValueError("配置文件缺少 model_species 字段或格式无效")

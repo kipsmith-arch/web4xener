@@ -160,7 +160,6 @@ class TestQueueReconstruction:
         call_args = runner._task_queue.enqueue.call_args
         actual_item = call_args[0][0]
         assert actual_item.task_id == "running_task"
-        assert actual_item.config['status'] == "get_markers"
 
     def test_reconstruct_with_queued_task(self, mock_user_data_dir):
         """测试包含排队任务，应入队"""
@@ -188,7 +187,6 @@ class TestQueueReconstruction:
         call_args = runner._task_queue.enqueue.call_args
         actual_item = call_args[0][0]
         assert actual_item.task_id == "queued_task"
-        assert actual_item.config['status'] == "queued"
 
     def test_reconstruct_with_no_status_task(self, mock_user_data_dir):
         """测试无status字段的任务，应入队(视为排队)"""
@@ -335,4 +333,3 @@ class TestQueueReconstruction:
         call_args = runner._task_queue.enqueue.call_args
         actual_item = call_args[0][0]  # 第一个位置参数
         assert actual_item.task_id == "valid_task"
-        assert actual_item.config['status'] == "queued"

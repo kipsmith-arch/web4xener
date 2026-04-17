@@ -133,7 +133,7 @@ class TestTaskResumeAfterReconstruction:
             config = yaml.safe_load(f)
 
         # 创建 TaskItem
-        expected_item = TaskItem("test_task", config)
+        expected_item = TaskItem("test_task")
 
         # 模拟 _reconstruct_queue 将任务入队
         runner._task_queue.enqueue.return_value = True
@@ -267,9 +267,9 @@ class TestTaskResumeAfterReconstruction:
 
         # 创建队列并依次入队
         queue = TaskQueue(max_size=10)
-        queue.enqueue(TaskItem("task_1", {'status': 'queued'}))
-        queue.enqueue(TaskItem("task_2", {'status': 'queued'}))
-        queue.enqueue(TaskItem("task_3", {'status': 'queued'}))
+        queue.enqueue(TaskItem("task_1"))
+        queue.enqueue(TaskItem("task_2"))
+        queue.enqueue(TaskItem("task_3"))
 
         # FIFO 验证: 应该按顺序出队
         item1 = queue.dequeue()
@@ -313,7 +313,6 @@ class TestTaskResumeAfterReconstruction:
         call_args = runner._task_queue.enqueue.call_args
         actual_item = call_args[0][0]
         assert actual_item.task_id == "interrupted_task"
-        assert actual_item.config['status'] == "get_gene_weight"
 
     def test_mixed_task_statuses_reconstruction(self, mock_user_data_dir):
         """
@@ -572,7 +571,7 @@ class TestTaskQueueConcurrency:
             nonlocal successful_enqueues
             for i in range(items_per_thread):
                 task_id = f"task_{start_idx + i}"
-                item = TaskItem(task_id, {'status': 'queued'})
+                item = TaskItem(task_id)
                 if queue.enqueue(item):
                     with lock:
                         successful_enqueues += 1
@@ -607,7 +606,7 @@ class TestTaskQueueConcurrency:
         num_operations = 500
 
         for i in range(num_operations):
-            item = TaskItem(f"task_{i}", {'status': 'queued'})
+            item = TaskItem(f"task_{i}")
             queue.enqueue(item)
 
         results = []
@@ -615,7 +614,7 @@ class TestTaskQueueConcurrency:
 
         def enqueue_range(start, count):
             for i in range(count):
-                item = TaskItem(f"new_task_{start}_{i}", {'status': 'queued'})
+                item = TaskItem(f"new_task_{start}_{i}")
                 queue.enqueue(item)
 
         def dequeue_range(count):
@@ -665,7 +664,7 @@ class TestTaskQueueConcurrency:
         with queue._lock:
             assert queue.is_full() == False
             assert queue.is_empty() == True
-            item = TaskItem("task_1", {'status': 'queued'})
+            item = TaskItem("task_1")
             queue.enqueue(item)
             assert queue.is_empty() == False
             assert queue.is_full() == False

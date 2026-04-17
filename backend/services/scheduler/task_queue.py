@@ -37,17 +37,15 @@ logger = logging.getLogger(__name__)
 
 class TaskItem:
     """
-    任务项，包含任务ID和配置
+    任务项，仅包含任务ID
 
-    将 config 随 task_id 一起存储在队列中，避免频繁读写文件
+    config 从 data_info.yaml 文件读取，作为唯一事实来源
     """
-    def __init__(self, task_id: str, config: Dict[str, Any]):
+    def __init__(self, task_id: str):
         self.task_id = task_id
-        self.config = config
 
     def __repr__(self):
-        status = self.config.get('status', 'unknown')
-        return f"TaskItem({self.task_id}, status={status})"
+        return f"TaskItem({self.task_id})"
 
 
 class TaskQueue:
