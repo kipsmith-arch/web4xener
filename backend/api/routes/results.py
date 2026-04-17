@@ -132,7 +132,7 @@ async def get_celltypes(task_id: str):
 
         # 读取 celltype_weight.zip 获取细胞类型列表
         df = pd.read_csv(celltype_weight_path)
-        celltypes = sorted(df['celltype'].unique().tolist())
+        celltypes = sorted(df['celltype'].dropna().unique().tolist())
 
         return CelltypesResponse(celltypes=celltypes)
 
@@ -170,7 +170,7 @@ async def get_celltype_weight(
             CelltypeWeightItem(
                 celltype=row.celltype,
                 init_weight=float(row.init_weight),
-                cluster_count=int(row.cluster_count)
+                cluster_count=int(row.cluster)
             )
             for row in cluster_df.itertuples(index=False)
         ]
@@ -239,7 +239,7 @@ async def get_umap_data(task_id: str):
                 "UMAP_2": df['UMAP_2'].tolist()
             },
             clusters=df[cluster_key].tolist(),
-            celltypes=df['xener'].tolist(),
+            celltypes=df['xener'].dropna().tolist(),
             cluster_key=cluster_key
         )
 
@@ -296,7 +296,7 @@ async def get_refine_umap(
                 "UMAP_1": df['UMAP_1'].tolist(),
                 "UMAP_2": df['UMAP_2'].tolist()
             },
-            celltypes=df['refine'].tolist(),
+            celltypes=df['refine'].dropna().tolist(),
             cluster=cluster_id
         )
 
