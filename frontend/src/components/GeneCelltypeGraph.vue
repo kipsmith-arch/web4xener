@@ -5,7 +5,7 @@
 </template>
 
 <script setup>
-import { ref, watch, onMounted, onBeforeUnmount, computed } from 'vue'
+import { ref, watch, onMounted, onBeforeUnmount, computed, onUnmounted } from 'vue'
 import * as d3 from 'd3'
 
 // Props
@@ -32,15 +32,11 @@ const props = defineProps({
   showLegend: {
     type: Boolean,
     default: true
-  },
-  showToolbar: {
-    type: Boolean,
-    default: true
   }
 })
 
 // Emits
-const emit = defineEmits(['node-hover', 'node-click', 'legend-item-click'])
+const emit = defineEmits(['node-hover', 'node-click'])
 
 // Refs
 const containerRef = ref(null)
@@ -63,6 +59,7 @@ let linkGroup = null
 let nodeGroup = null
 let legendGroup = null
 let zoomBehavior = null
+let resizeObserver = null
 
 // Hidden celltypes for legend toggle
 const hiddenCelltypes = new Set()
@@ -259,7 +256,7 @@ function initGraph() {
 // Handle mouse over
 function handleMouseOver(event, d) {
   const relatedLinks = links.filter(l =>
-    (l.source.id === d.id || l.source === d.id) &&
+    (l.source.id === d.id || l.source === d.id) ||
     (l.target.id === d.id || l.target === d.id)
   )
 
@@ -374,7 +371,6 @@ function toggleNodes(celltype) {
     hiddenCelltypes.add(celltype)
   }
   updateVisibility()
-  emit('legend-item-click', celltype)
 }
 
 // Update node visibility
@@ -470,6 +466,14 @@ function zoomToFit() {
 // Lifecycle
 onMounted(() => {
   initGraph()
+  if (containerRef.value) {
+    resizeObserver = new ResizeObserver(() => {
+      if (svg && zoomBehavior) {
+        zoomToFit()
+      }
+    })
+    resizeObserver.observe(containerRef.value)
+  }
 })
 
 onBeforeUnmount(() => {
@@ -478,6 +482,9 @@ onBeforeUnmount(() => {
   }
   if (tooltip) {
     tooltip.remove()
+  }
+  if (resizeObserver) {
+    resizeObserver.disconnect()
   }
 })
 </script>

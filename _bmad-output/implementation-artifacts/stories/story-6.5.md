@@ -4,7 +4,7 @@ story_key: 6-5-基因-细胞类型关系图展示
 epic_id: 6
 epic_name: 结果展示与下载
 status: review
-last_updated: 2026-04-16
+last_updated: 2026-04-17
 generated_by: bmad-create-story
 input_artifacts:
   - name: epics.md
@@ -57,7 +57,9 @@ input_artifacts:
 **When** 渲染关系图
 **Then** 使用 D3.js 或 Cytoscape.js 渲染图结构
 **And** 节点表示基因，连线表示与细胞类型的关联
-**And** 节点大小或颜色表示权重
+**And** 不同节点类型使用不同颜色 (基因节点: #457B9D, 细胞类型节点: #2A9D8F)
+**And** 关系图高度固定为360px (与权重表格一致)
+**And** 超过高度时图形区域可滚动
 
 ### AC3: 节点悬停显示详情
 
@@ -613,6 +615,7 @@ Claude Opus 4.6 (claude-opus-4-6)
 | 2026-04-16 | 初始创建 - Story 6.5 规格文档 |
 | 2026-04-16 | 开发实现 - 引入D3.js，增强renderGeneGraph函数为力导向图 |
 | 2026-04-16 | 构建验证 - npm run build 成功 |
+| 2026-04-17 | 调整: 关系图高度固定360px与权重表格一致，节点类型使用不同颜色 |
 
 ---
 

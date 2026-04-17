@@ -3,7 +3,7 @@ story_id: 8.2
 story_key: 8-2-基因-细胞类型关系图组件
 epic_id: 8
 epic_name: 前端可视化组件库
-status: review
+status: done
 last_updated: 2026-04-17
 generated_by: bmad-create-story
 input_artifacts:
@@ -681,6 +681,19 @@ Claude Opus 4.6 (claude-opus-4-6)
 
 ---
 
+## Review Findings
+
+### Code Review (2026-04-17)
+
+审查层: Acceptance Auditor (Blind Hunter/Edge Case Hunter 未成功启动)
+
+- [x] [Review][Patch] showToolbar prop已定义但无工具栏UI [GeneCelltypeGraph.vue:props定义] - 已修复: 移除未使用的showToolbar prop
+- [x] [Review][Patch] 响应式行为未实现 - 缺少ResizeObserver [GeneCelltypeGraph.vue:initGraph()] - 已修复: 添加ResizeObserver
+- [x] [Review][Patch] 图例点击发射非规格事件legend-item-click [GeneCelltypeGraph.vue:323] - 已修复: 移除非规格事件发射
+- [x] [Review][Patch] handleMouseOver过滤逻辑错误 - source和target的AND条件永远不成立 [GeneCelltypeGraph.vue:267] - 已修复: AND改为OR
+
+---
+
 ## Change Log
 
 | 日期 | 变更内容 |
@@ -688,3 +701,4 @@ Claude Opus 4.6 (claude-opus-4-6)
 | 2026-04-17 | 初始创建 - Story 8.2 规格文档 |
 | 2026-04-17 | 开发实现 - 创建GeneCelltypeGraph.vue组件，使用D3.js v7实现力导向图可视化 |
 | 2026-04-17 | 完成开发 - 前端构建通过 |
+| 2026-04-17 | 代码审查 - 发现4个patch级别问题 |

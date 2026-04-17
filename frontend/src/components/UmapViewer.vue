@@ -53,6 +53,11 @@ const props = defineProps({
     type: String,
     default: null
   },
+  highlightClusterId: {
+    type: [String, Number],
+    default: null,
+    validator: (val) => val === null || typeof val === 'string' || typeof val === 'number'
+  },
   showLegend: {
     type: Boolean,
     default: true
@@ -99,17 +104,35 @@ const colorMap = computed(() => {
 
 // Get marker colors based on highlight state
 function getMarkerColors() {
-  const colors = props.data.celltypes.map(type => {
-    if (props.highlightCelltype == null) {
-      return colorMap.value[type]
+  const hasClusters = Array.isArray(props.data.clusters) && props.data.clusters.length >= props.data.celltypes.length
+
+  const colors = props.data.celltypes.map((type, i) => {
+    // Cluster highlight takes priority over celltype highlight
+    if (hasClusters && props.highlightClusterId !== null && props.highlightClusterId !== undefined) {
+      const clusterId = props.data.clusters[i]
+      if (String(clusterId) !== String(props.highlightClusterId)) {
+        return '#CCCCCC'
+      }
+    } else if (props.highlightCelltype != null) {
+      if (type !== props.highlightCelltype) {
+        return '#CCCCCC'
+      }
     }
-    return type === props.highlightCelltype ? colorMap.value[type] : '#CCCCCC'
+    return colorMap.value[type]
   })
-  const opacities = props.data.celltypes.map(type => {
-    if (props.highlightCelltype == null) {
-      return 0.8
+  const opacities = props.data.celltypes.map((type, i) => {
+    // Cluster highlight takes priority over celltype highlight
+    if (hasClusters && props.highlightClusterId !== null && props.highlightClusterId !== undefined) {
+      const clusterId = props.data.clusters[i]
+      if (String(clusterId) !== String(props.highlightClusterId)) {
+        return 0.3
+      }
+    } else if (props.highlightCelltype != null) {
+      if (type !== props.highlightCelltype) {
+        return 0.3
+      }
     }
-    return type === props.highlightCelltype ? 0.8 : 0.3
+    return 0.8
   })
   return { colors, opacities }
 }
@@ -313,11 +336,21 @@ watch(
   }
 )
 
+// Watch for highlightClusterId changes
+watch(
+  () => props.highlightClusterId,
+  async () => {
+    await updateColors()
+  },
+  { immediate: true }
+)
+
 // Exposed methods
 defineExpose({
   downloadPng,
   resetZoom,
-  setHighlightCelltype
+  setHighlightCelltype,
+  setHighlightClusterId
 })
 
 // Download as PNG
@@ -360,7 +393,34 @@ async function setHighlightCelltype(celltype) {
 
   await Plotly.restyle(plotRef.value, {
     marker: { color: colors, opacity: opacities }
-  }, [0])
+  }, [0], {
+    transition: { duration: 200, easing: 'cubic-in-out' }
+  })
+}
+
+// Set highlight cluster id
+async function setHighlightClusterId(clusterId) {
+  if (!plotRef.value) return
+
+  const hasClusters = Array.isArray(props.data.clusters) && props.data.clusters.length >= props.data.celltypes.length
+  const newClusterId = clusterId === '' || clusterId === null ? null : clusterId
+  const items = props.data.celltypes.map((_, i) => {
+    if (!hasClusters || newClusterId === null) {
+      return { color: colorMap.value[props.data.celltypes[i]], opacity: 0.8 }
+    }
+    const pointClusterId = props.data.clusters[i]
+    return String(pointClusterId) === String(newClusterId)
+      ? { color: colorMap.value[props.data.celltypes[i]], opacity: 0.8 }
+      : { color: '#CCCCCC', opacity: 0.3 }
+  })
+  const colors = items.map(item => item.color)
+  const opacities = items.map(item => item.opacity)
+
+  await Plotly.restyle(plotRef.value, {
+    marker: { color: colors, opacity: opacities }
+  }, [0], {
+    transition: { duration: 200, easing: 'cubic-in-out' }
+  })
 }
 
 // Lifecycle

@@ -1141,7 +1141,7 @@ function renderGeneGraph(xmlContent) {
   // 创建D3力导向图
   const container = geneGraphContainer.value
   const width = container.clientWidth || 350
-  const height = 250
+  const height = 360
 
   const svg = d3.select(container)
     .append('svg')
@@ -1568,12 +1568,13 @@ function handleClose() {
 }
 
 .gene-graph-container {
-  min-height: 200px;
+  height: 360px;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 12px;
   color: #909399;
+  overflow: auto;
 }
 
 .gene-graph-placeholder {
