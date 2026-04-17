@@ -106,12 +106,12 @@
             <div class="panel">
               <div class="panel-title">细胞类型权重</div>
               <el-table
-                v-if="celltypeWeights.length > 0"
                 :data="celltypeWeights"
-                style="width: 100%"
+                style="width: 100%; height: 360px; overflow-y: auto;"
                 :row-height="36"
                 v-loading="loadingWeights"
                 :default-sort="{ prop: 'init_weight', order: 'descending' }"
+                :empty-text="selectedCluster ? '暂无细胞类型权重数据' : '请先选择一个簇'"
               >
                 <el-table-column prop="celltype" label="细胞类型" />
                 <el-table-column prop="init_weight" label="权重" sortable width="80">
@@ -119,14 +119,7 @@
                     {{ row.init_weight.toFixed(4) }}
                   </template>
                 </el-table-column>
-                <el-table-column prop="cluster_count" label="细胞数" sortable width="80" />
               </el-table>
-              <div v-else-if="!loadingWeights && selectedCluster" class="no-data-tip">
-                暂无细胞类型权重数据
-              </div>
-              <div v-else class="no-data-tip">
-                请先选择一个簇
-              </div>
               <el-button
                 type="primary"
                 size="small"
