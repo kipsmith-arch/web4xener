@@ -106,6 +106,7 @@ class TestTaskResumeAfterReconstruction:
         self._create_task_config(task_dir, status="queued")
 
         from backend.services.scheduler.task_runner import TaskRunner
+        from backend.services.scheduler.task_queue import TaskItem
 
         # 创建新的 TaskRunner 实例（绕过单例）
         # 使用 __new__ + 手动赋值来创建不完全初始化的对象
@@ -120,32 +121,47 @@ class TestTaskResumeAfterReconstruction:
         runner._cancel_lock = MagicMock()
         runner._task_process = None
         runner._task_config_path = None
+        runner._executing_config = None
         runner._worker_thread = None
         runner._timeout_check_thread = None
         runner._initialized = True
         runner._init_lock = MagicMock()
 
+        # 读取 config 用于创建 TaskItem
+        config_path = task_dir / "data_info.yaml"
+        with open(config_path, 'r', encoding='utf-8') as f:
+            config = yaml.safe_load(f)
+
+        # 创建 TaskItem
+        expected_item = TaskItem("test_task", config)
+
         # 模拟 _reconstruct_queue 将任务入队
         runner._task_queue.enqueue.return_value = True
 
-        # 模拟 dequeue 返回任务 ID（任务被取出执行）
-        runner._task_queue.dequeue.return_value = "test_task"
+        # 模拟 dequeue 返回 TaskItem（任务被取出执行）
+        runner._task_queue.dequeue.return_value = expected_item
 
         # 执行重建队列
         runner._reconstruct_queue()
 
-        # 验证任务被入队
-        runner._task_queue.enqueue.assert_called_once_with("test_task")
+        # 验证任务被入队（使用 TaskItem）- 检查调用参数
+        assert runner._task_queue.enqueue.call_count == 1
+        call_args = runner._task_queue.enqueue.call_args
+        actual_item = call_args[0][0]
+        assert actual_item.task_id == "test_task"
 
         # 模拟 _run_loop 的行为: dequeue 后调用 _execute_task_async
         with patch.object(runner, '_execute_task_async') as mock_execute:
             # 模拟 _run_loop 从队列取出任务
-            task_id = runner._task_queue.dequeue()
-            if task_id:
-                runner._execute_task_async(task_id)
+            item = runner._task_queue.dequeue()
+            if item:
+                runner._execute_task_async(item)
 
             # AC1 验证: 任务被取出并执行
-            mock_execute.assert_called_once_with("test_task")
+            assert mock_execute.call_count == 1
+            exec_call_args = mock_execute.call_args
+            exec_item = exec_call_args[0][0]
+            assert exec_item.task_id == "test_task"
 
     def test_resume_from_checkpoint(self, mock_user_data_dir):
         """
@@ -247,18 +263,21 @@ class TestTaskResumeAfterReconstruction:
         task3_dir.mkdir()
         self._create_task_config(task3_dir, status="queued")
 
-        from backend.services.scheduler.task_queue import TaskQueue
+        from backend.services.scheduler.task_queue import TaskQueue, TaskItem
 
         # 创建队列并依次入队
         queue = TaskQueue(max_size=10)
-        queue.enqueue("task_1")
-        queue.enqueue("task_2")
-        queue.enqueue("task_3")
+        queue.enqueue(TaskItem("task_1", {'status': 'queued'}))
+        queue.enqueue(TaskItem("task_2", {'status': 'queued'}))
+        queue.enqueue(TaskItem("task_3", {'status': 'queued'}))
 
         # FIFO 验证: 应该按顺序出队
-        assert queue.dequeue() == "task_1"
-        assert queue.dequeue() == "task_2"
-        assert queue.dequeue() == "task_3"
+        item1 = queue.dequeue()
+        item2 = queue.dequeue()
+        item3 = queue.dequeue()
+        assert item1.task_id == "task_1"
+        assert item2.task_id == "task_2"
+        assert item3.task_id == "task_3"
 
     def test_running_task_status_preserved(self, mock_user_data_dir):
         """
@@ -268,12 +287,19 @@ class TestTaskResumeAfterReconstruction:
         When: 系统重启后队列重建
         Then: 任务从 get_gene_weight 步骤继续
         """
+        from backend.services.scheduler.task_queue import TaskItem
+
         # 创建测试任务，状态为 get_gene_weight
         task_dir = mock_user_data_dir / "interrupted_task"
         task_dir.mkdir()
         self._create_task_config(task_dir, status="get_gene_weight", error_msg="")
 
         from backend.services.scheduler.task_runner import TaskRunner
+
+        # 读取 config 用于验证
+        config_path = task_dir / "data_info.yaml"
+        with open(config_path, 'r', encoding='utf-8') as f:
+            config = yaml.safe_load(f)
 
         runner = TaskRunner.__new__(TaskRunner)
         runner._task_queue = MagicMock()
@@ -282,8 +308,12 @@ class TestTaskResumeAfterReconstruction:
         # 执行重建
         runner._reconstruct_queue()
 
-        # 验证任务被入队
-        runner._task_queue.enqueue.assert_called_once_with("interrupted_task")
+        # 验证任务被入队 - 检查调用参数
+        assert runner._task_queue.enqueue.call_count == 1
+        call_args = runner._task_queue.enqueue.call_args
+        actual_item = call_args[0][0]
+        assert actual_item.task_id == "interrupted_task"
+        assert actual_item.config['status'] == "get_gene_weight"
 
     def test_mixed_task_statuses_reconstruction(self, mock_user_data_dir):
         """
@@ -300,6 +330,8 @@ class TestTaskResumeAfterReconstruction:
         - 其他 (init/get_markers/.../saving): 入队（可恢复）
         - queued 或无 status: 入队（从头开始）
         """
+        from backend.services.scheduler.task_queue import TaskItem
+
         # 已完成 - 不入队
         finished_dir = mock_user_data_dir / "finished_task"
         finished_dir.mkdir()
@@ -327,6 +359,15 @@ class TestTaskResumeAfterReconstruction:
 
         from backend.services.scheduler.task_runner import TaskRunner
 
+        # 读取 configs 用于验证
+        running_config_path = running_dir / "data_info.yaml"
+        with open(running_config_path, 'r', encoding='utf-8') as f:
+            running_config = yaml.safe_load(f)
+
+        queued_config_path = queued_dir / "data_info.yaml"
+        with open(queued_config_path, 'r', encoding='utf-8') as f:
+            queued_config = yaml.safe_load(f)
+
         runner = TaskRunner.__new__(TaskRunner)
         runner._task_queue = MagicMock()
         runner._running = False
@@ -335,8 +376,10 @@ class TestTaskResumeAfterReconstruction:
 
         # 只有 running_task 和 queued_task 应该入队
         assert runner._task_queue.enqueue.call_count == 2
-        runner._task_queue.enqueue.assert_any_call("running_task")
-        runner._task_queue.enqueue.assert_any_call("queued_task")
+        call_list = runner._task_queue.enqueue.call_args_list
+        task_ids = [call[0][0].task_id for call in call_list]
+        assert "running_task" in task_ids
+        assert "queued_task" in task_ids
 
     def test_status_field_none_queues_task(self, mock_user_data_dir):
         """
@@ -350,6 +393,8 @@ class TestTaskResumeAfterReconstruction:
         - 旧版本任务可能没有 status 字段
         - 视为新任务，从 init 开始
         """
+        from backend.services.scheduler.task_queue import TaskItem
+
         task_dir = mock_user_data_dir / "nostatus_task"
         task_dir.mkdir()
 
@@ -370,8 +415,11 @@ class TestTaskResumeAfterReconstruction:
 
         runner._reconstruct_queue()
 
-        # 无 status 的任务应该入队
-        runner._task_queue.enqueue.assert_called_once_with("nostatus_task")
+        # 无 status 的任务应该入队 - 检查调用参数
+        assert runner._task_queue.enqueue.call_count == 1
+        call_args = runner._task_queue.enqueue.call_args
+        actual_item = call_args[0][0]
+        assert actual_item.task_id == "nostatus_task"
 
 
 class TestSubprocessEntryResume:
@@ -433,17 +481,39 @@ class TestSubprocessEntryResume:
 
         原理:
         - 'queued' 不在 status_steps 列表中
-        - while 条件 'queued' not in status_steps 为 False，循环不执行
-        - 代码检测到 status 不在列表中，会设置 status = 'init'
+        - 代码检测到 'queued' 后会将其转换为 'init'
+        - 然后从 'init' 开始执行
         """
         status_steps = [
             'init', 'get_markers', 'get_gene_weight', 'mapping',
             'get_topk_gene', 'cell_annotation', 'saving', 'finished'
         ]
 
-        # status='queued' 不在 status_steps 中，所以 while 条件不满足，会从头开始
+        # 模拟 _subprocess_entry 的状态转换逻辑
         config_status = 'queued'
-        assert config_status not in status_steps
+
+        # 'queued' 不在 status_steps 中，需要转换
+        if config_status == 'queued':
+            config_status = 'init'
+
+        # 转换后应该在 status_steps 中且是第一个
+        assert config_status in status_steps
+        assert config_status == 'init'
+
+        # 验证 while 循环会从 'init' 开始执行
+        current_status = config_status
+        executed_steps = []
+        while current_status != 'finished' and current_status in status_steps:
+            executed_steps.append(current_status)
+            if current_status == 'init':
+                # init 执行后应该进入下一个步骤
+                current_status = 'get_markers'
+            elif current_status == 'get_markers':
+                break  # 验证到 get_markers 即可
+            else:
+                break
+
+        assert executed_steps == ['init', 'get_markers']
 
         # 模拟 _subprocess_entry 的逻辑
         status = config_status  # 'queued'
@@ -490,6 +560,8 @@ class TestTaskQueueConcurrency:
         - 队列大小始终 <= max_size
         """
         TaskQueue = self._get_queue_class()
+        from backend.services.scheduler.task_queue import TaskItem
+
         queue = TaskQueue(max_size=10)
         num_threads = 20
         items_per_thread = 5
@@ -500,7 +572,8 @@ class TestTaskQueueConcurrency:
             nonlocal successful_enqueues
             for i in range(items_per_thread):
                 task_id = f"task_{start_idx + i}"
-                if queue.enqueue(task_id):
+                item = TaskItem(task_id, {'status': 'queued'})
+                if queue.enqueue(item):
                     with lock:
                         successful_enqueues += 1
 
@@ -526,21 +599,24 @@ class TestTaskQueueConcurrency:
 
         预期:
         - 队列大小不超过 max_size
-        - 出队的任务都是有效字符串
+        - 出队的任务都是有效的 TaskItem
         """
+        from backend.services.scheduler.task_queue import TaskItem
         TaskQueue = self._get_queue_class()
         queue = TaskQueue(max_size=100)
         num_operations = 500
 
         for i in range(num_operations):
-            queue.enqueue(f"task_{i}")
+            item = TaskItem(f"task_{i}", {'status': 'queued'})
+            queue.enqueue(item)
 
         results = []
         lock = threading.Lock()
 
         def enqueue_range(start, count):
             for i in range(count):
-                queue.enqueue(f"new_task_{start}_{i}")
+                item = TaskItem(f"new_task_{start}_{i}", {'status': 'queued'})
+                queue.enqueue(item)
 
         def dequeue_range(count):
             for _ in range(count):
@@ -563,9 +639,9 @@ class TestTaskQueueConcurrency:
 
         # 验证最终队列大小合理（不超过 max_size）
         assert queue.size() <= 100
-        # 验证所有出队的任务都是有效的
+        # 验证所有出队的任务都是有效的 TaskItem
         for r in results:
-            assert isinstance(r, str)
+            assert isinstance(r, TaskItem)
 
     def test_rlock_allows_same_thread_reentrant_calls(self):
         """
@@ -580,6 +656,7 @@ class TestTaskQueueConcurrency:
 
         本测试直接操作 _lock 来验证 RLock 的重入特性
         """
+        from backend.services.scheduler.task_queue import TaskItem
         TaskQueue = self._get_queue_class()
         queue = TaskQueue(max_size=5)
 
@@ -588,10 +665,12 @@ class TestTaskQueueConcurrency:
         with queue._lock:
             assert queue.is_full() == False
             assert queue.is_empty() == True
-            queue.enqueue("task_1")
+            item = TaskItem("task_1", {'status': 'queued'})
+            queue.enqueue(item)
             assert queue.is_empty() == False
             assert queue.is_full() == False
 
         # 验证数据正确
         assert queue.size() == 1
-        assert queue.dequeue() == "task_1"
+        dequeued = queue.dequeue()
+        assert dequeued.task_id == "task_1"

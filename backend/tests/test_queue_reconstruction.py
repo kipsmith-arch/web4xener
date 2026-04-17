@@ -136,40 +136,64 @@ class TestQueueReconstruction:
 
     def test_reconstruct_with_running_task(self, mock_user_data_dir):
         """测试包含正在运行的任务，应入队并从断点继续"""
+        from backend.services.scheduler.task_queue import TaskItem
+
         task_dir = mock_user_data_dir / "running_task"
         task_dir.mkdir()
         self._create_task_config(task_dir, status="get_markers", error_msg="")
 
         from backend.services.scheduler.task_runner import TaskRunner
 
+        # 读取 config 用于验证
+        config_path = task_dir / "data_info.yaml"
+        with open(config_path, 'r', encoding='utf-8') as f:
+            config = yaml.safe_load(f)
+
         runner = TaskRunner.__new__(TaskRunner)
         runner._task_queue = MagicMock()
         runner._running = False
 
         runner._reconstruct_queue()
 
-        # 正在运行的任务应该入队
-        runner._task_queue.enqueue.assert_called_once_with("running_task")
+        # 正在运行的任务应该入队 - 检查调用参数
+        assert runner._task_queue.enqueue.call_count == 1
+        call_args = runner._task_queue.enqueue.call_args
+        actual_item = call_args[0][0]
+        assert actual_item.task_id == "running_task"
+        assert actual_item.config['status'] == "get_markers"
 
     def test_reconstruct_with_queued_task(self, mock_user_data_dir):
         """测试包含排队任务，应入队"""
+        from backend.services.scheduler.task_queue import TaskItem
+
         task_dir = mock_user_data_dir / "queued_task"
         task_dir.mkdir()
         self._create_task_config(task_dir, status="queued", error_msg="")
 
         from backend.services.scheduler.task_runner import TaskRunner
 
+        # 读取 config 用于验证
+        config_path = task_dir / "data_info.yaml"
+        with open(config_path, 'r', encoding='utf-8') as f:
+            config = yaml.safe_load(f)
+
         runner = TaskRunner.__new__(TaskRunner)
         runner._task_queue = MagicMock()
         runner._running = False
 
         runner._reconstruct_queue()
 
-        # 排队任务应该入队
-        runner._task_queue.enqueue.assert_called_once_with("queued_task")
+        # 排队任务应该入队 - 检查调用参数
+        assert runner._task_queue.enqueue.call_count == 1
+        call_args = runner._task_queue.enqueue.call_args
+        actual_item = call_args[0][0]
+        assert actual_item.task_id == "queued_task"
+        assert actual_item.config['status'] == "queued"
 
     def test_reconstruct_with_no_status_task(self, mock_user_data_dir):
         """测试无status字段的任务，应入队(视为排队)"""
+        from backend.services.scheduler.task_queue import TaskItem
+
         task_dir = mock_user_data_dir / "nostatus_task"
         task_dir.mkdir()
         config = {
@@ -188,11 +212,16 @@ class TestQueueReconstruction:
 
         runner._reconstruct_queue()
 
-        # 无status的任务也应该入队
-        runner._task_queue.enqueue.assert_called_once_with("nostatus_task")
+        # 无status的任务也应该入队 - 检查调用参数
+        assert runner._task_queue.enqueue.call_count == 1
+        call_args = runner._task_queue.enqueue.call_args
+        actual_item = call_args[0][0]
+        assert actual_item.task_id == "nostatus_task"
 
     def test_reconstruct_multiple_tasks(self, mock_user_data_dir):
         """测试重建多个任务"""
+        from backend.services.scheduler.task_queue import TaskItem
+
         # 已完成任务
         finished_dir = mock_user_data_dir / "finished_task"
         finished_dir.mkdir()
@@ -223,16 +252,26 @@ class TestQueueReconstruction:
 
         # 只有running和queued任务应该入队，共2次
         assert runner._task_queue.enqueue.call_count == 2
-        runner._task_queue.enqueue.assert_any_call("running_task")
-        runner._task_queue.enqueue.assert_any_call("queued_task")
+        # 检查入队的任务ID
+        call_list = runner._task_queue.enqueue.call_args_list
+        task_ids = [call[0][0].task_id for call in call_list]
+        assert "running_task" in task_ids
+        assert "queued_task" in task_ids
 
     def test_reconstruct_queue_full(self, mock_user_data_dir):
         """测试队列已满时的处理"""
+        from backend.services.scheduler.task_queue import TaskItem
+
         task_dir = mock_user_data_dir / "task1"
         task_dir.mkdir()
         self._create_task_config(task_dir, status="queued")
 
         from backend.services.scheduler.task_runner import TaskRunner
+
+        # 读取 config 用于验证
+        config_path = task_dir / "data_info.yaml"
+        with open(config_path, 'r', encoding='utf-8') as f:
+            config = yaml.safe_load(f)
 
         runner = TaskRunner.__new__(TaskRunner)
         runner._task_queue = MagicMock()
@@ -241,8 +280,11 @@ class TestQueueReconstruction:
 
         runner._reconstruct_queue()
 
-        # 队列满时应该记录警告
-        runner._task_queue.enqueue.assert_called_once_with("task1")
+        # 队列满时应该记录警告 - 检查调用参数
+        assert runner._task_queue.enqueue.call_count == 1
+        call_args = runner._task_queue.enqueue.call_args
+        actual_item = call_args[0][0]
+        assert actual_item.task_id == "task1"
 
     def test_reconstruct_invalid_yaml(self, mock_user_data_dir):
         """测试data_info.yaml格式错误"""
@@ -264,6 +306,8 @@ class TestQueueReconstruction:
 
     def test_reconstruct_skips_subdirs(self, mock_user_data_dir):
         """测试跳过output、refine_output等子目录"""
+        from backend.services.scheduler.task_queue import TaskItem
+
         # 创建output子目录
         output_dir = mock_user_data_dir / "task1" / "output"
         output_dir.mkdir(parents=True)
@@ -275,11 +319,20 @@ class TestQueueReconstruction:
 
         from backend.services.scheduler.task_runner import TaskRunner
 
+        # 读取 config 用于验证
+        config_path = task_dir / "data_info.yaml"
+        with open(config_path, 'r', encoding='utf-8') as f:
+            config = yaml.safe_load(f)
+
         runner = TaskRunner.__new__(TaskRunner)
         runner._task_queue = MagicMock()
         runner._running = False
 
         runner._reconstruct_queue()
 
-        # 有效任务应该入队
-        runner._task_queue.enqueue.assert_called_once_with("valid_task")
+        # 验证任务被入队 - 检查调用参数
+        assert runner._task_queue.enqueue.call_count == 1
+        call_args = runner._task_queue.enqueue.call_args
+        actual_item = call_args[0][0]  # 第一个位置参数
+        assert actual_item.task_id == "valid_task"
+        assert actual_item.config['status'] == "queued"

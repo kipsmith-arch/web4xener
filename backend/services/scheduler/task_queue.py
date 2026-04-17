@@ -17,15 +17,37 @@ TaskQueue - 线程安全的任务队列实现
 
 出队判断逻辑:
     if is_empty() → 返回 None
-    else → popleft() 并返回 task_id
+    else → popleft() 并返回 TaskItem
+
+TaskItem 设计:
+    队列存储 TaskItem (task_id, config) 而不是单独的 task_id
+    这样可以:
+    1. 减少文件 I/O：只在入队和出队时读写文件
+    2. config 状态在队列中集中管理，避免状态过期
+    3. 任务执行过程中使用队列中的 config 副本
 """
 import threading
 import logging
 from collections import deque
-from typing import Optional, List
+from typing import Optional, List, Dict, Any
 from datetime import datetime
 
 logger = logging.getLogger(__name__)
+
+
+class TaskItem:
+    """
+    任务项，包含任务ID和配置
+
+    将 config 随 task_id 一起存储在队列中，避免频繁读写文件
+    """
+    def __init__(self, task_id: str, config: Dict[str, Any]):
+        self.task_id = task_id
+        self.config = config
+
+    def __repr__(self):
+        status = self.config.get('status', 'unknown')
+        return f"TaskItem({self.task_id}, status={status})"
 
 
 class TaskQueue:
@@ -56,54 +78,50 @@ class TaskQueue:
         self._max_size = max_size
         self._lock = threading.RLock()  # 可重入锁，允许同一线程多次获取
 
-    def enqueue(self, task_id: str) -> bool:
+    def enqueue(self, item: TaskItem) -> bool:
         """
         入队操作
 
         在持有锁的情况下检查队列是否已满，然后添加任务
 
         Args:
-            task_id: 任务标识符
+            item: TaskItem 对象，包含 task_id 和 config
 
         Returns:
             True: 入队成功
             False: 队列已满，拒绝入队
         """
         with self._lock:
-            # is_full() 内部也会获取 self._lock，但由于是 RLock，不会死锁
             if self.is_full():
-                logger.warning(f"Queue is full, cannot enqueue task: {task_id}")
+                logger.warning(f"Queue is full, cannot enqueue task: {item.task_id}")
                 return False
-            self._queue.append(task_id)
-            logger.info(f"Task {task_id} enqueued. Queue size: {len(self._queue)}")
+            self._queue.append(item)
+            logger.info(f"Task {item.task_id} enqueued. Queue size: {len(self._queue)}")
             return True
 
-    def dequeue(self) -> Optional[str]:
+    def dequeue(self) -> Optional[TaskItem]:
         """
         出队操作
 
         在持有锁的情况下检查队列是否为空，然后移除并返回队首任务
 
-        Args:
-            None
-
         Returns:
-            task_id: 队首任务标识符
+            TaskItem: 队首任务项
             None: 队列为空
         """
         with self._lock:
             if self.is_empty():
                 return None
-            task_id = self._queue.popleft()
-            logger.info(f"Task {task_id} dequeued. Queue size: {len(self._queue)}")
-            return task_id
+            item = self._queue.popleft()
+            logger.info(f"Task {item.task_id} dequeued. Queue size: {len(self._queue)}")
+            return item
 
-    def peek(self) -> Optional[str]:
+    def peek(self) -> Optional[TaskItem]:
         """
         查看队首任务（不移除）
 
         Returns:
-            task_id: 队首任务标识符
+            TaskItem: 队首任务项
             None: 队列为空
         """
         with self._lock:
@@ -114,9 +132,6 @@ class TaskQueue:
     def size(self) -> int:
         """
         获取当前队列大小
-
-        注意: 虽然 len(deque) 在 CPython 中是原子的，但为了保证所有方法的锁一致性，
-        仍然在锁保护下执行
 
         Returns:
             当前队列中的任务数量
@@ -148,13 +163,13 @@ class TaskQueue:
 
     def get_all_tasks(self) -> List[str]:
         """
-        获取队列中所有任务的快照
+        获取队列中所有任务的 task_id 列表
 
         Returns:
             任务 ID 列表（按入队顺序）
         """
         with self._lock:
-            return list(self._queue)
+            return [item.task_id for item in self._queue]
 
     def remove(self, task_id: str) -> bool:
         """
@@ -168,13 +183,13 @@ class TaskQueue:
             False: 任务不在队列中
         """
         with self._lock:
-            try:
-                self._queue.remove(task_id)
-                logger.info(f"Task {task_id} removed from queue")
-                return True
-            except ValueError:
-                logger.warning(f"Task {task_id} not found in queue")
-                return False
+            for i, item in enumerate(self._queue):
+                if item.task_id == task_id:
+                    del self._queue[i]
+                    logger.info(f"Task {task_id} removed from queue")
+                    return True
+            logger.warning(f"Task {task_id} not found in queue")
+            return False
 
     def clear(self):
         """清空队列"""
