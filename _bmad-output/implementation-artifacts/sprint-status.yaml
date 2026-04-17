@@ -1,5 +1,5 @@
 # generated: 2026-04-13T00:00:00.000Z
-# last_updated: 2026-04-16
+# last_updated: 2026-04-17
 # 7-1 story created: ready-for-dev, 2026-04-16
 # 6-6 code review: done (clean), 2026-04-16
 # 5-1: story created, 2026-04-15
@@ -112,7 +112,7 @@ development_status:
 
   # Epic 8: 前端可视化组件库
   epic-8: in-progress
-  8-1-umap可视化组件: review
+  8-1-umap可视化组件: done
   8-2-基因-细胞类型关系图组件: backlog
   8-3-簇高亮显示功能: backlog
   epic-8-retrospective: optional

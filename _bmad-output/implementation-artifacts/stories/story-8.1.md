@@ -3,7 +3,7 @@ story_id: 8.1
 story_key: 8-1-umap可视化组件
 epic_id: 8
 epic_name: 前端可视化组件库
-status: review
+status: done
 last_updated: 2026-04-17
 generated_by: bmad-create-story
 input_artifacts:
@@ -26,7 +26,7 @@ input_artifacts:
 | **Story ID** | 8.1 |
 | **Story Key** | 8-1-umap可视化组件 |
 | **Epic** | Epic 8: 前端可视化组件库 |
-| **状态** | review |
+| **状态** | done |
 | **功能需求** | FR22, FR30 (部分) |
 | **依赖Story** | Story 6.2 (UMAP可视化展示) |
 
@@ -550,6 +550,7 @@ Claude Opus 4.6 (claude-opus-4-6)
 | 2026-04-17 | 初始创建 - Story 8.1 规格文档 |
 | 2026-04-17 | 开发实现 - 创建UmapViewer.vue组件，使用plotly.js实现UMAP可视化 |
 | 2026-04-17 | 完成开发 - 前端构建通过 |
+| 2026-04-17 | 代码审查完成 - 3个patch已修复，1个defer |
 
 ---
 
