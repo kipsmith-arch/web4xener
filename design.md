@@ -46,6 +46,19 @@ top_num: 30
 │   │   │   ├── ...
 ```
 
+## 部分文件介绍
+
+`xener_result.zip`：算法执行后的结果文件，格式为`.csv`，包含以下列：
+- UMAP_1：UMAP坐标1维
+- UMAP_2：UMAP坐标2维
+- seurat_clusters：簇ID(取决于配置文件中的cluster_key字段)
+- xener：xener注释结果(细胞类型)
+
+`celltype_weight.zip`：细胞类型权重文件，格式为`.csv`，包含以下列：
+- cluster：簇ID(名字固定)
+- celltype：细胞类型
+- init_weight：细胞类型权重
+
 # 初始化环境
 
 这部分代码需要在web应用启动时执行。

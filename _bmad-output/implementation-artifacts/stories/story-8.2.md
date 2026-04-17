@@ -1,0 +1,690 @@
+---
+story_id: 8.2
+story_key: 8-2-基因-细胞类型关系图组件
+epic_id: 8
+epic_name: 前端可视化组件库
+status: review
+last_updated: 2026-04-17
+generated_by: bmad-create-story
+input_artifacts:
+  - name: epics.md
+    path: d:\data\university\BGI\researchgroup\mission\xener\web_new\_bmad-output\planning-artifacts\epics.md
+  - name: architecture.md
+    path: d:\data\university\BGI\researchgroup\mission\xener\web_new\_bmad-output\planning-artifacts\architecture.md
+  - name: ux-design-specification.md
+    path: d:\data\university\BGI\researchgroup\mission\xener\web_new\_bmad-output\planning-artifacts\ux-design-specification.md
+  - name: story-8.1.md
+    path: d:\data\university\BGI\researchgroup\mission\xener\web_new\_bmad-output\implementation-artifacts\stories\story-8.1.md
+  - name: design.md
+    path: d:\data\university\BGI\researchgroup\mission\xener\web_new\design.md
+---
+
+# Story 8.2: 基因-细胞类型关系图组件
+
+## Story 基本信息
+
+| 属性 | 值 |
+|------|-----|
+| **Story ID** | 8.2 |
+| **Story Key** | 8-2-基因-细胞类型关系图组件 |
+| **Epic** | Epic 8: 前端可视化组件库 |
+| **状态** | ready-for-dev |
+| **功能需求** | FR25 (基因-细胞类型关系图展示) |
+| **依赖Story** | Story 8.1 (UMAP可视化组件) |
+| **后续Story** | Story 8.3 (簇高亮显示功能) |
+
+---
+
+## 用户故事
+
+**As a** 前端开发人员,
+**I want** 实现基因-细胞类型关系图可视化组件,
+**So that** 用户可以查看注释关系网络。
+
+---
+
+## 验收 Criteria (BDD格式)
+
+### AC1: XML数据解析与渲染
+
+**Given** 后端返回XML格式的注释关系图数据
+**When** GeneCelltypeGraph组件加载数据
+**Then** 使用D3.js解析XML格式的cluster_X_gene2celltype.xml
+**And** 将节点和边的关系渲染为力导向图或网络图
+
+### AC2: 节点与边的可视化
+
+**Given** 关系图已渲染
+**When** 数据显示
+**Then** 节点表示基因
+**And** 连线(边)表示与细胞类型的关联
+**And** 节点大小表示权重(weight)
+**And** 节点颜色区分不同细胞类型
+
+### AC3: 鼠标悬停交互
+
+**Given** 关系图已渲染
+**When** 鼠标悬停在某个节点上
+**Then** 显示浮动提示框(tooltip)
+**And** 包含: 基因名、关联的细胞类型、权重值
+
+### AC4: 缩放和平移
+
+**Given** 关系图已渲染
+**When** 用户进行交互操作
+**Then** 支持鼠标滚轮缩放
+**And** 支持拖拽平移
+**And** 支持拖拽调整节点位置(节点可自由拖动)
+
+### AC5: 图例显示
+
+**Given** 关系图已渲染
+**When** 图例显示开启时
+**Then** 右侧显示细胞类型与颜色的映射图例
+**And** 支持点击图例项显示/隐藏对应节点
+
+---
+
+## Tasks / Subtasks
+
+- [x] Task 1 (AC: 1)
+  - [x] Subtask 1.1: 安装 D3.js 依赖 (v7.x) - 已安装 v7.9.0
+  - [x] Subtask 1.2: 创建 GeneCelltypeGraph.vue 组件文件
+  - [x] Subtask 1.3: 实现XML数据解析函数
+- [x] Task 2 (AC: 2)
+  - [x] Subtask 2.1: 实现D3力导向图布局
+  - [x] Subtask 2.2: 实现节点大小映射权重
+  - [x] Subtask 2.3: 实现节点颜色映射细胞类型
+- [x] Task 3 (AC: 3)
+  - [x] Subtask 3.1: 实现鼠标悬停tooltip
+  - [x] Subtask 3.2: 实现tooltip内容格式化
+- [x] Task 4 (AC: 4)
+  - [x] Subtask 4.1: 实现鼠标滚轮缩放
+  - [x] Subtask 4.2: 实现拖拽平移
+  - [x] Subtask 4.3: 实现节点拖拽
+- [x] Task 5 (AC: 5)
+  - [x] Subtask 5.1: 实现细胞类型图例
+  - [x] Subtask 5.2: 实现图例点击交互
+- [x] Task 6
+  - [x] Subtask 6.1: 验证组件构建成功
+
+---
+
+## 技术实现分析
+
+### 现有代码 vs Story 8.2
+
+**Story 6.5 (已实现)**: 在ResultDisplayModal.vue中展示基因-细胞类型关系图
+- 实现方式: 在结果展示窗口的cellAnnotationPlot区域
+- 数据来源: annotation/cluster_{id}_gene2celltype.xml
+
+**Story 8.1 (刚完成)**: UmapViewer组件使用Plotly.js
+- 组件封装良好，Props API设计
+- 使用defineExpose暴露方法
+
+**Story 8.2 (本story)**: 创建可复用的GeneCelltypeGraph组件
+- 目标: 封装成独立组件，支持XML数据解析和图渲染
+- 技术选型: D3.js v7 (architecture.md指定)
+
+### 技术选型决策
+
+**推荐: D3.js v7** (基于以下原因)
+
+| 考量因素 | D3.js | Cytoscape.js |
+|---------|-------|--------------|
+| 力导向图支持 | 内置d3.forceSimulation | 需配置force layout |
+| SVG渲染 | 原生支持 | Canvas渲染 |
+| Vue集成 | 需自行封装 | 有vue-cytoscape封装 |
+| 包大小 | 较小 (~60KB) | 较大 (~2MB) |
+| 学习曲线 | 较陡 | 较平缓 |
+| 社区生态 | 庞大 | 一般 |
+
+**决策**: 使用D3.js v7，因其轻量、灵活，且与力导向图原生集成良好
+
+### 数据格式分析
+
+**XML数据格式** (cluster_X_gene2celltype.xml):
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<gene2celltype>
+  <cluster id="0">
+    <gene name="GeneA" weight="0.85">
+      <celltype name="mesophyll" weight="0.7"/>
+      <celltype name="epidermis" weight="0.15"/>
+    </gene>
+    <gene name="GeneB" weight="0.72">
+      <celltype name="vascular" weight="0.5"/>
+      <celltype name="mesophyll" weight="0.22"/>
+    </gene>
+  </cluster>
+</gene2celltype>
+```
+
+**解析后的数据结构**:
+```typescript
+interface GeneNode {
+  id: string          // 基因名
+  weight: number      // 基因权重
+  celltype: string    // 主要细胞类型
+}
+
+interface Link {
+  source: string      // 源基因名
+  target: string      // 目标细胞类型
+  weight: number      // 关联权重
+}
+```
+
+### 组件API设计
+
+```typescript
+// 组件 Props
+interface GeneCelltypeGraphProps {
+  data: string | XMLDocument  // XML字符串或解析后的文档对象
+  width?: number               // 默认 600
+  height?: number              // 默认 400
+  nodeColors?: Record<string, string>  // 细胞类型颜色映射
+  showLegend?: boolean         // 默认 true
+  showToolbar?: boolean        // 默认 true
+}
+
+// 组件 Events
+interface GeneCelltypeGraphEvents {
+  'node-hover': (node: { id: string, weight: number, celltype: string }) => void
+  'node-click': (node: { id: string, weight: number, celltype: string }) => void
+}
+
+// 组件 Methods (via defineExpose)
+interface GeneCelltypeGraphMethods {
+  downloadSvg(filename?: string): void
+  resetView(): void
+  zoomToFit(): void
+}
+```
+
+---
+
+## 前端实现任务
+
+### 8.2.1 依赖安装
+
+**实现位置**: `frontend/package.json`
+
+**添加依赖**:
+```bash
+npm install d3@^7.0.0
+npm install -D @types/d3
+```
+
+### 8.2.2 组件文件结构
+
+**创建文件**: `frontend/src/components/GeneCelltypeGraph.vue`
+
+**目录结构**:
+```
+frontend/src/components/
+├── UmapViewer.vue          # UMAP可视化组件 (Story 8.1, 已完成)
+├── GeneCelltypeGraph.vue   # 关系图组件 (Story 8.2, 本story)
+├── FileUpload.vue          # 已存在
+├── TaskSubmitModal.vue     # 已存在
+└── ResultDisplayModal.vue # 已存在
+```
+
+### 8.2.3 XML解析实现
+
+```typescript
+// XML字符串解析为D3数据格式
+function parseXmlToGraph(xmlString: string): { nodes: GeneNode[], links: Link[] } {
+  const parser = new DOMParser()
+  const xmlDoc = parser.parseFromString(xmlString, 'text/xml')
+
+  const nodes: GeneNode[] = []
+  const links: Link[] = []
+  const celltypeSet = new Set<string>()
+
+  // 解析gene节点
+  const geneElements = xmlDoc.getElementsByTagName('gene')
+  for (const gene of geneElements) {
+    const name = gene.getAttribute('name') || ''
+    const weight = parseFloat(gene.getAttribute('weight') || '0')
+    const celltypeElements = gene.getElementsByTagName('celltype')
+
+    // 取权重最大的细胞类型作为主细胞类型
+    let mainCelltype = ''
+    let maxWeight = 0
+    for (const ct of celltypeElements) {
+      const ctName = ct.getAttribute('name') || ''
+      const ctWeight = parseFloat(ct.getAttribute('weight') || '0')
+      celltypeSet.add(ctName)
+      if (ctWeight > maxWeight) {
+        maxWeight = ctWeight
+        mainCelltype = ctName
+      }
+    }
+
+    nodes.push({ id: name, weight, celltype: mainCelltype })
+
+    // 解析关联边
+    for (const ct of celltypeElements) {
+      const ctName = ct.getAttribute('name') || ''
+      const ctWeight = parseFloat(ct.getAttribute('weight') || '0')
+      links.push({ source: name, target: ctName, weight: ctWeight })
+    }
+  }
+
+  return { nodes, links }
+}
+```
+
+### 8.2.4 D3力导向图实现
+
+```typescript
+import * as d3 from 'd3'
+
+// 创建SVG容器
+function createGraph() {
+  const svg = d3.select(svgRef.value)
+    .attr('width', props.width)
+    .attr('height', props.height)
+    .attr('viewBox', [0, 0, props.width, props.height])
+
+  // 添加缩放行为
+  const zoom = d3.zoom<SVGSVGElement, unknown>()
+    .scaleExtent([0.1, 4])
+    .on('zoom', (event) => {
+      g.attr('transform', event.transform)
+    })
+
+  svg.call(zoom)
+
+  // 创建主容器
+  const g = svg.append('g')
+
+  // 创建力导向模拟
+  const simulation = d3.forceSimulation(nodes as any)
+    .force('link', d3.forceLink(links).id((d: any) => d.id).distance(100))
+    .force('charge', d3.forceManyBody().strength(-300))
+    .force('center', d3.forceCenter(props.width / 2, props.height / 2))
+    .force('collision', d3.forceCollide().radius((d: any) => getNodeRadius(d) + 5))
+
+  // 绘制边
+  const link = g.append('g')
+    .selectAll('line')
+    .data(links)
+    .join('line')
+    .attr('stroke', '#999')
+    .attr('stroke-opacity', 0.6)
+    .attr('stroke-width', (d: any) => Math.sqrt(d.weight) * 2)
+
+  // 绘制节点
+  const node = g.append('g')
+    .selectAll('circle')
+    .data(nodes)
+    .join('circle')
+    .attr('r', (d: any) => getNodeRadius(d))
+    .attr('fill', (d: any) => getNodeColor(d.celltype))
+    .attr('stroke', '#fff')
+    .attr('stroke-width', 1.5)
+    .call(drag(simulation) as any)
+    .on('mouseover', handleMouseOver)
+    .on('mouseout', handleMouseOut)
+    .on('click', handleClick)
+
+  // 力模拟更新
+  simulation.on('tick', () => {
+    link
+      .attr('x1', (d: any) => d.source.x)
+      .attr('y1', (d: any) => d.source.y)
+      .attr('x2', (d: any) => d.target.x)
+      .attr('y2', (d: any) => d.target.y)
+
+    node
+      .attr('cx', (d: any) => d.x)
+      .attr('cy', (d: any) => d.y)
+  })
+}
+
+// 节点半径基于权重
+function getNodeRadius(d: any): number {
+  return Math.max(5, Math.min(20, d.weight * 30))
+}
+
+// 节点颜色基于细胞类型
+function getNodeColor(celltype: string): string {
+  return colorMap.value[celltype] || '#999'
+}
+```
+
+### 8.2.5 节点拖拽实现
+
+```typescript
+function drag(simulation: d3.Simulation<any, any>) {
+  function dragstarted(event: any, d: any) {
+    if (!event.active) simulation.alphaTarget(0.3).restart()
+    d.fx = d.x
+    d.fy = d.y
+  }
+
+  function dragged(event: any, d: any) {
+    d.fx = event.x
+    d.fy = event.y
+  }
+
+  function dragended(event: any, d: any) {
+    if (!event.active) simulation.alphaTarget(0)
+    d.fx = null
+    d.fy = null
+  }
+
+  return d3.drag()
+    .on('start', dragstarted)
+    .on('drag', dragged)
+    .on('end', dragended)
+}
+```
+
+### 8.2.6 Tooltip实现
+
+```typescript
+// 添加tooltip元素
+const tooltip = d3.select('body')
+  .append('div')
+  .attr('class', 'graph-tooltip')
+  .style('position', 'absolute')
+  .style('visibility', 'hidden')
+  .style('background', 'rgba(0,0,0,0.8)')
+  .style('color', '#fff')
+  .style('padding', '8px 12px')
+  .style('border-radius', '4px')
+  .style('font-size', '12px')
+  .style('pointer-events', 'none')
+
+function handleMouseOver(event: MouseEvent, d: any) {
+  const celltypes = links
+    .filter(l => l.source.id === d.id || l.source === d.id)
+    .map(l => `${l.target}: ${(l.weight as any).toFixed(3)}`)
+    .join('<br>')
+
+  tooltip
+    .html(`<strong>${d.id}</strong><br>` +
+          `权重: ${d.weight.toFixed(3)}<br>` +
+          `细胞类型: ${d.celltype}<br>` +
+          `---<br>${celltypes}`)
+    .style('visibility', 'visible')
+    .style('left', (event.pageX + 10) + 'px')
+    .style('top', (event.pageY - 10) + 'px')
+
+  emit('node-hover', { id: d.id, weight: d.weight, celltype: d.celltype })
+}
+
+function handleMouseOut() {
+  tooltip.style('visibility', 'hidden')
+}
+```
+
+### 8.2.7 图例实现
+
+```typescript
+// 创建图例
+function createLegend() {
+  const legend = svg.append('g')
+    .attr('transform', `translate(${props.width - 100}, 20)`)
+
+  const celltypes = [...new Set(nodes.map(n => n.celltype))]
+
+  celltypes.forEach((ct, i) => {
+    const g = legend.append('g')
+      .attr('transform', `translate(0, ${i * 20})`)
+      .style('cursor', 'pointer')
+      .on('click', () => toggleNodes(ct))
+
+    g.append('circle')
+      .attr('r', 6)
+      .attr('fill', getNodeColor(ct))
+
+    g.append('text')
+      .attr('x', 12)
+      .attr('y', 4)
+      .text(ct)
+      .attr('font-size', '11px')
+  })
+}
+
+// 切换节点显示
+function toggleNodes(celltype: string) {
+  const hidden = hiddenCelltypes.has(celltype)
+  if (hidden) {
+    hiddenCelltypes.delete(celltype)
+  } else {
+    hiddenCelltypes.add(celltype)
+  }
+  updateVisibility()
+}
+```
+
+### 8.2.8 样式定义
+
+```scss
+.gene-celltype-graph {
+  width: 100%;
+  background: #fff;
+  border-radius: 8px;
+  overflow: hidden;
+  position: relative;
+
+  svg {
+    width: 100%;
+    display: block;
+  }
+
+  .node {
+    cursor: pointer;
+    transition: opacity 0.2s;
+
+    &:hover {
+      opacity: 0.8;
+    }
+  }
+
+  .link {
+    stroke-opacity: 0.6;
+  }
+
+  .legend-item {
+    cursor: pointer;
+
+    &:hover {
+      opacity: 0.8;
+    }
+  }
+}
+
+.graph-tooltip {
+  z-index: 1000;
+}
+```
+
+---
+
+## 后端实现任务
+
+### 8.2.9 API端点确认
+
+**状态**: 已在Story 6.5实现，无需修改
+
+**端点**: `GET /api/tasks/{task_id}/result/graph/{cluster_id}`
+
+**返回数据**: XML格式字符串 (cluster_{id}_gene2celltype.xml内容)
+
+---
+
+## 开发者上下文
+
+### 依赖项
+
+**前端**:
+- `frontend/package.json` - 需要添加 d3@^7.0.0
+- `frontend/src/components/GeneCelltypeGraph.vue` - 新建组件
+
+**后端**:
+- `backend/api/routes/results.py` - 已存在，无需修改
+- 确保annotation/cluster_{id}_gene2celltype.xml正确生成
+
+### Story 8.1 模式继承
+
+从Story 8.1 (UmapViewer.vue)继承以下模式:
+- Props API设计风格
+- defineExpose暴露方法
+- 固定色板使用 (来自ux-design-specification.md)
+- 组件文件结构保持一致
+
+**继承自Story 8.1的颜色色板**:
+```typescript
+const COLORS = [
+  '#E63946', '#457B9D', '#2A9D8F', '#E9C46A', '#F4A261',
+  '#264653', '#8AB17D', '#BABB74', '#1D3557', '#A8DADC',
+  '#E76F51', '#6D597A'
+]
+```
+
+### Epic 8 内Story依赖关系
+
+```
+Story 8.1 (UMAP可视化组件) ← 基于 Story 6.2 的实现经验
+        │
+Story 8.2 (基因-细胞类型关系图组件) ← 基于 Story 8.1 的组件模式
+        │
+Story 8.3 (簇高亮显示功能) ← 基于 Story 8.1 的setHighlightCelltype经验
+```
+
+---
+
+## 架构约束
+
+1. **技术选型**: 使用D3.js v7作为可视化库 (architecture.md指定)
+2. **数据格式**: XML字符串解析 (cluster_X_gene2celltype.xml)
+3. **组件封装**: GeneCelltypeGraph作为独立可复用组件
+4. **Props API**: 通过props传递数据，保持Vue组件规范
+5. **事件发射**: 使用emit发射交互事件 (node-hover, node-click)
+6. **方法暴露**: 使用defineExpose暴露下载/重置等方法
+7. **颜色一致性**: 使用与UmapViewer相同的12色色板
+8. **响应式**: 组件应响应容器大小变化
+
+---
+
+## 测试要求
+
+### 前端单元测试
+
+**测试位置**: `frontend/tests/unit/GeneCelltypeGraph.test.ts`
+
+**测试用例**:
+1. test_parses_xml_data_correctly - XML解析正确
+2. test_renders_nodes_with_correct_size - 节点大小基于权重
+3. test_renders_nodes_with_correct_color - 节点颜色基于细胞类型
+4. test_hover_shows_tooltip - 悬停显示tooltip
+5. test_click_emits_event - 点击发射事件
+6. test_zoom_works - 缩放功能
+7. test_pan_works - 平移功能
+8. test_node_drag_works - 节点拖拽
+9. test_legend_toggles_visibility - 图例切换显示
+10. test_download_svg_works - SVG导出功能
+
+### 集成测试
+
+**测试场景**:
+1. GeneCelltypeGraph组件在ResultDisplayModal中正确渲染
+2. XML数据加载后自动触发渲染
+3. 组件方法正确调用D3 API
+
+---
+
+## 实现检查清单
+
+### 前端
+- [ ] 安装 D3.js 依赖
+- [ ] 创建 GeneCelltypeGraph.vue 组件文件
+- [ ] 实现XML数据解析
+- [ ] 实现D3力导向图渲染
+- [ ] 实现节点大小映射权重
+- [ ] 实现节点颜色映射细胞类型
+- [ ] 实现鼠标悬停tooltip
+- [ ] 实现鼠标滚轮缩放
+- [ ] 实现拖拽平移
+- [ ] 实现节点拖拽
+- [ ] 实现细胞类型图例
+- [ ] 实现SVG导出功能
+- [ ] 验证组件构建成功
+
+### 后端
+- [ ] GET /api/tasks/{task_id}/result/graph/{cluster_id} 端点已实现 (Story 6.5)
+
+---
+
+## 与Story 6.5的差异分析
+
+| 特性 | Story 6.5 (ResultDisplayModal内) | Story 8.2 (独立组件) |
+|------|--------------------------------|---------------------|
+| 实现方式 | Modal内直接实现 | 独立可复用组件 |
+| 可复用性 | 低 | 高 |
+| 交互功能 | 有限 | 完整(缩放/平移/拖拽) |
+| Tooltip | 基本 | 丰富(含关联权重) |
+| 图例 | 无 | 有 |
+
+**结论**: Story 8.2创建的GeneCelltypeGraph组件可作为Story 6.5的替代方案，提供完整的交互体验和可复用性。
+
+---
+
+## Dev Agent Record
+
+### Agent Model Used
+
+Claude Opus 4.6 (claude-opus-4-6)
+
+### Debug Log References
+
+暂无
+
+### Completion Notes List
+
+**Story 8.2 实现完成:**
+
+1. **D3.js依赖**: v7.9.0 已安装 (frontend/package.json)
+2. **创建 GeneCelltypeGraph.vue 组件**: 独立可复用的基因-细胞类型关系图组件
+3. **组件功能实现**:
+   - XML字符串解析 (parseXmlToGraph函数)
+   - D3.js力导向图布局 (d3.forceSimulation)
+   - 节点大小映射权重 (getNodeRadius函数, weight*30)
+   - 节点颜色映射细胞类型 (getNodeColor函数, 12色固定色板)
+   - 鼠标悬停tooltip显示基因名、权重、细胞类型及关联
+   - 鼠标滚轮缩放 (d3.zoom)
+   - 拖拽平移 (zoom behavior)
+   - 节点拖拽 (d3.drag)
+   - 细胞类型图例 (右上角)
+   - 图例点击切换显示/隐藏节点
+   - SVG导出功能 (downloadSvg方法)
+   - 重置视图 (resetView方法)
+   - 自适应视图 (zoomToFit方法)
+4. **Props API设计**:
+   - data: XML字符串
+   - width/height: 尺寸配置
+   - nodeColors: 自定义颜色映射
+   - showLegend/showToolbar: 显示控制
+5. **Events**: node-hover, node-click, legend-item-click
+6. **暴露方法**: downloadSvg, resetView, zoomToFit
+7. **验证**: 前端构建成功 (npm run build 通过)
+
+### File List
+
+- `frontend/package.json` - D3.js v7.9.0 依赖已存在
+- `frontend/src/components/GeneCelltypeGraph.vue` - 新建基因-细胞类型关系图组件
+
+---
+
+## Change Log
+
+| 日期 | 变更内容 |
+|------|----------|
+| 2026-04-17 | 初始创建 - Story 8.2 规格文档 |
+| 2026-04-17 | 开发实现 - 创建GeneCelltypeGraph.vue组件，使用D3.js v7实现力导向图可视化 |
+| 2026-04-17 | 完成开发 - 前端构建通过 |
