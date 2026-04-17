@@ -1,5 +1,6 @@
 # generated: 2026-04-13T00:00:00.000Z
-# last_updated: 2026-04-17
+# last_updated: 2026-04-18
+# 9-1 story review: done (2 patches fixed via batch-apply, 1 deferred), 2026-04-18
 # 8-3 story review: 3 patches fixed (type coercion, 200ms transition, immediate watcher), 1 action item (array bounds check), 2026-04-17
 # 7-1 story created: ready-for-dev, 2026-04-16
 # 6-6 code review: done (clean), 2026-04-16
@@ -120,6 +121,6 @@ development_status:
   epic-8-retrospective: optional
 
   # Epic 9: 实时状态推送
-  epic-9: backlog
-  9-1-websocket实时状态推送: backlog
+  epic-9: in-progress
+  9-1-websocket实时状态推送: done
   epic-9-retrospective: optional

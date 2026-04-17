@@ -560,18 +560,26 @@ class TaskRunner:
                 # 通过WebSocket广播状态
                 try:
                     from backend.services.websocket_manager import connection_manager
-                    # 需要在事件循环中执行
-                    loop = None
+                    import asyncio
+                    # 尝试获取运行中的事件循环
                     try:
-                        import asyncio
-                        loop = asyncio.get_event_loop()
+                        loop = asyncio.get_running_loop()
                     except RuntimeError:
-                        pass
+                        loop = None
 
                     if loop and loop.is_running():
-                        asyncio.create_task(connection_manager.broadcast_to_task(task_id, status))
+                        # 使用 call_soon_threadsafe 确保协程被正确调度到事件循环
+                        # 而非 fire-and-forget 的 create_task
+                        async def broadcast_with_error_handling():
+                            try:
+                                await connection_manager.broadcast_to_task(task_id, status)
+                            except Exception as broadcast_err:
+                                logger.error(f"Broadcast failed: {broadcast_err}")
+
+                        loop.call_soon_threadsafe(
+                            lambda: asyncio.create_task(broadcast_with_error_handling())
+                        )
                     else:
-                        # 如果没有运行中的事件循环，直接调用（可能在主线程中）
                         logger.debug(f"No asyncio loop running, status update will be picked up on next poll")
                 except Exception as e:
                     logger.error(f"Failed to broadcast status: {e}")
