@@ -639,6 +639,7 @@ class TaskRunner:
 
         return {
             "task_id": label,
+            "label": config.get('label', label),
             "status": status,
             "progress": progress,
             "total_steps": total_steps,
@@ -649,7 +650,7 @@ class TaskRunner:
             "organ": config.get('organ', ''),
             "model_species": config.get('model_species', []),
             "cluster_key": config.get('cluster_key', 'leiden'),
-            "submit_time": config.get('submit_time')
+            "submitTime": config.get('submit_time')
         }
 
     def cancel_task(self, task_id: str) -> bool:
