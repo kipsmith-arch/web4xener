@@ -1,7 +1,8 @@
 # generated: 2026-04-13T00:00:00.000Z
-# last_updated: 2026-04-18
+# last_updated: 2026-04-20
 # 9-1 story review: done (2 patches fixed via batch-apply, 1 deferred), 2026-04-18
 # 8-3 story review: 3 patches fixed (type coercion, 200ms transition, immediate watcher), 1 action item (array bounds check), 2026-04-17
+# 8-2 story review: 1 patch fixed (NaN weight filtering), 2026-04-20
 # 7-1 story created: ready-for-dev, 2026-04-16
 # 6-6 code review: done (clean), 2026-04-16
 # 5-1: story created, 2026-04-15

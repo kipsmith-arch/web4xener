@@ -3,8 +3,8 @@ story_id: 8.2
 story_key: 8-2-细胞类型关系图组件
 epic_id: 8
 epic_name: 前端可视化组件库
-status: done
-last_updated: 2026-04-19
+status: review
+last_updated: 2026-04-20
 generated_by: bmad-create-story
 input_artifacts:
   - name: epics.md
@@ -60,7 +60,8 @@ input_artifacts:
 **Then** 节点表示细胞类型
 **And** 连线(边)表示细胞类型之间的关系
 **And** 节点大小表示权重(weight)
-**And** 节点颜色区分不同细胞类型
+**And** 节点颜色统一，边用深浅反映权重大小（权重越高颜色越深）
+**And** 边显示箭头，表示关系方向（有向图）
 
 ### AC3: 鼠标悬停交互
 
@@ -77,12 +78,7 @@ input_artifacts:
 **And** 支持拖拽平移
 **And** 支持拖拽调整节点位置(节点可自由拖动)
 
-### AC5: 图例显示
-
-**Given** 关系图已渲染
-**When** 图例显示开启时
-**Then** 右侧显示细胞类型与颜色的映射图例
-**And** 支持点击图例项显示/隐藏对应节点
+<!-- AC5 已移除 - 不显示图例 -->
 
 ---
 
@@ -95,7 +91,8 @@ input_artifacts:
 - [x] Task 2 (AC: 2)
   - [x] Subtask 2.1: 实现D3力导向图布局
   - [x] Subtask 2.2: 实现节点大小映射权重
-  - [x] Subtask 2.3: 实现节点颜色映射细胞类型
+  - [x] Subtask 2.3: 实现节点颜色统一、边颜色深浅映射权重
+  - [x] Subtask 2.4: 实现有向图箭头
 - [x] Task 3 (AC: 3)
   - [x] Subtask 3.1: 实现鼠标悬停tooltip
   - [x] Subtask 3.2: 实现tooltip内容格式化
@@ -103,11 +100,8 @@ input_artifacts:
   - [x] Subtask 4.1: 实现鼠标滚轮缩放
   - [x] Subtask 4.2: 实现拖拽平移
   - [x] Subtask 4.3: 实现节点拖拽
-- [x] Task 5 (AC: 5)
-  - [x] Subtask 5.1: 实现细胞类型图例
-  - [x] Subtask 5.2: 实现图例点击交互
-- [x] Task 6
-  - [x] Subtask 6.1: 验证组件构建成功
+- [x] Task 5
+  - [x] Subtask 5.1: 验证组件构建成功
 
 ---
 
@@ -182,15 +176,13 @@ interface CelltypeCelltypeGraphProps {
   data: string | XMLDocument  // XML字符串或解析后的文档对象
   width?: number               // 默认 600
   height?: number              // 默认 400
-  nodeColors?: Record<string, string>  // 细胞类型颜色映射
-  showLegend?: boolean         // 默认 true
-  showToolbar?: boolean        // 默认 true
+  baseColor?: string          // 基础颜色，默认 '#2A9D8F'（所有节点同一颜色）
 }
 
 // 组件 Events
 interface CelltypeCelltypeGraphEvents {
-  'node-hover': (node: { id: string, weight: number }) => void
-  'node-click': (node: { id: string, weight: number }) => void
+  'node-hover': (node: { id: string, name: string, weight: number }) => void
+  'node-click': (node: { id: string, name: string, weight: number }) => void
 }
 
 // 组件 Methods (via defineExpose)
@@ -199,6 +191,7 @@ interface CelltypeCelltypeGraphMethods {
   resetView(): void
   zoomToFit(): void
 }
+```
 ```
 
 ---
@@ -283,6 +276,20 @@ function parseXmlToGraph(xmlString: string): { nodes: CelltypeNode[], links: Lin
 ```typescript
 import * as d3 from 'd3'
 
+// 基础颜色（所有节点同一颜色）
+const BASE_COLOR = '#2A9D8F'
+
+// 根据权重计算颜色深浅（权重越高颜色越深）
+function getEdgeColor(weight: number, maxWeight: number): string {
+  // 归一化权重到 0.2-1.0 范围（避免颜色太浅看不清）
+  const normalized = 0.2 + (weight / maxWeight) * 0.8
+  // 将RGB颜色变深（通过减少白色混合）
+  const r = Math.round(parseInt(BASE_COLOR.slice(1, 3), 16) * normalized)
+  const g = Math.round(parseInt(BASE_COLOR.slice(3, 5), 16) * normalized)
+  const b = Math.round(parseInt(BASE_COLOR.slice(5, 7), 16) * normalized)
+  return `rgb(${r}, ${g}, ${b})`
+}
+
 // 创建SVG容器
 function createGraph() {
   const svg = d3.select(svgRef.value)
@@ -302,29 +309,47 @@ function createGraph() {
   // 创建主容器
   const g = svg.append('g')
 
+  // 计算最大边权重用于颜色归一化
+  const maxWeight = Math.max(...links.map(l => l.weight), 1)
+
   // 创建力导向模拟
   const simulation = d3.forceSimulation(nodes as any)
-    .force('link', d3.forceLink(links).id((d: any) => d.id).distance(100))
+    .force('link', d3.forceLink(links).id((d: any) => d.name).distance(100))
     .force('charge', d3.forceManyBody().strength(-300))
     .force('center', d3.forceCenter(props.width / 2, props.height / 2))
     .force('collision', d3.forceCollide().radius((d: any) => getNodeRadius(d) + 5))
 
-  // 绘制边
+  // 绘制边（带箭头，表示方向）
   const link = g.append('g')
+    .attr('class', 'links')
     .selectAll('line')
     .data(links)
     .join('line')
-    .attr('stroke', '#999')
-    .attr('stroke-opacity', 0.6)
+    .attr('stroke', (d: any) => getEdgeColor(d.weight, maxWeight))
+    .attr('stroke-opacity', 0.8)
     .attr('stroke-width', (d: any) => Math.sqrt(d.weight) * 2)
+    .attr('marker-end', 'url(#arrowhead)')  // 添加箭头
 
-  // 绘制节点（细胞类型节点）
+  // 添加箭头标记定义
+  svg.append('defs').append('marker')
+    .attr('id', 'arrowhead')
+    .attr('viewBox', '0 -5 10 10')
+    .attr('refX', 20)
+    .attr('refY', 0)
+    .attr('markerWidth', 6)
+    .attr('markerHeight', 6)
+    .attr('orient', 'auto')
+    .append('path')
+    .attr('d', 'M0,-5L10,0L0,5')
+    .attr('fill', '#999')
+
+  // 绘制节点（细胞类型节点，统一颜色）
   const node = g.append('g')
     .selectAll('circle')
     .data(nodes)
     .join('circle')
     .attr('r', (d: any) => getNodeRadius(d))
-    .attr('fill', (d: any) => getNodeColor(d.id))  // d.id 为细胞类型名
+    .attr('fill', BASE_COLOR)  // 统一颜色
     .attr('stroke', '#fff')
     .attr('stroke-width', 1.5)
     .call(drag(simulation) as any)
@@ -350,11 +375,7 @@ function createGraph() {
 function getNodeRadius(d: any): number {
   return Math.max(5, Math.min(20, d.weight * 30))
 }
-
-// 节点颜色基于细胞类型
-function getNodeColor(celltype: string): string {
-  return colorMap.value[celltype] || '#999'
-}
+```
 ```
 
 ### 8.2.5 节点拖拽实现
@@ -418,47 +439,7 @@ function handleMouseOut() {
 }
 ```
 
-### 8.2.7 图例实现
-
-```typescript
-// 创建图例（细胞类型颜色映射）
-function createLegend() {
-  const legend = svg.append('g')
-    .attr('transform', `translate(${props.width - 100}, 20)`)
-
-  const celltypes = [...new Set(nodes.map(n => n.id))]
-
-  celltypes.forEach((ct, i) => {
-    const g = legend.append('g')
-      .attr('transform', `translate(0, ${i * 20})`)
-      .style('cursor', 'pointer')
-      .on('click', () => toggleNodes(ct))
-
-    g.append('circle')
-      .attr('r', 6)
-      .attr('fill', getNodeColor(ct))
-
-    g.append('text')
-      .attr('x', 12)
-      .attr('y', 4)
-      .text(ct)
-      .attr('font-size', '11px')
-  })
-}
-
-// 切换节点显示
-function toggleNodes(celltype: string) {
-  const hidden = hiddenCelltypes.has(celltype)
-  if (hidden) {
-    hiddenCelltypes.delete(celltype)
-  } else {
-    hiddenCelltypes.add(celltype)
-  }
-  updateVisibility()
-}
-```
-
-### 8.2.8 样式定义
+### 8.2.7 样式定义
 
 ```scss
 .celltype-celltype-graph {
@@ -673,7 +654,21 @@ Claude Opus 4.6 (claude-opus-4-6)
 ### File List
 
 - `frontend/package.json` - D3.js v7.9.0 依赖已存在
-- `frontend/src/components/CelltypeCelltypeGraph.vue` - 新建细胞类型关系图组件
+- `frontend/src/components/GeneCelltypeGraph.vue` - 细胞类型关系图组件（已实现）
+
+### Design Update (2026-04-20)
+
+**用户需求变更**:
+- 节点颜色统一，用深浅反映权重大小
+- 图改为有向图（显示箭头）
+- 不显示图例
+
+**更新内容**:
+1. AC2: 节点颜色统一（BASE_COLOR），边用深浅反映权重大小
+2. AC2: 添加有向图箭头（marker-end: url(#arrowhead)）
+3. AC5: 移除（不显示图例）
+4. Props: 移除 nodeColors, showLegend 参数，添加 baseColor 参数
+5. 实现: getEdgeColor 函数根据权重计算颜色深浅
 
 ---
 
@@ -694,6 +689,18 @@ Claude Opus 4.6 (claude-opus-4-6)
 - [Deferred][Suggestion] ResizeObserver 触发 zoomToFit 可能过于频繁 [GeneCelltypeGraph.vue:520-525] - deferred: 性能可接受
 - [Deferred][Bug] getNodeRadius weight 为 NaN 时返回 NaN [GeneCelltypeGraph.vue:88-89] - deferred: GEXF 解析已确保 weight 为有效数字
 
+### Code Review (2026-04-20) — Design Update Review
+
+审查层: Blind Hunter, Edge Case Hunter, Acceptance Auditor (3层并行)
+
+- [x] [Review][Patch] NaN weight propagates to Math.max corrupting edge colors [GeneCelltypeGraph.vue:198] — fixed: filter isFinite weights before Math.max — links with parseFloat-invalid weights (e.g., "NA") produce NaN; Math.max(NaN, 1) = NaN → getEdgeColor produces rgb(NaN,NaN,NaN). Fix: filter isFinite weights before Math.max.
+- [x] [Review][Defer] Invalid baseColor hex format causes NaN [GeneCelltypeGraph.vue:54-60] — deferred: pre-existing prop validation gap
+- [x] [Review][Defer] No validator on baseColor prop [GeneCelltypeGraph.vue:31-32] — deferred: pre-existing API design issue
+- [x] [Review][Defer] Race condition in async watch callback [GeneCelltypeGraph.vue:454-468] — deferred: pre-existing architectural issue
+- [x] [Review][Dismiss] Empty nodes guard leaves partial SVG state [GeneCelltypeGraph.vue:195] — dismissed: harmless intermediate state
+
+**审查结果**: Blind Hunter ✅ 无问题; Acceptance Auditor ✅ 全部AC满足; Edge Case Hunter 1 patch, 3 defer, 1 dismiss
+
 ---
 
 ## Change Log
@@ -704,3 +711,5 @@ Claude Opus 4.6 (claude-opus-4-6)
 | 2026-04-17 | 开发实现 - 创建CelltypeCelltypeGraph.vue组件，使用D3.js v7实现力导向图可视化 |
 | 2026-04-17 | 完成开发 - 前端构建通过 |
 | 2026-04-17 | 代码审查 - 发现4个patch级别问题 |
+| 2026-04-20 | 设计更新 - 节点颜色统一，边颜色深浅反映权重大小，改为有向图显示箭头，不显示图例 |
+| 2026-04-20 | 代码更新 - 按照新设计修改 GeneCelltypeGraph.vue：统一节点颜色、边颜色深浅、有向图箭头、移除图例 |

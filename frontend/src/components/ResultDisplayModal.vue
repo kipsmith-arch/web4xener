@@ -145,7 +145,6 @@
                   :data="geneGraphData"
                   :width="350"
                   :height="360"
-                  :show-legend="true"
                   @node-click="handleGraphNodeClick"
                 />
               </div>

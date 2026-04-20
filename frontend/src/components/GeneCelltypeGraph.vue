@@ -5,7 +5,7 @@
 </template>
 
 <script setup>
-import { ref, watch, onMounted, onBeforeUnmount, computed } from 'vue'
+import { ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import * as d3 from 'd3'
 
 // Props
@@ -25,13 +25,9 @@ const props = defineProps({
     type: Number,
     default: 400
   },
-  nodeColors: {
-    type: Object,
-    default: null
-  },
-  showLegend: {
-    type: Boolean,
-    default: true
+  baseColor: {
+    type: String,
+    default: '#2A9D8F'
   }
 })
 
@@ -42,13 +38,6 @@ const emit = defineEmits(['node-hover', 'node-click'])
 const containerRef = ref(null)
 const svgRef = ref(null)
 
-// Fixed color palette (from ux-design-specification.md)
-const COLORS = [
-  '#E63946', '#457B9D', '#2A9D8F', '#E9C46A', '#F4A261',
-  '#264653', '#8AB17D', '#BABB74', '#1D3557', '#A8DADC',
-  '#E76F51', '#6D597A'
-]
-
 // Graph data
 let nodes = []
 let links = []
@@ -57,31 +46,17 @@ let svg = null
 let g = null
 let linkGroup = null
 let nodeGroup = null
-let legendGroup = null
 let zoomBehavior = null
 let resizeObserver = null
+let maxLinkWeight = 1
 
-// Hidden celltypes for legend toggle
-const hiddenCelltypes = new Set()
-
-// Computed color map for cell types
-const colorMap = computed(() => {
-  if (props.nodeColors) {
-    return props.nodeColors
-  }
-  const celltypeSet = new Set(nodes.map(n => n.name).filter(Boolean))
-  const map = {}
-  let colorIndex = 0
-  celltypeSet.forEach((type) => {
-    map[type] = COLORS[colorIndex % COLORS.length]
-    colorIndex++
-  })
-  return map
-})
-
-// Get node color by celltype name
-function getNodeColor(celltypeName) {
-  return colorMap.value[celltypeName] || '#999'
+// Get edge color based on weight (higher weight = darker color)
+function getEdgeColor(weight) {
+  const normalized = 0.2 + (weight / maxLinkWeight) * 0.8
+  const r = Math.round(parseInt(props.baseColor.slice(1, 3), 16) * normalized)
+  const g = Math.round(parseInt(props.baseColor.slice(3, 5), 16) * normalized)
+  const b = Math.round(parseInt(props.baseColor.slice(5, 7), 16) * normalized)
+  return `rgb(${r}, ${g}, ${b})`
 }
 
 // Get node radius based on weight
@@ -219,6 +194,10 @@ function initGraph() {
 
   if (nodes.length === 0) return
 
+  // Calculate max link weight for color normalization
+  const validWeights = links.map(l => l.weight).filter(w => isFinite(w))
+  maxLinkWeight = Math.max(...validWeights, 1)
+
   // Create SVG
   svg = d3.select(svgRef.value)
     .attr('width', props.width)
@@ -237,6 +216,19 @@ function initGraph() {
   // Create main container
   g = svg.append('g')
 
+  // Add arrow marker for directed edges
+  svg.append('defs').append('marker')
+    .attr('id', 'arrowhead')
+    .attr('viewBox', '0 -5 10 10')
+    .attr('refX', 20)
+    .attr('refY', 0)
+    .attr('markerWidth', 6)
+    .attr('markerHeight', 6)
+    .attr('orient', 'auto')
+    .append('path')
+    .attr('d', 'M0,-5L10,0L0,5')
+    .attr('fill', '#999')
+
   // Create simulation
   simulation = d3.forceSimulation(nodes)
     .force('link', d3.forceLink(links).id(d => d.name).distance(100))
@@ -244,24 +236,25 @@ function initGraph() {
     .force('center', d3.forceCenter(props.width / 2, props.height / 2))
     .force('collision', d3.forceCollide().radius(d => getNodeRadius(d) + 5))
 
-  // Draw links
+  // Draw links (directed with arrow)
   linkGroup = g.append('g').attr('class', 'links')
   const link = linkGroup.selectAll('line')
     .data(links)
     .join('line')
     .attr('class', 'link')
-    .attr('stroke', '#999')
-    .attr('stroke-opacity', 0.6)
+    .attr('stroke', d => getEdgeColor(d.weight))
+    .attr('stroke-opacity', 0.8)
     .attr('stroke-width', d => Math.sqrt(d.weight) * 2)
+    .attr('marker-end', 'url(#arrowhead)')
 
-  // Draw nodes
+  // Draw nodes (统一颜色)
   nodeGroup = g.append('g').attr('class', 'nodes')
   const node = nodeGroup.selectAll('circle')
     .data(nodes)
     .join('circle')
     .attr('class', 'node')
     .attr('r', d => getNodeRadius(d))
-    .attr('fill', d => getNodeColor(d.name))
+    .attr('fill', props.baseColor)
     .attr('stroke', '#fff')
     .attr('stroke-width', 1.5)
     .call(drag(simulation))
@@ -297,11 +290,6 @@ function initGraph() {
       .attr('x', d => d.x)
       .attr('y', d => d.y)
   })
-
-  // Create legend
-  if (props.showLegend) {
-    createLegend()
-  }
 }
 
 // Handle mouse over
@@ -369,82 +357,10 @@ function hideTooltip() {
   }
 }
 
-// Create legend
-function createLegend() {
-  if (legendGroup) {
-    legendGroup.remove()
-  }
-
-  const celltypes = [...new Set(nodes.map(n => n.name).filter(Boolean))]
-
-  legendGroup = svg.append('g')
-    .attr('class', 'legend')
-    .attr('transform', `translate(${props.width - 120}, 20)`)
-
-  // Legend background
-  legendGroup.append('rect')
-    .attr('x', -10)
-    .attr('y', -10)
-    .attr('width', 110)
-    .attr('height', celltypes.length * 22 + 20)
-    .attr('fill', 'rgba(255,255,255,0.9)')
-    .attr('stroke', '#ddd')
-    .attr('rx', 4)
-
-  celltypes.forEach((ct, i) => {
-    const g = legendGroup.append('g')
-      .attr('transform', `translate(0, ${i * 22})`)
-      .style('cursor', 'pointer')
-      .on('click', () => toggleNodes(ct))
-
-    g.append('circle')
-      .attr('cx', 5)
-      .attr('cy', 0)
-      .attr('r', 6)
-      .attr('fill', getNodeColor(ct))
-      .attr('class', 'legend-item')
-
-    g.append('text')
-      .attr('x', 18)
-      .attr('y', 4)
-      .text(ct.length > 12 ? ct.substring(0, 12) + '...' : ct)
-      .attr('font-size', '11px')
-      .attr('fill', '#333')
-  })
-}
-
-// Toggle nodes visibility by celltype
-function toggleNodes(celltype) {
-  if (hiddenCelltypes.has(celltype)) {
-    hiddenCelltypes.delete(celltype)
-  } else {
-    hiddenCelltypes.add(celltype)
-  }
-  updateVisibility()
-}
-
-// Update node visibility
-function updateVisibility() {
-  if (!nodeGroup) return
-
-  nodeGroup.selectAll('circle')
-    .attr('opacity', d => hiddenCelltypes.has(d.name) ? 0.2 : 1)
-
-  nodeGroup.selectAll('text')
-    .attr('opacity', d => hiddenCelltypes.has(d.name) ? 0.2 : 1)
-
-  linkGroup.selectAll('line')
-    .attr('stroke-opacity', d => {
-      const sourceName = d.source.name
-      return hiddenCelltypes.has(sourceName) ? 0.1 : 0.6
-    })
-}
-
 // Watch for data changes
 watch(
   () => props.data,
   async () => {
-    hiddenCelltypes.clear()
     if (simulation) {
       simulation.stop()
       simulation = null
@@ -563,14 +479,6 @@ onBeforeUnmount(() => {
 }
 
 .link {
-  stroke-opacity: 0.6;
-}
-
-.legend-item {
-  cursor: pointer;
-}
-
-.legend-item:hover {
-  opacity: 0.8;
+  stroke-opacity: 0.8;
 }
 </style>
