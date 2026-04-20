@@ -1,4 +1,5 @@
 import os
+import asyncio
 import threading
 import logging
 import time
@@ -181,6 +182,8 @@ class TaskRunner:
             self._task_config_path: Optional[str] = None
             # 追踪上次已知状态，用于检测状态变化
             self._last_known_status: Dict[str, str] = {}
+            # 主asyncio事件循环引用（用于跨线程broadcast）
+            self._main_loop: Optional[asyncio.AbstractEventLoop] = None
             self._initialized = True
 
     def set_timeout_callback(self, callback: Callable[[str], None]):
@@ -193,6 +196,13 @@ class TaskRunner:
 
         # 重建队列：扫描USER_DATA恢复未完成的任务
         self._reconstruct_queue()
+
+        # 保存主asyncio事件循环引用
+        try:
+            self._main_loop = asyncio.get_running_loop()
+            logger.info(f"TaskRunner registered main loop: {self._main_loop}")
+        except RuntimeError:
+            logger.warning("No running asyncio loop during TaskRunner.start()")
 
         self._running = True
         self._worker_thread = threading.Thread(target=self._run_loop, daemon=True, name="TaskRunner-Worker")
@@ -416,6 +426,12 @@ class TaskRunner:
         if not self._task_process.is_alive():
             with self._executing_lock:
                 task_id = self._executing_task
+
+            # 在清理执行状态之前，先广播最终状态
+            if task_id:
+                self._broadcast_final_status(task_id)
+
+            with self._executing_lock:
                 self._executing_task = None
                 self._task_config_path = None
 
@@ -538,53 +554,90 @@ class TaskRunner:
 
     def _check_and_broadcast_status(self):
         """检查状态变化并广播到WebSocket"""
+        # 获取所有需要检查的任务：执行中的 + 排队中的
         with self._executing_lock:
-            task_id = self._executing_task
+            task_ids = []
+            if self._executing_task:
+                task_ids.append(self._executing_task)
+            # 添加排队中的任务
+            queued = self._task_queue.get_all_tasks()
+            for qid in queued:
+                if qid not in task_ids:
+                    task_ids.append(qid)
 
-        if not task_id:
-            return
+        for task_id in task_ids:
+            self._broadcast_task_status(task_id)
 
+    def _broadcast_task_status(self, task_id: str):
+        """检查并广播单个任务的状态变化"""
         try:
             status = self.get_task_status(task_id)
             if not status:
                 return
 
             current_status = status.get('status')
-            last_status = self._last_known_status.get(task_id)
 
-            # 状态发生变化时广播
-            if last_status != current_status:
-                self._last_known_status[task_id] = current_status
-                logger.info(f"Broadcasting status change for task {task_id}: {last_status} -> {current_status}")
+            # 状态发生变化时广播 (锁保护 _last_known_status 的读写)
+            with self._executing_lock:
+                last_status = self._last_known_status.get(task_id)
+                if last_status != current_status:
+                    self._last_known_status[task_id] = current_status
+                else:
+                    return
 
-                # 通过WebSocket广播状态
-                try:
-                    from backend.services.websocket_manager import connection_manager
-                    import asyncio
-                    # 尝试获取运行中的事件循环
-                    try:
-                        loop = asyncio.get_running_loop()
-                    except RuntimeError:
-                        loop = None
+            logger.info(f"Broadcasting status change for task {task_id}: {last_status} -> {current_status}")
 
-                    if loop and loop.is_running():
-                        # 使用 call_soon_threadsafe 确保协程被正确调度到事件循环
-                        # 而非 fire-and-forget 的 create_task
-                        async def broadcast_with_error_handling():
-                            try:
-                                await connection_manager.broadcast_to_task(task_id, status)
-                            except Exception as broadcast_err:
-                                logger.error(f"Broadcast failed: {broadcast_err}")
+            # 通过WebSocket广播状态
+            try:
+                from backend.services.websocket_manager import connection_manager
+                import asyncio
 
-                        loop.call_soon_threadsafe(
-                            lambda: asyncio.create_task(broadcast_with_error_handling())
-                        )
-                    else:
-                        logger.debug(f"No asyncio loop running, status update will be picked up on next poll")
-                except Exception as e:
-                    logger.error(f"Failed to broadcast status: {e}")
+                loop = getattr(self, '_main_loop', None)
+
+                if loop is not None and loop.is_running():
+                    async def _broadcast():
+                        try:
+                            await connection_manager.broadcast_to_task(task_id, status)
+                        except Exception as e:
+                            logger.error(f"Broadcast failed: {e}")
+
+                    loop.call_soon_threadsafe(
+                        lambda: asyncio.create_task(_broadcast())
+                    )
+            except Exception as e:
+                logger.error(f"Failed to broadcast status: {e}")
         except Exception as e:
-            logger.error(f"Error in _check_and_broadcast_status: {e}")
+            logger.error(f"Error in _broadcast_task_status: {e}")
+
+    def _broadcast_final_status(self, task_id: str):
+        """广播任务最终状态（在cleanup之前调用）"""
+        try:
+            status = self.get_task_status(task_id)
+            if not status:
+                return
+
+            current_status = status.get('status')
+            logger.info(f"Broadcasting FINAL status for task {task_id}: {current_status}")
+
+            try:
+                from backend.services.websocket_manager import connection_manager
+                import asyncio
+
+                loop = getattr(self, '_main_loop', None)
+                if loop is not None and loop.is_running():
+                    async def _broadcast():
+                        try:
+                            await connection_manager.broadcast_to_task(task_id, status)
+                        except Exception as e:
+                            logger.error(f"Final broadcast failed: {e}")
+
+                    loop.call_soon_threadsafe(
+                        lambda: asyncio.create_task(_broadcast())
+                    )
+            except Exception as e:
+                logger.error(f"Failed to broadcast final status: {e}")
+        except Exception as e:
+            logger.error(f"Error in _broadcast_final_status: {e}")
 
     def get_queue_status(self) -> Dict[str, Any]:
         with self._executing_lock:

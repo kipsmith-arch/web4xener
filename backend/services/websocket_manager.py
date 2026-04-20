@@ -15,8 +15,7 @@ class ConnectionManager:
         self._lock = asyncio.Lock()
 
     async def connect(self, websocket: WebSocket, task_id: str):
-        """接受WebSocket连接并注册到任务"""
-        await websocket.accept()
+        """注册WebSocket连接到任务"""
         async with self._lock:
             if task_id not in self._connections:
                 self._connections[task_id] = set()
@@ -34,6 +33,7 @@ class ConnectionManager:
 
     async def broadcast_to_task(self, task_id: str, message: dict):
         """向指定任务的所有连接广播消息"""
+        failed_connections = []
         async with self._lock:
             connections = self._connections.get(task_id, set()).copy()
 
@@ -42,7 +42,10 @@ class ConnectionManager:
                 await connection.send_json(message)
             except Exception as e:
                 logger.warning(f"Failed to send to WebSocket: {e}")
-                await self.disconnect(connection, task_id)
+                failed_connections.append(connection)
+
+        for connection in failed_connections:
+            await self.disconnect(connection, task_id)
 
     def get_connection_count(self, task_id: str) -> int:
         """获取指定任务的连接数"""

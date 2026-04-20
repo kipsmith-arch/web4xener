@@ -474,6 +474,17 @@ class AnnotationWorkflow:
                 if celltype_weight_path.exists() and homolo2celltype_path.exists():
                     logger.info("细胞注释")
                     logger.info(f"读取已存在的细胞注释结果: celltype_weight={celltype_weight_path}, homolo2celltype={homolo2celltype_path}")
+                    config['status'] = 'saving'
+                    config['error_msg'] = ''
+                    self._save_config(label, config)
+                    return {
+                        "success": True,
+                        "label": label,
+                        "status": "saving",
+                        "celltype_weight_file": str(celltype_weight_path),
+                        "homolo2celltype_file": str(homolo2celltype_path),
+                        "message": "细胞注释完成（使用缓存）"
+                    }
             else:
                 topk_markers_path = config.get('topk_markers', None)
                 if not topk_markers_path or not str(topk_markers_path).strip():

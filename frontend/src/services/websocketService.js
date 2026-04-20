@@ -12,21 +12,23 @@ class WebSocketService {
     this.pollingTimer = null
     this.onMessage = null
     this.onStatusChange = null
+    // 防止 disconnect 后 onclose 触发重连
+    this._intentionalClose = false
   }
 
   subscribe(taskId, onMessage, onStatusChange) {
     this.taskId = taskId
     this.onMessage = onMessage
     this.onStatusChange = onStatusChange
+    this._intentionalClose = false
     this.connect()
   }
 
   connect() {
     try {
-      // 构建WebSocket URL，使用当前页面相同的协议和主机
       const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
       const host = window.location.host
-      const wsUrl = `${protocol}//${host}/api/ws/status`
+      const wsUrl = `${protocol}//${host}/ws/status`
 
       this.ws = new WebSocket(wsUrl)
 
@@ -45,7 +47,6 @@ class WebSocketService {
           if (this.onStatusChange) {
             this.onStatusChange(data)
           }
-          // 如果是最终状态，关闭连接
           if (['finished', 'failed', 'timeout', 'cancelled'].includes(data.status)) {
             this.disconnect()
           }
@@ -56,7 +57,9 @@ class WebSocketService {
 
       this.ws.onclose = () => {
         console.log('WebSocket closed')
-        this.handleDisconnect()
+        if (!this._intentionalClose) {
+          this.handleDisconnect()
+        }
       }
 
       this.ws.onerror = (error) => {
@@ -70,6 +73,7 @@ class WebSocketService {
   }
 
   handleDisconnect() {
+    if (this._intentionalClose) return
     if (this.reconnectAttempts < MAX_RECONNECT_ATTEMPTS) {
       this.reconnectAttempts++
       console.log(`Attempting to reconnect (${this.reconnectAttempts}/${MAX_RECONNECT_ATTEMPTS})`)
@@ -97,7 +101,6 @@ class WebSocketService {
         this.onStatusChange(data)
       }
 
-      // 如果是最终状态，停止轮询
       if (['finished', 'failed', 'timeout', 'cancelled'].includes(data.status)) {
         this.stopPolling()
         return
@@ -118,6 +121,7 @@ class WebSocketService {
   }
 
   disconnect() {
+    this._intentionalClose = true
     this.stopPolling()
     if (this.ws) {
       try {

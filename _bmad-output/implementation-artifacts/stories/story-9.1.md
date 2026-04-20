@@ -729,6 +729,11 @@ async function handleSubmit() {
 - [x] [Review][Patch] asyncio.create_task() 发送即忘，异常被静默吞掉 [task_runner.py:~570] — FIXED: 使用 `call_soon_threadsafe` + 包装协程捕获异常
 - [x] [Review][Patch] asyncio.get_event_loop() 在 Python 3.10+ 可能抛出 RuntimeError [task_runner.py:~560] — FIXED: 改用 `get_running_loop()` 替代 `get_event_loop()`
 - [x] [Review][Defer] 采用轮询而非事件驱动架构 [task_runner.py:~550] — deferred, pre-existing; spec 明确选择文件轮询以兼容 Windows，这是有意的架构决策
+- [x] [Review][Patch] WebSocket URL路径不匹配，前端连不上后端 [websocketService.js:29] — FIXED: 前端改为 `/ws/status`
+- [x] [Review][Patch] broadcast_to_task死锁风险：disconnect重新获取同一锁 [websocket_manager.py:45] — FIXED: 改为先收集失败连接，锁释放后再断开
+- [x] [Review][Patch] _last_known_status无锁保护，并发读写可能丢失状态更新 [task_runner.py:553-557] — FIXED: 用 _executing_lock 保护读写
+
+---
 
 ---
 
