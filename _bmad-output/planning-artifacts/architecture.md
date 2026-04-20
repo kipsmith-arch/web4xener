@@ -105,7 +105,7 @@ _本文档通过逐步发现过程协作构建。当我们一起完成每个架�
 │  - Axios (HTTP客户端)                       │
 │  - Pinia (状态管理)                         │
 │  - umap-js (UMAP可视化)                     │
-│  - D3.js (基因-细胞类型关系图)               │
+│  - D3.js (细胞类型关系图)               │
 └────────────────────┬────────────────────────┘
                      │ REST API + WebSocket
 ┌────────────────────▼────────────────────────┐
@@ -183,7 +183,7 @@ _本文档通过逐步发现过程协作构建。当我们一起完成每个架�
 | `core/algorithm` | 算法封装 | `XenerWrapper` (单例) |
 | `core/config` | 配置管理 | `load_config`, `save_task_config` |
 | `frontend/components/UmapViewer` | UMAP可视化组件 | UMAP 2D投影渲染 |
-| `frontend/components/GeneCelltypeGraph` | 基因-细胞类型关系图 | D3.js网络图 |
+| `frontend/components/CelltypeCelltypeGraph` | 细胞类型关系图 | D3.js网络图 |
 | `frontend/components/TaskProgress` | 任务进度组件 | 实时状态显示 |
 
 ### 4.3 任务状态机

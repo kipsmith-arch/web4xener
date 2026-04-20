@@ -102,7 +102,7 @@ input_artifacts:
 - Props API设计: data, colors, showLegend, showToolbar
 - 使用defineExpose暴露方法
 
-**Story 8.2 (刚完成)**: GeneCelltypeGraph组件
+**Story 8.2 (刚完成)**: CelltypeCelltypeGraph组件
 - 使用相同的12色色板
 - Props API设计风格一致
 
@@ -132,7 +132,7 @@ const COLORS = [
 ```
 Story 8.1 (UMAP可视化组件) ← 基于 Story 6.2 的实现经验
         │
-Story 8.2 (基因-细胞类型关系图组件) ← 基于 Story 8.1 的组件模式
+Story 8.2 (细胞类型关系图组件) ← 基于 Story 8.1 的组件模式
         │
 Story 8.3 (簇高亮显示功能) ← 基于 Story 8.1 的UmapViewer扩展
 ```

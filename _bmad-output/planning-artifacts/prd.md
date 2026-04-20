@@ -68,7 +68,7 @@ Xener是一个用于单细胞转录组数据分析的生物信息学算法工具
 2. 弹出结果展示窗口
 3. 窗口上半部分展示任务参数和UMAP结果图
 4. 用户可以选择不同簇查看注释详情
-5. 用户可以查看细胞类型权重表格和基因-细胞类型关系图
+5. 用户可以查看细胞类型权重表格和细胞类型关系图
 
 **场景四：细分分析**
 1. 在结果展示窗口下半部分
@@ -140,7 +140,7 @@ Xener是一个用于单细胞转录组数据分析的生物信息学算法工具
 | UMAP可视化 | 展示细胞注释结果的UMAP图 |
 | 簇选择器 | 单选框选择不同簇 |
 | 细胞类型权重 | 按init_weight降序展示权重表格 |
-| 基因-细胞类型关系图 | 展示XML格式的注释关系图 |
+| 细胞类型关系图 | 展示细胞类型之间的关系图 |
 | 文件下载 | 支持下载xener_result.zip、celltype_weight.zip等 |
 
 ### 3.2 用户输入参数
@@ -313,7 +313,7 @@ homolo2celltype: null
 - 簇ID选择器(单选框) - 范围: xener_result[cluster_key].unique()
 - 选中簇的UMAP高亮显示(其他簇显示为灰色)
 - 细胞类型权重表格(celltype_weight.zip，按init_weight降序)
-- 基因-细胞类型关系图(annotation/cluster_X_gene2celltype.xml)
+- 细胞类型关系图(annotation/cluster_X_gene2celltype.xml，仅展示type="celltype"的节点)
 
 **下半部分 - 第二行**:
 - 细分候选选择(两个纵向单选框，不能相同)

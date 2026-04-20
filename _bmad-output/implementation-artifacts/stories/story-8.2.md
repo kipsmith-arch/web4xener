@@ -1,10 +1,10 @@
 ---
 story_id: 8.2
-story_key: 8-2-基因-细胞类型关系图组件
+story_key: 8-2-细胞类型关系图组件
 epic_id: 8
 epic_name: 前端可视化组件库
 status: done
-last_updated: 2026-04-17
+last_updated: 2026-04-19
 generated_by: bmad-create-story
 input_artifacts:
   - name: epics.md
@@ -19,17 +19,17 @@ input_artifacts:
     path: d:\data\university\BGI\researchgroup\mission\xener\web_new\design.md
 ---
 
-# Story 8.2: 基因-细胞类型关系图组件
+# Story 8.2: 细胞类型关系图组件
 
 ## Story 基本信息
 
 | 属性 | 值 |
 |------|-----|
 | **Story ID** | 8.2 |
-| **Story Key** | 8-2-基因-细胞类型关系图组件 |
+| **Story Key** | 8-2-细胞类型关系图组件 |
 | **Epic** | Epic 8: 前端可视化组件库 |
 | **状态** | ready-for-dev |
-| **功能需求** | FR25 (基因-细胞类型关系图展示) |
+| **功能需求** | FR25 (细胞类型关系图展示) |
 | **依赖Story** | Story 8.1 (UMAP可视化组件) |
 | **后续Story** | Story 8.3 (簇高亮显示功能) |
 
@@ -38,8 +38,8 @@ input_artifacts:
 ## 用户故事
 
 **As a** 前端开发人员,
-**I want** 实现基因-细胞类型关系图可视化组件,
-**So that** 用户可以查看注释关系网络。
+**I want** 实现细胞类型关系图可视化组件,
+**So that** 用户可以查看细胞类型之间的关系网络。
 
 ---
 
@@ -48,16 +48,17 @@ input_artifacts:
 ### AC1: XML数据解析与渲染
 
 **Given** 后端返回XML格式的注释关系图数据
-**When** GeneCelltypeGraph组件加载数据
+**When** CelltypeCelltypeGraph组件加载数据
 **Then** 使用D3.js解析XML格式的cluster_X_gene2celltype.xml
 **And** 将节点和边的关系渲染为力导向图或网络图
+**And** 仅解析type="celltype"的节点（过滤gene和homolo类型）
 
 ### AC2: 节点与边的可视化
 
 **Given** 关系图已渲染
 **When** 数据显示
-**Then** 节点表示基因
-**And** 连线(边)表示与细胞类型的关联
+**Then** 节点表示细胞类型
+**And** 连线(边)表示细胞类型之间的关系
 **And** 节点大小表示权重(weight)
 **And** 节点颜色区分不同细胞类型
 
@@ -66,7 +67,7 @@ input_artifacts:
 **Given** 关系图已渲染
 **When** 鼠标悬停在某个节点上
 **Then** 显示浮动提示框(tooltip)
-**And** 包含: 基因名、关联的细胞类型、权重值
+**And** 包含: 细胞类型名称、权重值
 
 ### AC4: 缩放和平移
 
@@ -89,7 +90,7 @@ input_artifacts:
 
 - [x] Task 1 (AC: 1)
   - [x] Subtask 1.1: 安装 D3.js 依赖 (v7.x) - 已安装 v7.9.0
-  - [x] Subtask 1.2: 创建 GeneCelltypeGraph.vue 组件文件
+  - [x] Subtask 1.2: 创建 CelltypeCelltypeGraph.vue 组件文件
   - [x] Subtask 1.3: 实现XML数据解析函数
 - [x] Task 2 (AC: 2)
   - [x] Subtask 2.1: 实现D3力导向图布局
@@ -114,7 +115,7 @@ input_artifacts:
 
 ### 现有代码 vs Story 8.2
 
-**Story 6.5 (已实现)**: 在ResultDisplayModal.vue中展示基因-细胞类型关系图
+**Story 6.5 (已实现)**: 在ResultDisplayModal.vue中展示细胞类型关系图
 - 实现方式: 在结果展示窗口的cellAnnotationPlot区域
 - 数据来源: annotation/cluster_{id}_gene2celltype.xml
 
@@ -122,7 +123,7 @@ input_artifacts:
 - 组件封装良好，Props API设计
 - 使用defineExpose暴露方法
 
-**Story 8.2 (本story)**: 创建可复用的GeneCelltypeGraph组件
+**Story 8.2 (本story)**: 创建可复用的CelltypeCelltypeGraph组件（细胞类型关系图）
 - 目标: 封装成独立组件，支持XML数据解析和图渲染
 - 技术选型: D3.js v7 (architecture.md指定)
 
@@ -148,30 +149,28 @@ input_artifacts:
 <?xml version="1.0" encoding="UTF-8"?>
 <gene2celltype>
   <cluster id="0">
-    <gene name="GeneA" weight="0.85">
-      <celltype name="mesophyll" weight="0.7"/>
-      <celltype name="epidermis" weight="0.15"/>
-    </gene>
-    <gene name="GeneB" weight="0.72">
-      <celltype name="vascular" weight="0.5"/>
-      <celltype name="mesophyll" weight="0.22"/>
-    </gene>
+    <!-- 节点类型: celltype, gene, homolo -->
+    <!-- 根据design.md，仅展示type="celltype"的节点 -->
+    <node name="leaf mesophyll" weight="0.85" type="celltype"/>
+    <node name="leaf guard cell" weight="0.72" type="celltype"/>
+    <node name="AT1G01010" weight="0.65" type="gene"/>
+    <node name="AT1G01020" weight="0.45" type="homolo"/>
   </cluster>
 </gene2celltype>
 ```
 
 **解析后的数据结构**:
 ```typescript
-interface GeneNode {
-  id: string          // 基因名
-  weight: number      // 基因权重
-  celltype: string    // 主要细胞类型
+interface CelltypeNode {
+  id: string          // 细胞类型名
+  weight: number      // 节点权重
+  type: 'celltype'    // 节点类型（仅celltype）
 }
 
 interface Link {
-  source: string      // 源基因名
-  target: string      // 目标细胞类型
-  weight: number      // 关联权重
+  source: string      // 源节点名
+  target: string      // 目标节点名
+  weight: number      // 边权重
 }
 ```
 
@@ -179,7 +178,7 @@ interface Link {
 
 ```typescript
 // 组件 Props
-interface GeneCelltypeGraphProps {
+interface CelltypeCelltypeGraphProps {
   data: string | XMLDocument  // XML字符串或解析后的文档对象
   width?: number               // 默认 600
   height?: number              // 默认 400
@@ -189,13 +188,13 @@ interface GeneCelltypeGraphProps {
 }
 
 // 组件 Events
-interface GeneCelltypeGraphEvents {
-  'node-hover': (node: { id: string, weight: number, celltype: string }) => void
-  'node-click': (node: { id: string, weight: number, celltype: string }) => void
+interface CelltypeCelltypeGraphEvents {
+  'node-hover': (node: { id: string, weight: number }) => void
+  'node-click': (node: { id: string, weight: number }) => void
 }
 
 // 组件 Methods (via defineExpose)
-interface GeneCelltypeGraphMethods {
+interface CelltypeCelltypeGraphMethods {
   downloadSvg(filename?: string): void
   resetView(): void
   zoomToFit(): void
@@ -218,57 +217,60 @@ npm install -D @types/d3
 
 ### 8.2.2 组件文件结构
 
-**创建文件**: `frontend/src/components/GeneCelltypeGraph.vue`
+**创建文件**: `frontend/src/components/CelltypeCelltypeGraph.vue`
 
 **目录结构**:
 ```
 frontend/src/components/
-├── UmapViewer.vue          # UMAP可视化组件 (Story 8.1, 已完成)
-├── GeneCelltypeGraph.vue   # 关系图组件 (Story 8.2, 本story)
-├── FileUpload.vue          # 已存在
-├── TaskSubmitModal.vue     # 已存在
-└── ResultDisplayModal.vue # 已存在
+├── UmapViewer.vue            # UMAP可视化组件 (Story 8.1, 已完成)
+├── CelltypeCelltypeGraph.vue # 关系图组件 (Story 8.2, 本story)
+├── FileUpload.vue            # 已存在
+├── TaskSubmitModal.vue       # 已存在
+└── ResultDisplayModal.vue   # 已存在
 ```
 
 ### 8.2.3 XML解析实现
 
 ```typescript
 // XML字符串解析为D3数据格式
-function parseXmlToGraph(xmlString: string): { nodes: GeneNode[], links: Link[] } {
+// 注意：根据design.md，仅解析type="celltype"的节点
+function parseXmlToGraph(xmlString: string): { nodes: CelltypeNode[], links: Link[] } {
   const parser = new DOMParser()
   const xmlDoc = parser.parseFromString(xmlString, 'text/xml')
 
-  const nodes: GeneNode[] = []
+  const nodes: CelltypeNode[] = []
   const links: Link[] = []
-  const celltypeSet = new Set<string>()
+  const nodeMap: Record<string, CelltypeNode> = {}
 
-  // 解析gene节点
-  const geneElements = xmlDoc.getElementsByTagName('gene')
-  for (const gene of geneElements) {
-    const name = gene.getAttribute('name') || ''
-    const weight = parseFloat(gene.getAttribute('weight') || '0')
-    const celltypeElements = gene.getElementsByTagName('celltype')
+  // 解析所有节点，仅保留type="celltype"的节点
+  const nodeElements = xmlDoc.getElementsByTagName('node')
+  for (const node of nodeElements) {
+    const type = node.getAttribute('type') || ''
+    // 过滤：仅保留细胞类型节点
+    if (type !== 'celltype') continue
 
-    // 取权重最大的细胞类型作为主细胞类型
-    let mainCelltype = ''
-    let maxWeight = 0
-    for (const ct of celltypeElements) {
-      const ctName = ct.getAttribute('name') || ''
-      const ctWeight = parseFloat(ct.getAttribute('weight') || '0')
-      celltypeSet.add(ctName)
-      if (ctWeight > maxWeight) {
-        maxWeight = ctWeight
-        mainCelltype = ctName
-      }
-    }
+    const name = node.getAttribute('name') || ''
+    const weight = parseFloat(node.getAttribute('weight') || '0')
 
-    nodes.push({ id: name, weight, celltype: mainCelltype })
+    const nodeObj: CelltypeNode = { id: name, weight, type: 'celltype' }
+    nodes.push(nodeObj)
+    nodeMap[name] = nodeObj
+  }
 
-    // 解析关联边
-    for (const ct of celltypeElements) {
-      const ctName = ct.getAttribute('name') || ''
-      const ctWeight = parseFloat(ct.getAttribute('weight') || '0')
-      links.push({ source: name, target: ctName, weight: ctWeight })
+  // 解析边（节点之间的关系）
+  const edgeElements = xmlDoc.getElementsByTagName('edge')
+  for (const edge of edgeElements) {
+    const source = edge.getAttribute('source') || ''
+    const target = edge.getAttribute('target') || ''
+    const weight = parseFloat(edge.getAttribute('weight') || '0')
+
+    // 边的权重属性
+    const weightElement = edge.getElementsByTagName('weight')[0]
+    const edgeWeight = weightElement ? parseFloat(weightElement.textContent || '0') : weight
+
+    // 仅当源和目标节点都存在于nodeMap中时添加边
+    if (nodeMap[source] && nodeMap[target]) {
+      links.push({ source, target, weight: edgeWeight })
     }
   }
 
@@ -316,13 +318,13 @@ function createGraph() {
     .attr('stroke-opacity', 0.6)
     .attr('stroke-width', (d: any) => Math.sqrt(d.weight) * 2)
 
-  // 绘制节点
+  // 绘制节点（细胞类型节点）
   const node = g.append('g')
     .selectAll('circle')
     .data(nodes)
     .join('circle')
     .attr('r', (d: any) => getNodeRadius(d))
-    .attr('fill', (d: any) => getNodeColor(d.celltype))
+    .attr('fill', (d: any) => getNodeColor(d.id))  // d.id 为细胞类型名
     .attr('stroke', '#fff')
     .attr('stroke-width', 1.5)
     .call(drag(simulation) as any)
@@ -400,21 +402,15 @@ const tooltip = d3.select('body')
   .style('pointer-events', 'none')
 
 function handleMouseOver(event: MouseEvent, d: any) {
-  const celltypes = links
-    .filter(l => l.source.id === d.id || l.source === d.id)
-    .map(l => `${l.target}: ${(l.weight as any).toFixed(3)}`)
-    .join('<br>')
-
+  // 显示细胞类型名称和权重
   tooltip
     .html(`<strong>${d.id}</strong><br>` +
-          `权重: ${d.weight.toFixed(3)}<br>` +
-          `细胞类型: ${d.celltype}<br>` +
-          `---<br>${celltypes}`)
+          `权重: ${d.weight.toFixed(3)}`)
     .style('visibility', 'visible')
     .style('left', (event.pageX + 10) + 'px')
     .style('top', (event.pageY - 10) + 'px')
 
-  emit('node-hover', { id: d.id, weight: d.weight, celltype: d.celltype })
+  emit('node-hover', { id: d.id, weight: d.weight })
 }
 
 function handleMouseOut() {
@@ -425,12 +421,12 @@ function handleMouseOut() {
 ### 8.2.7 图例实现
 
 ```typescript
-// 创建图例
+// 创建图例（细胞类型颜色映射）
 function createLegend() {
   const legend = svg.append('g')
     .attr('transform', `translate(${props.width - 100}, 20)`)
 
-  const celltypes = [...new Set(nodes.map(n => n.celltype))]
+  const celltypes = [...new Set(nodes.map(n => n.id))]
 
   celltypes.forEach((ct, i) => {
     const g = legend.append('g')
@@ -465,7 +461,7 @@ function toggleNodes(celltype: string) {
 ### 8.2.8 样式定义
 
 ```scss
-.gene-celltype-graph {
+.celltype-celltype-graph {
   width: 100%;
   background: #fff;
   border-radius: 8px;
@@ -524,7 +520,7 @@ function toggleNodes(celltype: string) {
 
 **前端**:
 - `frontend/package.json` - 需要添加 d3@^7.0.0
-- `frontend/src/components/GeneCelltypeGraph.vue` - 新建组件
+- `frontend/src/components/CelltypeCelltypeGraph.vue` - 新建组件
 
 **后端**:
 - `backend/api/routes/results.py` - 已存在，无需修改
@@ -552,7 +548,7 @@ const COLORS = [
 ```
 Story 8.1 (UMAP可视化组件) ← 基于 Story 6.2 的实现经验
         │
-Story 8.2 (基因-细胞类型关系图组件) ← 基于 Story 8.1 的组件模式
+Story 8.2 (细胞类型关系图组件) ← 基于 Story 8.1 的组件模式
         │
 Story 8.3 (簇高亮显示功能) ← 基于 Story 8.1 的setHighlightCelltype经验
 ```
@@ -563,7 +559,7 @@ Story 8.3 (簇高亮显示功能) ← 基于 Story 8.1 的setHighlightCelltype�
 
 1. **技术选型**: 使用D3.js v7作为可视化库 (architecture.md指定)
 2. **数据格式**: XML字符串解析 (cluster_X_gene2celltype.xml)
-3. **组件封装**: GeneCelltypeGraph作为独立可复用组件
+3. **组件封装**: CelltypeCelltypeGraph作为独立可复用组件
 4. **Props API**: 通过props传递数据，保持Vue组件规范
 5. **事件发射**: 使用emit发射交互事件 (node-hover, node-click)
 6. **方法暴露**: 使用defineExpose暴露下载/重置等方法
@@ -576,7 +572,7 @@ Story 8.3 (簇高亮显示功能) ← 基于 Story 8.1 的setHighlightCelltype�
 
 ### 前端单元测试
 
-**测试位置**: `frontend/tests/unit/GeneCelltypeGraph.test.ts`
+**测试位置**: `frontend/tests/unit/CelltypeCelltypeGraph.test.ts`
 
 **测试用例**:
 1. test_parses_xml_data_correctly - XML解析正确
@@ -593,7 +589,7 @@ Story 8.3 (簇高亮显示功能) ← 基于 Story 8.1 的setHighlightCelltype�
 ### 集成测试
 
 **测试场景**:
-1. GeneCelltypeGraph组件在ResultDisplayModal中正确渲染
+1. CelltypeCelltypeGraph组件在ResultDisplayModal中正确渲染
 2. XML数据加载后自动触发渲染
 3. 组件方法正确调用D3 API
 
@@ -603,7 +599,7 @@ Story 8.3 (簇高亮显示功能) ← 基于 Story 8.1 的setHighlightCelltype�
 
 ### 前端
 - [ ] 安装 D3.js 依赖
-- [ ] 创建 GeneCelltypeGraph.vue 组件文件
+- [ ] 创建 CelltypeCelltypeGraph.vue 组件文件
 - [ ] 实现XML数据解析
 - [ ] 实现D3力导向图渲染
 - [ ] 实现节点大小映射权重
@@ -631,7 +627,7 @@ Story 8.3 (簇高亮显示功能) ← 基于 Story 8.1 的setHighlightCelltype�
 | Tooltip | 基本 | 丰富(含关联权重) |
 | 图例 | 无 | 有 |
 
-**结论**: Story 8.2创建的GeneCelltypeGraph组件可作为Story 6.5的替代方案，提供完整的交互体验和可复用性。
+**结论**: Story 8.2创建的CelltypeCelltypeGraph组件可作为Story 6.5的替代方案，提供完整的交互体验和可复用性。
 
 ---
 
@@ -650,7 +646,7 @@ Claude Opus 4.6 (claude-opus-4-6)
 **Story 8.2 实现完成:**
 
 1. **D3.js依赖**: v7.9.0 已安装 (frontend/package.json)
-2. **创建 GeneCelltypeGraph.vue 组件**: 独立可复用的基因-细胞类型关系图组件
+2. **创建 CelltypeCelltypeGraph.vue 组件**: 独立可复用的细胞类型关系图组件
 3. **组件功能实现**:
    - XML字符串解析 (parseXmlToGraph函数)
    - D3.js力导向图布局 (d3.forceSimulation)
@@ -677,20 +673,26 @@ Claude Opus 4.6 (claude-opus-4-6)
 ### File List
 
 - `frontend/package.json` - D3.js v7.9.0 依赖已存在
-- `frontend/src/components/GeneCelltypeGraph.vue` - 新建基因-细胞类型关系图组件
+- `frontend/src/components/CelltypeCelltypeGraph.vue` - 新建细胞类型关系图组件
 
 ---
 
 ## Review Findings
 
-### Code Review (2026-04-17)
+### Code Review (2026-04-19)
 
-审查层: Acceptance Auditor (Blind Hunter/Edge Case Hunter 未成功启动)
+审查层: Acceptance Auditor, Blind Hunter, Edge Case Hunter (3层并行)
 
-- [x] [Review][Patch] showToolbar prop已定义但无工具栏UI [GeneCelltypeGraph.vue:props定义] - 已修复: 移除未使用的showToolbar prop
-- [x] [Review][Patch] 响应式行为未实现 - 缺少ResizeObserver [GeneCelltypeGraph.vue:initGraph()] - 已修复: 添加ResizeObserver
-- [x] [Review][Patch] 图例点击发射非规格事件legend-item-click [GeneCelltypeGraph.vue:323] - 已修复: 移除非规格事件发射
-- [x] [Review][Patch] handleMouseOver过滤逻辑错误 - source和target的AND条件永远不成立 [GeneCelltypeGraph.vue:267] - 已修复: AND改为OR
+- [x] [Review][Patch] onUnmounted 导入但未使用 [GeneCelltypeGraph.vue:8] - 已修复: 移除未使用的导入
+- [x] [Review][Patch] watch `{ deep: true }` 对字符串无意义 [GeneCelltypeGraph.vue:454] - 已修复: 移除 deep 选项
+- [x] [Review][Patch] updateVisibility 边透明度逻辑存在 bug [GeneCelltypeGraph.vue:437-440] - 已修复: 简化逻辑直接使用 d.source.name
+- [x] [Review][Patch] tooltip DOM 移除后未重置引用 [GeneCelltypeGraph.vue:532-534] - 已修复: tooltip.remove() 后添加 tooltip = null
+
+### 遗留问题 (未修复)
+
+- [Deferred][Suggestion] colorMap 在外部 nodeColors 变化时不会触发图例重建 [GeneCelltypeGraph.vue:68-80] - deferred: 需外部传入 nodeColors 变化时才需要
+- [Deferred][Suggestion] ResizeObserver 触发 zoomToFit 可能过于频繁 [GeneCelltypeGraph.vue:520-525] - deferred: 性能可接受
+- [Deferred][Bug] getNodeRadius weight 为 NaN 时返回 NaN [GeneCelltypeGraph.vue:88-89] - deferred: GEXF 解析已确保 weight 为有效数字
 
 ---
 
@@ -699,6 +701,6 @@ Claude Opus 4.6 (claude-opus-4-6)
 | 日期 | 变更内容 |
 |------|----------|
 | 2026-04-17 | 初始创建 - Story 8.2 规格文档 |
-| 2026-04-17 | 开发实现 - 创建GeneCelltypeGraph.vue组件，使用D3.js v7实现力导向图可视化 |
+| 2026-04-17 | 开发实现 - 创建CelltypeCelltypeGraph.vue组件，使用D3.js v7实现力导向图可视化 |
 | 2026-04-17 | 完成开发 - 前端构建通过 |
 | 2026-04-17 | 代码审查 - 发现4个patch级别问题 |

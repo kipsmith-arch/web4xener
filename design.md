@@ -59,6 +59,14 @@ top_num: 30
 - celltype：细胞类型
 - init_weight：细胞类型权重
 
+`cluster_0_gene2celltype.xml`：簇0的基因注释路径，格式为`.xml`，属性内容如下：
+节点属性：
+- name:节点名称
+- weight:节点权重
+- type:节点类型(包含`celltype`, `gene`, `homolo`)
+边属性：
+- weight:边权重
+
 # 初始化环境
 
 这部分代码需要在web应用启动时执行。
@@ -319,7 +327,7 @@ sub_cluster.to_csv(refine_output_path / f"refine_{current_cluster}4{type_str}.zi
 
 该窗口分为上下两个区域展示该任务的执行参数与结果、亚群信息与细分功能。
 在窗口上部分展示该任务的所有参数。展示注释结果的umap(保存于`xener_result.zip`并提供下载)。
-在窗口下部分，第一行展示亚群信息：用户需要先选定簇的ID(单选框，默认0，范围限制为`xener_result[cluster_key].unique()`)。用户选择完成后展示对应簇的位置(整个数据的umap中只有该簇染色,其余为灰色)；展示细胞类型权重表格(文件`celltype_weight.zip`，按照`init_weight`列递减排序)；展示基因到细胞类型的关系(如`cluster_0_gene2celltype.xml`中保存的graph)；
+在窗口下部分，第一行展示亚群信息：用户需要先选定簇的ID(单选框，默认0，范围限制为`xener_result[cluster_key].unique()`)。用户选择完成后展示对应簇的位置(整个数据的umap中只有该簇染色,其余为灰色)；展示细胞类型权重表格(文件`celltype_weight.zip`，按照`init_weight`列递减排序)；展示细胞类型之间的关系(如`cluster_0_gene2celltype.xml`中`type`属性为`celltype`的节点，通过颜色深浅体现权重大小)；
 在窗口下部分，第二行提供细分功能：用户选取两个细分候选细胞类型(纵向两个单选框且不能相同，范围限制为`celltype_weight['celltype'].unique()`)并点击生成，展示该簇细分后umap(保存于`refine_{current_cluster}4{type_str}.zip`并提供下载)。
 
 # 系统设计

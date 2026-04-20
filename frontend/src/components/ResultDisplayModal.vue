@@ -136,19 +136,23 @@
           <!-- 基因-细胞类型关系图 -->
           <el-col :span="12">
             <div class="panel">
-              <div class="panel-title">基因-细胞类型关系图</div>
-              <div
-                ref="geneGraphContainer"
-                class="gene-graph-container"
-                v-loading="loadingGeneGraph"
-                empty-text="请先选择簇"
-              >
+              <div class="panel-title">细胞类型关系图</div>
+              <div class="gene-graph-container" v-loading="loadingGeneGraph">
                 <div v-if="!selectedCluster" class="empty-text">请先选择簇</div>
+                <GeneCelltypeGraph
+                  v-else-if="geneGraphData"
+                  ref="geneGraphComponent"
+                  :data="geneGraphData"
+                  :width="350"
+                  :height="360"
+                  :show-legend="true"
+                  @node-click="handleGraphNodeClick"
+                />
               </div>
               <el-button
                 type="primary"
                 size="small"
-                :disabled="!selectedCluster"
+                :disabled="!selectedCluster || !geneGraphComponent"
                 :loading="downloadingGeneGraph"
                 @click="handleDownloadGeneGraph"
                 style="margin-top: 8px;"
@@ -229,10 +233,11 @@
 </template>
 
 <script setup>
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, onUnmounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import * as d3 from 'd3'
 import axios from 'axios'
+import GeneCelltypeGraph from './GeneCelltypeGraph.vue'
 import {
   getClusters,
   getCelltypes,
@@ -287,7 +292,8 @@ const celltypeWeights = ref([])
 const loadingWeights = ref(false)
 
 // 基因关系图
-const geneGraphContainer = ref(null)
+const geneGraphData = ref(null)
+const geneGraphComponent = ref(null)
 const loadingGeneGraph = ref(false)
 
 // UMAP
@@ -316,9 +322,6 @@ const downloadingCelltypeWeight = ref(false)
 const generating = ref(false)
 const isRefining = ref(false)
 const generateError = ref('')
-
-// D3 力导向图 simulation 引用，用于防止内存泄漏
-let geneGraphSimulation = null
 
 // 进行中的请求 AbortController，用于取消过时请求
 let pendingClusterController = null
@@ -991,12 +994,6 @@ async function handleClusterChange(cluster) {
   generateError.value = ''
   refineResult.value = null
 
-  // 停止旧的 geneGraph simulation
-  if (geneGraphSimulation) {
-    geneGraphSimulation.stop()
-    geneGraphSimulation = null
-  }
-
   // 加载权重表格
   loadingWeights.value = true
   pendingClusterController = new AbortController()
@@ -1019,14 +1016,11 @@ async function handleClusterChange(cluster) {
   try {
     const taskId = props.taskInfo.label
     const xmlContent = await getGeneGraph(taskId, cluster)
-    renderGeneGraph(xmlContent)
+    geneGraphData.value = xmlContent
   } catch (error) {
     if (axios.isCancel(error)) return
     console.error('加载基因关系图失败:', error)
-    if (geneGraphContainer.value) {
-      // 使用 textContent 防止 XSS
-      geneGraphContainer.value.textContent = '加载基因关系图失败'
-    }
+    geneGraphData.value = null
   } finally {
     loadingGeneGraph.value = false
   }
@@ -1052,15 +1046,8 @@ function handleClusterClear() {
     pendingClusterController.abort()
     pendingClusterController = null
   }
-  // 停止 geneGraph simulation
-  if (geneGraphSimulation) {
-    geneGraphSimulation.stop()
-    geneGraphSimulation = null
-  }
-  // 清除基因关系图容器内容
-  if (geneGraphContainer.value) {
-    d3.select(geneGraphContainer.value).selectAll('*').remove()
-  }
+  // 清除基因关系图数据
+  geneGraphData.value = null
   // 重新渲染UMAP，无高亮
   if (umapData.value) {
     renderUmap(umapCanvas.value, umapData.value, null, null)
@@ -1074,167 +1061,14 @@ function handleCandidateChange() {
   // 检查是否选择了相同的细胞类型
   if (candidateCelltype1.value && candidateCelltype2.value) {
     if (candidateCelltype1.value === candidateCelltype2.value) {
-      generateError.value = '两个候选细胞类型不能相同'
+  generateError.value = '两个候选细胞类型不能相同'
     }
   }
 }
 
-// 渲染基因关系图 (使用D3.js力导向图)
-function renderGeneGraph(xmlContent) {
-  if (!geneGraphContainer.value) return
-
-  // 停止旧的 simulation，防止内存泄漏
-  if (geneGraphSimulation) {
-    geneGraphSimulation.stop()
-    geneGraphSimulation = null
-  }
-
-  // 清空容器
-  d3.select(geneGraphContainer.value).selectAll('*').remove()
-
-  // 解析XML数据
-  const parser = new DOMParser()
-  const xmlDoc = parser.parseFromString(xmlContent, 'text/xml')
-
-  // 检查XML解析错误
-  if (xmlDoc.querySelectorAll('parsererror').length > 0) {
-    console.error('XML解析失败:', xmlDoc.querySelector('parsererror').textContent)
-    // 使用 textContent 防止 XSS
-    geneGraphContainer.value.textContent = '关系图数据格式错误'
-    return
-  }
-
-  // 提取节点和边
-  const nodes = []
-  const links = []
-  const nodeMap = {}
-
-  // 解析节点 (基因和细胞类型)
-  xmlDoc.querySelectorAll('node').forEach(node => {
-    const id = node.getAttribute('id')
-    const type = node.getAttribute('type') || 'gene'
-    const label = node.querySelector('label')?.textContent || id
-    const weight = parseFloat(node.querySelector('weight')?.textContent) || 1
-
-    const nodeObj = { id, type, label, weight }
-    nodes.push(nodeObj)
-    nodeMap[id] = nodeObj
-  })
-
-  // 解析边 (关系)
-  xmlDoc.querySelectorAll('edge').forEach(edge => {
-    const source = edge.getAttribute('source')
-    const target = edge.getAttribute('target')
-    const weight = parseFloat(edge.querySelector('weight')?.textContent) || 1
-
-    if (nodeMap[source] && nodeMap[target]) {
-      links.push({ source, target, weight })
-    }
-  })
-
-  if (nodes.length === 0) {
-    // 使用 textContent 防止 XSS
-    geneGraphContainer.value.textContent = '关系图数据为空'
-    return
-  }
-
-  // 创建D3力导向图
-  const container = geneGraphContainer.value
-  const width = container.clientWidth || 350
-  const height = 360
-
-  const svg = d3.select(container)
-    .append('svg')
-    .attr('width', width)
-    .attr('height', height)
-    .attr('viewBox', [0, 0, width, height])
-
-  // 定义缩放行为
-  const zoom = d3.zoom()
-    .scaleExtent([0.5, 3])
-    .on('zoom', (event) => {
-      g.attr('transform', event.transform)
-    })
-
-  svg.call(zoom)
-
-  const g = svg.append('g')
-
-  // 创建力导向模拟
-  geneGraphSimulation = d3.forceSimulation(nodes)
-    .force('link', d3.forceLink(links).id(d => d.id).distance(60))
-    .force('charge', d3.forceManyBody().strength(-150))
-    .force('center', d3.forceCenter(width / 2, height / 2))
-    .force('collision', d3.forceCollide().radius(20))
-
-  // 绘制边
-  const link = g.append('g')
-    .attr('class', 'links')
-    .selectAll('line')
-    .data(links)
-    .join('line')
-    .attr('stroke', '#999')
-    .attr('stroke-opacity', 0.6)
-    .attr('stroke-width', d => Math.sqrt(d.weight) * 2)
-
-  // 绘制节点
-  const node = g.append('g')
-    .attr('class', 'nodes')
-    .selectAll('g')
-    .data(nodes)
-    .join('g')
-    .call(d3.drag()
-      .on('start', dragstarted)
-      .on('drag', dragged)
-      .on('end', dragended))
-
-  // 节点圆形
-  node.append('circle')
-    .attr('r', d => 5 + d.weight * 8)
-    .attr('fill', d => d.type === 'gene' ? '#457B9D' : '#2A9D8F')
-    .attr('stroke', '#fff')
-    .attr('stroke-width', 1.5)
-
-  // 节点标签
-  node.append('text')
-    .text(d => d.label.length > 10 ? d.label.substring(0, 10) + '...' : d.label)
-    .attr('x', 8)
-    .attr('y', 4)
-    .attr('font-size', '9px')
-    .attr('fill', '#333')
-
-  // 悬停提示
-  node.append('title')
-    .text(d => `${d.label}\n类型: ${d.type}\n权重: ${d.weight.toFixed(4)}`)
-
-  // 更新位置
-  geneGraphSimulation.on('tick', () => {
-    link
-      .attr('x1', d => d.source.x)
-      .attr('y1', d => d.source.y)
-      .attr('x2', d => d.target.x)
-      .attr('y2', d => d.target.y)
-
-    node.attr('transform', d => `translate(${d.x},${d.y})`)
-  })
-
-  // 拖拽函数
-  function dragstarted(event) {
-    if (!event.active) geneGraphSimulation.alphaTarget(0.3).restart()
-    event.subject.fx = event.subject.x
-    event.subject.fy = event.subject.y
-  }
-
-  function dragged(event) {
-    event.subject.fx = event.x
-    event.subject.fy = event.y
-  }
-
-  function dragended(event) {
-    if (!event.active) geneGraphSimulation.alphaTarget(0)
-    event.subject.fx = null
-    event.subject.fy = null
-  }
+// 图节点点击处理
+function handleGraphNodeClick(node) {
+  // 可根据需要扩展功能，如高亮相关节点
 }
 
 // 生成细分

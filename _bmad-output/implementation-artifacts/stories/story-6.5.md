@@ -1,10 +1,10 @@
 ---
 story_id: 6.5
-story_key: 6-5-基因-细胞类型关系图展示
+story_key: 6-5-细胞类型关系图展示
 epic_id: 6
 epic_name: 结果展示与下载
 status: review
-last_updated: 2026-04-17
+last_updated: 2026-04-19
 generated_by: bmad-create-story
 input_artifacts:
   - name: epics.md
@@ -19,14 +19,14 @@ input_artifacts:
     path: d:\data\university\BGI\researchgroup\mission\xener\web_new\_bmad-output\implementation-artifacts\6-4-细胞类型权重表格.md
 ---
 
-# Story 6.5: 基因-细胞类型关系图展示
+# Story 6.5: 细胞类型关系图展示
 
 ## Story 基本信息
 
 | 属性 | 值 |
 |------|-----|
 | **Story ID** | 6.5 |
-| **Story Key** | 6-5-基因-细胞类型关系图展示 |
+| **Story Key** | 6-5-细胞类型关系图展示 |
 | **Epic** | Epic 6: 结果展示与下载 |
 | **状态** | ready-for-dev |
 | **功能需求** | FR25, UX-DR11部分 (关系图部分) |
@@ -37,27 +37,28 @@ input_artifacts:
 ## 用户故事
 
 **As a** 用户,
-**I want** 查看选中簇的基因-细胞类型关系图,
-**So that** 了解注释的详细信息。
+**I want** 查看选中簇的细胞类型关系图,
+**So that** 了解细胞类型之间的关系。
 
 ---
 
 ## 验收 Criteria (BDD格式)
 
-### AC1: 加载基因-细胞类型关系图数据
+### AC1: 加载细胞类型关系图数据
 
 **Given** 用户在结果展示窗口
 **When** 用户选择某个簇ID后
-**Then** 调用后端API获取基因-细胞类型关系图数据
+**Then** 调用后端API获取细胞类型关系图数据
 **And** 从 `{label}/output/annotation/cluster_{id}_gene2celltype.xml` 读取数据
+**And** 解析时仅保留type="celltype"的节点
 
 ### AC2: 渲染关系图
 
 **Given** 成功加载关系图数据
 **When** 渲染关系图
 **Then** 使用 D3.js 或 Cytoscape.js 渲染图结构
-**And** 节点表示基因，连线表示与细胞类型的关联
-**And** 不同节点类型使用不同颜色 (基因节点: #457B9D, 细胞类型节点: #2A9D8F)
+**And** 节点表示细胞类型，边表示细胞类型之间的关系
+**And** 节点颜色区分不同细胞类型
 **And** 关系图高度固定为360px (与权重表格一致)
 **And** 超过高度时图形区域可滚动
 
@@ -65,7 +66,7 @@ input_artifacts:
 
 **Given** 关系图已渲染
 **When** 用户鼠标悬停在节点上
-**Then** 显示详细信息(基因名、关联细胞类型、权重值)
+**Then** 显示详细信息(细胞类型名称、权重值)
 
 ### AC4: 图形交互
 
@@ -79,22 +80,22 @@ input_artifacts:
 
 **Given** 用户在结果展示窗口
 **When** 用户选择不同簇ID
-**Then** 刷新基因-细胞类型关系图显示对应簇的数据
+**Then** 刷新细胞类型关系图显示对应簇的数据
 
 ---
 
 ## 前端实现任务
 
-### 6.5.1 添加基因-细胞类型关系图API函数
+### 6.5.1 添加细胞类型关系图API函数
 
 **实现位置**: `frontend/src/api/results.js`
 
 **新增函数**:
 ```javascript
-// 获取基因-细胞类型关系图数据 (XML格式)
-export const getGeneCelltypeGraph = async (taskId, clusterId) => {
+// 获取细胞类型关系图数据 (XML格式)
+export const getCelltypeCelltypeGraph = async (taskId, clusterId) => {
   const response = await axios.get(
-    `/api/tasks/${taskId}/result/gene-celltype-graph`,
+    `/api/tasks/${taskId}/result/celltype-celltype-graph`,
     {
       params: { cluster_id: clusterId }
     }
@@ -109,43 +110,44 @@ export const getGeneCelltypeGraph = async (taskId, clusterId) => {
 
 **新增响应式变量**:
 ```javascript
-// 基因-细胞类型关系图相关状态
-const geneCelltypeGraphData = ref(null)
-const geneCelltypeGraphLoading = ref(false)
+// 细胞类型关系图相关状态
+const celltypeCelltypeGraphData = ref(null)
+const celltypeCelltypeGraphLoading = ref(false)
 ```
 
-### 6.5.3 添加 loadGeneCelltypeGraph 函数
+### 6.5.3 添加 loadCelltypeCelltypeGraph 函数
 
 **实现位置**: `frontend/src/components/ResultDisplayModal.vue`
 
 **新增函数**:
 ```javascript
-// 加载基因-细胞类型关系图数据
-async function loadGeneCelltypeGraph(taskId, clusterId) {
-  geneCelltypeGraphLoading.value = true
+// 加载细胞类型关系图数据
+async function loadCelltypeCelltypeGraph(taskId, clusterId) {
+  celltypeCelltypeGraphLoading.value = true
   try {
-    const data = await getGeneCelltypeGraph(taskId, clusterId)
-    geneCelltypeGraphData.value = data
+    const data = await getCelltypeCelltypeGraph(taskId, clusterId)
+    celltypeCelltypeGraphData.value = data
     // 渲染关系图
-    renderGeneCelltypeGraph(graphContainer.value, data)
+    renderCelltypeCelltypeGraph(graphContainer.value, data)
   } catch (error) {
-    console.error('加载基因-细胞类型关系图失败:', error)
-    geneCelltypeGraphData.value = null
+    console.error('加载细胞类型关系图失败:', error)
+    celltypeCelltypeGraphData.value = null
     ElMessage.error('加载关系图失败')
   } finally {
-    geneCelltypeGraphLoading.value = false
+    celltypeCelltypeGraphLoading.value = false
   }
 }
 ```
 
-### 6.5.4 添加 renderGeneCelltypeGraph 函数
+### 6.5.4 添加 renderCelltypeCelltypeGraph 函数
 
 **实现位置**: `frontend/src/components/ResultDisplayModal.vue`
 
 **新增函数**:
 ```javascript
-// 渲染基因-细胞类型关系图 (使用D3.js)
-function renderGeneCelltypeGraph(container, data) {
+// 渲染细胞类型关系图 (使用D3.js)
+// 注意：根据design.md，仅解析type="celltype"的节点
+function renderCelltypeCelltypeGraph(container, data) {
   if (!container || !data) return
 
   // 清空容器
@@ -160,19 +162,20 @@ function renderGeneCelltypeGraph(container, data) {
   const links = []
   const nodeMap = {}
 
-  // 解析节点 (基因和细胞类型)
+  // 解析节点 (仅保留type="celltype"的节点)
   xmlDoc.querySelectorAll('node').forEach(node => {
-    const id = node.getAttribute('id')
-    const type = node.getAttribute('type') || 'gene'
-    const label = node.querySelector('label')?.textContent || id
-    const weight = parseFloat(node.querySelector('weight')?.textContent) || 1
+    const type = node.getAttribute('type')
+    if (type !== 'celltype') return  // 过滤gene和homolo节点
 
-    const nodeObj = { id, type, label, weight }
+    const id = node.getAttribute('name')
+    const weight = parseFloat(node.getAttribute('weight') || '1')
+
+    const nodeObj = { id, type: 'celltype', weight }
     nodes.push(nodeObj)
     nodeMap[id] = nodeObj
   })
 
-  // 解析边 (关系)
+  // 解析边 (细胞类型之间的关系)
   xmlDoc.querySelectorAll('edge').forEach(edge => {
     const source = edge.getAttribute('source')
     const target = edge.getAttribute('target')
@@ -221,7 +224,7 @@ function renderGeneCelltypeGraph(container, data) {
     .attr('stroke-opacity', 0.6)
     .attr('stroke-width', d => Math.sqrt(d.weight))
 
-  // 绘制节点
+  // 绘制节点（细胞类型节点）
   const node = g.append('g')
     .attr('class', 'nodes')
     .selectAll('g')
@@ -232,16 +235,16 @@ function renderGeneCelltypeGraph(container, data) {
       .on('drag', dragged)
       .on('end', dragended))
 
-  // 节点圆形
+  // 节点圆形（颜色基于细胞类型）
   node.append('circle')
     .attr('r', d => 5 + d.weight * 10)
-    .attr('fill', d => d.type === 'gene' ? '#457B9D' : '#2A9D8F')
+    .attr('fill', d => getCelltypeColor(d.id))
     .attr('stroke', '#fff')
     .attr('stroke-width', 1.5)
 
   // 节点标签
   node.append('text')
-    .text(d => d.label)
+    .text(d => d.id)
     .attr('x', 8)
     .attr('y', 4)
     .attr('font-size', '10px')
@@ -249,7 +252,7 @@ function renderGeneCelltypeGraph(container, data) {
 
   // 悬停提示
   node.append('title')
-    .text(d => `${d.label}\n类型: ${d.type}\n权重: ${d.weight.toFixed(4)}`)
+    .text(d => `${d.id}\n权重: ${d.weight.toFixed(4)}`)
 
   // 更新位置
   simulation.on('tick', () => {
@@ -303,8 +306,8 @@ async function handleClusterChange(clusterId) {
   highlightedCelltype.value = null
   renderUmap(umapCanvas.value, umapData.value, clusterId, null)
   await loadCelltypeWeight(taskInfo.value.label)
-  // 加载基因-细胞类型关系图
-  await loadGeneCelltypeGraph(taskInfo.value.label, clusterId)
+  // 加载细胞类型关系图
+  await loadCelltypeCelltypeGraph(taskInfo.value.label, clusterId)
 }
 ```
 
@@ -315,13 +318,13 @@ async function handleClusterChange(clusterId) {
 **在细胞类型权重表格旁边添加关系图区域**:
 
 ```vue
-<!-- 基因-细胞类型关系图 -->
-<div class="gene-celltype-graph-section" v-if="geneCelltypeGraphData">
-  <h4>基因-细胞类型关系图</h4>
-  <div ref="graphContainer" class="graph-container" v-loading="geneCelltypeGraphLoading"></div>
+<!-- 细胞类型关系图 -->
+<div class="celltype-celltype-graph-section" v-if="celltypeCelltypeGraphData">
+  <h4>细胞类型关系图</h4>
+  <div ref="graphContainer" class="graph-container" v-loading="celltypeCelltypeGraphLoading"></div>
 </div>
-<div v-else-if="!geneCelltypeGraphLoading" class="no-data-tip">
-  暂无基因-细胞类型关系图数据
+<div v-else-if="!celltypeCelltypeGraphLoading" class="no-data-tip">
+  暂无细胞类型关系图数据
 </div>
 ```
 
@@ -331,14 +334,14 @@ async function handleClusterChange(clusterId) {
 
 **新增样式**:
 ```css
-.gene-celltype-graph-section {
+.celltype-celltype-graph-section {
   margin-top: 20px;
   padding: 16px;
   background: #fafafa;
   border-radius: 4px;
 }
 
-.gene-celltype-graph-section h4 {
+.celltype-celltype-graph-section h4 {
   margin: 0 0 12px 0;
   font-size: 14px;
   font-weight: 500;
@@ -376,11 +379,11 @@ import * as d3 from 'd3'
 
 ## 后端实现任务
 
-### 6.5.9 添加获取基因-细胞类型关系图API端点
+### 6.5.9 添加获取细胞类型关系图API端点
 
 **实现位置**: `backend/api/routes/results.py`
 
-**端点**: `GET /api/tasks/{task_id}/result/gene-celltype-graph`
+**端点**: `GET /api/tasks/{task_id}/result/celltype-celltype-graph`
 
 **Query参数**:
 - `cluster_id`: 簇ID (int)
@@ -399,13 +402,13 @@ import * as d3 from 'd3'
 3. 读取XML文件内容
 4. 返回XML字符串
 
-### 6.5.10 添加 GeneCelltypeGraphResponse Pydantic模型
+### 6.5.10 添加 CelltypeCelltypeGraphResponse Pydantic模型
 
 **实现位置**: `backend/api/routes/results.py`
 
 **新增模型**:
 ```python
-class GeneCelltypeGraphResponse(BaseModel):
+class CelltypeCelltypeGraphResponse(BaseModel):
     xml: str
     cluster_id: int
 ```
@@ -423,17 +426,18 @@ class GeneCelltypeGraphResponse(BaseModel):
 <?xml version="1.0" encoding="UTF-8"?>
 <graph>
   <nodes>
-    <node id="gene_001" type="gene">
-      <label>AT1G01010</label>
-      <weight>0.8543</weight>
-    </node>
+    <!-- 根据design.md，仅type="celltype"的节点需要展示 -->
     <node id="celltype_001" type="celltype">
       <label>leaf mesophyll</label>
+      <weight>0.8543</weight>
+    </node>
+    <node id="celltype_002" type="celltype">
+      <label>leaf guard cell</label>
       <weight>0.7231</weight>
     </node>
   </nodes>
   <edges>
-    <edge source="gene_001" target="celltype_001">
+    <edge source="celltype_001" target="celltype_002">
       <weight>0.5</weight>
     </edge>
   </edges>
@@ -448,9 +452,7 @@ class GeneCelltypeGraphResponse(BaseModel):
 - `forceCenter`: 中心力，将图聚集在容器中心
 - `forceCollide`: 碰撞检测，防止节点重叠
 
-**颜色方案** (根据UX规范):
-- 基因节点: #457B9D (深海蓝)
-- 细胞类型节点: #2A9D8F (青绿)
+**颜色方案** (根据UX规范，使用细胞类型固定色板)
 
 ### 性能优化
 
@@ -466,11 +468,11 @@ class GeneCelltypeGraphResponse(BaseModel):
 
 **前端**:
 - `frontend/src/components/ResultDisplayModal.vue` - 已有组件，添加关系图展示
-- `frontend/src/api/results.js` - 已有API模块，添加 getGeneCelltypeGraph 函数
+- `frontend/src/api/results.js` - 已有API模块，添加 getCelltypeCelltypeGraph 函数
 - `d3` - D3.js v7 用于关系图渲染
 
 **后端**:
-- `backend/api/routes/results.py` - 添加 gene-celltype-graph 端点
+- `backend/api/routes/results.py` - 添加 celltype-celltype-graph 端点
 
 ### 前置条件
 
@@ -487,7 +489,7 @@ Story 6.3 (簇高亮显示) ───────────────┘
           │
 Story 6.4 (细胞类型权重表格) ◄─── (当前Story前置)
           │
-Story 6.5 (基因-细胞类型关系图展示) ◄─── (当前Story)
+Story 6.5 (细胞类型关系图展示) ◄─── (当前Story)
           │
 Story 6.6 (文件下载功能)
 ```
@@ -501,7 +503,7 @@ Story 6.4 已在 `ResultDisplayModal.vue` 中实现了:
 
 Story 6.5 需要:
 - 添加 `geneCelltypeGraphData`, `geneCelltypeGraphLoading` 状态变量
-- 在 `handleClusterChange` 中添加 `loadGeneCelltypeGraph` 调用
+- 在 `handleClusterChange` 中添加 `loadCelltypeCelltypeGraph` 调用
 - 添加关系图UI和数据展示
 
 ---
@@ -545,7 +547,7 @@ Story 6.5 需要:
 
 ### 后端
 - [x] 在 `results.py` 添加 `GET /api/tasks/{task_id}/result/gene-graph` 端点 (已存在)
-- [x] 添加 `GeneCelltypeGraphResponse` Pydantic模型 (已存在)
+- [x] 添加 `CelltypeCelltypeGraphResponse` Pydantic模型 (已存在)
 - [x] 实现文件路径构建和验证逻辑 (已存在)
 - [x] 实现XML文件读取和响应 (已存在)
 - [x] 添加单元测试 (已存在)
@@ -554,7 +556,7 @@ Story 6.5 需要:
 - [x] 安装 D3.js 依赖 (`npm install d3@7`)
 - [x] 在 `results.js` 添加 `getGeneGraph` 函数 (已存在)
 - [x] 添加 `geneCelltypeGraphData` 和 `geneCelltypeGraphLoading` 状态变量 (已存在)
-- [x] 添加 `loadGeneCelltypeGraph` 函数 (已存在)
+- [x] 添加 `loadCelltypeCelltypeGraph` 函数 (已存在)
 - [x] 添加 `renderGeneGraph` 函数 (D3.js力导向图) - **已增强**
 - [x] 修改 `handleClusterChange` 调用关系图加载 (已存在)
 - [x] 添加关系图UI组件 (已存在)
@@ -595,7 +597,7 @@ Claude Opus 4.6 (claude-opus-4-6)
    - 边宽度根据 weight 动态调整
 
 3. **验收标准满足情况**:
-   - AC1: ✅ 加载基因-细胞类型关系图数据 - `handleClusterChange` 调用 `getGeneGraph`
+   - AC1: ✅ 加载细胞类型关系图数据 - `handleClusterChange` 调用 `getCelltypeCelltypeGraph`
    - AC2: ✅ 渲染关系图 - D3.js 力导向图，节点表示基因/细胞类型
    - AC3: ✅ 节点悬停显示详情 - SVG title 元素
    - AC4: ✅ 图形交互 - 支持缩放、拖拽平移、节点拖拽

@@ -99,7 +99,7 @@ USER_DATA/{label}/
 
 **新增前端可视化库 (基于implementation-readiness-report):**
 - `umap-js` 或 `plotly.js` - UMAP可视化渲染
-- `D3.js` 或 `Cytoscape.js` - 基因-细胞类型关系图可视化
+- `D3.js` 或 `Cytoscape.js` - 细胞类型关系图可视化
 
 **新增实时通信 (基于implementation-readiness-report):**
 - WebSocket (`/api/ws/status`) - 任务状态实时推送
@@ -480,7 +480,7 @@ So that 指定细分分析的目标。
 **Given** 用户选择了一个簇
 **When** 簇选择变化
 **Then** 刷新细胞类型权重表格
-**And** 刷新基因-细胞类型关系图
+**And** 刷新细胞类型关系图
 
 **Given** 用户在两个下拉菜单中选择了候选细胞类型
 **When** 两个选择不同时
@@ -583,10 +583,10 @@ So that 了解注释的置信度。
 **And** 按init_weight列降序排列
 **And** 显示列: celltype, init_weight, cluster_count
 
-### Story 6.5: 基因-细胞类型关系图展示
+### Story 6.5: 细胞类型关系图展示
 
 As a 用户,
-I want 查看选中簇的基因-细胞类型关系图,
+I want 查看选中簇的细胞类型关系图,
 So that 了解注释的详细信息。
 
 **Acceptance Criteria:**
@@ -594,7 +594,7 @@ So that 了解注释的详细信息。
 **Given** 用户选择了某个簇
 **When** 页面刷新
 **Then** 读取 {label}/output/annotation/cluster_{id}_gene2celltype.xml
-**And** 渲染基因-细胞类型关系图
+**And** 渲染细胞类型关系图
 **And** 展示节点和边的关系
 
 ### Story 6.6: 文件下载功能
@@ -656,7 +656,7 @@ So that 用户无需手动重启任务。
 
 ## Epic 8: 前端可视化组件库
 
-实现UMAP可视化和基因-细胞类型关系图的可视化组件。
+实现UMAP可视化和细胞类型关系的可视化组件。
 
 ### Story 8.1: UMAP可视化组件
 
@@ -683,18 +683,18 @@ So that 用户可以直观查看细胞类型分布。
 **When** 触发下载
 **Then** 将当前视图导出为PNG格式图片
 
-### Story 8.2: 基因-细胞类型关系图组件
+### Story 8.2: 细胞类型关系图组件
 
 As a 前端开发人员,
-I want 实现基因-细胞类型关系图可视化组件,
+I want 实现细胞类型关系图可视化组件,
 So that 用户可以查看注释关系网络。
 
 **Acceptance Criteria:**
 
 **Given** 后端返回XML格式的注释关系图数据
-**When** GeneCelltypeGraph组件加载数据
+**When** CelltypeCelltypeGraph组件加载数据
 **Then** 使用D3.js或Cytoscape.js解析并渲染图结构
-**And** 节点表示基因，连线表示与细胞类型的关联
+**And** 节点表示细胞类型（仅展示type="celltype"的节点），边表示细胞类型之间的关系
 **And** 节点大小表示权重
 **And** 节点悬停显示详细信息(基因名、关联细胞类型、权重值)
 

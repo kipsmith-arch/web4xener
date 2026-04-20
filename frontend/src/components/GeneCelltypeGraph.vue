@@ -5,7 +5,7 @@
 </template>
 
 <script setup>
-import { ref, watch, onMounted, onBeforeUnmount, computed, onUnmounted } from 'vue'
+import { ref, watch, onMounted, onBeforeUnmount, computed } from 'vue'
 import * as d3 from 'd3'
 
 // Props
@@ -69,7 +69,7 @@ const colorMap = computed(() => {
   if (props.nodeColors) {
     return props.nodeColors
   }
-  const celltypeSet = new Set(nodes.map(n => n.celltype).filter(Boolean))
+  const celltypeSet = new Set(nodes.map(n => n.name).filter(Boolean))
   const map = {}
   let colorIndex = 0
   celltypeSet.forEach((type) => {
@@ -79,9 +79,9 @@ const colorMap = computed(() => {
   return map
 })
 
-// Get node color by celltype
-function getNodeColor(celltype) {
-  return colorMap.value[celltype] || '#999'
+// Get node color by celltype name
+function getNodeColor(celltypeName) {
+  return colorMap.value[celltypeName] || '#999'
 }
 
 // Get node radius based on weight
@@ -89,44 +89,95 @@ function getNodeRadius(d) {
   return Math.max(5, Math.min(20, d.weight * 30))
 }
 
-// Parse XML to graph data
+// Parse GEXF XML to graph data
 function parseXmlToGraph(xmlString) {
   const parser = new DOMParser()
   const xmlDoc = parser.parseFromString(xmlString, 'text/xml')
 
-  const parsedNodes = []
-  const parsedLinks = []
+  const allNodes = []
+  const allLinks = []
+  const nodeMap = {}
 
-  // Parse gene nodes
-  const geneElements = xmlDoc.getElementsByTagName('gene')
-  for (const gene of Array.from(geneElements)) {
-    const name = gene.getAttribute('name') || ''
-    const weight = parseFloat(gene.getAttribute('weight') || '0')
-    const celltypeElements = Array.from(gene.getElementsByTagName('celltype'))
-
-    // Find main celltype (highest weight)
-    let mainCelltype = ''
-    let maxWeight = 0
-    for (const ct of celltypeElements) {
-      const ctName = ct.getAttribute('name') || ''
-      const ctWeight = parseFloat(ct.getAttribute('weight') || '0')
-      if (ctWeight > maxWeight) {
-        maxWeight = ctWeight
-        mainCelltype = ctName
-      }
-    }
-
-    parsedNodes.push({ id: name, weight, celltype: mainCelltype })
-
-    // Parse links
-    for (const ct of celltypeElements) {
-      const ctName = ct.getAttribute('name') || ''
-      const ctWeight = parseFloat(ct.getAttribute('weight') || '0')
-      parsedLinks.push({ source: name, target: ctName, weight: ctWeight })
-    }
+  // Check for parse errors
+  if (xmlDoc.querySelectorAll('parsererror').length > 0) {
+    console.error('XML parsing failed')
+    return { nodes: [], links: [] }
   }
 
-  return { nodes: parsedNodes, links: parsedLinks }
+  // Check if this is GEXF format
+  const isGexf = xmlDoc.querySelector('gexf') !== null
+
+  if (isGexf) {
+    // GEXF format parsing
+    // Parse nodes
+    xmlDoc.querySelectorAll('node').forEach(node => {
+      const id = node.getAttribute('id')
+      const label = node.getAttribute('label') || id
+
+      // Get attributes from attvalues
+      const attvalues = {}
+      node.querySelectorAll('attvalue').forEach(av => {
+        const forAttr = av.getAttribute('for')
+        const value = av.getAttribute('value')
+        attvalues[forAttr] = value
+      })
+
+      // for="0" = name, for="1" = weight, for="2" = type
+      const name = attvalues['0'] || label
+      const weight = parseFloat(attvalues['1']) || 1
+      const type = attvalues['2'] || 'unknown'
+
+      if (type === 'celltype') {
+        const nodeObj = { id, name, weight, type }
+        allNodes.push(nodeObj)
+        nodeMap[id] = nodeObj
+      }
+    })
+
+    // Parse edges - only keep edges between celltype nodes
+    xmlDoc.querySelectorAll('edge').forEach(edge => {
+      const source = edge.getAttribute('source')
+      const target = edge.getAttribute('target')
+
+      // Get edge weight from attvalue (for="5" = relation_confidence)
+      const attvalues = {}
+      edge.querySelectorAll('attvalue').forEach(av => {
+        attvalues[av.getAttribute('for')] = av.getAttribute('value')
+      })
+      const weight = parseFloat(attvalues['5']) || 1
+
+      // Only add edge if both source and target are celltype nodes
+      if (nodeMap[source] && nodeMap[target]) {
+        allLinks.push({ source, target, weight })
+      }
+    })
+  } else {
+    // Simple XML format parsing (fallback for non-GEXF)
+    xmlDoc.querySelectorAll('node').forEach(node => {
+      const id = node.getAttribute('id') || node.getAttribute('name')
+      const type = node.getAttribute('type') || 'gene'
+      const weight = parseFloat(node.getAttribute('weight')) || 1
+      const label = node.querySelector('label')?.textContent || id
+
+      if (type === 'celltype') {
+        const nodeObj = { id, name: label, weight, type }
+        allNodes.push(nodeObj)
+        nodeMap[id] = nodeObj
+      }
+    })
+
+    xmlDoc.querySelectorAll('edge').forEach(edge => {
+      const source = edge.getAttribute('source')
+      const target = edge.getAttribute('target')
+      const weight = parseFloat(edge.querySelector('weight')?.textContent) || 1
+
+      if (nodeMap[source] && nodeMap[target]) {
+        allLinks.push({ source, target, weight })
+      }
+    })
+  }
+
+  return { nodes: allNodes, links: allLinks }
 }
 
 // Create drag function
@@ -188,7 +239,7 @@ function initGraph() {
 
   // Create simulation
   simulation = d3.forceSimulation(nodes)
-    .force('link', d3.forceLink(links).id(d => d.id).distance(100))
+    .force('link', d3.forceLink(links).id(d => d.name).distance(100))
     .force('charge', d3.forceManyBody().strength(-300))
     .force('center', d3.forceCenter(props.width / 2, props.height / 2))
     .force('collision', d3.forceCollide().radius(d => getNodeRadius(d) + 5))
@@ -210,7 +261,7 @@ function initGraph() {
     .join('circle')
     .attr('class', 'node')
     .attr('r', d => getNodeRadius(d))
-    .attr('fill', d => getNodeColor(d.celltype))
+    .attr('fill', d => getNodeColor(d.name))
     .attr('stroke', '#fff')
     .attr('stroke-width', 1.5)
     .call(drag(simulation))
@@ -223,7 +274,7 @@ function initGraph() {
     .data(nodes)
     .join('text')
     .attr('class', 'node-label')
-    .text(d => d.id)
+    .text(d => d.name)
     .attr('font-size', '10px')
     .attr('fill', '#333')
     .attr('text-anchor', 'middle')
@@ -256,25 +307,24 @@ function initGraph() {
 // Handle mouse over
 function handleMouseOver(event, d) {
   const relatedLinks = links.filter(l =>
-    (l.source.id === d.id || l.source === d.id) ||
-    (l.target.id === d.id || l.target === d.id)
+    (l.source.name === d.name || l.source === d.name) ||
+    (l.target.name === d.name || l.target === d.name)
   )
 
-  const celltypeInfo = relatedLinks
+  const relatedInfo = relatedLinks
     .map(l => {
-      const target = typeof l.target === 'object' ? l.target.id : l.target
-      return `${target}: ${l.weight.toFixed(3)}`
+      const otherNode = l.source.name === d.name ? l.target : l.source
+      return `${otherNode}: ${l.weight.toFixed(3)}`
     })
     .join('<br>')
 
   showTooltip(event, `
-    <strong>${d.id}</strong><br>
+    <strong>${d.name}</strong><br>
     Weight: ${d.weight.toFixed(3)}<br>
-    Celltype: ${d.celltype}<br>
-    ${celltypeInfo ? '---<br>' + celltypeInfo : ''}
+    ${relatedInfo ? 'Related:<br>' + relatedInfo : ''}
   `)
 
-  emit('node-hover', { id: d.id, weight: d.weight, celltype: d.celltype })
+  emit('node-hover', { id: d.name, name: d.name, weight: d.weight })
 }
 
 // Handle mouse out
@@ -284,7 +334,7 @@ function handleMouseOut() {
 
 // Handle click
 function handleClick(event, d) {
-  emit('node-click', { id: d.id, weight: d.weight, celltype: d.celltype })
+  emit('node-click', { id: d.name, name: d.name, weight: d.weight })
 }
 
 // Tooltip functions
@@ -325,7 +375,7 @@ function createLegend() {
     legendGroup.remove()
   }
 
-  const celltypes = [...new Set(nodes.map(n => n.celltype).filter(Boolean))]
+  const celltypes = [...new Set(nodes.map(n => n.name).filter(Boolean))]
 
   legendGroup = svg.append('g')
     .attr('class', 'legend')
@@ -378,15 +428,15 @@ function updateVisibility() {
   if (!nodeGroup) return
 
   nodeGroup.selectAll('circle')
-    .attr('opacity', d => hiddenCelltypes.has(d.celltype) ? 0.2 : 1)
+    .attr('opacity', d => hiddenCelltypes.has(d.name) ? 0.2 : 1)
 
   nodeGroup.selectAll('text')
-    .attr('opacity', d => hiddenCelltypes.has(d.celltype) ? 0.2 : 1)
+    .attr('opacity', d => hiddenCelltypes.has(d.name) ? 0.2 : 1)
 
   linkGroup.selectAll('line')
     .attr('stroke-opacity', d => {
-      const sourceCelltype = typeof d.source === 'object' ? d.source.celltype : nodes.find(n => n.id === d.source)?.celltype
-      return hiddenCelltypes.has(sourceCelltype) ? 0.1 : 0.6
+      const sourceName = d.source.name
+      return hiddenCelltypes.has(sourceName) ? 0.1 : 0.6
     })
 }
 
@@ -401,7 +451,6 @@ watch(
     }
     await initGraph()
   },
-  { deep: true }
 )
 
 // Exposed methods
@@ -482,6 +531,7 @@ onBeforeUnmount(() => {
   }
   if (tooltip) {
     tooltip.remove()
+    tooltip = null
   }
   if (resizeObserver) {
     resizeObserver.disconnect()

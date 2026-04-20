@@ -103,7 +103,7 @@ development_status:
   6-2-umap可视化展示: done
   6-3-簇高亮显示: done
   6-4-细胞类型权重表格: done
-  6-5-基因-细胞类型关系图展示: done
+  6-5-细胞类型关系图展示: done
   6-6-文件下载功能: done
   epic-6-retrospective: optional
 
@@ -116,7 +116,7 @@ development_status:
   # Epic 8: 前端可视化组件库
   epic-8: in-progress
   8-1-umap可视化组件: done
-  8-2-基因-细胞类型关系图组件: done
+  8-2-细胞类型关系图组件: done
   8-3-簇高亮显示功能: done
   epic-8-retrospective: optional
 

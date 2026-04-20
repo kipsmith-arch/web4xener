@@ -191,7 +191,7 @@ npm install -D @types/plotly.js
 ```
 frontend/src/components/
 ├── UmapViewer.vue          # UMAP可视化组件 (新建)
-├── GeneCelltypeGraph.vue   # 关系图组件 (Story 8.2)
+├── CelltypeCelltypeGraph.vue   # 关系图组件 (Story 8.2)
 ├── FileUpload.vue          # 已存在
 ├── TaskSubmitModal.vue     # 已存在
 └── ResultDisplayModal.vue # 已存在
@@ -424,7 +424,7 @@ interface UmapDataResponse {
 ```
 Story 8.1 (UMAP可视化组件) ← 基于 Story 6.2 的实现经验
         │
-Story 8.2 (基因-细胞类型关系图组件)
+Story 8.2 (细胞类型关系图组件)
         │
 Story 8.3 (簇高亮显示功能) ← 基于 Story 6.3 的实现经验
 ```
