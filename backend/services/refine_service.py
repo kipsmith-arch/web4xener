@@ -141,7 +141,7 @@ class RefineService:
             output_file = refine_output_path / output_filename
 
             # 保存细分结果
-            sub_cluster.to_csv(output_file, index=False)
+            sub_cluster.to_csv(output_file)
             logger.info(f"细分结果已保存到: {output_file}")
 
             # 返回相对路径

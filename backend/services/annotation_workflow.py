@@ -619,7 +619,7 @@ class AnnotationWorkflow:
 
             # 保存xener_result.zip
             xener_result_file = outdir / 'xener_result.zip'
-            result_df.to_csv(xener_result_file, index=False)
+            result_df.to_csv(xener_result_file)
             logger.info(f"xener结果已保存到: {xener_result_file}")
 
             # 保存配置到task_config.yaml

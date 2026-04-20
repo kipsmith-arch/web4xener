@@ -260,15 +260,14 @@ async def get_refine_umap(
     try:
         workspace = get_task_workspace(task_id)
 
-        # 验证 type_str 格式：只允许字母、数字、下划线
-        if not re.match(r'^[\w]+$', type_str):
+        # 验证 type_str 格式：允许字母、数字、下划线、空格
+        if not re.match(r'^[\w\s]+$', type_str):
             raise HTTPException(
                 status_code=400,
                 detail=f"无效的 type_str 格式: {type_str}"
             )
 
         # 构建文件名: refine_{cluster}4{type_str}.zip
-        # type_str 使用双下划线分隔，例如: leaf__guard__cell__leaf__mesophyll
         filename = f"refine_{cluster_id}4{type_str}.zip"
         refine_result_path = workspace / "output" / "refine_output" / filename
 

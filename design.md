@@ -251,7 +251,7 @@ try:
         index=adata.obs_names  # 临时使用细胞ID作为索引
     )
     umap_df = pd.concat([umap_df, adata.obs[[cluster_key, 'xener']].copy()], axis=1)
-    umap_df.to_csv(outdir / 'xener_result.zip')
+    umap_df.to_csv(outdir / 'xener_result.zip')# 必须要保留索引
     # xener_ann.write_h5ad(adata, non_model_h5ad)
     config['status'] = 'finished'
 except Exception as e:
@@ -300,7 +300,7 @@ try:
     sub_cluster['refine'] = adata.obs['refine']
 except Exception as e:
     print('ERR', e)
-sub_cluster.to_csv(refine_output_path / f"refine_{current_cluster}4{type_str}.zip", index=False)
+sub_cluster.to_csv(refine_output_path / f"refine_{current_cluster}4{type_str}.zip") # 必须保留索引
 ```
 
 # web页面设计
