@@ -16,47 +16,57 @@
               <template #header>
                 <span>任务列表</span>
               </template>
-              <el-table :data="taskList" style="width: 100%" v-loading="loadingTasks">
-                <el-table-column prop="submitTime" label="提交时间" width="180">
-                  <template #default="{ row }">
-                    {{ formatTime(row.submitTime) }}
-                  </template>
-                </el-table-column>
-                <el-table-column prop="label" label="标签" />
-                <el-table-column prop="organ" label="组织" width="100" />
-                <el-table-column prop="model_species" label="参考物种">
-                  <template #default="{ row }">
-                    {{ (row.model_species || []).join(', ') }}
-                  </template>
-                </el-table-column>
-                <el-table-column prop="status" label="状态" width="180">
-                  <template #default="{ row }">
-                    <el-tag :type="getStatusType(row.status)">{{ getStatusText(row.status) }}</el-tag>
-                    <div v-if="isRunningStatus(row.status)" class="task-progress">
-                      <el-progress
-                        :percentage="row.progress_percent || 0"
-                        :status="getProgressStatus(row.status)"
-                        :show-text="false"
-                        :stroke-width="4"
-                      />
-                      <span class="progress-text">{{ row.display_text || row.step_name }}</span>
+              <div v-if="!loadingTasks && taskList.length === 0" class="empty-placeholder">
+                <el-empty description="暂无任务，请提交新任务" />
+              </div>
+              <div v-else class="task-cards" v-loading="loadingTasks">
+                <el-card
+                  v-for="task in taskList"
+                  :key="task.task_id || task.label"
+                  class="task-card"
+                  :class="{ 'task-card--running': isRunningStatus(task.status) }"
+                >
+                  <div class="task-card__header">
+                    <span class="task-card__time">{{ formatTime(task.submitTime) }}</span>
+                    <el-tag :type="getStatusType(task.status)" size="small">
+                      {{ getStatusText(task.status) }}
+                    </el-tag>
+                  </div>
+                  <div class="task-card__body">
+                    <div class="task-card__row">
+                      <span class="task-card__label">标签:</span>
+                      <span class="task-card__value">{{ task.label }}</span>
                     </div>
-                  </template>
-                </el-table-column>
-                <el-table-column label="操作" width="120">
-                  <template #default="{ row }">
+                    <div class="task-card__row">
+                      <span class="task-card__label">组织:</span>
+                      <span class="task-card__value">{{ task.organ || '-' }}</span>
+                    </div>
+                    <div class="task-card__row">
+                      <span class="task-card__label">参考物种:</span>
+                      <span class="task-card__value">{{ (task.model_species || []).join(', ') || '-' }}</span>
+                    </div>
+                    <div v-if="isRunningStatus(task.status)" class="task-card__progress">
+                      <el-progress
+                        :percentage="task.progress_percent || 0"
+                        :status="getProgressStatus(task.status)"
+                        :show-text="false"
+                        :stroke-width="6"
+                      />
+                      <span class="progress-text">{{ task.display_text || task.step_name }}</span>
+                    </div>
+                  </div>
+                  <div class="task-card__footer">
                     <el-button
-                      v-if="row.status === 'finished'"
+                      v-if="task.status === 'finished'"
                       type="primary"
                       size="small"
-                      @click="viewResult(row)"
+                      @click="viewResult(task)"
                     >
-                      浏览
+                      浏览结果
                     </el-button>
-                  </template>
-                </el-table-column>
-              </el-table>
-              <el-empty v-if="!loadingTasks && taskList.length === 0" description="暂无任务，请提交新任务" />
+                  </div>
+                </el-card>
+              </div>
             </el-card>
           </el-col>
         </el-row>
@@ -255,6 +265,67 @@ onUnmounted(() => {
 
 .el-main {
   padding: 20px;
+}
+
+.task-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 16px;
+}
+
+.task-card {
+  height: fit-content;
+}
+
+.task-card--running {
+  border-left: 3px solid #D69E2E;
+}
+
+.task-card__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.task-card__time {
+  font-size: 12px;
+  color: #909399;
+}
+
+.task-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.task-card__row {
+  display: flex;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.task-card__label {
+  color: #606266;
+  flex-shrink: 0;
+}
+
+.task-card__value {
+  color: #303133;
+}
+
+.task-card__progress {
+  margin-top: 8px;
+}
+
+.task-card__footer {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #f0f0f0;
+}
+
+.empty-placeholder {
+  padding: 40px 0;
 }
 
 .task-progress {
