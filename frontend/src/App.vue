@@ -4,9 +4,6 @@
       <el-header>
         <div class="header-content">
           <h1>Xener Web - Bioinformatics Tool</h1>
-          <el-button type="primary" @click="showTaskModal = true">
-            + Submit Task
-          </el-button>
         </div>
       </el-header>
       <el-main>
@@ -14,7 +11,10 @@
           <el-col :span="24">
             <el-card>
               <template #header>
-                <span>Task List</span>
+                <div class="card-header">
+                  <span>Task List</span>
+                  <el-button type="primary" size="small" @click="showTaskModal = true">+ Submit Task</el-button>
+                </div>
               </template>
               <div v-if="!loadingTasks && taskList.length === 0" class="empty-placeholder">
                 <el-empty description="No tasks yet. Please submit a new task." />
@@ -250,13 +250,8 @@ onUnmounted(() => {
 .el-header {
   background-color: #409eff;
   color: white;
-}
-
-.header-content {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  width: 100%;
 }
 
 .el-header h1 {
@@ -265,6 +260,12 @@ onUnmounted(() => {
 
 .el-main {
   padding: 20px;
+}
+
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
 }
 
 .task-cards {
