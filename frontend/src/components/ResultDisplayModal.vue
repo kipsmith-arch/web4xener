@@ -120,16 +120,6 @@
                   </template>
                 </el-table-column>
               </el-table>
-              <el-button
-                type="primary"
-                size="small"
-                :disabled="celltypeWeights.length === 0"
-                :loading="downloadingCelltypeWeight"
-                @click="handleDownloadCelltypeWeight"
-                style="margin-top: 8px;"
-              >
-                Download celltype_weight.zip
-              </el-button>
             </div>
           </el-col>
 
@@ -148,16 +138,6 @@
                   @node-click="handleGraphNodeClick"
                 />
               </div>
-              <el-button
-                type="primary"
-                size="small"
-                :disabled="!selectedCluster || !geneGraphComponent"
-                :loading="downloadingGeneGraph"
-                @click="handleDownloadGeneGraph"
-                style="margin-top: 8px;"
-              >
-                Download Relationship Graph
-              </el-button>
             </div>
           </el-col>
         </el-row>
@@ -258,8 +238,6 @@ import {
   getRefineUmapData,
   checkRefineResultExists,
   downloadXenerResult,
-  downloadCelltypeWeight,
-  downloadGeneGraph,
   downloadRefineResult
 } from '../api/results.js'
 
@@ -331,8 +309,6 @@ const refineLegendData = ref([])
 // 加载状态
 const downloading = ref(false)
 const downloadingRefine = ref(false)
-const downloadingGeneGraph = ref(false)
-const downloadingCelltypeWeight = ref(false)
 const generating = ref(false)
 const isRefining = ref(false)
 const generateError = ref('')
@@ -1127,7 +1103,7 @@ async function handleGenerate() {
 async function downloadResult() {
   downloading.value = true
   try {
-    await downloadXenerResult(taskInfo.value.label)
+    await downloadXenerResult(props.taskInfo.label)
     ElMessage.success('Download successful')
   } catch (error) {
     console.error('Download failed:', error)
@@ -1161,7 +1137,7 @@ async function handleRefineDownload() {
     }
     const celltypes = [celltype1, celltype2].sort((a, b) => a.localeCompare(b))
     const typeStr = celltypes.join('__')
-    await downloadRefineResult(taskInfo.value.label, cluster, typeStr)
+    await downloadRefineResult(props.taskInfo.label, cluster, typeStr)
     ElMessage.success('Download successful')
   } catch (error) {
     console.error('Download failed:', error)
@@ -1172,50 +1148,6 @@ async function handleRefineDownload() {
     }
   } finally {
     downloadingRefine.value = false
-  }
-}
-
-// 下载基因-细胞类型关系图
-async function handleDownloadGeneGraph() {
-  if (!selectedCluster.value) {
-    ElMessage.warning('Please select a cluster first')
-    return
-  }
-  downloadingGeneGraph.value = true
-  try {
-    await downloadGeneGraph(taskInfo.value.label, selectedCluster.value)
-    ElMessage.success('Download successful')
-  } catch (error) {
-    console.error('Download failed:', error)
-    if (error.response?.status === 404) {
-      ElMessage.error('Relationship graph file does not exist')
-    } else {
-      ElMessage.error('Download failed')
-    }
-  } finally {
-    downloadingGeneGraph.value = false
-  }
-}
-
-// Download cell type weight
-async function handleDownloadCelltypeWeight() {
-  if (celltypeWeights.value.length === 0) {
-    ElMessage.warning('No cell type weight data available for download')
-    return
-  }
-  downloadingCelltypeWeight.value = true
-  try {
-    await downloadCelltypeWeight(taskInfo.value.label)
-    ElMessage.success('Download successful')
-  } catch (error) {
-    console.error('Download failed:', error)
-    if (error.response?.status === 404) {
-      ElMessage.error('celltype_weight.zip file does not exist')
-    } else {
-      ElMessage.error('Download failed')
-    }
-  } finally {
-    downloadingCelltypeWeight.value = false
   }
 }
 

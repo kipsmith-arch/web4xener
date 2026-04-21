@@ -49,6 +49,11 @@
 
 - **colorMap.value[type] returns undefined for unknown types**: 当传入的 celltype 在 colorMap 中不存在时，返回 undefined。这是现有色板设计的已知限制。
 
+## Deferred from: code review of 6-6-文件下载功能 (2026-04-21)
+
+- **cluster isinstance 检查是死代码** — FastAPI 会自动对路径参数进行类型转换和验证，`isinstance(cluster, int)` 检查永远不会对无效输入触发（pre-existing）
+- **handleDownloadCelltypeWeight 中 loading 状态清除错误** — finally 块中错误地清除 `downloadingGeneGraph` 而非 `downloadingCelltypeWeight`（该函数已随下载功能一并移除，pre-existing）
+
 ## Deferred from: code review of 4-4-同源映射 (2026-04-15)
 
 - **Path Traversal via `non_model_fasta`** — 原始代码就不验证 `non_model_fasta` 输入路径，这是架构决策。需要验证时应由调用方保证。

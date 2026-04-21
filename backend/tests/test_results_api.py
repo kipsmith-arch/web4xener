@@ -294,52 +294,6 @@ class TestDownloadXenerResult:
         assert response.status_code == 404
 
 
-class TestDownloadCelltypeWeight:
-    """测试下载 celltype_weight.zip"""
-
-    def test_download_celltype_weight_success(self, client_with_temp_workspace):
-        """测试成功下载 celltype_weight.zip"""
-        client, task_id = client_with_temp_workspace
-        response = client.get(f"/api/tasks/{task_id}/download/celltype-weight")
-
-        assert response.status_code == 200
-        assert response.headers['content-type'] == 'application/octet-stream'
-        assert f"{task_id}_celltype_weight.zip" in response.headers.get('content-disposition', '')
-
-    def test_download_celltype_weight_not_found(self, client_with_temp_workspace, temp_workspace):
-        """测试文件不存在返回404"""
-        client, task_id = client_with_temp_workspace
-
-        # 删除文件
-        weight_path = temp_workspace / "output" / "celltype_weight.zip"
-        weight_path.unlink()
-
-        response = client.get(f"/api/tasks/{task_id}/download/celltype-weight")
-        assert response.status_code == 404
-        assert "celltype_weight.zip" in response.json()['detail']
-
-
-class TestDownloadGeneGraph:
-    """测试下载基因-细胞类型关系图"""
-
-    def test_download_gene_graph_success(self, client_with_temp_workspace):
-        """测试成功下载基因关系图 XML"""
-        client, task_id = client_with_temp_workspace
-        response = client.get(f"/api/tasks/{task_id}/download/gene-graph/0")
-
-        assert response.status_code == 200
-        assert response.headers['content-type'] == 'application/xml'
-        assert "cluster_0_gene2celltype.xml" in response.headers.get('content-disposition', '')
-
-    def test_download_gene_graph_not_found(self, client_with_temp_workspace):
-        """测试文件不存在返回404"""
-        client, task_id = client_with_temp_workspace
-        response = client.get(f"/api/tasks/{task_id}/download/gene-graph/999")
-
-        assert response.status_code == 404
-        assert "cluster_999_gene2celltype.xml" in response.json()['detail']
-
-
 class TestDownloadRefineResult:
     """测试下载细分结果"""
 

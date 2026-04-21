@@ -3,6 +3,7 @@ import re
 import logging
 from pathlib import Path
 from typing import List, Optional
+from urllib.parse import unquote
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
@@ -417,53 +418,14 @@ async def download_xener_result(task_id: str):
         raise HTTPException(status_code=500, detail=f"Download failed: {str(e)}")
 
 
-@router.get("/tasks/{task_id}/download/celltype-weight")
-async def download_celltype_weight(task_id: str):
-    """下载 celltype_weight.zip 细胞类型权重文件"""
-    try:
-        workspace = get_task_workspace(task_id)
-        file_path = workspace / "output" / "celltype_weight.zip"
-        return _safe_file_response(
-            file_path, workspace,
-            media_type="application/octet-stream",
-            filename=f"{task_id}_celltype_weight.zip",
-            not_found_detail="celltype_weight.zip file does not exist"
-        )
-    except HTTPException:
-        raise
-    except Exception as e:
-        logger.error(f"Failed to download celltype_weight: {e}")
-        raise HTTPException(status_code=500, detail=f"Download failed: {str(e)}")
-
-
-@router.get("/tasks/{task_id}/download/gene-graph/{cluster}")
-async def download_gene_graph(task_id: str, cluster: int):
-    """下载指定簇的基因-细胞类型关系图 XML"""
-    # 验证 cluster 为非负整数
-    if not isinstance(cluster, int) or cluster < 0:
-        raise HTTPException(status_code=400, detail="Invalid cluster ID: must be a non-negative integer")
-    try:
-        workspace = get_task_workspace(task_id)
-        file_path = workspace / "output" / "annotation" / f"cluster_{cluster}_gene2celltype.xml"
-        return _safe_file_response(
-            file_path, workspace,
-            media_type="application/xml",
-            filename=f"cluster_{cluster}_gene2celltype.xml",
-            not_found_detail=f"Gene relationship graph file does not exist: cluster_{cluster}_gene2celltype.xml"
-        )
-    except HTTPException:
-        raise
-    except Exception as e:
-        logger.error(f"Failed to download gene graph: {e}")
-        raise HTTPException(status_code=500, detail=f"Download failed: {str(e)}")
-
-
 @router.get("/tasks/{task_id}/download/refine-result")
 async def download_refine_result(task_id: str, filename: str = Query(..., description="细分结果文件名")):
     """下载细分结果文件"""
     try:
-        # 验证 filename 格式：只允许字母、数字、下划线、连字符、点号
-        if not re.match(r'^[\w\-\.]+$', filename):
+        # 解码 URL 编码的文件名
+        filename = unquote(filename)
+        # 验证 filename 格式：只允许字母、数字、下划线、连字符、点号、空格
+        if not re.match(r'^[\w\-\. ]+$', filename):
             raise HTTPException(
                 status_code=400,
                 detail=f"Invalid filename format: {filename}"
