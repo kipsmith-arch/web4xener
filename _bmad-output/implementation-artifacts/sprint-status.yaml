@@ -93,10 +93,10 @@ development_status:
   epic-4-retrospective: optional
 
   # Epic 5: 细分流程实现
-  epic-5: done
+  epic-5: in-progress
   5-1-簇选择和细胞类型候选: done
   5-2-执行细分分析: done
-  5-3-细分结果展示: done
+  5-3-细分结果展示: in-progress
   epic-5-retrospective: optional
 
   # Epic 6: 结果展示与下载

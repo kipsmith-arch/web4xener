@@ -200,6 +200,7 @@
                 :disabled="!canGenerate || isRefining"
                 :loading="isRefining"
                 @click="handleGenerate"
+                :class="{ 'pulse-button': needsGenerate }"
               >
                 {{ isRefining ? '细分中...' : '生成细分' }}
               </el-button>
@@ -209,30 +210,40 @@
         </el-row>
 
         <!-- 细分结果UMAP -->
-        <el-row v-if="refineResult" :gutter="16" style="margin-top: 16px;">
-          <el-col :span="24">
-            <div class="panel" v-loading="refineLoading">
-              <div class="panel-title">细分结果</div>
-              <canvas ref="refineCanvas" class="umap-canvas"></canvas>
-              <el-button
-                type="primary"
-                size="small"
-                :loading="downloadingRefine"
-                @click="handleRefineDownload"
-                style="margin-top: 12px;"
-              >
-                下载细分结果
-              </el-button>
+        <div v-if="refineResult" class="umap-wrapper" style="margin-top: 16px;">
+          <div class="umap-canvas-container" v-loading="refineLoading">
+            <canvas ref="refineCanvas" class="umap-canvas"></canvas>
+          </div>
+          <!-- 细分结果图例 -->
+          <div class="umap-legend" v-if="refineLegendData.length">
+            <div class="legend-title">细胞类型</div>
+            <div
+              v-for="item in refineLegendData"
+              :key="item.celltype"
+              class="legend-item"
+            >
+              <span class="legend-color" :style="{ background: item.color }"></span>
+              <span class="legend-label">{{ item.celltype }}</span>
             </div>
-          </el-col>
-        </el-row>
+          </div>
+        </div>
+        <el-button
+          v-if="refineResult"
+          type="primary"
+          size="small"
+          :loading="downloadingRefine"
+          @click="handleRefineDownload"
+          style="margin-top: 12px;"
+        >
+          下载细分结果
+        </el-button>
       </div>
     </div>
   </el-dialog>
 </template>
 
 <script setup>
-import { ref, computed, watch, onUnmounted } from 'vue'
+import { ref, computed, watch, onUnmounted, nextTick } from 'vue'
 import { ElMessage } from 'element-plus'
 import * as d3 from 'd3'
 import axios from 'axios'
@@ -245,6 +256,7 @@ import {
   getUmapData,
   refineCluster,
   getRefineUmapData,
+  checkRefineResultExists,
   downloadXenerResult,
   downloadCelltypeWeight,
   downloadGeneGraph,
@@ -312,6 +324,9 @@ const highlightedCelltype = ref(null)
 const refineResult = ref(null)
 const refineParams = ref(null)
 const refineLoading = ref(false)
+const refineResultExists = ref(false)
+const needsGenerate = ref(false)
+const refineLegendData = ref([])
 
 // 加载状态
 const downloading = ref(false)
@@ -419,6 +434,23 @@ function calculateLegendData() {
   }))
 }
 
+// 计算细分结果图例数据
+function calculateRefineLegendData(celltypes) {
+  if (!celltypes || !celltypes.length) {
+    refineLegendData.value = []
+    return
+  }
+  const uniqueCelltypes = [...new Set(celltypes)]
+  const colorMap = {}
+  uniqueCelltypes.forEach((ct, i) => {
+    colorMap[ct] = COLORS[i % COLORS.length]
+  })
+  refineLegendData.value = uniqueCelltypes.map(ct => ({
+    celltype: ct,
+    color: colorMap[ct]
+  }))
+}
+
 // 加载细分UMAP数据
 async function loadRefineUmapData(taskId) {
   if (!refineParams.value) return
@@ -432,6 +464,10 @@ async function loadRefineUmapData(taskId) {
       refineParams.value.celltype2
     )
     refineResult.value = data
+    // 计算细分结果图例数据
+    calculateRefineLegendData(data.celltypes)
+    // 等待下一帧渲染，确保 canvas 容器已渲染
+    await nextTick()
     // 渲染细分UMAP
     renderRefineUmap(refineCanvas.value, data)
   } catch (error) {
@@ -857,9 +893,6 @@ function renderRefineUmap(canvas, data) {
   const ctx = canvas.getContext('2d')
   const width = canvas.parentElement.clientWidth || 600
   const height = 400
-  const margin = { top: 10, right: 20, bottom: 30, left: 40 }
-  const plotWidth = width - margin.left - margin.right
-  const plotHeight = height - margin.top - margin.bottom
 
   canvas.width = width
   canvas.height = height
@@ -893,12 +926,12 @@ function renderRefineUmap(canvas, data) {
     colorMap[ct] = colors[i % colors.length]
   })
 
-  // 绘制点
+  // 绘制点（不使用坐标轴）
   for (let i = 0; i < umap1.length; i++) {
     if (isNaN(umap1[i]) || isNaN(umap2[i])) continue
 
-    const x = ((umap1[i] - xMin) / xRange) * plotWidth + margin.left
-    const y = height - margin.bottom - ((umap2[i] - yMin) / yRange) * plotHeight
+    const x = ((umap1[i] - xMin) / xRange) * width
+    const y = height - ((umap2[i] - yMin) / yRange) * height
 
     const color = colorMap[refineCelltypes[i]] || '#999999'
 
@@ -910,61 +943,6 @@ function renderRefineUmap(canvas, data) {
   }
 
   ctx.globalAlpha = 1
-
-  // 绘制坐标轴
-  ctx.strokeStyle = '#666666'
-  ctx.lineWidth = 1
-  ctx.fillStyle = '#666666'
-  ctx.font = '10px Arial'
-
-  // X轴
-  ctx.beginPath()
-  ctx.moveTo(margin.left, height - margin.bottom)
-  ctx.lineTo(width - margin.right, height - margin.bottom)
-  ctx.stroke()
-
-  // Y轴
-  ctx.beginPath()
-  ctx.moveTo(margin.left, height - margin.bottom)
-  ctx.lineTo(margin.left, margin.top)
-  ctx.stroke()
-
-  // X轴刻度和标签
-  const xTicks = 5
-  for (let i = 0; i <= xTicks; i++) {
-    const x = margin.left + (i / xTicks) * plotWidth
-    const value = xMin + (i / xTicks) * xRange
-    ctx.beginPath()
-    ctx.moveTo(x, height - margin.bottom)
-    ctx.lineTo(x, height - margin.bottom + 4)
-    ctx.stroke()
-    ctx.textAlign = 'center'
-    ctx.fillText(value.toFixed(2), x, height - margin.bottom + 14)
-  }
-
-  // Y轴刻度和标签
-  const yTicks = 5
-  for (let i = 0; i <= yTicks; i++) {
-    const y = height - margin.bottom - (i / yTicks) * plotHeight
-    const value = yMin + (i / yTicks) * yRange
-    ctx.beginPath()
-    ctx.moveTo(margin.left - 4, y)
-    ctx.lineTo(margin.left, y)
-    ctx.stroke()
-    ctx.textAlign = 'right'
-    ctx.fillText(value.toFixed(2), margin.left - 6, y + 3)
-  }
-
-  // 轴标签
-  ctx.font = '11px Arial'
-  ctx.textAlign = 'center'
-  ctx.fillText('UMAP_1', width / 2, height - 4)
-
-  ctx.save()
-  ctx.translate(12, height / 2)
-  ctx.rotate(-Math.PI / 2)
-  ctx.fillText('UMAP_2', 0, 0)
-  ctx.restore()
 }
 
 // 簇选择变化
@@ -1054,14 +1032,46 @@ function handleClusterClear() {
 }
 
 // 候选变化
-function handleCandidateChange() {
+async function handleCandidateChange() {
   generateError.value = ''
+  refineResult.value = null
 
   // 检查是否选择了相同的细胞类型
   if (candidateCelltype1.value && candidateCelltype2.value) {
     if (candidateCelltype1.value === candidateCelltype2.value) {
-  generateError.value = '两个候选细胞类型不能相同'
+      generateError.value = '两个候选细胞类型不能相同'
+      needsGenerate.value = false
+      return
     }
+
+    // 检查对应的细分结果是否已存在
+    try {
+      const taskId = props.taskInfo.label
+      const exists = await checkRefineResultExists(
+        taskId,
+        selectedCluster.value,
+        candidateCelltype1.value,
+        candidateCelltype2.value
+      )
+      refineResultExists.value = exists
+      needsGenerate.value = !exists
+
+      // 如果结果已存在，直接加载并显示
+      if (exists) {
+        refineParams.value = {
+          cluster: selectedCluster.value,
+          celltype1: candidateCelltype1.value,
+          celltype2: candidateCelltype2.value
+        }
+        await loadRefineUmapData(taskId)
+      }
+    } catch (error) {
+      console.error('检查细分结果失败:', error)
+      needsGenerate.value = true
+    }
+  } else {
+    refineResultExists.value = false
+    needsGenerate.value = false
   }
 }
 
@@ -1459,5 +1469,23 @@ function handleClose() {
 
 :deep(.el-table__body-wrapper tr:hover) {
   background-color: #F7FAFC;
+}
+
+/* 按钮闪烁动画 */
+@keyframes pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(64, 158, 255, 0.7);
+  }
+  70% {
+    box-shadow: 0 0 0 10px rgba(64, 158, 255, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(64, 158, 255, 0);
+  }
+}
+
+.pulse-button:not(:disabled) {
+  animation: pulse 1.5s infinite;
+  border-color: #409EFF;
 }
 </style>

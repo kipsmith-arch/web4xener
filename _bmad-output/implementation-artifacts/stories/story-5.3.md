@@ -66,7 +66,7 @@ input_artifacts:
 **When** 渲染细分UMAP图
 **Then** 在 refineCanvas 上绘制散点图
 **And** 使用细分后的细胞类型着色
-**And** 显示正确的坐标范围
+**And** 不显示坐标轴和刻度（保持图表简洁）
 
 ### AC4: 刷新主UMAP显示细分结果
 
@@ -81,6 +81,31 @@ input_artifacts:
 **When** 用户点击下载按钮
 **Then** 显示"下载功能将在Story 6.6中实现"提示
 **And** 不执行实际下载（Story 6.6范围）
+
+### AC6: 细分结果显示图例
+
+**Given** 细分UMAP数据加载完成
+**When** 渲染细分UMAP图
+**Then** 在UMAP图右侧显示细分结果图例（与Story 6.2布局一致）
+**And** 图例包含细分后的细胞类型及其对应颜色
+**And** 图例与UMAP图并排显示，使用 `umap-wrapper` 布局
+
+### AC7: 自动检查结果文件是否存在，若不存在重新计算
+
+**Given** 用户请求获取细分UMAP数据
+**When** 后端收到 `/api/tasks/{task_id}/result/refine-umap` 请求
+**Then** 首先检查 `refine_output` 目录中是否存在对应的结果文件
+**And** 若文件存在，直接返回UMAP数据
+**And** 若文件不存在，调用 `refine_service.refine_single_cluster()` 重新计算
+**And** 重新计算后再次检查文件是否存在，若仍不存在返回500错误
+
+### AC8: 选择细胞类型后自动检查结果
+
+**Given** 用户已选择簇和两个候选细胞类型
+**When** 用户选择完细胞类型后
+**Then** 前端自动调用 `checkRefineResultExists` 检查对应结果是否已存在
+**And** 若结果存在，直接加载并显示细分UMAP
+**And** 若结果不存在，按钮闪烁提示用户需要点击"生成细分"
 
 ---
 
@@ -111,7 +136,35 @@ export const getRefineUmapData = async (taskId, clusterId, celltype1, celltype2)
 
 **注意**: type_str 生成规则与 Story 5.2 一致，使用**双下划线 (`__`)** 分隔，避免细胞类型名称中的连字符干扰。
 
-### 5.3.2 修改 handleGenerate 成功后加载细分UMAP
+### 5.3.2 添加 checkRefineResultExists 函数
+
+**实现位置**: `frontend/src/api/results.js`
+
+**新增函数**:
+```javascript
+// 检查细分结果文件是否存在（不触发计算）
+export async function checkRefineResultExists(taskId, clusterId, celltype1, celltype2) {
+  const celltypes = [celltype1, celltype2].sort((a, b) => a.localeCompare(b))
+  const typeStr = celltypes.join('__')
+  try {
+    await axios.get(`${BASE_URL}/tasks/${taskId}/result/refine-umap`, {
+      params: {
+        cluster_id: clusterId,
+        type_str: typeStr,
+        check_only: true
+      }
+    })
+    return true
+  } catch (error) {
+    if (error.response?.status === 404) {
+      return false
+    }
+    throw error
+  }
+}
+```
+
+### 5.3.3 修改 handleCandidateChange 自动检查结果
 
 **实现位置**: `frontend/src/components/ResultDisplayModal.vue`
 
@@ -219,21 +272,24 @@ function renderRefineUmap(canvas, data) {
   for (let i = 0; i < umap1.length; i++) {
     if (isNaN(umap1[i]) || isNaN(umap2[i])) continue
 
-    const x = ((umap1[i] - xMin) / xRange) * (width - 40) + 20
-    const y = ((umap2[i] - yMin) / yRange) * (height - 40) + 20
+    const x = ((umap1[i] - xMin) / xRange) * width + margin
+  const y = height - margin - ((umap2[i] - yMin) / yRange) * height
 
-    const color = colorMap[refineCelltypes[i]] || '#999999'
+  const color = colorMap[refineCelltypes[i]] || '#999999'
 
-    ctx.fillStyle = color
-    ctx.globalAlpha = 1
-    ctx.beginPath()
-    ctx.arc(x, y, 2, 0, Math.PI * 2)
-    ctx.fill()
+  ctx.fillStyle = color
+  ctx.globalAlpha = 1
+  ctx.beginPath()
+  ctx.arc(x, y, 2, 0, Math.PI * 2)
+  ctx.fill()
   }
 
   ctx.globalAlpha = 1
+  // 注意：细分UMAP不显示坐标轴（与主UMAP不同）
 }
 ```
+
+**注意**: `renderRefineUmap` 函数专注于渲染散点，不显示坐标轴、刻度和轴标签，使图表更简洁。
 
 ### 5.3.5 添加相关状态变量
 
@@ -244,6 +300,56 @@ function renderRefineUmap(canvas, data) {
 // 细分参数（用于获取细分UMAP数据）
 const refineParams = ref(null)
 const refineLoading = ref(false)
+
+// 细分结果图例
+const refineLegendData = ref([])
+```
+
+---
+
+### 5.3.5 添加细分结果图例
+
+**实现位置**: `frontend/src/components/ResultDisplayModal.vue`
+
+**新增状态**:
+```javascript
+// 细分结果图例
+const refineLegendData = ref([])
+```
+
+**新增图例容器HTML**:
+```html
+<div class="umap-legend" v-if="refineLegendData.length">
+  <div class="legend-title">细胞类型</div>
+  <div
+    v-for="item in refineLegendData"
+    :key="item.celltype"
+    class="legend-item"
+  >
+    <span class="legend-color" :style="{ background: item.color }"></span>
+    <span class="legend-label">{{ item.celltype }}</span>
+  </div>
+</div>
+```
+
+**新增函数**:
+```javascript
+// 计算细分结果图例数据
+function calculateRefineLegendData(celltypes) {
+  if (!celltypes || !celltypes.length) {
+    refineLegendData.value = []
+    return
+  }
+  const uniqueCelltypes = [...new Set(celltypes)]
+  const colorMap = {}
+  uniqueCelltypes.forEach((ct, i) => {
+    colorMap[ct] = COLORS[i % COLORS.length]
+  })
+  refineLegendData.value = uniqueCelltypes.map(ct => ({
+    celltype: ct,
+    color: colorMap[ct]
+  }))
+}
 ```
 
 ---
@@ -258,7 +364,7 @@ const refineLoading = ref(false)
 
 **Query参数**:
 - `cluster_id`: 簇ID (int)
-- `type_str`: 细胞类型字符串，如 "leaf-guard-cell" (str)
+- `type_str`: 细胞类型字符串，使用双下划线分隔，如 "leaf__mesophyll__guard__cell" (str)
 
 **响应**:
 ```json
@@ -274,9 +380,11 @@ const refineLoading = ref(false)
 
 **实现逻辑**:
 1. 验证 task_id 格式
-2. 构建文件名: `refine_{cluster_id}4{type_str}.zip`
-3. 读取 `{USER_DATA}/{task_id}/output/refine_output/{filename}`
-4. 解析CSV返回UMAP坐标和细胞类型
+2. 验证 type_str 格式：`^[\w\s]+$`
+3. 构建文件名: `refine_{cluster_id}4{type_str}.zip`
+4. **自动检查文件是否存在（AC7）**：若文件不存在，调用 `refine_service.refine_single_cluster()` 重新计算
+5. 读取 `{USER_DATA}/{task_id}/output/refine_output/{filename}`
+6. 解析CSV返回UMAP坐标和细胞类型
 
 ### 5.3.7 扩展 refine-list API 返回文件路径
 
@@ -390,8 +498,19 @@ Story 5.1 (簇选择和细胞类型候选) ──────► Story 5.2 (执�
 1. test_get_refine_umap_success - 成功获取细分UMAP数据
 2. test_get_refine_umap_file_not_found - 文件不存在返回404
 3. test_get_refine_umap_invalid_params - 参数无效返回错误
+4. test_get_refine_umap_check_only - check_only模式不触发计算
 
 **测试位置**: `backend/tests/test_results_api.py`
+
+### 前端单元测试
+
+测试场景:
+1. test_check_refine_result_exists - 检查结果文件是否存在
+2. test_handle_candidate_change_with_existing_result - 结果存在时自动加载
+3. test_handle_candidate_change_without_result - 结果不存在时设置needsGenerate
+4. test_pulse_button_animation - 按钮闪烁动画触发
+
+**测试位置**: `frontend/tests/unit/ResultDisplayModal.test.ts`
 
 ---
 
@@ -403,6 +522,7 @@ Story 5.1 (簇选择和细胞类型候选) ──────► Story 5.2 (执�
 - [x] 实现CSV解析和响应数据构建
 - [x] 添加单元测试
 - [x] 验证所有测试通过
+- [x] 添加自动检查文件存在性逻辑（AC7） - 后端已实现
 
 ### 前端
 - [x] 在 `results.js` 添加 `getRefineUmapData` 函数
@@ -410,6 +530,7 @@ Story 5.1 (簇选择和细胞类型候选) ──────► Story 5.2 (执�
 - [x] 添加 `loadRefineUmapData` 函数
 - [x] 添加 `renderRefineUmap` 函数
 - [x] 修改 `handleGenerate` 成功后调用 `loadRefineUmapData`
+- [x] 添加 `refineLegendData` 状态和图例渲染
 - [ ] 添加前端单元测试
 
 ---
@@ -451,6 +572,10 @@ Claude Opus 4.6 (claude-opus-4-6)
 | 2026-04-16 | 初始创建 - Story 5.3 规格文档 |
 | 2026-04-16 | 开发实现 - 后端 refine-umap 端点、前端API和组件修改 |
 | 2026-04-16 | 后端测试 - 添加 TestGetRefineUmap 测试类（3个测试通过） |
+| 2026-04-21 | 添加AC6(细分结果图例)和AC7(自动检查文件存在性)，更新前端和后端任务 |
+| 2026-04-21 | 调整布局与Story 6.2一致(umap-wrapper侧边布局)，AC7改为文件不存在时重新计算 |
+| 2026-04-21 | AC3修改为不显示坐标轴，保持图表简洁 |
+| 2026-04-21 | 添加AC8(选择细胞类型后自动检查结果)，新增checkRefineResultExists API和闪烁按钮功能 |
 
 ---
 

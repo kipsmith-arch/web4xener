@@ -108,6 +108,34 @@ export async function getRefineUmapData(taskId, clusterId, celltype1, celltype2)
   return response.data
 }
 
+/**
+ * 检查细分结果文件是否存在（不触发计算）
+ * @param {string} taskId - 任务ID
+ * @param {number} clusterId - 簇ID
+ * @param {string} celltype1 - 第一个细胞类型
+ * @param {string} celltype2 - 第二个细胞类型
+ * @returns {Promise<boolean>} 文件是否存在
+ */
+export async function checkRefineResultExists(taskId, clusterId, celltype1, celltype2) {
+  const celltypes = [celltype1, celltype2].sort((a, b) => a.localeCompare(b))
+  const typeStr = celltypes.join('__')
+  try {
+    await axios.get(`${BASE_URL}/tasks/${taskId}/result/refine-umap`, {
+      params: {
+        cluster_id: clusterId,
+        type_str: typeStr,
+        check_only: true
+      }
+    })
+    return true
+  } catch (error) {
+    if (error.response?.status === 404) {
+      return false
+    }
+    throw error
+  }
+}
+
 // ============ 文件下载函数 ============
 
 /**

@@ -254,9 +254,13 @@ async def get_umap_data(task_id: str):
 async def get_refine_umap(
     task_id: str,
     cluster_id: int = Query(..., description="簇ID"),
-    type_str: str = Query(..., description="细胞类型字符串，使用双下划线分隔")
+    type_str: str = Query(..., description="细胞类型字符串，使用双下划线分隔"),
+    check_only: bool = Query(False, description="仅检查文件是否存在，不执行计算")
 ):
-    """获取细分结果的UMAP数据"""
+    """获取细分结果的UMAP数据
+
+    AC7: 自动检查结果文件是否存在，若存在直接返回，否则重新计算（除非 check_only=True）
+    """
     try:
         workspace = get_task_workspace(task_id)
 
@@ -271,11 +275,52 @@ async def get_refine_umap(
         filename = f"refine_{cluster_id}4{type_str}.zip"
         refine_result_path = workspace / "output" / "refine_output" / filename
 
+        # Debug: log path info
+        logger.info(f"[DEBUG] refine-umap: task_id={task_id}, workspace={workspace}")
+        logger.info(f"[DEBUG] refine-umap: filename={filename}")
+        logger.info(f"[DEBUG] refine-umap: refine_result_path={refine_result_path}")
+        logger.info(f"[DEBUG] refine-umap: path exists={refine_result_path.exists()}, check_only={check_only}")
+
+        # AC7: 自动检查文件是否存在
         if not refine_result_path.exists():
-            raise HTTPException(
-                status_code=404,
-                detail=f"细分结果文件不存在: {filename}"
+            # 若 check_only=True，仅返回文件不存在，不执行计算
+            if check_only:
+                raise HTTPException(
+                    status_code=404,
+                    detail=f"细分结果文件不存在"
+                )
+            logger.info(f"细分结果文件不存在，正在重新计算: {filename}")
+
+            # 解析 type_str 获取细胞类型列表
+            celltypes = type_str.split('__')
+            if len(celltypes) != 2:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"无效的 type_str 格式: {type_str}，期望两个细胞类型用双下划线分隔"
+                )
+            celltype1, celltype2 = celltypes[0], celltypes[1]
+
+            # 调用细分服务重新计算
+            from backend.services.refine_service import refine_service
+            result = refine_service.refine_single_cluster(
+                label=task_id,
+                cluster_id=cluster_id,
+                celltype1=celltype1,
+                celltype2=celltype2
             )
+
+            if not result.get("success"):
+                raise HTTPException(
+                    status_code=500,
+                    detail=f"重新计算细分结果失败: {result.get('error', '未知错误')}"
+                )
+
+            # 重新检查文件是否创建成功
+            if not refine_result_path.exists():
+                raise HTTPException(
+                    status_code=500,
+                    detail=f"重新计算后文件仍不存在: {filename}"
+                )
 
         # 读取 refine_*.zip 文件
         df = pd.read_csv(refine_result_path)
