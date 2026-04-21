@@ -1,7 +1,7 @@
 <template>
   <el-dialog
     v-model="dialogVisible"
-    title="提交新任务"
+    title="Submit New Task"
     width="720px"
     :close-on-click-modal="false"
     @close="handleClose"
@@ -14,13 +14,13 @@
       class="task-form"
     >
       <div class="form-section">
-        <div class="section-title">上传文件</div>
+        <div class="section-title">Upload Files</div>
         <el-row :gutter="16">
           <el-col :span="12">
             <FileUpload
               ref="h5adUploadRef"
               v-model="form.h5adFile"
-              title="H5AD 文件"
+              title="H5AD File"
               file-type="h5ad"
               :max-size-m-b="1024"
               @validation-error="handleH5adError"
@@ -31,7 +31,7 @@
             <FileUpload
               ref="fastaUploadRef"
               v-model="form.fastaFile"
-              title="FASTA 文件"
+              title="FASTA File"
               file-type="fasta"
               :max-size-m-b="1024"
               @validation-error="handleFastaError"
@@ -42,11 +42,11 @@
       </div>
 
       <div class="form-section">
-        <div class="section-title">任务参数</div>
-        <el-form-item label="组织类型" prop="organ" class="form-item-inline">
+        <div class="section-title">Task Parameters</div>
+        <el-form-item label="Organ Type" prop="organ" class="form-item-inline">
           <el-select
             v-model="form.organ"
-            placeholder="请选择组织类型"
+            placeholder="Please select organ type"
             style="width: 100%"
           >
             <el-option
@@ -58,11 +58,11 @@
           </el-select>
         </el-form-item>
 
-        <el-form-item label="参考物种" prop="modelSpecies" class="form-item-inline">
+        <el-form-item label="Reference Species" prop="modelSpecies" class="form-item-inline">
           <el-select
             v-model="form.modelSpecies"
             multiple
-            placeholder="请选择参考物种（至少1个）"
+            placeholder="Please select reference species (at least 1)"
             style="width: 100%"
           >
             <el-option
@@ -84,10 +84,10 @@
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="任务标签" prop="label">
+            <el-form-item label="Task Label" prop="label">
               <el-input
                 v-model="form.label"
-                placeholder="请输入唯一标签"
+                placeholder="Please enter a unique label"
                 :loading="validatingLabel"
               />
             </el-form-item>
@@ -98,13 +98,13 @@
 
     <template #footer>
       <span class="dialog-footer">
-        <el-button @click="handleClose">取消</el-button>
+        <el-button @click="handleClose">Cancel</el-button>
         <el-button
           type="primary"
           :loading="submitting"
           @click="handleSubmit"
         >
-          提交任务
+          Submit Task
         </el-button>
       </span>
     </template>
@@ -175,8 +175,8 @@ async function loadConfigOptions() {
       speciesOptions.value = response.data.species || []
     }
   } catch (error) {
-    console.error('加载配置选项失败:', error)
-    ElMessage.error('加载配置选项失败')
+    console.error('Failed to load config options:', error)
+    ElMessage.error('Failed to load config options')
   } finally {
     loadingOptions.value = false
   }
@@ -188,21 +188,21 @@ function validateLabelUnique(rule, value, callback) {
   }
   
   if (!value) {
-    callback(new Error('请输入任务标签'))
+    callback(new Error('Please enter a task label'))
     return
   }
-  
+
   labelValidateTimer = setTimeout(async () => {
     validatingLabel.value = true
     try {
       const response = await validateLabel(value)
       if (!response.valid) {
-        callback(new Error(response.message || '标签已存在'))
+        callback(new Error(response.message || 'Label already exists'))
       } else {
         callback()
       }
     } catch (error) {
-      callback(new Error('验证标签失败'))
+      callback(new Error('Failed to validate label'))
     } finally {
       validatingLabel.value = false
     }
@@ -211,13 +211,13 @@ function validateLabelUnique(rule, value, callback) {
 
 const rules = {
   organ: [
-    { required: true, message: '请选择组织类型', trigger: 'change' }
+    { required: true, message: 'Please select organ type', trigger: 'change' }
   ],
   modelSpecies: [
-    { required: true, message: '请至少选择一个参考物种', trigger: 'change' }
+    { required: true, message: 'Please select at least one reference species', trigger: 'change' }
   ],
   label: [
-    { required: true, message: '请输入任务标签', trigger: 'blur' },
+    { required: true, message: 'Please enter task label', trigger: 'blur' },
     { validator: validateLabelUnique, trigger: 'blur' }
   ]
 }
@@ -255,12 +255,12 @@ function handleClose() {
 
 async function handleSubmit() {
   if (!form.value.h5adFile) {
-    ElMessage.error('请上传 h5ad 文件')
+    ElMessage.error('Please upload h5ad file')
     return
   }
 
   if (!form.value.fastaFile) {
-    ElMessage.error('请上传 fasta 文件')
+    ElMessage.error('Please upload fasta file')
     return
   }
 
@@ -281,7 +281,7 @@ async function handleSubmit() {
 
     if (!h5adResult?.success || !fastaResult?.success) {
       console.error('Upload failed:', h5adResult, fastaResult)
-      throw new Error('文件上传失败')
+      throw new Error('File upload failed')
     }
 
     const taskData = {
@@ -298,10 +298,10 @@ async function handleSubmit() {
     const taskResponse = await createTask(taskData)
 
     if (!taskResponse.success) {
-      throw new Error(taskResponse.message || '任务创建失败')
+      throw new Error(taskResponse.message || 'Failed to create task')
     }
 
-    // 任务提交成功后，订阅WebSocket获取实时状态
+    // After successful task submission, subscribe to WebSocket for real-time status
     const taskId = taskResponse.data?.label || taskResponse.task_id
     if (taskId) {
       websocketService.subscribe(taskId, null, (statusData) => {
@@ -309,13 +309,13 @@ async function handleSubmit() {
       })
     }
 
-    ElMessage.success('任务提交成功')
+    ElMessage.success('Task submitted successfully')
     emit('submit')
     handleClose()
   } catch (error) {
     if (error !== false) {
-      ElMessage.error(error.message || '任务提交失败')
-      console.error('提交失败:', error)
+      ElMessage.error(error.message || 'Failed to submit task')
+      console.error('Submission failed:', error)
     }
   } finally {
     submitting.value = false

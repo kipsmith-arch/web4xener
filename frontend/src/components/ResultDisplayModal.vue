@@ -1,26 +1,26 @@
 <template>
   <el-dialog
     v-model="dialogVisible"
-    :title="`结果展示 - ${taskInfo.label}`"
+    :title="`Results - ${taskInfo.label}`"
     width="900px"
     :close-on-click-modal="false"
     @close="handleClose"
   >
     <div class="result-container">
-      <!-- 上半部分: 任务概览 -->
+      <!-- Upper section: Task overview -->
       <div class="section">
-        <div class="section-title">任务参数</div>
+        <div class="section-title">Task Parameters</div>
         <div class="params-grid">
           <div class="param-item">
-            <span class="param-label">提交时间:</span>
+            <span class="param-label">Submit Time:</span>
             <span class="param-value">{{ taskInfo.submitTime || '-' }}</span>
           </div>
           <div class="param-item">
-            <span class="param-label">组织:</span>
+            <span class="param-label">Organ:</span>
             <span class="param-value">{{ taskInfo.organ || '-' }}</span>
           </div>
           <div class="param-item">
-            <span class="param-label">参考物种:</span>
+            <span class="param-label">Reference Species:</span>
             <span class="param-value">{{ taskInfo.modelSpecies?.join(', ') || '-' }}</span>
           </div>
           <div class="param-item">
@@ -29,7 +29,7 @@
           </div>
         </div>
 
-        <div class="section-title" style="margin-top: 16px;">UMAP可视化</div>
+        <div class="section-title" style="margin-top: 16px;">UMAP Visualization</div>
         <div class="umap-wrapper">
           <div class="umap-canvas-container" v-loading="loadingUmap">
             <div v-if="umapError" class="umap-error">{{ umapError }}</div>
@@ -39,15 +39,15 @@
               @mousemove="handleUmapHover"
               @mouseleave="hideTooltip"
             ></canvas>
-            <!-- 悬浮提示框 -->
+            <!-- Hover tooltip -->
             <div v-if="hoveredCell" class="umap-tooltip" :style="tooltipStyle">
-              <div>簇ID: {{ hoveredCell.clusterId ?? '-' }}</div>
-              <div>细胞类型: {{ hoveredCell.celltype }}</div>
+              <div>Cluster ID: {{ hoveredCell.clusterId ?? '-' }}</div>
+              <div>Cell Type: {{ hoveredCell.celltype }}</div>
             </div>
           </div>
-          <!-- 图例 -->
+          <!-- Legend -->
           <div class="umap-legend">
-            <div class="legend-title">细胞类型</div>
+            <div class="legend-title">Cell Type</div>
             <div
               v-for="item in legendData"
               :key="item.celltype"
@@ -67,22 +67,22 @@
           @click="downloadResult"
           style="margin-top: 12px;"
         >
-          下载 xener_result.zip
+          Download xener_result.zip
         </el-button>
       </div>
 
-      <!-- 下半部分: 细分功能 -->
+      <!-- Lower section: Refinement function -->
       <div class="section">
-        <div class="section-title">细分功能</div>
+        <div class="section-title">Refinement Function</div>
 
-        <!-- 第一行: 簇选择和权重表格 -->
+        <!-- First row: Cluster selection and weight table -->
         <el-row :gutter="16">
           <el-col :span="8">
             <div class="cluster-selector">
-              <span class="selector-label">选择簇ID:</span>
+              <span class="selector-label">Select Cluster ID:</span>
               <el-select
                 v-model="selectedCluster"
-                placeholder="请选择簇ID"
+                placeholder="Please select cluster ID"
                 style="width: 200px;"
                 :disabled="isRefining"
                 clearable
@@ -92,7 +92,7 @@
                 <el-option
                   v-for="cluster in clusters"
                   :key="cluster"
-                  :label="`簇 ${cluster}`"
+                  :label="`Cluster ${cluster}`"
                   :value="cluster"
                 />
               </el-select>
@@ -101,20 +101,20 @@
         </el-row>
 
         <el-row :gutter="16" style="margin-top: 16px;">
-          <!-- 细胞类型权重表格 -->
+          <!-- Cell type weight table -->
           <el-col :span="12">
             <div class="panel">
-              <div class="panel-title">细胞类型权重</div>
+              <div class="panel-title">Cell Type Weight</div>
               <el-table
                 :data="celltypeWeights"
                 style="width: 100%; height: 360px; overflow-y: auto;"
                 :row-height="36"
                 v-loading="loadingWeights"
                 :default-sort="{ prop: 'init_weight', order: 'descending' }"
-                :empty-text="selectedCluster ? '暂无细胞类型权重数据' : '请先选择一个簇'"
+                :empty-text="selectedCluster ? 'No cell type weight data' : 'Please select a cluster first'"
               >
-                <el-table-column prop="celltype" label="细胞类型" />
-                <el-table-column prop="init_weight" label="权重" sortable width="80">
+                <el-table-column prop="celltype" label="Cell Type" />
+                <el-table-column prop="init_weight" label="Weight" sortable width="80">
                   <template #default="{ row }">
                     {{ row.init_weight.toFixed(4) }}
                   </template>
@@ -128,17 +128,17 @@
                 @click="handleDownloadCelltypeWeight"
                 style="margin-top: 8px;"
               >
-                下载 celltype_weight.zip
+                Download celltype_weight.zip
               </el-button>
             </div>
           </el-col>
 
-          <!-- 基因-细胞类型关系图 -->
+          <!-- Gene-Cell type relationship graph -->
           <el-col :span="12">
             <div class="panel">
-              <div class="panel-title">细胞类型关系图</div>
+              <div class="panel-title">Cell Type Relationship Graph</div>
               <div class="gene-graph-container" v-loading="loadingGeneGraph">
-                <div v-if="!selectedCluster" class="empty-text">请先选择簇</div>
+                <div v-if="!selectedCluster" class="empty-text">Please select a cluster first</div>
                 <GeneCelltypeGraph
                   v-else-if="geneGraphData"
                   ref="geneGraphComponent"
@@ -156,20 +156,20 @@
                 @click="handleDownloadGeneGraph"
                 style="margin-top: 8px;"
               >
-                下载关系图
+                Download Relationship Graph
               </el-button>
             </div>
           </el-col>
         </el-row>
 
-        <!-- 第二行: 细分候选选择 -->
+        <!-- Second row: Refinement candidate selection -->
         <el-row :gutter="16" style="margin-top: 16px;">
           <el-col :span="24">
             <div class="refine-selector">
-              <span class="selector-label">细分候选:</span>
+              <span class="selector-label">Refinement Candidates:</span>
               <el-select
                 v-model="candidateCelltype1"
-                placeholder="请选择细胞类型1"
+                placeholder="Please select cell type 1"
                 style="width: 50%; margin-right: 16px;"
                 :disabled="!selectedCluster || isRefining"
                 @change="handleCandidateChange"
@@ -183,7 +183,7 @@
               </el-select>
               <el-select
                 v-model="candidateCelltype2"
-                placeholder="请选择细胞类型2"
+                placeholder="Please select cell type 2"
                 style="width: 50%; margin-right: 16px;"
                 :disabled="!selectedCluster || isRefining"
                 @change="handleCandidateChange"
@@ -202,21 +202,21 @@
                 @click="handleGenerate"
                 :class="{ 'pulse-button': needsGenerate }"
               >
-                {{ isRefining ? '细分中...' : '生成细分' }}
+                {{ isRefining ? 'Refining...' : 'Generate Refinement' }}
               </el-button>
             </div>
             <div v-if="generateError" class="error-text">{{ generateError }}</div>
           </el-col>
         </el-row>
 
-        <!-- 细分结果UMAP -->
+        <!-- Refine result UMAP -->
         <div v-if="refineResult" class="umap-wrapper" style="margin-top: 16px;">
           <div class="umap-canvas-container" v-loading="refineLoading">
             <canvas ref="refineCanvas" class="umap-canvas"></canvas>
           </div>
-          <!-- 细分结果图例 -->
+          <!-- Refine result legend -->
           <div class="umap-legend" v-if="refineLegendData.length">
-            <div class="legend-title">细胞类型</div>
+            <div class="legend-title">Cell Type</div>
             <div
               v-for="item in refineLegendData"
               :key="item.celltype"
@@ -235,7 +235,7 @@
           @click="handleRefineDownload"
           style="margin-top: 12px;"
         >
-          下载细分结果
+          Download Refine Result
         </el-button>
       </div>
     </div>
@@ -394,8 +394,8 @@ async function loadInitialData() {
       await handleClusterChange(selectedCluster.value)
     }
   } catch (error) {
-    console.error('加载初始数据失败:', error)
-    ElMessage.error('加载数据失败')
+    console.error('Failed to load initial data:', error)
+    ElMessage.error('Failed to load data')
   }
 }
 
@@ -410,8 +410,8 @@ async function loadUmapData(taskId) {
     // 计算图例数据
     calculateLegendData()
   } catch (error) {
-    console.error('加载UMAP数据失败:', error)
-    umapError.value = '加载UMAP数据失败'
+    console.error('Failed to load UMAP data:', error)
+    umapError.value = 'Failed to load UMAP data'
   } finally {
     loadingUmap.value = false
   }
@@ -472,7 +472,7 @@ async function loadRefineUmapData(taskId) {
     renderRefineUmap(refineCanvas.value, data)
   } catch (error) {
     console.error('加载细分UMAP数据失败:', error?.message || error)
-    ElMessage.error('加载细分结果失败')
+    ElMessage.error('Failed to load refine result')
   } finally {
     refineLoading.value = false
   }
@@ -954,8 +954,8 @@ async function handleClusterChange(cluster) {
 
   // 校验 cluster 类型 (Issue #12)
   if (typeof cluster !== 'number' || !Number.isInteger(cluster) || cluster < 0) {
-    console.error('无效的簇ID:', cluster)
-    ElMessage.error('无效的簇ID')
+    console.error('Invalid cluster ID:', cluster)
+    ElMessage.error('Invalid cluster ID')
     return
   }
 
@@ -982,7 +982,7 @@ async function handleClusterChange(cluster) {
     // axios.isCancel() 是检测请求取消的标准方式
     if (axios.isCancel(error)) return
     console.error('加载权重失败:', error)
-    ElMessage.error('加载权重数据失败')
+    ElMessage.error('Failed to load weight data')
   } finally {
     loadingWeights.value = false
     pendingClusterController = null
@@ -1039,7 +1039,7 @@ async function handleCandidateChange() {
   // 检查是否选择了相同的细胞类型
   if (candidateCelltype1.value && candidateCelltype2.value) {
     if (candidateCelltype1.value === candidateCelltype2.value) {
-      generateError.value = '两个候选细胞类型不能相同'
+      generateError.value = 'The two candidate cell types cannot be the same'
       needsGenerate.value = false
       return
     }
@@ -1098,23 +1098,25 @@ async function handleGenerate() {
     )
 
     if (result.success) {
-      ElMessage.success('细分分析完成')
-      // 保存细分参数
+      ElMessage.success('Refinement analysis completed')
+      // Save refine params
       refineParams.value = {
         cluster: selectedCluster.value,
         celltype1: candidateCelltype1.value,
         celltype2: candidateCelltype2.value
       }
-      // 加载并显示细分UMAP结果
+      // 停止按钮闪烁
+      needsGenerate.value = false
+      // Load and display refine UMAP result
       await loadRefineUmapData(taskId)
     } else {
-      generateError.value = result.error || '细分分析失败'
-      ElMessage.error(result.error || '细分分析失败')
+      generateError.value = result.error || 'Refinement analysis failed'
+      ElMessage.error(result.error || 'Refinement analysis failed')
     }
   } catch (error) {
-    console.error('生成细分失败:', error)
-    generateError.value = error.response?.data?.detail || '生成细分失败'
-    ElMessage.error(error.response?.data?.detail || '生成细分失败')
+    console.error('Failed to generate refinement:', error)
+    generateError.value = error.response?.data?.detail || 'Failed to generate refinement'
+    ElMessage.error(error.response?.data?.detail || 'Failed to generate refinement')
   } finally {
     isRefining.value = false
     generating.value = false
@@ -1126,13 +1128,13 @@ async function downloadResult() {
   downloading.value = true
   try {
     await downloadXenerResult(taskInfo.value.label)
-    ElMessage.success('下载成功')
+    ElMessage.success('Download successful')
   } catch (error) {
-    console.error('下载失败:', error)
+    console.error('Download failed:', error)
     if (error.response?.status === 404) {
-      ElMessage.error('xener_result.zip 文件不存在')
+      ElMessage.error('xener_result.zip file does not exist')
     } else {
-      ElMessage.error('下载失败')
+      ElMessage.error('Download failed')
     }
   } finally {
     downloading.value = false
@@ -1142,31 +1144,31 @@ async function downloadResult() {
 // 下载细分结果
 async function handleRefineDownload() {
   if (!refineResult.value || !refineParams.value) {
-    ElMessage.warning('请先生成细分结果')
+    ElMessage.warning('Please generate refine result first')
     return
   }
   downloadingRefine.value = true
   try {
     const { cluster, celltype1, celltype2 } = refineParams.value
-    // 防御性校验 (Issue #13)
+    // Defensive validation (Issue #13)
     if (
       cluster == null || typeof cluster !== 'number' ||
       !celltype1 || typeof celltype1 !== 'string' ||
       !celltype2 || typeof celltype2 !== 'string'
     ) {
-      ElMessage.error('细分参数数据不完整')
+      ElMessage.error('Refine parameter data incomplete')
       return
     }
     const celltypes = [celltype1, celltype2].sort((a, b) => a.localeCompare(b))
     const typeStr = celltypes.join('__')
     await downloadRefineResult(taskInfo.value.label, cluster, typeStr)
-    ElMessage.success('下载成功')
+    ElMessage.success('Download successful')
   } catch (error) {
-    console.error('下载失败:', error)
+    console.error('Download failed:', error)
     if (error.response?.status === 404) {
-      ElMessage.error('细分结果文件不存在')
+      ElMessage.error('Refine result file does not exist')
     } else {
-      ElMessage.error('下载失败')
+      ElMessage.error('Download failed')
     }
   } finally {
     downloadingRefine.value = false
@@ -1176,41 +1178,41 @@ async function handleRefineDownload() {
 // 下载基因-细胞类型关系图
 async function handleDownloadGeneGraph() {
   if (!selectedCluster.value) {
-    ElMessage.warning('请先选择一个簇')
+    ElMessage.warning('Please select a cluster first')
     return
   }
   downloadingGeneGraph.value = true
   try {
     await downloadGeneGraph(taskInfo.value.label, selectedCluster.value)
-    ElMessage.success('下载成功')
+    ElMessage.success('Download successful')
   } catch (error) {
-    console.error('下载失败:', error)
+    console.error('Download failed:', error)
     if (error.response?.status === 404) {
-      ElMessage.error('关系图文件不存在')
+      ElMessage.error('Relationship graph file does not exist')
     } else {
-      ElMessage.error('下载失败')
+      ElMessage.error('Download failed')
     }
   } finally {
     downloadingGeneGraph.value = false
   }
 }
 
-// 下载细胞类型权重
+// Download cell type weight
 async function handleDownloadCelltypeWeight() {
   if (celltypeWeights.value.length === 0) {
-    ElMessage.warning('暂无细胞类型权重数据可下载')
+    ElMessage.warning('No cell type weight data available for download')
     return
   }
   downloadingCelltypeWeight.value = true
   try {
     await downloadCelltypeWeight(taskInfo.value.label)
-    ElMessage.success('下载成功')
+    ElMessage.success('Download successful')
   } catch (error) {
-    console.error('下载失败:', error)
+    console.error('Download failed:', error)
     if (error.response?.status === 404) {
-      ElMessage.error('celltype_weight.zip 文件不存在')
+      ElMessage.error('celltype_weight.zip file does not exist')
     } else {
-      ElMessage.error('下载失败')
+      ElMessage.error('Download failed')
     }
   } finally {
     downloadingCelltypeWeight.value = false

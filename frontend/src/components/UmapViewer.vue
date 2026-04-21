@@ -1,7 +1,7 @@
 <template>
   <div ref="containerRef" class="umap-viewer">
     <div ref="plotRef" class="umap-plot"></div>
-    <!-- 自定义Tooltip - 不受容器限制，宽度自适应 -->
+    <!-- Custom Tooltip - not constrained by container, auto width -->
     <div
       v-if="hoveredCell"
       ref="tooltipRef"
@@ -9,11 +9,11 @@
       :style="tooltipStyle"
     >
       <div class="tooltip-row">
-        <span class="tooltip-label">簇ID:</span>
+        <span class="tooltip-label">Cluster ID:</span>
         <span class="tooltip-value">{{ hoveredCell.clusterId || '-' }}</span>
       </div>
       <div class="tooltip-row">
-        <span class="tooltip-label">细胞类型:</span>
+        <span class="tooltip-label">Cell Type:</span>
         <span class="tooltip-value">{{ hoveredCell.celltype }}</span>
       </div>
     </div>

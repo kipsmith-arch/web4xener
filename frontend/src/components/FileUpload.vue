@@ -21,9 +21,9 @@
         <div class="upload-content">
           <el-icon class="upload-icon"><UploadFilled /></el-icon>
           <div class="upload-text">
-            将{{ fileTypeName }}文件拖到此处，或<em>点击上传</em>
+            Drag {{ fileTypeName }} file here, or <em>click to upload</em>
           </div>
-          <div class="upload-hint">支持格式: {{ acceptedExtensions }}, 最大 {{ maxSizeMB }}MB</div>
+          <div class="upload-hint">Supported formats: {{ acceptedExtensions }}, max {{ maxSizeMB }}MB</div>
         </div>
       </el-upload>
 
@@ -39,7 +39,7 @@
           @click="handleRemove"
         >
           <el-icon><Delete /></el-icon>
-          删除
+          Remove
         </el-button>
       </div>
 
@@ -109,16 +109,16 @@ function validateFile(file) {
 
   if (props.fileType === 'h5ad') {
     if (ext !== 'h5ad') {
-      return '[格式错误] h5ad文件格式不正确'
+      return '[Format Error] Invalid h5ad file format'
     }
   } else if (props.fileType === 'fasta') {
     if (!['fa', 'fasta'].includes(ext)) {
-      return '[格式错误] fasta文件格式不正确'
+      return '[Format Error] Invalid fasta file format'
     }
   }
 
   if (file.size > MAX_FILE_SIZE.value) {
-    return `[文件过大] 上传文件超过${props.maxSizeMB}MB限制`
+    return `[File Too Large] Upload exceeds ${props.maxSizeMB}MB limit`
   }
 
   return null
@@ -153,7 +153,7 @@ function handleChange(uploadFile, uploadFiles) {
 }
 
 function handleExceed() {
-  ElMessage.warning('只能上传一个文件，请先删除当前文件')
+  ElMessage.warning('Only one file can be uploaded. Please remove the current file first.')
 }
 
 function handleRemove() {

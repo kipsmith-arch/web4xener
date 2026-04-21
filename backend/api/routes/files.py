@@ -21,7 +21,7 @@ async def upload_file(
     file_type: str = Form(...)
 ):
     if file_type not in ['h5ad', 'fasta']:
-        raise HTTPException(status_code=400, detail="无效的文件类型")
+        raise HTTPException(status_code=400, detail="Invalid file type")
 
     try:
         is_valid, error_message = file_handler.validate_upload(
@@ -37,7 +37,7 @@ async def upload_file(
 
         return JSONResponse(content={
             "success": True,
-            "message": "文件上传成功",
+            "message": "File uploaded successfully",
             "data": {
                 "temp_path": result['temp_path'],
                 "original_filename": result['original_filename'],
@@ -51,8 +51,8 @@ async def upload_file(
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
-        logger.error(f"文件上传失败: {e}")
-        raise HTTPException(status_code=500, detail="文件上传失败，请稍后重试")
+        logger.error(f"File upload failed: {e}")
+        raise HTTPException(status_code=500, detail="File upload failed. Please try again later.")
 
 
 @router.post("/upload/validate")
@@ -61,7 +61,7 @@ async def validate_file(
     file_type: str = Form(...)
 ):
     if file_type not in ['h5ad', 'fasta']:
-        raise HTTPException(status_code=400, detail="无效的文件类型")
+        raise HTTPException(status_code=400, detail="Invalid file type")
 
     try:
         is_valid, error_message = file_handler.validate_upload(
@@ -78,14 +78,14 @@ async def validate_file(
 
         return JSONResponse(content={
             "valid": True,
-            "message": "文件验证通过（实际大小将在上传时验证）"
+            "message": "File validation passed (actual size will be verified during upload)"
         })
 
     except Exception as e:
-        logger.error(f"文件验证失败: {e}")
+        logger.error(f"File validation failed: {e}")
         return JSONResponse(content={
             "valid": False,
-            "error": "验证失败"
+            "error": "Validation failed"
         })
 
 
@@ -96,12 +96,12 @@ async def cleanup_upload(temp_path: str):
     if success:
         return JSONResponse(content={
             "success": True,
-            "message": "临时文件清理成功"
+            "message": "Temporary file cleaned up successfully"
         })
     else:
         return JSONResponse(content={
             "success": False,
-            "message": "临时文件清理失败"
+            "message": "Temporary file cleanup failed"
         })
 
 
@@ -126,19 +126,19 @@ async def upload_chunk(
         if not is_valid_ext:
             raise HTTPException(
                 status_code=400,
-                detail=f"无效的文件扩展名 '{file_ext}'，仅支持 .h5ad, .fa, .fasta"
+                detail=f"Invalid file extension '{file_ext}', only .h5ad, .fa, .fasta are supported"
             )
 
         chunk_content = await chunk.read()
 
         if len(chunk_content) > CHUNK_SIZE:
-            raise HTTPException(status_code=400, detail=f"分片大小超过限制 {CHUNK_SIZE // (1024*1024)}MB")
+            raise HTTPException(status_code=400, detail=f"Chunk size exceeds limit {CHUNK_SIZE // (1024*1024)}MB")
 
         result = await file_handler.save_chunk(upload_id, chunk_index, chunk_content)
 
         return JSONResponse(content={
             "success": True,
-            "message": "分片上传成功",
+            "message": "Chunk uploaded successfully",
             "data": {
                 "upload_id": result['upload_id'],
                 "chunk_index": result['chunk_index'],
@@ -150,8 +150,8 @@ async def upload_chunk(
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"分片上传失败: {e}")
-        raise HTTPException(status_code=500, detail=f"分片上传失败: {str(e)}")
+        logger.error(f"Chunk upload failed: {e}")
+        raise HTTPException(status_code=500, detail=f"Chunk upload failed: {str(e)}")
 
 
 @router.post("/upload/merge")
@@ -178,8 +178,8 @@ async def merge_chunks(
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
-        logger.error(f"分片合并失败: {e}")
-        raise HTTPException(status_code=500, detail=f"分片合并失败: {str(e)}")
+        logger.error(f"Chunk merge failed: {e}")
+        raise HTTPException(status_code=500, detail=f"Chunk merge failed: {str(e)}")
 
 
 @router.get("/upload/status")
@@ -196,8 +196,8 @@ async def get_upload_status(
         })
 
     except Exception as e:
-        logger.error(f"获取上传状态失败: {e}")
-        raise HTTPException(status_code=500, detail=f"获取上传状态失败: {str(e)}")
+        logger.error(f"Failed to get upload status: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to get upload status: {str(e)}")
 
 
 @router.post("/upload/cleanup-old")
@@ -207,12 +207,12 @@ async def cleanup_old_uploads(max_age_hours: int = Query(24)):
 
         return JSONResponse(content={
             "success": True,
-            "message": f"成功清理 {cleaned_count} 个过期上传会话",
+            "message": f"Successfully cleaned {cleaned_count} expired upload sessions",
             "data": {
                 "cleaned_count": cleaned_count
             }
         })
 
     except Exception as e:
-        logger.error(f"清理过期上传失败: {e}")
-        raise HTTPException(status_code=500, detail=f"清理失败: {str(e)}")
+        logger.error(f"Failed to cleanup old uploads: {e}")
+        raise HTTPException(status_code=500, detail=f"Cleanup failed: {str(e)}")

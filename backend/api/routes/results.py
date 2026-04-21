@@ -16,12 +16,12 @@ router = APIRouter(prefix="/api", tags=["results"])
 
 
 def get_task_workspace(task_id: str) -> Path:
-    """获取任务工作区路径，验证任务是否存在"""
-    # 验证 task_id 格式，防止路径遍历
+    """Get task workspace path and verify task exists"""
+    # Validate task_id format to prevent path traversal
     if not task_id or not isinstance(task_id, str):
-        raise HTTPException(status_code=400, detail="无效的任务ID")
+        raise HTTPException(status_code=400, detail="Invalid task ID")
     if '..' in task_id or '/' in task_id or '\\' in task_id:
-        raise HTTPException(status_code=400, detail="无效的任务ID")
+        raise HTTPException(status_code=400, detail="Invalid task ID")
 
     base_dir = Path(__file__).resolve().parent.parent.parent
     user_data_path = os.getenv('USER_DATA_PATH', '')
@@ -37,13 +37,13 @@ def get_task_workspace(task_id: str) -> Path:
     config_file = workspace / "data_info.yaml"
 
     if not config_file.exists():
-        raise HTTPException(status_code=404, detail="任务不存在")
+        raise HTTPException(status_code=404, detail="Task not found")
 
     return workspace
 
 
 def load_task_config(task_id: str) -> dict:
-    """加载任务配置文件"""
+    """Load task config file"""
     workspace = get_task_workspace(task_id)
     config_file = workspace / "data_info.yaml"
 
@@ -98,10 +98,10 @@ async def get_clusters(task_id: str):
         if not xener_result_path.exists():
             raise HTTPException(
                 status_code=404,
-                detail="结果文件不存在"
+                detail="Result file does not exist"
             )
 
-        # 读取 xener_result.zip 获取簇列表
+        # Read xener_result.zip to get cluster list
         df = pd.read_csv(xener_result_path)
         clusters = sorted(df[cluster_key].unique().tolist())
 
@@ -113,8 +113,8 @@ async def get_clusters(task_id: str):
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"获取簇列表失败: {e}")
-        raise HTTPException(status_code=500, detail=f"获取簇列表失败: {str(e)}")
+        logger.error(f"Failed to get cluster list: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to get cluster list: {str(e)}")
 
 
 @router.get("/tasks/{task_id}/result/celltypes", response_model=CelltypesResponse)
@@ -127,10 +127,10 @@ async def get_celltypes(task_id: str):
         if not celltype_weight_path.exists():
             raise HTTPException(
                 status_code=404,
-                detail=f"细胞类型权重文件不存在: celltype_weight.zip"
+                detail=f"Cell type weight file does not exist: celltype_weight.zip"
             )
 
-        # 读取 celltype_weight.zip 获取细胞类型列表
+        # Read celltype_weight.zip to get cell type list
         df = pd.read_csv(celltype_weight_path)
         celltypes = sorted(df['celltype'].dropna().unique().tolist())
 
@@ -139,8 +139,8 @@ async def get_celltypes(task_id: str):
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"获取细胞类型列表失败: {e}")
-        raise HTTPException(status_code=500, detail=f"获取细胞类型列表失败: {str(e)}")
+        logger.error(f"Failed to get cell type list: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to get cell type list: {str(e)}")
 
 
 @router.get("/tasks/{task_id}/result/celltype-weight", response_model=CelltypeWeightResponse)
@@ -156,14 +156,14 @@ async def get_celltype_weight(
         if not celltype_weight_path.exists():
             raise HTTPException(
                 status_code=404,
-                detail=f"细胞类型权重文件不存在: celltype_weight.zip"
+                detail=f"Cell type weight file does not exist: celltype_weight.zip"
             )
 
-        # 读取 celltype_weight.zip 并筛选指定簇
+        # Read celltype_weight.zip and filter by cluster
         df = pd.read_csv(celltype_weight_path)
         cluster_df = df[df['cluster'] == cluster]
 
-        # 按 init_weight 降序排序
+        # Sort by init_weight descending
         cluster_df = cluster_df.sort_values('init_weight', ascending=False)
 
         weights = [
@@ -180,8 +180,8 @@ async def get_celltype_weight(
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"获取细胞类型权重失败: {e}")
-        raise HTTPException(status_code=500, detail=f"获取细胞类型权重失败: {str(e)}")
+        logger.error(f"Failed to get cell type weight: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to get cell type weight: {str(e)}")
 
 
 @router.get("/tasks/{task_id}/result/gene-graph")
@@ -197,7 +197,7 @@ async def get_gene_graph(
         if not gene_graph_path.exists():
             raise HTTPException(
                 status_code=404,
-                detail=f"基因关系图文件不存在: cluster_{cluster}_gene2celltype.xml"
+                detail=f"Gene relationship graph file does not exist: cluster_{cluster}_gene2celltype.xml"
             )
 
         return FileResponse(
@@ -209,8 +209,8 @@ async def get_gene_graph(
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"获取基因关系图失败: {e}")
-        raise HTTPException(status_code=500, detail=f"获取基因关系图失败: {str(e)}")
+        logger.error(f"Failed to get gene graph: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to get gene graph: {str(e)}")
 
 
 @router.get("/tasks/{task_id}/result/umap", response_model=UmapDataResponse)
@@ -226,7 +226,7 @@ async def get_umap_data(task_id: str):
         if not xener_result_path.exists():
             raise HTTPException(
                 status_code=404,
-                detail="结果文件不存在"
+                detail="Result file does not exist"
             )
 
         # 读取 xener_result.zip
@@ -246,8 +246,8 @@ async def get_umap_data(task_id: str):
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"获取UMAP数据失败: {e}")
-        raise HTTPException(status_code=500, detail=f"获取UMAP数据失败: {str(e)}")
+        logger.error(f"Failed to get UMAP data: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to get UMAP data: {str(e)}")
 
 
 @router.get("/tasks/{task_id}/result/refine-umap", response_model=RefineUmapResponse)
@@ -257,50 +257,44 @@ async def get_refine_umap(
     type_str: str = Query(..., description="细胞类型字符串，使用双下划线分隔"),
     check_only: bool = Query(False, description="仅检查文件是否存在，不执行计算")
 ):
-    """获取细分结果的UMAP数据
+    """Get UMAP data for refinement result
 
-    AC7: 自动检查结果文件是否存在，若存在直接返回，否则重新计算（除非 check_only=True）
+    AC7: Automatically check if result file exists, return directly if yes, otherwise recalculate (unless check_only=True)
     """
     try:
         workspace = get_task_workspace(task_id)
 
-        # 验证 type_str 格式：允许字母、数字、下划线、空格
+        # Validate type_str format: allow letters, numbers, underscores, spaces
         if not re.match(r'^[\w\s]+$', type_str):
             raise HTTPException(
                 status_code=400,
-                detail=f"无效的 type_str 格式: {type_str}"
+                detail=f"Invalid type_str format: {type_str}"
             )
 
-        # 构建文件名: refine_{cluster}4{type_str}.zip
+        # Build filename: refine_{cluster}4{type_str}.zip
         filename = f"refine_{cluster_id}4{type_str}.zip"
         refine_result_path = workspace / "output" / "refine_output" / filename
 
-        # Debug: log path info
-        logger.info(f"[DEBUG] refine-umap: task_id={task_id}, workspace={workspace}")
-        logger.info(f"[DEBUG] refine-umap: filename={filename}")
-        logger.info(f"[DEBUG] refine-umap: refine_result_path={refine_result_path}")
-        logger.info(f"[DEBUG] refine-umap: path exists={refine_result_path.exists()}, check_only={check_only}")
-
-        # AC7: 自动检查文件是否存在
+        # AC7: Automatically check if file exists
         if not refine_result_path.exists():
-            # 若 check_only=True，仅返回文件不存在，不执行计算
+            # If check_only=True, only return file not found without recalculating
             if check_only:
                 raise HTTPException(
                     status_code=404,
-                    detail=f"细分结果文件不存在"
+                    detail=f"Refine result file does not exist"
                 )
-            logger.info(f"细分结果文件不存在，正在重新计算: {filename}")
+            logger.info(f"Refine result file does not exist, recalculating: {filename}")
 
-            # 解析 type_str 获取细胞类型列表
+            # Parse type_str to get cell type list
             celltypes = type_str.split('__')
             if len(celltypes) != 2:
                 raise HTTPException(
                     status_code=400,
-                    detail=f"无效的 type_str 格式: {type_str}，期望两个细胞类型用双下划线分隔"
+                    detail=f"Invalid type_str format: {type_str}, expected two cell types separated by double underscore"
                 )
             celltype1, celltype2 = celltypes[0], celltypes[1]
 
-            # 调用细分服务重新计算
+            # Call refine service to recalculate
             from backend.services.refine_service import refine_service
             result = refine_service.refine_single_cluster(
                 label=task_id,
@@ -312,29 +306,29 @@ async def get_refine_umap(
             if not result.get("success"):
                 raise HTTPException(
                     status_code=500,
-                    detail=f"重新计算细分结果失败: {result.get('error', '未知错误')}"
+                    detail=f"Failed to recalculate refine result: {result.get('error', 'Unknown error')}"
                 )
 
-            # 重新检查文件是否创建成功
+            # Re-check if file was created successfully
             if not refine_result_path.exists():
                 raise HTTPException(
                     status_code=500,
-                    detail=f"重新计算后文件仍不存在: {filename}"
+                    detail=f"File still does not exist after recalculation: {filename}"
                 )
 
-        # 读取 refine_*.zip 文件
+        # Read refine_*.zip file
         df = pd.read_csv(refine_result_path)
 
-        # 验证必需列存在
+        # Validate required columns exist
         required_columns = ['UMAP_1', 'UMAP_2', 'refine']
         missing_columns = [col for col in required_columns if col not in df.columns]
         if missing_columns:
             raise HTTPException(
                 status_code=500,
-                detail=f"细分结果文件缺少必需列: {', '.join(missing_columns)}"
+                detail=f"Refine result file missing required columns: {', '.join(missing_columns)}"
             )
 
-        # 返回UMAP数据和细胞类型
+        # Return UMAP data and cell types
         return RefineUmapResponse(
             umap={
                 "UMAP_1": df['UMAP_1'].tolist(),
@@ -347,8 +341,8 @@ async def get_refine_umap(
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"获取细分UMAP数据失败: {e}")
-        raise HTTPException(status_code=500, detail=f"获取细分UMAP数据失败: {str(e)}")
+        logger.error(f"Failed to get refine UMAP data: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to get refine UMAP data: {str(e)}")
 
 
 # ============ 文件下载端点 ============
@@ -371,34 +365,34 @@ def _safe_file_response(file_path: Path, workspace: Path, media_type: str, filen
     try:
         resolved = file_path.resolve()
     except (OSError, RuntimeError) as e:
-        logger.error(f"路径解析失败: {e}")
-        raise HTTPException(status_code=500, detail="文件路径解析失败")
+        logger.error(f"Path resolution failed: {e}")
+        raise HTTPException(status_code=500, detail="File path resolution failed")
 
-    # 验证路径在 workspace 内（防止 .. 绕过）
+    # Validate path is within workspace (prevent .. bypass)
     workspace_resolved = workspace.resolve()
     try:
         resolved.relative_to(workspace_resolved)
     except ValueError:
-        logger.warning(f"路径遍历尝试: {resolved} 不在 workspace {workspace_resolved} 内")
-        raise HTTPException(status_code=403, detail="禁止访问该文件")
+        logger.warning(f"Path traversal attempt: {resolved} is not within workspace {workspace_resolved}")
+        raise HTTPException(status_code=403, detail="Access to this file is forbidden")
 
     # 验证是普通文件
     if not resolved.is_file():
         raise HTTPException(status_code=404, detail=not_found_detail)
 
-    # 验证文件大小
+    # Validate file size
     try:
         file_size = resolved.stat().st_size
     except OSError as e:
-        logger.error(f"获取文件大小失败: {e}")
-        raise HTTPException(status_code=500, detail="无法读取文件")
+        logger.error(f"Failed to get file size: {e}")
+        raise HTTPException(status_code=500, detail="Cannot read file")
 
     if file_size > MAX_FILE_SIZE:
-        logger.warning(f"文件超过大小限制: {resolved} ({file_size} bytes)")
-        raise HTTPException(status_code=413, detail="文件过大")
+        logger.warning(f"File exceeds size limit: {resolved} ({file_size} bytes)")
+        raise HTTPException(status_code=413, detail="File too large")
 
     if file_size == 0:
-        logger.warning(f"文件为空: {resolved}")
+        logger.warning(f"File is empty: {resolved}")
         raise HTTPException(status_code=404, detail=not_found_detail)
 
     return FileResponse(resolved, media_type=media_type, filename=filename)
@@ -414,13 +408,13 @@ async def download_xener_result(task_id: str):
             file_path, workspace,
             media_type="application/octet-stream",
             filename=f"{task_id}_xener_result.zip",
-            not_found_detail="xener_result.zip 文件不存在"
+            not_found_detail="xener_result.zip file does not exist"
         )
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"下载 xener_result 失败: {e}")
-        raise HTTPException(status_code=500, detail=f"下载失败: {str(e)}")
+        logger.error(f"Failed to download xener_result: {e}")
+        raise HTTPException(status_code=500, detail=f"Download failed: {str(e)}")
 
 
 @router.get("/tasks/{task_id}/download/celltype-weight")
@@ -433,13 +427,13 @@ async def download_celltype_weight(task_id: str):
             file_path, workspace,
             media_type="application/octet-stream",
             filename=f"{task_id}_celltype_weight.zip",
-            not_found_detail="celltype_weight.zip 文件不存在"
+            not_found_detail="celltype_weight.zip file does not exist"
         )
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"下载 celltype_weight 失败: {e}")
-        raise HTTPException(status_code=500, detail=f"下载失败: {str(e)}")
+        logger.error(f"Failed to download celltype_weight: {e}")
+        raise HTTPException(status_code=500, detail=f"Download failed: {str(e)}")
 
 
 @router.get("/tasks/{task_id}/download/gene-graph/{cluster}")
@@ -447,7 +441,7 @@ async def download_gene_graph(task_id: str, cluster: int):
     """下载指定簇的基因-细胞类型关系图 XML"""
     # 验证 cluster 为非负整数
     if not isinstance(cluster, int) or cluster < 0:
-        raise HTTPException(status_code=400, detail="无效的簇ID：必须为非负整数")
+        raise HTTPException(status_code=400, detail="Invalid cluster ID: must be a non-negative integer")
     try:
         workspace = get_task_workspace(task_id)
         file_path = workspace / "output" / "annotation" / f"cluster_{cluster}_gene2celltype.xml"
@@ -455,13 +449,13 @@ async def download_gene_graph(task_id: str, cluster: int):
             file_path, workspace,
             media_type="application/xml",
             filename=f"cluster_{cluster}_gene2celltype.xml",
-            not_found_detail=f"基因关系图文件不存在: cluster_{cluster}_gene2celltype.xml"
+            not_found_detail=f"Gene relationship graph file does not exist: cluster_{cluster}_gene2celltype.xml"
         )
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"下载基因关系图失败: {e}")
-        raise HTTPException(status_code=500, detail=f"下载失败: {str(e)}")
+        logger.error(f"Failed to download gene graph: {e}")
+        raise HTTPException(status_code=500, detail=f"Download failed: {str(e)}")
 
 
 @router.get("/tasks/{task_id}/download/refine-result")
@@ -472,7 +466,7 @@ async def download_refine_result(task_id: str, filename: str = Query(..., descri
         if not re.match(r'^[\w\-\.]+$', filename):
             raise HTTPException(
                 status_code=400,
-                detail=f"无效的文件名格式: {filename}"
+                detail=f"Invalid filename format: {filename}"
             )
 
         workspace = get_task_workspace(task_id)
@@ -481,10 +475,10 @@ async def download_refine_result(task_id: str, filename: str = Query(..., descri
             file_path, workspace,
             media_type="application/octet-stream",
             filename=filename,
-            not_found_detail=f"细分结果文件不存在: {filename}"
+            not_found_detail=f"Refine result file does not exist: {filename}"
         )
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"下载细分结果失败: {e}")
-        raise HTTPException(status_code=500, detail=f"下载失败: {str(e)}")
+        logger.error(f"Failed to download refine result: {e}")
+        raise HTTPException(status_code=500, detail=f"Download failed: {str(e)}")

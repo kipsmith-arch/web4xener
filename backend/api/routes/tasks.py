@@ -59,7 +59,7 @@ async def create_task(request: TaskSubmitRequest) -> TaskSubmitResponse:
         if not result.get("success"):
             return TaskSubmitResponse(
                 success=False,
-                message=result.get("message", "任务创建失败")
+                message=result.get("message", "Failed to create task")
             )
 
         return TaskSubmitResponse(
@@ -67,17 +67,17 @@ async def create_task(request: TaskSubmitRequest) -> TaskSubmitResponse:
             task_id=result.get("task_id"),
             label=result.get("label"),
             status=result.get("status"),
-            message=result.get("message", "任务创建成功"),
+            message=result.get("message", "Task created successfully"),
             data=result.get("data")
         )
 
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"创建任务时发生错误: {e}")
+        logger.error(f"Error creating task: {e}")
         return TaskSubmitResponse(
             success=False,
-            message=f"创建任务失败: {str(e)}"
+            message=f"Failed to create task: {str(e)}"
         )
 
 
@@ -87,7 +87,7 @@ async def get_queue_status() -> QueueStatusResponse:
         status = task_runner.get_queue_status()
         return QueueStatusResponse(**status)
     except Exception as e:
-        logger.error(f"获取队列状态失败: {e}")
+        logger.error(f"Failed to get queue status: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 
@@ -96,24 +96,24 @@ async def get_task_status(task_id: str) -> TaskStatusResponse:
     try:
         status = task_runner.get_task_status(task_id)
         if status is None:
-            raise HTTPException(status_code=404, detail="任务不存在")
+            raise HTTPException(status_code=404, detail="Task not found")
         return TaskStatusResponse(**status)
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"获取任务状态失败: {e}")
+        logger.error(f"Failed to get task status: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 
 def get_task_workspace(task_id: str) -> Path:
-    """获取任务工作区路径，验证任务是否存在"""
-    # 验证 task_id 格式，防止路径遍历
+    """Get task workspace path and verify task exists"""
+    # Validate task_id format to prevent path traversal
     if not task_id or not isinstance(task_id, str):
-        raise HTTPException(status_code=400, detail="无效的任务ID")
+        raise HTTPException(status_code=400, detail="Invalid task ID")
     if '..' in task_id or '/' in task_id or '\\' in task_id:
-        raise HTTPException(status_code=400, detail="无效的任务ID")
+        raise HTTPException(status_code=400, detail="Invalid task ID")
     if not task_id.strip():
-        raise HTTPException(status_code=400, detail="无效的任务ID")
+        raise HTTPException(status_code=400, detail="Invalid task ID")
 
     base_dir = Path(__file__).resolve().parent.parent.parent
     user_data_path = os.getenv('USER_DATA_PATH', '')
@@ -129,14 +129,14 @@ def get_task_workspace(task_id: str) -> Path:
     config_file = workspace / "data_info.yaml"
 
     if not config_file.exists():
-        raise HTTPException(status_code=404, detail="任务不存在")
+        raise HTTPException(status_code=404, detail="Task not found")
 
     return workspace
 
 
 @router.get("/tasks/{task_id}", response_model=TaskDetailResponse)
 async def get_task_detail(task_id: str):
-    """获取任务详细信息，用于结果展示"""
+    """Get task details for result display"""
     try:
         workspace = get_task_workspace(task_id)
         config_file = workspace / "data_info.yaml"
@@ -144,10 +144,10 @@ async def get_task_detail(task_id: str):
         with open(config_file, 'r', encoding='utf-8') as f:
             config = yaml.safe_load(f)
 
-        # 获取状态
+        # Get status
         status_info = task_runner.get_task_status(task_id)
 
-        # 获取提交时间
+        # Get submit time
         submit_time = config.get('submit_time') or config.get('created_at') or None
 
         return TaskDetailResponse(
@@ -163,10 +163,10 @@ async def get_task_detail(task_id: str):
     except HTTPException:
         raise
     except yaml.YAMLError as e:
-        logger.error(f"任务配置文件解析失败: {e}")
-        raise HTTPException(status_code=500, detail="任务配置文件格式错误")
+        logger.error(f"Failed to parse task config file: {e}")
+        raise HTTPException(status_code=500, detail="Task config file format error")
     except Exception as e:
-        logger.error(f"获取任务详情失败: {e}")
+        logger.error(f"Failed to get task details: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 
@@ -203,5 +203,5 @@ async def list_tasks():
 
         return {"tasks": tasks, "total": len(tasks)}
     except Exception as e:
-        logger.error(f"列出任务失败: {e}")
+        logger.error(f"Failed to list tasks: {e}")
         raise HTTPException(status_code=500, detail=str(e))

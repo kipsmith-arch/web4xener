@@ -3,9 +3,9 @@
     <el-container>
       <el-header>
         <div class="header-content">
-          <h1>Xener Web - 生信算法应用</h1>
+          <h1>Xener Web - Bioinformatics Tool</h1>
           <el-button type="primary" @click="showTaskModal = true">
-            + 提交任务
+            + Submit Task
           </el-button>
         </div>
       </el-header>
@@ -14,10 +14,10 @@
           <el-col :span="24">
             <el-card>
               <template #header>
-                <span>任务列表</span>
+                <span>Task List</span>
               </template>
               <div v-if="!loadingTasks && taskList.length === 0" class="empty-placeholder">
-                <el-empty description="暂无任务，请提交新任务" />
+                <el-empty description="No tasks yet. Please submit a new task." />
               </div>
               <div v-else class="task-cards" v-loading="loadingTasks">
                 <el-card
@@ -34,15 +34,15 @@
                   </div>
                   <div class="task-card__body">
                     <div class="task-card__row">
-                      <span class="task-card__label">标签:</span>
+                      <span class="task-card__label">Label:</span>
                       <span class="task-card__value">{{ task.label }}</span>
                     </div>
                     <div class="task-card__row">
-                      <span class="task-card__label">组织:</span>
+                      <span class="task-card__label">Organ:</span>
                       <span class="task-card__value">{{ task.organ || '-' }}</span>
                     </div>
                     <div class="task-card__row">
-                      <span class="task-card__label">参考物种:</span>
+                      <span class="task-card__label">Reference Species:</span>
                       <span class="task-card__value">{{ (task.model_species || []).join(', ') || '-' }}</span>
                     </div>
                     <div v-if="isRunningStatus(task.status)" class="task-card__progress">
@@ -62,7 +62,7 @@
                       size="small"
                       @click="viewResult(task)"
                     >
-                      浏览结果
+                      View Results
                     </el-button>
                   </div>
                 </el-card>
@@ -148,8 +148,8 @@ async function loadTaskList() {
       )
     }
   } catch (error) {
-    console.error('加载任务列表失败:', error)
-    ElMessage.error('加载任务列表失败，请稍后重试')
+    console.error('Failed to load task list:', error)
+    ElMessage.error('Failed to load task list. Please try again later.')
     taskList.value = []
   } finally {
     loadingTasks.value = false
@@ -187,11 +187,11 @@ function getStatusType(status) {
 
 function getStatusText(status) {
   const map = {
-    finished: '成功',
-    failed: '失败',
-    running: '进行中',
-    queued: '排队中',
-    timeout: '超时'
+    finished: 'Success',
+    failed: 'Failed',
+    running: 'Running',
+    queued: 'Queued',
+    timeout: 'Timeout'
   }
   return map[status] || status
 }
@@ -210,7 +210,7 @@ async function viewResult(task) {
     }
     showResultModal.value = true
   } catch (error) {
-    console.error('获取任务详情失败:', error)
+    console.error('Failed to get task details:', error)
     // Fallback to task data from list
     currentTaskInfo.value = {
       label: task.label,
@@ -224,7 +224,7 @@ async function viewResult(task) {
 }
 
 function handleTaskSubmit() {
-  console.log('任务提交成功')
+  console.log('Task submitted successfully')
   loadTaskList()
 }
 

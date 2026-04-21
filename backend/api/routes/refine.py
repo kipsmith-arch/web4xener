@@ -13,12 +13,12 @@ router = APIRouter(prefix="/api", tags=["refine"])
 
 
 def get_task_workspace(task_id: str) -> Path:
-    """获取任务工作区路径，验证任务是否存在"""
-    # 验证 task_id 格式，防止路径遍历
+    """Get task workspace path and verify task exists"""
+    # Validate task_id format to prevent path traversal
     if not task_id or not isinstance(task_id, str) or not task_id.strip():
-        raise HTTPException(status_code=400, detail="无效的任务ID")
+        raise HTTPException(status_code=400, detail="Invalid task ID")
     if '..' in task_id or '/' in task_id or '\\' in task_id:
-        raise HTTPException(status_code=400, detail="无效的任务ID")
+        raise HTTPException(status_code=400, detail="Invalid task ID")
 
     base_dir = Path(__file__).resolve().parent.parent.parent
     user_data_path = os.getenv('USER_DATA_PATH', '')
@@ -34,7 +34,7 @@ def get_task_workspace(task_id: str) -> Path:
     config_file = workspace / "data_info.yaml"
 
     if not config_file.exists():
-        raise HTTPException(status_code=404, detail="任务不存在")
+        raise HTTPException(status_code=404, detail="Task not found")
 
     return workspace
 
@@ -64,14 +64,14 @@ class RefineListResponse(BaseModel):
 @router.post("/tasks/{task_id}/refine")
 async def refine_cluster(task_id: str, request: RefineRequest):
     """
-    对指定簇执行细分分析
+    Perform refinement analysis on the specified cluster
 
-    - **task_id**: 任务ID
-    - **cluster_id**: 要细分的簇ID
-    - **celltype1**: 第一个候选细胞类型
-    - **celltype2**: 第二个候选细胞类型
+    - **task_id**: Task ID
+    - **cluster_id**: Cluster ID to refine
+    - **celltype1**: First candidate cell type
+    - **celltype2**: Second candidate cell type
     """
-    # 先验证任务存在
+    # First verify task exists
     get_task_workspace(task_id)
 
     try:
@@ -86,22 +86,22 @@ async def refine_cluster(task_id: str, request: RefineRequest):
             return RefineSuccessResponse(
                 success=True,
                 refine_output=result["refine_output"],
-                message=result.get("message", "细分分析完成")
+                message=result.get("message", "Refinement analysis completed")
             )
         else:
-            raise HTTPException(status_code=500, detail=result.get("error", "细分分析失败"))
+            raise HTTPException(status_code=500, detail=result.get("error", "Refinement analysis failed"))
 
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"细分分析API失败: {e}")
-        raise HTTPException(status_code=500, detail=f"细分分析失败: {str(e)}")
+        logger.error(f"Refinement analysis API failed: {e}")
+        raise HTTPException(status_code=500, detail=f"Refinement analysis failed: {str(e)}")
 
 
 @router.get("/tasks/{task_id}/result/refine-list", response_model=RefineListResponse)
 async def get_refine_list(task_id: str):
     """
-    获取任务的所有细分结果列表
+    Get all refinement results for a task
     """
     try:
         result = refine_service.get_refine_results(task_id)
@@ -110,5 +110,5 @@ async def get_refine_list(task_id: str):
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"获取细分结果列表API失败: {e}")
-        raise HTTPException(status_code=500, detail=f"获取细分结果列表失败: {str(e)}")
+        logger.error(f"Get refine list API failed: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to get refine list: {str(e)}")
