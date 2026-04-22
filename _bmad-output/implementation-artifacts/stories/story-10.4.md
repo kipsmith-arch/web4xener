@@ -1,6 +1,6 @@
 # Story 10.4: 迁移 api/routes 模块使用集中配置
 
-Status: ready-for-dev
+Status: done
 
 ## Story
 

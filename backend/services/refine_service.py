@@ -1,20 +1,9 @@
-import os
 import logging
 from pathlib import Path
 from typing import Dict, Any, List
-from dotenv import load_dotenv
 import pandas as pd
 
-load_dotenv()
-
-BASE_DIR = Path(__file__).resolve().parent.parent
-_USER_DATA_PATH = os.getenv('USER_DATA_PATH', '')
-if not _USER_DATA_PATH:
-    USER_DATA_DIR = BASE_DIR / 'user_data'
-else:
-    USER_DATA_DIR = Path(_USER_DATA_PATH)
-    if not USER_DATA_DIR.is_absolute():
-        USER_DATA_DIR = BASE_DIR / _USER_DATA_PATH
+from backend.core.config import settings
 
 logger = logging.getLogger(__name__)
 
@@ -35,7 +24,7 @@ class RefineService:
             raise ValueError(f"{field_name}路径不能越出用户数据目录: {path}")
 
     def _load_config(self, label: str) -> Dict[str, Any]:
-        config_path = USER_DATA_DIR / label / "data_info.yaml"
+        config_path = settings.get_user_data_dir() / label / "data_info.yaml"
         if not config_path.exists():
             raise FileNotFoundError(f"配置文件不存在: {config_path}")
 
@@ -74,18 +63,18 @@ class RefineService:
                 raise ValueError("配置文件缺少 organ 字段")
 
             # 验证路径
-            h5ad_path = USER_DATA_DIR / non_model_h5ad
-            self._validate_path(h5ad_path, USER_DATA_DIR, 'non_model_h5ad')
+            h5ad_path = settings.get_user_data_dir() / non_model_h5ad
+            self._validate_path(h5ad_path, settings.get_user_data_dir(), 'non_model_h5ad')
             if not h5ad_path.exists():
                 raise FileNotFoundError(f"h5ad文件不存在: {h5ad_path}")
 
             gene_homolo_weight_path = Path(gene_homolo_weight_path)
-            self._validate_path(gene_homolo_weight_path, USER_DATA_DIR, 'gene_homolo_weight')
+            self._validate_path(gene_homolo_weight_path, settings.get_user_data_dir(), 'gene_homolo_weight')
             if not gene_homolo_weight_path.exists():
                 raise FileNotFoundError(f"gene_homolo_weight文件不存在: {gene_homolo_weight_path}")
 
-            outdir = USER_DATA_DIR / config['outdir']
-            self._validate_path(outdir, USER_DATA_DIR, 'outdir')
+            outdir = settings.get_user_data_dir() / config['outdir']
+            self._validate_path(outdir, settings.get_user_data_dir(), 'outdir')
 
             # 创建 refine_output 目录
             refine_output_path = outdir / 'refine_output'
@@ -164,7 +153,7 @@ class RefineService:
         """获取该任务的所有细分结果列表"""
         try:
             config = self._load_config(label)
-            outdir = USER_DATA_DIR / config['outdir']
+            outdir = settings.get_user_data_dir() / config['outdir']
             refine_output_path = outdir / 'refine_output'
 
             if not refine_output_path.exists():

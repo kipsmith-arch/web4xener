@@ -1,6 +1,6 @@
 # Story 10.1: 创建集中配置模块
 
-Status: ready-for-dev
+Status: done
 
 ## Story
 

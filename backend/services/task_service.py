@@ -1,26 +1,20 @@
-import os
 import yaml
 import shutil
 import logging
 from pathlib import Path
 from typing import Dict, Any
 from datetime import datetime
-from dotenv import load_dotenv
 
 from backend.models.task import TaskSubmitRequest, TaskInfo
 from backend.services.scheduler import task_runner
-
-load_dotenv()
-
-USER_DATA_DIR = Path(os.getenv('USER_DATA_PATH', 'user_data'))
-TEMP_DIR = Path(os.getenv('TEMP_UPLOAD_PATH', 'temp_uploads'))
+from backend.core.config import settings
 
 logger = logging.getLogger(__name__)
 
 
 class TaskService:
     def __init__(self):
-        USER_DATA_DIR.mkdir(parents=True, exist_ok=True)
+        pass  # 目录初始化移至 create_task 中
 
     def _get_fasta_filename(self, original_name: str, label: str) -> str:
         ext = original_name.split('.')[-1].lower() if '.' in original_name else 'fa'
@@ -29,7 +23,8 @@ class TaskService:
     def _validate_temp_path(self, temp_path: str) -> bool:
         try:
             path = Path(temp_path).resolve()
-            temp_dir_resolved = TEMP_DIR.resolve()
+            temp_dir = settings.get_temp_upload_path()
+            temp_dir_resolved = temp_dir.resolve()
             return str(path).startswith(str(temp_dir_resolved)) and path.exists()
         except Exception:
             return False
@@ -47,9 +42,10 @@ class TaskService:
             if len(label) > 255:
                 return False, "标签长度不能超过255个字符"
 
-            workspace_path = USER_DATA_DIR / label
+            user_data_dir = settings.get_user_data_dir()
+            workspace_path = user_data_dir / label
 
-            if not workspace_path.is_relative_to(USER_DATA_DIR):
+            if not workspace_path.is_relative_to(user_data_dir):
                 return False, "标签包含无效字符"
 
             if workspace_path.exists():
@@ -83,7 +79,8 @@ class TaskService:
                     "message": "无效的fasta文件路径"
                 }
 
-            workspace_path = USER_DATA_DIR / label
+            user_data_dir = settings.get_user_data_dir()
+            workspace_path = user_data_dir / label
             workspace_path.mkdir(parents=True, exist_ok=True)
 
             output_dir = workspace_path / "output"

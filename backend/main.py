@@ -1,13 +1,9 @@
-import os
 import logging
 from pathlib import Path
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from dotenv import load_dotenv
-from pydantic_settings import BaseSettings
-from pydantic import Field
 
 from backend.api.routes import files
 from backend.api.routes import init
@@ -17,33 +13,8 @@ from backend.api.routes import results
 from backend.api.routes import refine
 from backend.api.routes import websocket
 from backend.core.xener_engine import get_xener_engine
+from backend.core.config import settings
 from backend.services.scheduler import task_runner
-
-load_dotenv()
-
-
-class Settings(BaseSettings):
-    BACKEND_HOST: str = "0.0.0.0"
-    BACKEND_PORT: int = 8000
-    ALLOWED_ORIGINS: str = "http://localhost:5173"
-    FRONTEND_DIST_DIR: str = ""
-    
-    USER_DATA_DIR: str = ""
-    TEMP_UPLOAD_PATH: str = ""
-    MAX_FILE_SIZE: int = 1073741824
-
-    MAX_QUEUE_LEN: int = 10
-    MAX_TIME_LIMITS: int = 1800
-
-    DEFAULT_CLUSTER_KEY: str = "leiden"
-    XENER_CONFIG: str = ""
-
-    class Config:
-        env_file = ".env"
-        extra = "allow"
-
-
-settings = Settings()
 
 logging.basicConfig(
     level=logging.INFO,
@@ -51,14 +22,14 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
-USER_DATA_DIR = Path(settings.USER_DATA_DIR)
-FRONTEND_DIST_DIR = Path(settings.FRONTEND_DIST_DIR)
-BACKEND_HOST = settings.BACKEND_HOST
-BACKEND_PORT = settings.BACKEND_PORT
-MAX_QUEUE_LEN = settings.MAX_QUEUE_LEN
-MAX_TIME_LIMITS = settings.MAX_TIME_LIMITS
-DEFAULT_CLUSTER_KEY = settings.DEFAULT_CLUSTER_KEY
-MAX_FILE_SIZE = settings.MAX_FILE_SIZE
+USER_DATA_DIR = settings.get_user_data_dir()
+FRONTEND_DIST_DIR = settings.get_frontend_dist_dir() if settings.get_frontend_dist_dir() else Path()
+BACKEND_HOST = settings.backend_host
+BACKEND_PORT = settings.backend_port
+MAX_QUEUE_LEN = settings.max_queue_len
+MAX_TIME_LIMITS = settings.max_time_limits
+DEFAULT_CLUSTER_KEY = settings.default_cluster_key
+MAX_FILE_SIZE = settings.max_file_size
 
 
 @asynccontextmanager
@@ -91,7 +62,7 @@ async def lifespan(app: FastAPI):
     logger.info("Application shutdown")
 
 
-ALLOWED_ORIGINS = [origin.strip() for origin in settings.ALLOWED_ORIGINS.split(",") if origin.strip()]
+ALLOWED_ORIGINS = [origin.strip() for origin in settings.allowed_origins.split(",") if origin.strip()]
 
 app = FastAPI(
     title="Xener Web API",

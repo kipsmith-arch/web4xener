@@ -1,4 +1,3 @@
-import os
 import logging
 from pathlib import Path
 from typing import List, Optional
@@ -9,6 +8,7 @@ import yaml
 from backend.models.task import TaskSubmitRequest, TaskSubmitResponse
 from backend.services.task_service import task_service
 from backend.services.scheduler import task_runner
+from backend.core.config import settings
 
 logger = logging.getLogger(__name__)
 
@@ -115,16 +115,7 @@ def get_task_workspace(task_id: str) -> Path:
     if not task_id.strip():
         raise HTTPException(status_code=400, detail="Invalid task ID")
 
-    base_dir = Path(__file__).resolve().parent.parent.parent
-    user_data_path = os.getenv('USER_DATA_PATH', '')
-    if user_data_path:
-        if Path(user_data_path).is_absolute():
-            user_data_dir = Path(user_data_path)
-        else:
-            user_data_dir = base_dir / user_data_path
-    else:
-        user_data_dir = base_dir / "user_data"
-
+    user_data_dir = settings.get_user_data_dir()
     workspace = user_data_dir / task_id
     config_file = workspace / "data_info.yaml"
 
@@ -173,15 +164,7 @@ async def get_task_detail(task_id: str):
 @router.get("/tasks")
 async def list_tasks():
     try:
-        base_dir = Path(__file__).resolve().parent.parent
-        user_data_path = os.getenv('USER_DATA_PATH', '')
-        if user_data_path:
-            if Path(user_data_path).is_absolute():
-                user_data_dir = Path(user_data_path)
-            else:
-                user_data_dir = base_dir / user_data_path
-        else:
-            user_data_dir = base_dir / "user_data"
+        user_data_dir = settings.get_user_data_dir()
 
         if not user_data_dir.exists():
             user_data_dir.mkdir(parents=True, exist_ok=True)

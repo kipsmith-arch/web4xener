@@ -1,21 +1,10 @@
-import os
 import yaml
 import logging
 from pathlib import Path
 from typing import Dict, Any
-from dotenv import load_dotenv
 import pandas as pd
 
-load_dotenv()
-
-BASE_DIR = Path(__file__).resolve().parent.parent
-_USER_DATA_PATH = os.getenv('USER_DATA_PATH', '')
-if not _USER_DATA_PATH:
-    USER_DATA_DIR = BASE_DIR / 'user_data'
-else:
-    USER_DATA_DIR = Path(_USER_DATA_PATH)
-    if not USER_DATA_DIR.is_absolute():
-        USER_DATA_DIR = BASE_DIR / USER_DATA_DIR
+from backend.core.config import settings
 
 logger = logging.getLogger(__name__)
 
@@ -37,7 +26,7 @@ class AnnotationWorkflow:
         return self._xener_engine
 
     def _get_config_path(self, label: str) -> Path:
-        workspace_path = USER_DATA_DIR / label
+        workspace_path = settings.get_user_data_dir() / label
         return workspace_path / "data_info.yaml"
 
     def _load_config(self, label: str) -> Dict[str, Any]:
@@ -106,8 +95,9 @@ class AnnotationWorkflow:
         if not non_model_h5ad:
             raise ValueError("配置文件缺少 non_model_h5ad 字段")
 
-        outdir = USER_DATA_DIR / config['outdir']
-        self._validate_path(outdir, USER_DATA_DIR, 'outdir')
+        user_data_dir = settings.get_user_data_dir()
+        outdir = user_data_dir / config['outdir']
+        self._validate_path(outdir, user_data_dir, 'outdir')
         outdir.mkdir(parents=True, exist_ok=True)
 
         self._setup_logging(label, outdir)
@@ -115,8 +105,8 @@ class AnnotationWorkflow:
         xener_engine = self._get_xener_engine()
         xener_ann = xener_engine.get_xener_ann()
 
-        h5ad_path = USER_DATA_DIR / non_model_h5ad
-        self._validate_path(h5ad_path, USER_DATA_DIR, 'non_model_h5ad')
+        h5ad_path = user_data_dir / non_model_h5ad
+        self._validate_path(h5ad_path, user_data_dir, 'non_model_h5ad')
         if not h5ad_path.exists():
             raise FileNotFoundError(f"h5ad文件不存在: {h5ad_path}")
 
@@ -242,6 +232,8 @@ class AnnotationWorkflow:
             config['status'] = 'get_gene_weight'
             config['error_msg'] = ''
 
+            user_data_dir = settings.get_user_data_dir()
+
             marker_weight_path = config.get('marker_weight', None)
             if marker_weight_path and Path(marker_weight_path).exists():
                 logger.info(f"读取已存在的基因权重文件: {marker_weight_path}")
@@ -250,8 +242,8 @@ class AnnotationWorkflow:
                 if not marker_gene_path:
                     raise ValueError("配置文件缺少 marker_gene 字段")
 
-                outdir = USER_DATA_DIR / config['outdir']
-                self._validate_path(outdir, USER_DATA_DIR, 'outdir')
+                outdir = user_data_dir / config['outdir']
+                self._validate_path(outdir, user_data_dir, 'outdir')
                 outdir.mkdir(parents=True, exist_ok=True)
 
                 self._setup_logging(label, outdir)
@@ -308,9 +300,10 @@ class AnnotationWorkflow:
             config = self._load_config(label)
 
             gene_homolo_weight_path = config.get('gene_homolo_weight', None)
+            user_data_dir = settings.get_user_data_dir()
             if gene_homolo_weight_path:
                 gene_homolo_weight_path = Path(gene_homolo_weight_path)
-                self._validate_path(gene_homolo_weight_path, USER_DATA_DIR, 'gene_homolo_weight')
+                self._validate_path(gene_homolo_weight_path, user_data_dir, 'gene_homolo_weight')
                 if gene_homolo_weight_path.exists():
                     logger.info(f"读取已存在的同源映射结果文件: {gene_homolo_weight_path}")
                     pd.read_csv(gene_homolo_weight_path)
@@ -319,8 +312,8 @@ class AnnotationWorkflow:
                 if not marker_weight_path or not str(marker_weight_path).strip():
                     raise ValueError("配置文件缺少 marker_weight 字段")
 
-                outdir = USER_DATA_DIR / config['outdir']
-                self._validate_path(outdir, USER_DATA_DIR, 'outdir')
+                outdir = user_data_dir / config['outdir']
+                self._validate_path(outdir, user_data_dir, 'outdir')
                 outdir.mkdir(parents=True, exist_ok=True)
 
                 self._setup_logging(label, outdir)
@@ -331,8 +324,8 @@ class AnnotationWorkflow:
                 non_model_fasta = config.get('non_model_fasta', None)
                 if not non_model_fasta or not str(non_model_fasta).strip():
                     raise ValueError("配置文件缺少 non_model_fasta 字段")
-                non_model_fasta = USER_DATA_DIR / non_model_fasta
-                
+                non_model_fasta = user_data_dir / non_model_fasta
+
                 model_species = config.get('model_species', None)
                 if not model_species or not isinstance(model_species, list) or len(model_species) == 0:
                     raise ValueError("配置文件缺少 model_species 字段或格式无效")
@@ -387,10 +380,12 @@ class AnnotationWorkflow:
             config['status'] = 'get_topk_gene'
             config['error_msg'] = ''
 
+            user_data_dir = settings.get_user_data_dir()
+
             topk_markers_path = config.get('topk_markers', None)
             if topk_markers_path:
                 topk_markers_path = Path(topk_markers_path)
-                self._validate_path(topk_markers_path, USER_DATA_DIR, 'topk_markers')
+                self._validate_path(topk_markers_path, user_data_dir, 'topk_markers')
                 if topk_markers_path.exists():
                     logger.info(f"读取已存在的Top基因文件: {topk_markers_path}")
                     pd.read_csv(topk_markers_path)
@@ -399,8 +394,8 @@ class AnnotationWorkflow:
                 if not gene_homolo_weight_path or not str(gene_homolo_weight_path).strip():
                     raise ValueError("配置文件缺少 gene_homolo_weight 字段")
 
-                outdir = USER_DATA_DIR / config['outdir']
-                self._validate_path(outdir, USER_DATA_DIR, 'outdir')
+                outdir = user_data_dir / config['outdir']
+                self._validate_path(outdir, user_data_dir, 'outdir')
                 outdir.mkdir(parents=True, exist_ok=True)
 
                 self._setup_logging(label, outdir)
@@ -463,14 +458,16 @@ class AnnotationWorkflow:
             config['status'] = 'cell_annotation'
             config['error_msg'] = ''
 
+            user_data_dir = settings.get_user_data_dir()
+
             # AC2: 跳过已计算的细胞注释
             celltype_weight_path = config.get('celltype_weight', None)
             homolo2celltype_path = config.get('homolo2celltype', None)
             if celltype_weight_path and homolo2celltype_path:
                 celltype_weight_path = Path(celltype_weight_path)
                 homolo2celltype_path = Path(homolo2celltype_path)
-                self._validate_path(celltype_weight_path, USER_DATA_DIR, 'celltype_weight')
-                self._validate_path(homolo2celltype_path, USER_DATA_DIR, 'homolo2celltype')
+                self._validate_path(celltype_weight_path, user_data_dir, 'celltype_weight')
+                self._validate_path(homolo2celltype_path, user_data_dir, 'homolo2celltype')
                 if celltype_weight_path.exists() and homolo2celltype_path.exists():
                     logger.info("细胞注释")
                     logger.info(f"读取已存在的细胞注释结果: celltype_weight={celltype_weight_path}, homolo2celltype={homolo2celltype_path}")
@@ -490,8 +487,8 @@ class AnnotationWorkflow:
                 if not topk_markers_path or not str(topk_markers_path).strip():
                     raise ValueError("配置文件缺少 topk_markers 字段")
 
-                outdir = USER_DATA_DIR / config['outdir']
-                self._validate_path(outdir, USER_DATA_DIR, 'outdir')
+                outdir = user_data_dir / config['outdir']
+                self._validate_path(outdir, user_data_dir, 'outdir')
                 outdir.mkdir(parents=True, exist_ok=True)
 
                 self._setup_logging(label, outdir)
@@ -588,6 +585,7 @@ class AnnotationWorkflow:
             config['error_msg'] = ''
             self._save_config(label, config)
 
+            user_data_dir = settings.get_user_data_dir()
             outdir, xener_ann, h5ad_path = self._prepare_workspace(label, config)
 
             logger.info("保存结果")
@@ -600,7 +598,7 @@ class AnnotationWorkflow:
                 raise ValueError("配置文件缺少 cluster2celltype 字段")
 
             cluster2celltype_path = Path(cluster2celltype_path)
-            self._validate_path(cluster2celltype_path, USER_DATA_DIR, 'cluster2celltype')
+            self._validate_path(cluster2celltype_path, user_data_dir, 'cluster2celltype')
             with open(cluster2celltype_path, 'r', encoding='utf-8') as f:
                 cluster2celltype = yaml.safe_load(f)
 

@@ -1,6 +1,6 @@
 # Story 10.2: 迁移 main.py 使用集中配置
 
-Status: ready-for-dev
+Status: done
 
 ## Story
 

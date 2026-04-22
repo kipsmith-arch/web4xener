@@ -1,15 +1,7 @@
-import os
 import logging
-from pathlib import Path
 from typing import List, Dict, Any
-from dotenv import load_dotenv
 from backend.core.xener_engine import get_xener_engine
-
-load_dotenv()
-
-BASE_DIR = Path(__file__).resolve().parent.parent
-USER_DATA_PATH = os.getenv('USER_DATA_PATH', 'user_data')
-USER_DATA_DIR = BASE_DIR / USER_DATA_PATH
+from backend.core.config import settings
 
 logger = logging.getLogger(__name__)
 
@@ -77,9 +69,10 @@ class ConfigService:
                     "message": "标签长度不能超过255个字符"
                 }
 
-            workspace_path = USER_DATA_DIR / label
-            
-            if not workspace_path.is_relative_to(USER_DATA_DIR):
+            user_data_dir = settings.get_user_data_dir()
+            workspace_path = user_data_dir / label
+
+            if not workspace_path.is_relative_to(user_data_dir):
                 return {
                     "success": False,
                     "valid": False,

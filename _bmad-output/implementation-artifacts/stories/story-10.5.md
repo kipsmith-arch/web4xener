@@ -1,6 +1,6 @@
 # Story 10.5: 验证配置迁移完成
 
-Status: ready-for-dev
+Status: done
 
 ## Story
 

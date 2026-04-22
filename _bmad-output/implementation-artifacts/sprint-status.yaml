@@ -6,6 +6,7 @@
 # 8-2 story review: 1 patch fixed (NaN weight filtering), 2026-04-20
 # 7-1 story created: ready-for-dev, 2026-04-16
 # 6-6 code review: 2 patches fixed (stale tests removed), 2026-04-21
+# epic-10 批量实施: 10.1-10.5 全部完成, 2026-04-22
 # 5-1: story created, 2026-04-15
 # project: web_new
 # project_key: NOKEY
@@ -128,10 +129,10 @@ development_status:
   epic-9-retrospective: optional
 
   # Epic 10: 配置管理集中化
-  epic-10: in-progress
-  10-1-创建集中配置模块: ready-for-dev
-  10-2-迁移main.py使用集中配置: ready-for-dev
-  10-3-迁移services模块使用集中配置: ready-for-dev
-  10-4-迁移api-routes模块使用集中配置: ready-for-dev
-  10-5-验证配置迁移完成: ready-for-dev
+  epic-10: done
+  10-1-创建集中配置模块: done
+  10-2-迁移main.py使用集中配置: done
+  10-3-迁移services模块使用集中配置: done
+  10-4-迁移api-routes模块使用集中配置: done
+  10-5-验证配置迁移完成: done
   epic-10-retrospective: optional

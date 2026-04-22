@@ -1,13 +1,10 @@
-import os
 import uuid
 import hashlib
 import logging
 import aiofiles
 from pathlib import Path
 from typing import Optional, List
-from dotenv import load_dotenv
-
-load_dotenv()
+from backend.core.config import settings
 
 logger = logging.getLogger(__name__)
 
@@ -18,7 +15,7 @@ ALLOWED_EXTENSIONS = {
 
 MAX_FILE_SIZE = 1024 * 1024 * 1024
 
-TEMP_DIR = Path(os.getenv('TEMP_UPLOAD_PATH', 'temp_uploads'))
+TEMP_DIR = settings.get_temp_upload_path()
 
 CHUNK_SIZE = 5 * 1024 * 1024
 CHUNK_THRESHOLD = 100 * 1024 * 1024

@@ -1,4 +1,3 @@
-import os
 import asyncio
 import threading
 import logging
@@ -6,25 +5,12 @@ import time
 import yaml
 import multiprocessing
 from typing import Optional, Callable, Dict, Any
-from dotenv import load_dotenv
-
-load_dotenv()
+from backend.core.config import settings
 
 logger = logging.getLogger(__name__)
 
-def _parse_int_env(key: str, default: int) -> int:
-    value = os.getenv(key)
-    if value is None or value == '':
-        return default
-    try:
-        return int(value)
-    except ValueError:
-        logger.warning(f"Invalid value for {key}={value}, using default {default}")
-        return default
-
-
-MAX_TIME_LIMITS = _parse_int_env('MAX_TIME_LIMITS', 1800)
-MAX_QUEUE_LEN = _parse_int_env('MAX_QUEUE_LEN', 10)
+MAX_TIME_LIMITS = settings.max_time_limits
+MAX_QUEUE_LEN = settings.max_queue_len
 
 
 # =============================================================================
@@ -230,11 +216,12 @@ class TaskRunner:
         - status in VALID_TASK_STATUSES 且 error_msg为空 → 入队
         - 无status字段且error_msg为空 → 入队（视为正在排队）
         """
-        from backend.services.annotation_workflow import USER_DATA_DIR
+        from backend.core.config import settings
 
         logger.info("Starting queue reconstruction...")
 
-        if not USER_DATA_DIR.exists():
+        user_data_dir = settings.get_user_data_dir()
+        if not user_data_dir.exists():
             logger.error("USER_DATA directory does not exist, skipping reconstruction")
             return
 
@@ -243,7 +230,7 @@ class TaskRunner:
         queued_count = 0
         failed_count = 0
 
-        for task_folder in USER_DATA_DIR.iterdir():
+        for task_folder in user_data_dir.iterdir():
             if not task_folder.is_dir():
                 continue
 
@@ -452,10 +439,11 @@ class TaskRunner:
         注意: _executing_task 应在 _run_loop 的 _cleanup_finished_task 中清除，
         不在此处清除（因为子进程可能还在运行）
         """
-        from backend.services.annotation_workflow import USER_DATA_DIR
+        from backend.core.config import settings
 
         task_id = item.task_id
-        config_path = str(USER_DATA_DIR / task_id / "data_info.yaml")
+        user_data_dir = settings.get_user_data_dir()
+        config_path = str(user_data_dir / task_id / "data_info.yaml")
 
         with self._executing_lock:
             if self._executing_task is not None:
@@ -494,8 +482,9 @@ class TaskRunner:
         started_event.wait(timeout=5)
 
     def _update_task_status(self, label: str, status: str, error_msg: str = ""):
-        from backend.services.annotation_workflow import USER_DATA_DIR
-        config_path = USER_DATA_DIR / label / "data_info.yaml"
+        from backend.core.config import settings
+        user_data_dir = settings.get_user_data_dir()
+        config_path = user_data_dir / label / "data_info.yaml"
 
         try:
             with open(config_path, 'r', encoding='utf-8') as f:
@@ -651,8 +640,9 @@ class TaskRunner:
             }
 
     def get_task_status(self, label: str) -> Optional[Dict[str, Any]]:
-        from backend.services.annotation_workflow import USER_DATA_DIR
-        config_path = USER_DATA_DIR / label / "data_info.yaml"
+        from backend.core.config import settings
+        user_data_dir = settings.get_user_data_dir()
+        config_path = user_data_dir / label / "data_info.yaml"
 
         if not config_path.exists():
             return None

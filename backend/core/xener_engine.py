@@ -1,7 +1,8 @@
-import os
 import sys
 import logging
 from typing import Optional, Set, List, Any
+
+from backend.core.config import settings
 
 logger = logging.getLogger(__name__)
 
@@ -22,7 +23,7 @@ class XenerEngine:
             return
 
         try:
-            xener_config = os.getenv('XENER_CONFIG')
+            xener_config = settings.xener_config
             if not xener_config:
                 raise ValueError("XENER_CONFIG environment variable not set")
 

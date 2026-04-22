@@ -1,6 +1,6 @@
 # Story 10.3: 迁移 services 模块使用集中配置
 
-Status: ready-for-dev
+Status: done
 
 ## Story
 

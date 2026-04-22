@@ -1,4 +1,3 @@
-import os
 import logging
 from pathlib import Path
 from typing import List
@@ -6,6 +5,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 from backend.services.refine_service import refine_service
+from backend.core.config import settings
 
 logger = logging.getLogger(__name__)
 
@@ -20,16 +20,7 @@ def get_task_workspace(task_id: str) -> Path:
     if '..' in task_id or '/' in task_id or '\\' in task_id:
         raise HTTPException(status_code=400, detail="Invalid task ID")
 
-    base_dir = Path(__file__).resolve().parent.parent.parent
-    user_data_path = os.getenv('USER_DATA_PATH', '')
-    if user_data_path:
-        if Path(user_data_path).is_absolute():
-            user_data_dir = Path(user_data_path)
-        else:
-            user_data_dir = base_dir / user_data_path
-    else:
-        user_data_dir = base_dir / "user_data"
-
+    user_data_dir = settings.get_user_data_dir()
     workspace = user_data_dir / task_id
     config_file = workspace / "data_info.yaml"
 
