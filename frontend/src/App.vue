@@ -3,7 +3,7 @@
     <el-container>
       <el-header>
         <div class="header-content">
-          <h1>Xener Web - Bioinformatics Tool</h1>
+          <h1>Xenologous Evidence-based Network Resolver</h1>
         </div>
       </el-header>
       <el-main>

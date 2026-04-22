@@ -4,6 +4,7 @@ from pathlib import Path
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from dotenv import load_dotenv
 from pydantic_settings import BaseSettings
 from pydantic import Field
@@ -24,13 +25,18 @@ load_dotenv()
 class Settings(BaseSettings):
     BACKEND_HOST: str = "0.0.0.0"
     BACKEND_PORT: int = 8000
+    ALLOWED_ORIGINS: str = "http://localhost:5173"
+    FRONTEND_DIST_DIR: str = ""
+    
+    USER_DATA_DIR: str = ""
+    TEMP_UPLOAD_PATH: str = ""
+    MAX_FILE_SIZE: int = 1073741824
+
     MAX_QUEUE_LEN: int = 10
     MAX_TIME_LIMITS: int = 1800
+
     DEFAULT_CLUSTER_KEY: str = "leiden"
-    MAX_FILE_SIZE: int = 1073741824
-    XENER_ALGORITHM_PATH: str = ""
     XENER_CONFIG: str = ""
-    ALLOWED_ORIGINS: str = "http://localhost:5173"
 
     class Config:
         env_file = ".env"
@@ -45,15 +51,14 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
-BASE_DIR = Path(__file__).resolve().parent.parent
-USER_DATA_DIR = BASE_DIR / "user_data"
+USER_DATA_DIR = Path(settings.USER_DATA_DIR)
+FRONTEND_DIST_DIR = Path(settings.FRONTEND_DIST_DIR)
 BACKEND_HOST = settings.BACKEND_HOST
 BACKEND_PORT = settings.BACKEND_PORT
 MAX_QUEUE_LEN = settings.MAX_QUEUE_LEN
 MAX_TIME_LIMITS = settings.MAX_TIME_LIMITS
 DEFAULT_CLUSTER_KEY = settings.DEFAULT_CLUSTER_KEY
 MAX_FILE_SIZE = settings.MAX_FILE_SIZE
-XENER_ALGORITHM_PATH = settings.XENER_ALGORITHM_PATH
 
 
 @asynccontextmanager
@@ -110,6 +115,19 @@ app.include_router(tasks.router)
 app.include_router(results.router)
 app.include_router(refine.router)
 app.include_router(websocket.router)
+
+# ------------------------------------------------------------------------------
+# 前端静态文件托管 (SPA 单页应用)
+# ------------------------------------------------------------------------------
+# 挂载前端构建产物到根路径
+# html=True: 当找不到文件时返回 index.html（支持 Vue Router history 模式）
+# StaticFiles 会在 API 路由之后匹配，所以 /api/* 不会被误匹配
+if FRONTEND_DIST_DIR.exists():
+    app.mount("/", StaticFiles(directory=str(FRONTEND_DIST_DIR), html=True), name="static")
+    logger.info(f"Frontend static files mounted from: {FRONTEND_DIST_DIR}")
+else:
+    logger.warning(f"Frontend dist directory not found: {FRONTEND_DIST_DIR}")
+    logger.warning("Frontend will not be served. Run 'npm run build' in frontend directory.")
 
 
 @app.get("/")

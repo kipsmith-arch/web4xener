@@ -235,7 +235,7 @@ class TaskRunner:
         logger.info("Starting queue reconstruction...")
 
         if not USER_DATA_DIR.exists():
-            logger.info("USER_DATA directory does not exist, skipping reconstruction")
+            logger.error("USER_DATA directory does not exist, skipping reconstruction")
             return
 
         reconstructed_count = 0

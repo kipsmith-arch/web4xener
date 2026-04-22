@@ -22,11 +22,6 @@ class XenerEngine:
             return
 
         try:
-            xener_path = os.getenv('XENER_ALGORITHM_PATH', '')
-            if xener_path and xener_path not in sys.path:
-                sys.path.append(xener_path)
-                logger.info(f"Added XENER_PATH to sys.path: {xener_path}")
-
             xener_config = os.getenv('XENER_CONFIG')
             if not xener_config:
                 raise ValueError("XENER_CONFIG environment variable not set")
