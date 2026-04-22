@@ -658,19 +658,33 @@ class TaskRunner:
         step_name = ""
         if status in progress_steps:
             progress = progress_steps.index(status)
+            # step_names = {
+            #     'queued': '排队中',
+            #     'init': '初始化任务',
+            #     'get_markers': '获取标记基因',
+            #     'get_gene_weight': '计算基因权重',
+            #     'mapping': '同源映射',
+            #     'get_topk_gene': '获取Top基因',
+            #     'cell_annotation': '细胞注释',
+            #     'saving': '保存结果',
+            #     'finished': '已完成',
+            #     'failed': '失败',
+            #     'timeout': '超时',
+            #     'cancelled': '已取消'
+            # }
             step_names = {
-                'queued': '排队中',
-                'init': '初始化任务',
-                'get_markers': '获取标记基因',
-                'get_gene_weight': '计算基因权重',
-                'mapping': '同源映射',
-                'get_topk_gene': '获取Top基因',
-                'cell_annotation': '细胞注释',
-                'saving': '保存结果',
-                'finished': '已完成',
-                'failed': '失败',
-                'timeout': '超时',
-                'cancelled': '已取消'
+                'queued': 'Queuing',
+                'init': 'Initialization task',
+                'get_markers': 'Extract marker genes',
+                'get_gene_weight': 'Calculate gene weights',
+                'mapping': 'Homologous mapping',
+                'get_topk_gene': 'Extract the Top gene',
+                'cell_annotation': 'Cell annotation',
+                'saving': 'Save the results',
+                'finished': 'Completed',
+                'failed': 'Failure',
+                'timeout': 'Timeout',
+                'cancelled': 'Cancelled'
             }
             step_name = step_names.get(status, status)
         else:
