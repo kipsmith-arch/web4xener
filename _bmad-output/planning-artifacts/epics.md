@@ -1,5 +1,5 @@
 ---
-stepsCompleted: [1, 2, 3]
+stepsCompleted: [1, 2, 3, 4]
 inputDocuments:
   - name: design.md
     path: d:\data\university\BGI\researchgroup\mission\xener\web_new\design.md
@@ -54,6 +54,9 @@ FR28: 任务超时处理：超过MAX_TIME_LIMITS强行停止任务
 FR29: 错误处理：任何系统报错以message形式返回
 FR30: 选中簇后UMAP高亮显示(其他簇显示为灰色)
 FR31: 工作区目录结构规范：USER_DATA/{label}/下包含原始文件和output/子目录
+FR32: 系统使用集中配置模块统一管理所有环境变量
+FR33: 各模块通过 `from backend.core.config import settings` 访问配置
+FR34: 禁止在 services/routes 模块中直接调用 `load_dotenv()`
 
 ### NonFunctional Requirements
 
@@ -138,6 +141,7 @@ UX-DR15: 按钮loading状态显示
 | FR27-FR28 | Epic 7: 系统启动与队列重建 | Story 7.1-7.2 |
 | FR22, FR25, FR30 | Epic 8: 前端可视化组件库 | Story 8.1-8.3 |
 | UX-DR2 | Epic 9: 实时状态推送 | Story 9.1 |
+| FR32-FR34 | Epic 10: 配置管理集中化 | Story 10.1-10.5 |
 
 ## Epic List
 
@@ -150,6 +154,7 @@ UX-DR15: 按钮loading状态显示
 - Epic 7: 系统启动与队列重建
 - Epic 8: 前端可视化组件库
 - Epic 9: 实时状态推送
+- Epic 10: 配置管理集中化
 
 ---
 
@@ -754,3 +759,128 @@ So that 无需手动刷新页面即可获取最新状态。
 **When** 后端推送最终状态
 **Then** 前端显示最终状态(成功/失败/超时)
 **And** 关闭WebSocket连接
+
+---
+
+## Epic 10: 配置管理集中化
+
+将分散在各模块的环境变量加载统一到集中配置模块，消除重复 `load_dotenv()` 调用，实现配置的单点管理。
+
+### Story 10.1: 创建集中配置模块
+
+As a 开发人员,
+I want 创建 `backend/core/config.py` 配置模块,
+So that 所有环境变量有统一的入口。
+
+**Acceptance Criteria:**
+
+**Given** 项目后端目录 `backend/`
+**When** 创建 `backend/core/config.py`
+**Then** 使用 Pydantic Settings 管理配置
+**And** 在模块顶部调用 `load_dotenv()` 一次
+**And** 定义 `Settings` 类包含所有环境变量
+**And** 导出全局 `settings` 实例
+
+**配置字段映射:**
+```python
+class Settings(BaseSettings):
+    # 后端服务
+    backend_host: str = "0.0.0.0"
+    backend_port: int = 8000
+    allowed_origins: str = "*"
+
+    # 路径配置
+    user_data_dir: Path = Path("user_data")
+    temp_upload_path: Path = Path("temp_uploads")
+    frontend_dist_dir: Path = Path("./frontend/dist")
+
+    # 任务配置
+    max_queue_len: int = 10
+    max_time_limits: int = 1800
+    max_file_size: int = 1073741824
+
+    # Xener 配置
+    default_cluster_key: str = "leiden"
+    xener_config: Optional[Path] = None
+
+    class Config:
+        env_file = ".env"
+        case_sensitive = False
+```
+
+### Story 10.2: 迁移 main.py 使用集中配置
+
+As a 开发人员,
+I want 迁移 `backend/main.py` 使用集中配置,
+So that 消除该文件的独立 `load_dotenv()` 调用。
+
+**Acceptance Criteria:**
+
+**Given** `backend/main.py` 存在 `load_dotenv()` 调用
+**When** 迁移到集中配置
+**Then** 移除 `from dotenv import load_dotenv`
+**And** 移除 `load_dotenv()` 调用
+**And** 添加 `from backend.core.config import settings`
+**And** 所有 `os.getenv()` 替换为 `settings.对应字段`
+
+### Story 10.3: 迁移 services 模块使用集中配置
+
+As a 开发人员,
+I want 迁移 `backend/services/` 下所有模块使用集中配置,
+So that 消除 services 层的重复配置加载。
+
+**Acceptance Criteria:**
+
+**Given** 以下文件存在 `load_dotenv()` 调用:
+- `backend/services/config_service.py`
+- `backend/services/file_handler.py`
+- `backend/services/task_service.py`
+- `backend/services/scheduler/task_runner.py`
+- `backend/services/annotation_workflow.py`
+- `backend/services/refine_service.py`
+
+**When** 迁移每个文件到集中配置
+**Then** 移除各文件中的 `from dotenv import load_dotenv`
+**And** 移除各文件中的 `load_dotenv()` 调用
+**And** 添加 `from backend.core.config import settings`
+**And** 所有 `os.getenv()` 替换为 `settings.对应字段`
+
+### Story 10.4: 迁移 api/routes 模块使用集中配置
+
+As a 开发人员,
+I want 迁移 `backend/api/routes/` 下所有模块使用集中配置,
+So that 消除 API 路由层的重复配置加载。
+
+**Acceptance Criteria:**
+
+**Given** 以下文件可能存在 `os.getenv()` 调用:
+- `backend/api/routes/tasks.py`
+- `backend/api/routes/results.py`
+- `backend/api/routes/refine.py`
+
+**When** 迁移每个文件到集中配置
+**Then** 检查并移除任何 `from dotenv import load_dotenv`
+**And** 移除任何 `load_dotenv()` 调用
+**And** 添加 `from backend.core.config import settings`
+**And** 所有 `os.getenv()` 替换为 `settings.对应字段`
+
+### Story 10.5: 验证配置迁移完成
+
+As a 开发人员,
+I want 验证所有 `load_dotenv()` 调用已被移除,
+So that 确保配置管理符合架构规范。
+
+**Acceptance Criteria:**
+
+**Given** 配置迁移完成后
+**When** 执行代码扫描
+**Then** `backend/core/config.py` 包含唯一的 `load_dotenv()` 调用
+**And** 所有其他 `.py` 文件不包含 `load_dotenv()` 调用
+**And** 所有模块通过 `from backend.core.config import settings` 访问配置
+
+**扫描命令验证:**
+```bash
+grep -r "load_dotenv" backend/ --include="*.py"
+# 应仅返回 backend/core/config.py
+```
+

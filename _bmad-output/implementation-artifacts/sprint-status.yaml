@@ -126,3 +126,12 @@ development_status:
   epic-9: in-progress
   9-1-websocket实时状态推送: done
   epic-9-retrospective: optional
+
+  # Epic 10: 配置管理集中化
+  epic-10: in-progress
+  10-1-创建集中配置模块: ready-for-dev
+  10-2-迁移main.py使用集中配置: ready-for-dev
+  10-3-迁移services模块使用集中配置: ready-for-dev
+  10-4-迁移api-routes模块使用集中配置: ready-for-dev
+  10-5-验证配置迁移完成: ready-for-dev
+  epic-10-retrospective: optional

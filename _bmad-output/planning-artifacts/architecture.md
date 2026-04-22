@@ -347,5 +347,208 @@ npm run build
 
 ---
 
-_文档版本: 1.0_
+## 8. 配置管理集中化 ADR (2026-04-22)
+
+### 8.1 问题背景
+
+现有架构中，各模块独立调用 `load_dotenv()`，导致：
+- 重复加载，资源浪费
+- 配置值分散，无统一校验
+- 难以测试和模拟
+- 无类型安全
+
+### 8.2 决策
+
+**采用方案：创建集中配置模块**
+
+创建 `backend/core/config.py` 作为配置的唯一入口。
+
+### 8.3 实现方案
+
+```python
+# backend/core/config.py
+from pathlib import Path
+from typing import Optional
+from pydantic_settings import BaseSettings
+from dotenv import load_dotenv
+
+load_dotenv()  # 仅在此处调用一次
+
+class Settings(BaseSettings):
+    """系统配置 - 统一入口"""
+    
+    # 后端服务
+    backend_host: str = "0.0.0.0"
+    backend_port: int = 8000
+    allowed_origins: str = "*"
+    
+    # 路径配置
+    user_data_dir: Path = Path("user_data")
+    temp_upload_path: Path = Path("temp_uploads")
+    frontend_dist_dir: Path = Path("./frontend/dist")
+    
+    # 任务配置
+    max_queue_len: int = 10
+    max_time_limits: int = 1800
+    max_file_size: int = 1073741824
+    
+    # Xener 配置
+    default_cluster_key: str = "leiden"
+    xener_config: Optional[Path] = None
+    
+    class Config:
+        env_file = ".env"
+        case_sensitive = False
+
+settings = Settings()
+```
+
+### 8.4 迁移计划
+
+| 阶段 | 模块 | 变更 |
+|------|------|------|
+| 1 | `backend/core/config.py` | 新建配置模块 |
+| 2 | `backend/main.py` | 移除 `load_dotenv()`，导入 `settings` |
+| 3 | `backend/services/*.py` | 移除 `load_dotenv()`，统一使用 `settings` |
+| 4 | `backend/api/routes/*.py` | 同上 |
+
+### 8.5 影响范围
+
+- 所有 `load_dotenv()` 调用移至 `backend/core/config.py`
+- 各模块通过 `from backend.core.config import settings` 访问配置
+- Pydantic 提供类型验证和默认值
+
+---
+
+## 9. 实现模式与一致性规则
+
+### 9.1 配置管理模式
+
+**配置访问规则：**
+
+| 规则 | 说明 |
+|------|------|
+| 单一入口 | 所有配置必须从 `backend/core/config.py` 获取 |
+| 禁止独立加载 | 子模块禁止调用 `load_dotenv()` |
+| 只读配置 | 配置对象 `settings` 为只读，禁止在运行时修改 |
+
+**导入模式：**
+
+```python
+# ✅ 正确方式
+from backend.core.config import settings
+user_data = settings.user_data_dir
+
+# ❌ 错误方式
+from dotenv import load_dotenv
+load_dotenv()
+user_data = os.getenv('USER_DATA_DIR')
+```
+
+**命名规范：**
+
+```python
+# .env 文件使用大写蛇形命名
+USER_DATA_DIR=./user_data
+MAX_QUEUE_LEN=10
+
+# Pydantic Settings 自动映射为
+settings.user_data_dir    # Path 对象
+settings.max_queue_len    # int 对象
+```
+
+### 9.2 配置迁移检查清单
+
+- [ ] `backend/core/config.py` 存在且调用 `load_dotenv()`
+- [ ] 其他 `.py` 文件无 `load_dotenv()` 调用
+- [ ] 所有环境变量通过 `settings` 访问
+
+---
+
+## 10. 项目结构与边界
+
+### 10.1 配置集中化后的目录结构
+
+```
+backend/
+├── main.py                    # ✅ from core.config import settings
+├── api/
+│   └── routes/
+│       ├── config.py         # ✅ from core.config import settings
+│       ├── tasks.py         # ✅ from core.config import settings
+│       ├── results.py       # ✅ from core.config import settings
+│       └── refine.py        # ✅ from core.config import settings
+├── services/
+│   ├── config_service.py     # ✅ 移除 load_dotenv()
+│   ├── file_handler.py       # ✅ 移除 load_dotenv()
+│   ├── task_service.py       # ✅ 移除 load_dotenv()
+│   ├── scheduler/
+│   │   └── task_runner.py    # ✅ 移除 load_dotenv()
+│   ├── annotation_workflow.py # ✅ 移除 load_dotenv()
+│   └── refine_service.py     # ✅ 移除 load_dotenv()
+└── core/
+    ├── config.py             # 🆕 集中配置模块 (load_dotenv() only here)
+    └── xener_engine.py       # ✅ from core.config import settings
+```
+
+### 10.2 新增文件
+
+| 文件 | 职责 |
+|------|------|
+| `backend/core/config.py` | 配置唯一入口，Pydantic Settings 管理 |
+
+### 10.3 配置边界规则
+
+- `load_dotenv()` 只允许在 `backend/core/config.py` 中调用
+- 所有模块通过 `from backend.core.config import settings` 访问配置
+- 禁止在 services 或 routes 中直接使用 `os.getenv()`
+
+---
+
+## 11. 架构验证结果
+
+### 11.1 一致性验证 ✅
+
+| 检查项 | 状态 | 说明 |
+|--------|------|------|
+| 技术兼容性 | ✅ | Pydantic Settings 与 FastAPI 完全兼容 |
+| 决策协调性 | ✅ | 单一 load_dotenv() 符合 Python 最佳实践 |
+| 结构对齐 | ✅ | backend/core/config.py 作为配置入口合理 |
+
+### 11.2 需求覆盖验证 ✅
+
+| 需求 | 支持状态 |
+|------|---------|
+| 消除重复 load_dotenv() | ✅ 通过单一入口实现 |
+| 配置类型安全 | ✅ Pydantic BaseSettings 提供验证 |
+| 统一配置访问 | ✅ settings 全局单例 |
+
+### 11.3 实现就绪度 ✅
+
+| 维度 | 评估 |
+|------|------|
+| 决策完整性 | ✅ 提供具体代码示例和迁移计划 |
+| 结构完整性 | ✅ 明确定义了新增文件和修改范围 |
+| 模式完整性 | ✅ 清晰的导入/访问模式规范 |
+
+### 11.4 差距分析
+
+| 级别 | 差距 | 建议 |
+|------|------|------|
+| 重要 | 需要实际创建 `backend/core/config.py` | 进入实现阶段 |
+| 次要 | 可添加配置变更事件机制 | 后续迭代 |
+
+### 11.5 架构就绪检查清单
+
+- [x] 配置问题已识别并有解决方案
+- [x] 技术方案与现有架构兼容
+- [x] 迁移步骤明确可行
+- [x] 实现模式一致
+
+**总体状态：可以开始实施**
+
+---
+
+_文档版本: 1.3_
 _创建日期: 2026-04-13_
+_更新日期: 2026-04-22_
