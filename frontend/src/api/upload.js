@@ -1,6 +1,8 @@
 import axios from 'axios'
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'
+// 使用相对路径，前端和后端同源时不需要跨域
+// Dev 时通过 Vite 代理，生产时 /api 由后端/ nginx 处理
+const API_BASE_URL = ''
 
 const uploadClient = axios.create({
   baseURL: API_BASE_URL,
