@@ -68,7 +68,7 @@
             <el-option
               v-for="species in speciesOptions"
               :key="species"
-              :label="species"
+              :label="species.replace(/_/g, ' ')"
               :value="species"
             />
           </el-select>
@@ -166,13 +166,29 @@ const loadingOptions = ref(false)
 const validatingLabel = ref(false)
 let labelValidateTimer = null
 
+const ALLOWED_SPECIES = [
+  'arabidopsis_thaliana', 'zea_mays', 'glycine_max', 'oryza_sativa',
+  'solanum_lycopersicum', 'nicotiana_tabacum', 'triticum_aestivum',
+  'populus_alba_var_pyramidalis', 'gossypium_bickii', 'medicago_truncatula',
+  'manihot_esculenta', 'catharanthus_roseus', 'fragaria_vesca', 'brassica_rapa',
+  'populus_alba_x_populus_glandulosa', 'nicotiana_attenuata', 'gossypium_hirsutum',
+  'bombax_ceiba'
+]
+
 async function loadConfigOptions() {
   loadingOptions.value = true
   try {
     const response = await getConfigOptions()
     if (response.success && response.data) {
-      organOptions.value = response.data.organs || []
-      speciesOptions.value = response.data.species || []
+      // Filter out 'unknown' organ type
+      organOptions.value = (response.data.organs || []).filter(
+        organ => organ.toLowerCase() !== 'unknown'
+      )
+      // Filter species to allowed list (case-insensitive)
+      const allowedLower = ALLOWED_SPECIES.map(s => s.toLowerCase())
+      speciesOptions.value = (response.data.species || []).filter(
+        species => allowedLower.includes(species.toLowerCase())
+      )
     }
   } catch (error) {
     console.error('Failed to load config options:', error)

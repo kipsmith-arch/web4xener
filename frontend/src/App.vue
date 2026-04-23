@@ -39,11 +39,11 @@
                     </div>
                     <div class="task-card__row">
                       <span class="task-card__label">Organ:</span>
-                      <span class="task-card__value">{{ task.organ || '-' }}</span>
+                      <span class="task-card__value">{{ formatOrgan(task.organ) }}</span>
                     </div>
                     <div class="task-card__row">
                       <span class="task-card__label">Reference Species:</span>
-                      <span class="task-card__value">{{ (task.model_species || []).join(', ') || '-' }}</span>
+                      <span class="task-card__value">{{ formatSpecies(task.model_species) }}</span>
                     </div>
                     <div v-if="isRunningStatus(task.status)" class="task-card__progress">
                       <el-progress
@@ -91,6 +91,15 @@ import axios from 'axios'
 import TaskSubmitModal from './components/TaskSubmitModal.vue'
 import ResultDisplayModal from './components/ResultDisplayModal.vue'
 import { websocketService } from './services/websocketService'
+
+const ALLOWED_SPECIES = [
+  'arabidopsis_thaliana', 'zea_mays', 'glycine_max', 'oryza_sativa',
+  'solanum_lycopersicum', 'nicotiana_tabacum', 'triticum_aestivum',
+  'populus_alba_var_pyramidalis', 'gossypium_bickii', 'medicago_truncatula',
+  'manihot_esculenta', 'catharanthus_roseus', 'fragaria_vesca', 'brassica_rapa',
+  'populus_alba_x_populus_glandulosa', 'nicotiana_attenuata', 'gossypium_hirsutum',
+  'bombax_ceiba'
+]
 
 const showTaskModal = ref(false)
 const showResultModal = ref(false)
@@ -194,6 +203,23 @@ function getStatusText(status) {
     timeout: 'Timeout'
   }
   return map[status] || status
+}
+
+// 格式化参考物种（过滤 + 去除下划线）
+function formatSpecies(speciesList) {
+  if (!speciesList?.length) return '-'
+  const allowedLower = ALLOWED_SPECIES.map(s => s.toLowerCase())
+  return speciesList
+    .filter(s => allowedLower.includes(s.toLowerCase()))
+    .map(s => s.replace(/_/g, ' '))
+    .join(', ')
+}
+
+// 格式化组织类型（过滤 unknown）
+function formatOrgan(organ) {
+  if (!organ) return '-'
+  if (organ.toLowerCase() === 'unknown') return '-'
+  return organ
 }
 
 // 查看结果

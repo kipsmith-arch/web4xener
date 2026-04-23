@@ -17,11 +17,11 @@
           </div>
           <div class="param-item">
             <span class="param-label">Organ:</span>
-            <span class="param-value">{{ taskInfo.organ || '-' }}</span>
+            <span class="param-value">{{ formattedOrgan }}</span>
           </div>
           <div class="param-item">
             <span class="param-label">Reference Species:</span>
-            <span class="param-value">{{ taskInfo.modelSpecies?.join(', ') || '-' }}</span>
+            <span class="param-value">{{ formattedSpecies }}</span>
           </div>
           <div class="param-item">
             <span class="param-label">Cluster Key:</span>
@@ -247,6 +247,15 @@ const COLORS = [
   '#264653', '#8AB17D', '#BABB74', '#1D3557', '#A8DADC'
 ]
 
+const ALLOWED_SPECIES = [
+  'arabidopsis_thaliana', 'zea_mays', 'glycine_max', 'oryza_sativa',
+  'solanum_lycopersicum', 'nicotiana_tabacum', 'triticum_aestivum',
+  'populus_alba_var_pyramidalis', 'gossypium_bickii', 'medicago_truncatula',
+  'manihot_esculenta', 'catharanthus_roseus', 'fragaria_vesca', 'brassica_rapa',
+  'populus_alba_x_populus_glandulosa', 'nicotiana_attenuata', 'gossypium_hirsutum',
+  'bombax_ceiba'
+]
+
 const props = defineProps({
   visible: {
     type: Boolean,
@@ -264,6 +273,24 @@ const emit = defineEmits(['update:visible'])
 const dialogVisible = computed({
   get: () => props.visible,
   set: (val) => emit('update:visible', val)
+})
+
+// 格式化后的参考物种（过滤 + 去除下划线）
+const formattedSpecies = computed(() => {
+  if (!props.taskInfo.modelSpecies?.length) return '-'
+  const allowedLower = ALLOWED_SPECIES.map(s => s.toLowerCase())
+  return props.taskInfo.modelSpecies
+    .filter(s => allowedLower.includes(s.toLowerCase()))
+    .map(s => s.replace(/_/g, ' '))
+    .join(', ')
+})
+
+// 格式化后的组织类型（过滤 unknown）
+const formattedOrgan = computed(() => {
+  const organ = props.taskInfo.organ || ''
+  if (!organ) return '-'
+  if (organ.toLowerCase() === 'unknown') return '-'
+  return organ
 })
 
 // 簇选择
