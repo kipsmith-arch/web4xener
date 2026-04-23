@@ -46,7 +46,7 @@ def load_task_config(task_id: str) -> dict:
 
 
 class ClustersResponse(BaseModel):
-    clusters: List[int]
+    clusters: List[str]
     cluster_key: str
 
 
@@ -95,7 +95,7 @@ async def get_clusters(task_id: str):
 
         # Read xener_result.zip to get cluster list
         df = pd.read_csv(xener_result_path)
-        clusters = sorted(df[cluster_key].unique().tolist())
+        clusters = sorted(df[cluster_key].unique().astype(str).tolist())
 
         return ClustersResponse(
             clusters=clusters,
@@ -179,7 +179,7 @@ async def get_celltype_weight(
 @router.get("/tasks/{task_id}/result/gene-graph")
 async def get_gene_graph(
     task_id: str,
-    cluster: int = Query(..., description="簇ID")
+    cluster: str = Query(..., description="簇ID")
 ):
     """获取指定簇的基因-细胞类型关系图XML"""
     try:
@@ -230,7 +230,7 @@ async def get_umap_data(task_id: str):
                 "UMAP_1": df['UMAP_1'].tolist(),
                 "UMAP_2": df['UMAP_2'].tolist()
             },
-            clusters=df[cluster_key].tolist(),
+            clusters=df[cluster_key].astype(str).tolist(),
             celltypes=df['xener'].dropna().tolist(),
             cluster_key=cluster_key
         )

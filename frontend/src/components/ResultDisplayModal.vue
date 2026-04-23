@@ -955,8 +955,8 @@ async function handleClusterChange(cluster) {
 
   if (!cluster) return
 
-  // 校验 cluster 类型 (Issue #12)
-  if (typeof cluster !== 'number' || !Number.isInteger(cluster) || cluster < 0) {
+  // 校验 cluster 类型
+  if (typeof cluster !== 'string' || cluster.trim() === '') {
     console.error('Invalid cluster ID:', cluster)
     ElMessage.error('Invalid cluster ID')
     return

@@ -526,6 +526,8 @@ class AnnotationWorkflow:
 
                 celltype_weight.to_csv(celltype_weight_file, index=False)
                 homolo2celltype.to_csv(homolo2celltype_file, index=False)
+                # 强制转化，如果是np类型yaml会报错
+                cluster2celltype = {str(k): v for k, v in cluster2celltype.items()}
                 with open(cluster2celltype_file, 'w', encoding='utf-8') as f:
                     yaml.dump(cluster2celltype, f, default_flow_style=False, allow_unicode=True)
                 config['celltype_weight'] = str(celltype_weight_file)
@@ -603,6 +605,8 @@ class AnnotationWorkflow:
                 cluster2celltype = yaml.safe_load(f)
 
             # 将cluster_key列和xener列写入adata.obs
+            # 由于cluster2celltype的key必定为string，所以adata.obs[cluster_key]必须为string类型
+            adata.obs[cluster_key] = adata.obs[cluster_key].astype(str)
             adata.obs['xener'] = adata.obs[cluster_key].map(cluster2celltype)
 
             # 生成UMAP坐标数据
