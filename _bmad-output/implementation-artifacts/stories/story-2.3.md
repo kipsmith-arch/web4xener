@@ -138,9 +138,9 @@ class TaskSubmitResponse(BaseModel):
 
 ### References
 
-- [Source: epics.md#Story-2.3-工作区创建和配置文件生成](file:///d:\data\university\BGI\researchgroup\mission\xener\web_new\_bmad-output\planning-artifacts\epics.md#L233-L256)
-- [Source: architecture.md#4.4-API设计](file:///d:\data\university\BGI\researchgroup\mission\xener\web_new\_bmad-output\planning-artifacts\architecture.md#L213-L226)
-- [Source: architecture.md#5.1-任务配置模型](file:///d:\data\university\BGI\researchgroup\mission\xener\web_new\_bmad-output\planning-artifacts\architecture.md#L232-L280)
+- [Source: epics.md#Story-2.3-工作区创建和配置文件生成](file:///d:\data\university\BGI\researchgroup\mission\web4xener\_bmad-output\planning-artifacts\epics.md#L233-L256)
+- [Source: architecture.md#4.4-API设计](file:///d:\data\university\BGI\researchgroup\mission\web4xener\_bmad-output\planning-artifacts\architecture.md#L213-L226)
+- [Source: architecture.md#5.1-任务配置模型](file:///d:\data\university\BGI\researchgroup\mission\web4xener\_bmad-output\planning-artifacts\architecture.md#L232-L280)
 
 ### Dependencies
 

@@ -1,11 +1,11 @@
 ---
-validationTarget: 'd:\data\university\BGI\researchgroup\mission\xener\web_new\_bmad-output\planning-artifacts\prd.md'
+validationTarget: 'd:\data\university\BGI\researchgroup\mission\web4xener\_bmad-output\planning-artifacts\prd.md'
 validationDate: '2026-04-13'
 inputDocuments:
   - name: prd.md
-    path: d:\data\university\BGI\researchgroup\mission\xener\web_new\_bmad-output\planning-artifacts\prd.md
+    path: d:\data\university\BGI\researchgroup\mission\web4xener\_bmad-output\planning-artifacts\prd.md
   - name: design.md
-    path: d:\data\university\BGI\researchgroup\mission\xener\web_new\design.md
+    path: d:\data\university\BGI\researchgroup\mission\web4xener\design.md
 validationStepsCompleted:
   - step-v-01-discovery
   - step-v-02-format-detection
@@ -87,7 +87,7 @@ overallStatus: 'Pass'
 
 # PRD Validation Report
 
-**PRD Being Validated:** d:\data\university\BGI\researchgroup\mission\xener\web_new\_bmad-output\planning-artifacts\prd.md
+**PRD Being Validated:** d:\data\university\BGI\researchgroup\mission\web4xener\_bmad-output\planning-artifacts\prd.md
 **Validation Date:** 2026-04-13
 
 ## Input Documents

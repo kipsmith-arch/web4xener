@@ -82,9 +82,9 @@ project-root/
 
 ### References
 
-- [Source: epics.md#Story-3.2-任务状态跟踪和更新](file:///d:\data\university\BGI\researchgroup\mission\xener\web_new\_bmad-output\planning-artifacts\epics.md#L307-L323)
-- [Source: architecture.md#4.3-API端点设计](file:///d:\data\university\BGI\researchgroup\mission\xener\web_new\_bmad-output\planning-artifacts\architecture.md#L213-L226)
-- [Source: design.md#注释流程](file:///d:\data\university\BGI\researchgroup\mission\xener\web_new\design.md#L69-L242)
+- [Source: epics.md#Story-3.2-任务状态跟踪和更新](file:///d:\data\university\BGI\researchgroup\mission\web4xener\_bmad-output\planning-artifacts\epics.md#L307-L323)
+- [Source: architecture.md#4.3-API端点设计](file:///d:\data\university\BGI\researchgroup\mission\web4xener\_bmad-output\planning-artifacts\architecture.md#L213-L226)
+- [Source: design.md#注释流程](file:///d:\data\university\BGI\researchgroup\mission\web4xener\design.md#L69-L242)
 
 ### Dependencies
 

@@ -89,10 +89,10 @@ project-root/
 
 ### References
 
-- [Source: epics.md#Story-2.1-用户文件上传功能](file:///d:\data\university\BGI\researchgroup\mission\xener\web_new\_bmad-output\planning-artifacts\epics.md#L188-L204)
-- [Source: ux-design-specification.md#5.2-任务提交窗口组件](file:///d:\data\university\BGI\researchgroup\mission\xener\web_new\_bmad-output\planning-artifacts\ux-design-specification.md#L295-L366)
-- [Source: architecture.md#4.4-API设计](file:///d:\data\university\BGI\researchgroup\mission\xener\web_new\_bmad-output\planning-artifacts\architecture.md#L213-L226)
-- [Source: architecture.md#2.1-技术约束与依赖](file:///d:\data\university\BGI\researchgroup\mission\xener\web_new\_bmad-output\planning-artifacts\architecture.md#L67-L79)
+- [Source: epics.md#Story-2.1-用户文件上传功能](file:///d:\data\university\BGI\researchgroup\mission\web4xener\_bmad-output\planning-artifacts\epics.md#L188-L204)
+- [Source: ux-design-specification.md#5.2-任务提交窗口组件](file:///d:\data\university\BGI\researchgroup\mission\web4xener\_bmad-output\planning-artifacts\ux-design-specification.md#L295-L366)
+- [Source: architecture.md#4.4-API设计](file:///d:\data\university\BGI\researchgroup\mission\web4xener\_bmad-output\planning-artifacts\architecture.md#L213-L226)
+- [Source: architecture.md#2.1-技术约束与依赖](file:///d:\data\university\BGI\researchgroup\mission\web4xener\_bmad-output\planning-artifacts\architecture.md#L67-L79)
 
 ### Dependencies
 

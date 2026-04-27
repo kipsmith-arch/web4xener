@@ -3,7 +3,7 @@ stepsCompleted:
   - step-01-init
 inputDocuments:
   - name: design.md
-    path: d:\data\university\BGI\researchgroup\mission\xener\web_new\design.md
+    path: d:\data\university\BGI\researchgroup\mission\web4xener\design.md
 workflowType: 'prd'
 documentCounts:
   briefCount: 0

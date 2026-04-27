@@ -8,7 +8,7 @@
 # 6-6 code review: 2 patches fixed (stale tests removed), 2026-04-21
 # epic-10 批量实施: 10.1-10.5 全部完成, 2026-04-22
 # 5-1: story created, 2026-04-15
-# project: web_new
+# project: web4xener
 # project_key: NOKEY
 # tracking_system: file-system
 # story_location: _bmad-output/implementation-artifacts
@@ -55,7 +55,7 @@ generated: 2026-04-13T00:00:00.000Z
 # 4-6 cell_annotation: review, 2026-04-15
 # 5-1 code review: done (all issues fixed), 2026-04-16
 # epic-3 review completed: 2026-04-14
-project: web_new
+project: web4xener
 project_key: NOKEY
 tracking_system: file-system
 story_location: _bmad-output/implementation-artifacts

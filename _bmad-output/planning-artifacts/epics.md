@@ -2,15 +2,15 @@
 stepsCompleted: [1, 2, 3, 4]
 inputDocuments:
   - name: design.md
-    path: d:\data\university\BGI\researchgroup\mission\xener\web_new\design.md
+    path: d:\data\university\BGI\researchgroup\mission\web4xener\design.md
   - name: prd.md
-    path: d:\data\university\BGI\researchgroup\mission\xener\web_new\_bmad-output\planning-artifacts\prd.md
+    path: d:\data\university\BGI\researchgroup\mission\web4xener\_bmad-output\planning-artifacts\prd.md
   - name: architecture.md
-    path: d:\data\university\BGI\researchgroup\mission\xener\web_new\_bmad-output\planning-artifacts\architecture.md
+    path: d:\data\university\BGI\researchgroup\mission\web4xener\_bmad-output\planning-artifacts\architecture.md
   - name: ux-design-specification.md
-    path: d:\data\university\BGI\researchgroup\mission\xener\web_new\_bmad-output\planning-artifacts\ux-design-specification.md
+    path: d:\data\university\BGI\researchgroup\mission\web4xener\_bmad-output\planning-artifacts\ux-design-specification.md
   - name: implementation-readiness-report.md
-    path: d:\data\university\BGI\researchgroup\mission\xener\web_new\_bmad-output\planning-artifacts\implementation-readiness-report-2026-04-13.md
+    path: d:\data\university\BGI\researchgroup\mission\web4xener\_bmad-output\planning-artifacts\implementation-readiness-report-2026-04-13.md
 ---
 
 # Xener生信算法Web应用 - Epic Breakdown

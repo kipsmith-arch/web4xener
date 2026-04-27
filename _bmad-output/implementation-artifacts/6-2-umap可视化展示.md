@@ -8,13 +8,13 @@ last_updated: 2026-04-16
 generated_by: bmad-create-story
 input_artifacts:
   - name: epics.md
-    path: d:\data\university\BGI\researchgroup\mission\xener\web_new\_bmad-output\planning-artifacts\epics.md
+    path: d:\data\university\BGI\researchgroup\mission\web4xener\_bmad-output\planning-artifacts\epics.md
   - name: architecture.md
-    path: d:\data\university\BGI\researchgroup\mission\xener\web_new\_bmad-output\planning-artifacts\architecture.md
+    path: d:\data\university\BGI\researchgroup\mission\web4xener\_bmad-output\planning-artifacts\architecture.md
   - name: ux-design-specification.md
-    path: d:\data\university\BGI\researchgroup\mission\xener\web_new\_bmad-output\planning-artifacts\ux-design-specification.md
+    path: d:\data\university\BGI\researchgroup\mission\web4xener\_bmad-output\planning-artifacts\ux-design-specification.md
   - name: design.md
-    path: d:\data\university\BGI\researchgroup\mission\xener\web_new\design.md
+    path: d:\data\university\BGI\researchgroup\mission\web4xener\design.md
 ---
 
 # Story 6.2: UMAP可视化展示

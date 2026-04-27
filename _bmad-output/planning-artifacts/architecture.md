@@ -2,13 +2,13 @@
 stepsCompleted: [1, 2, 3]
 inputDocuments:
   - name: design.md
-    path: d:\data\university\BGI\researchgroup\mission\xener\web_new\design.md
+    path: d:\data\university\BGI\researchgroup\mission\web4xener\design.md
   - name: prd.md
-    path: d:\data\university\BGI\researchgroup\mission\xener\web_new\_bmad-output\planning-artifacts\prd.md
+    path: d:\data\university\BGI\researchgroup\mission\web4xener\_bmad-output\planning-artifacts\prd.md
   - name: ux-design-specification.md
-    path: d:\data\university\BGI\researchgroup\mission\xener\web_new\_bmad-output\planning-artifacts\ux-design-specification.md
+    path: d:\data\university\BGI\researchgroup\mission\web4xener\_bmad-output\planning-artifacts\ux-design-specification.md
 workflowType: 'architecture'
-project_name: web_new
+project_name: web4xener
 user_name: Kip
 date: '2026-04-13'
 ---

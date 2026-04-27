@@ -79,11 +79,11 @@ project-root/
 
 ### References
 
-- [Source: epics.md#Story-3.1-任务队列FIFO管理](file:///d:\data\university\BGI\researchgroup\mission\xener\web_new\_bmad-output\planning-artifacts\epics.md#L288-L305)
-- [Source: architecture.md#2.1-技术约束与依赖](file:///d:\data\university\BGI\researchgroup\mission\xener\web_new\_bmad-output\planning-artifacts\architecture.md#L116)
-- [Source: architecture.md#4.2-核心模块设计](file:///d:\data\university\BGI\researchgroup\mission\xener\web_new\_bmad-output\planning-artifacts\architecture.md#L179)
-- [Source: architecture.md#6.1-系统配置](file:///d:\data\university\BGI\researchgroup\mission\xener\web_new\_bmad-output\planning-artifacts\architecture.md#L274-L276)
-- [Source: design.md#系统设计](file:///d:\data\university\BGI\researchgroup\mission\xener\web_new\design.md#L313-L339)
+- [Source: epics.md#Story-3.1-任务队列FIFO管理](file:///d:\data\university\BGI\researchgroup\mission\web4xener\_bmad-output\planning-artifacts\epics.md#L288-L305)
+- [Source: architecture.md#2.1-技术约束与依赖](file:///d:\data\university\BGI\researchgroup\mission\web4xener\_bmad-output\planning-artifacts\architecture.md#L116)
+- [Source: architecture.md#4.2-核心模块设计](file:///d:\data\university\BGI\researchgroup\mission\web4xener\_bmad-output\planning-artifacts\architecture.md#L179)
+- [Source: architecture.md#6.1-系统配置](file:///d:\data\university\BGI\researchgroup\mission\web4xener\_bmad-output\planning-artifacts\architecture.md#L274-L276)
+- [Source: design.md#系统设计](file:///d:\data\university\BGI\researchgroup\mission\web4xener\design.md#L313-L339)
 
 ### Dependencies
 

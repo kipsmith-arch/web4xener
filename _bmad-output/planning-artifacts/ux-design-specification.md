@@ -2,9 +2,9 @@
 stepsCompleted: [1]
 inputDocuments:
   - name: design.md
-    path: d:\data\university\BGI\researchgroup\mission\xener\web_new\design.md
+    path: d:\data\university\BGI\researchgroup\mission\web4xener\design.md
   - name: prd.md
-    path: d:\data\university\BGI\researchgroup\mission\xener\web_new\_bmad-output\planning-artifacts\prd.md
+    path: d:\data\university\BGI\researchgroup\mission\web4xener\_bmad-output\planning-artifacts\prd.md
 ---
 
 # UX Design Specification - Xener生信算法Web应用

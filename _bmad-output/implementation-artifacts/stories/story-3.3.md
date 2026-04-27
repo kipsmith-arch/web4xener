@@ -84,10 +84,10 @@ project-root/
 
 ### References
 
-- [Source: epics.md#Story-3.3-任务超时处理](file:///d:\data\university\BGI\researchgroup\mission\xener\web_new\_bmad-output\planning-artifacts\epics.md#L325-L337)
-- [Source: architecture.md#6.1-系统配置](file:///d:\data\university\BGI\researchgroup\mission\xener\web_new\_bmad-output\planning-artifacts\architecture.md#L274)
-- [Source: design.md#系统设计](file:///d:\data\university\BGI\researchgroup\mission\xener\web_new\design.md#L328-L330)
-- [Source: design.md#系统功能](file:///d:\data\university\BGI\researchgroup\mission\xener\web_new\design.md#L321-L339)
+- [Source: epics.md#Story-3.3-任务超时处理](file:///d:\data\university\BGI\researchgroup\mission\web4xener\_bmad-output\planning-artifacts\epics.md#L325-L337)
+- [Source: architecture.md#6.1-系统配置](file:///d:\data\university\BGI\researchgroup\mission\web4xener\_bmad-output\planning-artifacts\architecture.md#L274)
+- [Source: design.md#系统设计](file:///d:\data\university\BGI\researchgroup\mission\web4xener\design.md#L328-L330)
+- [Source: design.md#系统功能](file:///d:\data\university\BGI\researchgroup\mission\web4xener\design.md#L321-L339)
 
 ### Dependencies
 

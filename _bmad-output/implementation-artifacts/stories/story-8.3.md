@@ -8,17 +8,17 @@ last_updated: 2026-04-17
 generated_by: bmad-create-story
 input_artifacts:
   - name: epics.md
-    path: d:\data\university\BGI\researchgroup\mission\xener\web_new\_bmad-output\planning-artifacts\epics.md
+    path: d:\data\university\BGI\researchgroup\mission\web4xener\_bmad-output\planning-artifacts\epics.md
   - name: architecture.md
-    path: d:\data\university\BGI\researchgroup\mission\xener\web_new\_bmad-output\planning-artifacts\architecture.md
+    path: d:\data\university\BGI\researchgroup\mission\web4xener\_bmad-output\planning-artifacts\architecture.md
   - name: ux-design-specification.md
-    path: d:\data\university\BGI\researchgroup\mission\xener\web_new\_bmad-output\planning-artifacts\ux-design-specification.md
+    path: d:\data\university\BGI\researchgroup\mission\web4xener\_bmad-output\planning-artifacts\ux-design-specification.md
   - name: story-8.1.md
-    path: d:\data\university\BGI\researchgroup\mission\xener\web_new\_bmad-output\implementation-artifacts\stories\story-8.1.md
+    path: d:\data\university\BGI\researchgroup\mission\web4xener\_bmad-output\implementation-artifacts\stories\story-8.1.md
   - name: story-8.2.md
-    path: d:\data\university\BGI\researchgroup\mission\xener\web_new\_bmad-output\implementation-artifacts\stories\story-8.2.md
+    path: d:\data\university\BGI\researchgroup\mission\web4xener\_bmad-output\implementation-artifacts\stories\story-8.2.md
   - name: design.md
-    path: d:\data\university\BGI\researchgroup\mission\xener\web_new\design.md
+    path: d:\data\university\BGI\researchgroup\mission\web4xener\design.md
 ---
 
 # Story 8.3: 簇高亮显示功能

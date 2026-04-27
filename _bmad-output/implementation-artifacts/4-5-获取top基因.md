@@ -8,11 +8,11 @@ last_updated: 2026-04-15
 generated_by: bmad-create-story
 input_artifacts:
   - name: design.md
-    path: d:\data\university\BGI\researchgroup\mission\xener\web_new\design.md
+    path: d:\data\university\BGI\researchgroup\mission\web4xener\design.md
   - name: epics.md
-    path: d:\data\university\BGI\researchgroup\mission\xener\web_new\_bmad-output\planning-artifacts\epics.md
+    path: d:\data\university\BGI\researchgroup\mission\web4xener\_bmad-output\planning-artifacts\epics.md
   - name: architecture.md
-    path: d:\data\university\BGI\researchgroup\mission\xener\web_new\_bmad-output\planning-artifacts\architecture.md
+    path: d:\data\university\BGI\researchgroup\mission\web4xener\_bmad-output\planning-artifacts\architecture.md
 ---
 
 # Story 4.5: 获取Top基因
@@ -69,7 +69,7 @@ input_artifacts:
 
 ### 算法代码参考
 
-根据 [design.md](file:///d:\data\university\BGI\researchgroup\mission\xener\web_new\design.md#L174-L193) 中的代码示例：
+根据 [design.md](file:///d:\data\university\BGI\researchgroup\mission\web4xener\design.md#L174-L193) 中的代码示例：
 
 ```python
 config['status'] = 'get_topk_gene'

@@ -147,9 +147,9 @@ class MergeResponse(BaseModel):
 
 ### References
 
-- [Source: epics.md#Story-2.4-大文件分片上传](file:///d:\data\university\BGI\researchgroup\mission\xener\web_new\_bmad-output\planning-artifacts\epics.md#L257-L280)
-- [Source: architecture.md#2.4-文件处理](file:///d:\data\university\BGI\researchgroup\mission\xener\web_new\_bmad-output\planning-artifacts\architecture.md#L70-L79)
-- [Source: architecture.md#API设计](file:///d:\data\university\BGI\researchgroup\mission\xener\web_new\_bmad-output\planning-artifacts\architecture.md#L222-L226)
+- [Source: epics.md#Story-2.4-大文件分片上传](file:///d:\data\university\BGI\researchgroup\mission\web4xener\_bmad-output\planning-artifacts\epics.md#L257-L280)
+- [Source: architecture.md#2.4-文件处理](file:///d:\data\university\BGI\researchgroup\mission\web4xener\_bmad-output\planning-artifacts\architecture.md#L70-L79)
+- [Source: architecture.md#API设计](file:///d:\data\university\BGI\researchgroup\mission\web4xener\_bmad-output\planning-artifacts\architecture.md#L222-L226)
 
 ### Dependencies
 

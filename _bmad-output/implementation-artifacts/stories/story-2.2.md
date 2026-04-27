@@ -103,10 +103,10 @@ project-root/
 
 ### References
 
-- [Source: epics.md#Story-2.2-参数配置界面](file:///d:\data\university\BGI\researchgroup\mission\xener\web_new\_bmad-output\planning-artifacts\epics.md#L206-L232)
-- [Source: ux-design-specification.md#5.2-任务提交窗口组件](file:///d:\data\university\BGI\researchgroup\mission\xener\web_new\_bmad-output\planning-artifacts\ux-design-specification.md#L295-L376)
-- [Source: architecture.md#4.4-API设计](file:///d:\data\university\BGI\researchgroup\mission\xener\web_new\_bmad-output\planning-artifacts\architecture.md#L213-L226)
-- [Source: architecture.md#5.1-任务配置模型](file:///d:\data\university\BGI\researchgroup\mission\xener\web_new\_bmad-output\planning-artifacts\architecture.md#L230-L267)
+- [Source: epics.md#Story-2.2-参数配置界面](file:///d:\data\university\BGI\researchgroup\mission\web4xener\_bmad-output\planning-artifacts\epics.md#L206-L232)
+- [Source: ux-design-specification.md#5.2-任务提交窗口组件](file:///d:\data\university\BGI\researchgroup\mission\web4xener\_bmad-output\planning-artifacts\ux-design-specification.md#L295-L376)
+- [Source: architecture.md#4.4-API设计](file:///d:\data\university\BGI\researchgroup\mission\web4xener\_bmad-output\planning-artifacts\architecture.md#L213-L226)
+- [Source: architecture.md#5.1-任务配置模型](file:///d:\data\university\BGI\researchgroup\mission\web4xener\_bmad-output\planning-artifacts\architecture.md#L230-L267)
 
 ### Dependencies
 
