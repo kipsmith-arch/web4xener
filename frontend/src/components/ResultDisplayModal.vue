@@ -2,223 +2,334 @@
   <el-dialog
     v-model="dialogVisible"
     :title="`Results - ${taskInfo.label}`"
-    width="900px"
+    width="1200px"
     :close-on-click-modal="false"
     @close="handleClose"
+    class="result-dialog"
   >
-    <div class="result-container">
-      <!-- Upper section: Task overview -->
-      <div class="section">
-        <div class="section-title">Task Parameters</div>
-        <div class="params-grid">
-          <div class="param-item">
-            <span class="param-label">Submit Time:</span>
-            <span class="param-value">{{ taskInfo.submitTime || '-' }}</span>
-          </div>
-          <div class="param-item">
-            <span class="param-label">Organ:</span>
-            <span class="param-value">{{ formattedOrgan }}</span>
-          </div>
-          <div class="param-item">
-            <span class="param-label">Reference Species:</span>
-            <span class="param-value">{{ formattedSpecies }}</span>
-          </div>
-          <div class="param-item">
-            <span class="param-label">Cluster Key:</span>
-            <span class="param-value">{{ taskInfo.clusterKey || 'leiden' }}</span>
-          </div>
-        </div>
-
-        <div class="section-title" style="margin-top: 16px;">UMAP Visualization</div>
-        <div class="umap-wrapper">
-          <div class="umap-canvas-container" v-loading="loadingUmap">
-            <div v-if="umapError" class="umap-error">{{ umapError }}</div>
-            <canvas
-              ref="umapCanvas"
-              class="umap-canvas"
-              @mousemove="handleUmapHover"
-              @mouseleave="hideTooltip"
-            ></canvas>
-            <!-- Hover tooltip -->
-            <div v-if="hoveredCell" class="umap-tooltip" :style="tooltipStyle">
-              <div>Cluster ID: {{ hoveredCell.clusterId ?? '-' }}</div>
-              <div>Cell Type: {{ hoveredCell.celltype }}</div>
-            </div>
-          </div>
-          <!-- Legend -->
-          <div class="umap-legend">
-            <div class="legend-title">Cell Type</div>
-            <div
-              v-for="item in legendData"
-              :key="item.celltype"
-              class="legend-item"
-              :class="{ active: highlightedCelltype === item.celltype }"
-              @click="toggleHighlight(item.celltype)"
-            >
-              <span class="legend-color" :style="{ background: item.color }"></span>
-              <span class="legend-label">{{ item.celltype }}</span>
-            </div>
-          </div>
-        </div>
-        <el-button
-          type="primary"
-          size="small"
-          :loading="downloading"
-          @click="downloadResult"
-          style="margin-top: 12px;"
-        >
-          Download xener_result.zip
-        </el-button>
-      </div>
-
-      <!-- Lower section: Refinement function -->
-      <div class="section">
-        <div class="section-title">Refinement Function</div>
-
-        <!-- First row: Cluster selection and weight table -->
-        <el-row :gutter="16">
-          <el-col :span="8">
-            <div class="cluster-selector">
-              <span class="selector-label">Select Cluster ID:</span>
-              <el-select
-                v-model="selectedCluster"
-                placeholder="Please select cluster ID"
-                style="width: 200px;"
-                :disabled="isRefining"
-                clearable
-                @change="handleClusterChange"
-                @clear="handleClusterClear"
-              >
-                <el-option
-                  v-for="cluster in clusters"
-                  :key="cluster"
-                  :label="`Cluster ${cluster}`"
-                  :value="cluster"
-                />
-              </el-select>
-            </div>
-          </el-col>
-        </el-row>
-
-        <el-row :gutter="16" style="margin-top: 16px;">
-          <!-- Cell type weight table -->
-          <el-col :span="12">
-            <div class="panel">
-              <div class="panel-title">Cell Type Weight</div>
-              <el-table
-                :data="celltypeWeights"
-                style="width: 100%; height: 360px; overflow-y: auto;"
-                :row-height="36"
-                v-loading="loadingWeights"
-                :default-sort="{ prop: 'init_weight', order: 'descending' }"
-                :empty-text="selectedCluster ? 'No cell type weight data' : 'Please select a cluster first'"
-              >
-                <el-table-column prop="celltype" label="Cell Type" />
-                <el-table-column prop="init_weight" label="Weight" sortable width="80">
-                  <template #default="{ row }">
-                    {{ row.init_weight.toFixed(4) }}
-                  </template>
-                </el-table-column>
-              </el-table>
-            </div>
-          </el-col>
-
-          <!-- Gene-Cell type relationship graph -->
-          <el-col :span="12">
-            <div class="panel">
-              <div class="panel-title">Cell Type Relationship Graph</div>
-              <div class="gene-graph-container" v-loading="loadingGeneGraph">
-                <div v-if="!selectedCluster" class="empty-text">Please select a cluster first</div>
-                <GeneCelltypeGraph
-                  v-else-if="geneGraphData"
-                  ref="geneGraphComponent"
-                  :data="geneGraphData"
-                  :width="350"
-                  :height="360"
-                  @node-click="handleGraphNodeClick"
-                />
+    <el-tabs v-model="activeTab" class="result-tabs">
+      <!-- Tab 1: Overall Results -->
+      <el-tab-pane label="Overall Results" name="overall">
+        <div class="result-container">
+          <div class="section">
+            <div class="section-title">Task Parameters</div>
+            <div class="params-grid">
+              <div class="param-item">
+                <span class="param-label">Submit Time:</span>
+                <span class="param-value">{{ taskInfo.submitTime || '-' }}</span>
+              </div>
+              <div class="param-item">
+                <span class="param-label">Organ:</span>
+                <span class="param-value">{{ formattedOrgan }}</span>
+              </div>
+              <div class="param-item">
+                <span class="param-label">Reference Species:</span>
+                <span class="param-value">{{ formattedSpecies }}</span>
+              </div>
+              <div class="param-item">
+                <span class="param-label">Cluster Key:</span>
+                <span class="param-value">{{ taskInfo.clusterKey || 'leiden' }}</span>
               </div>
             </div>
-          </el-col>
-        </el-row>
 
-        <!-- Second row: Refinement candidate selection -->
-        <el-row :gutter="16" style="margin-top: 16px;">
-          <el-col :span="24">
-            <div class="refine-selector">
-              <span class="selector-label">Refinement Candidates:</span>
-              <el-select
-                v-model="candidateCelltype1"
-                placeholder="Please select cell type 1"
-                style="width: 50%; margin-right: 16px;"
-                :disabled="!selectedCluster || isRefining"
-                @change="handleCandidateChange"
-              >
-                <el-option
-                  v-for="celltype in availableCelltypes1"
-                  :key="celltype"
-                  :label="celltype"
-                  :value="celltype"
-                />
-              </el-select>
-              <el-select
-                v-model="candidateCelltype2"
-                placeholder="Please select cell type 2"
-                style="width: 50%; margin-right: 16px;"
-                :disabled="!selectedCluster || isRefining"
-                @change="handleCandidateChange"
-              >
-                <el-option
-                  v-for="celltype in availableCelltypes2"
-                  :key="celltype"
-                  :label="celltype"
-                  :value="celltype"
-                />
-              </el-select>
-              <el-button
-                type="primary"
-                :disabled="!canGenerate || isRefining"
-                :loading="isRefining"
-                @click="handleGenerate"
-                :class="{ 'pulse-button': needsGenerate }"
-              >
-                {{ isRefining ? 'Refining...' : 'Generate Refinement' }}
-              </el-button>
+            <div class="section-title" style="margin-top: 16px;">UMAP Visualization</div>
+            <div class="umap-wrapper">
+              <div class="umap-canvas-container" v-loading="loadingUmap">
+                <div v-if="umapError" class="umap-error">{{ umapError }}</div>
+                <canvas
+                  ref="umapCanvas"
+                  class="umap-canvas"
+                  @mousemove="handleUmapHover"
+                  @mouseleave="hideTooltip"
+                ></canvas>
+                <div v-if="hoveredCell" class="umap-tooltip" :style="tooltipStyle">
+                  <div>Cluster ID: {{ hoveredCell.clusterId ?? '-' }}</div>
+                  <div>Cell Type: {{ hoveredCell.celltype }}</div>
+                </div>
+              </div>
+              <div class="umap-legend">
+                <div class="legend-title">Cell Type</div>
+                <div
+                  v-for="item in legendData"
+                  :key="item.celltype"
+                  class="legend-item"
+                  :class="{ active: highlightedCelltype === item.celltype }"
+                  @click="toggleHighlight(item.celltype)"
+                >
+                  <span class="legend-color" :style="{ background: item.color }"></span>
+                  <span class="legend-label">{{ item.celltype }}</span>
+                </div>
+              </div>
             </div>
-            <div v-if="generateError" class="error-text">{{ generateError }}</div>
-          </el-col>
-        </el-row>
-
-        <!-- Refine result UMAP -->
-        <div v-if="refineResult" class="umap-wrapper" style="margin-top: 16px;">
-          <div class="umap-canvas-container" v-loading="refineLoading">
-            <canvas ref="refineCanvas" class="umap-canvas"></canvas>
-          </div>
-          <!-- Refine result legend -->
-          <div class="umap-legend" v-if="refineLegendData.length">
-            <div class="legend-title">Cell Type</div>
-            <div
-              v-for="item in refineLegendData"
-              :key="item.celltype"
-              class="legend-item"
+            <el-button
+              type="primary"
+              size="small"
+              :loading="downloading"
+              @click="downloadResult"
+              style="margin-top: 12px;"
             >
-              <span class="legend-color" :style="{ background: item.color }"></span>
-              <span class="legend-label">{{ item.celltype }}</span>
+              Download xener_result.zip
+            </el-button>
+          </div>
+        </div>
+      </el-tab-pane>
+
+      <!-- Tab 2: Cluster Info -->
+      <el-tab-pane label="Cluster Info" name="cluster">
+        <div class="cluster-info-container">
+          <!-- Cluster selector -->
+          <div class="cluster-selector">
+            <span class="selector-label">Select Cluster ID:</span>
+            <el-select
+              v-model="selectedCluster"
+              placeholder="Please select cluster ID"
+              style="width: 200px;"
+              :disabled="isRefining"
+              clearable
+              @change="handleClusterChange"
+              @clear="handleClusterClear"
+            >
+              <el-option
+                v-for="cluster in clusters"
+                :key="cluster"
+                :label="`Cluster ${cluster}`"
+                :value="cluster"
+              />
+            </el-select>
+          </div>
+
+          <!-- Two-row layout -->
+          <div class="two-row-layout">
+            <!-- Upper row -->
+            <div class="upper-row">
+              <!-- Upper left: Cell type weight table -->
+              <div class="panel weight-panel">
+                <div class="panel-title">Cell Type Weight</div>
+                <el-table
+                  :data="celltypeWeights"
+                  style="width: 100%; height: 280px; overflow-y: auto;"
+                  :row-height="36"
+                  v-loading="loadingWeights"
+                  :default-sort="{ prop: 'init_weight', order: 'descending' }"
+                  :empty-text="selectedCluster ? 'No cell type weight data' : 'Please select a cluster first'"
+                  highlight-current-row
+                  @row-click="handleCelltypeRowClick"
+                  class="celltype-table"
+                >
+                  <el-table-column prop="celltype" label="Cell Type" />
+                  <el-table-column prop="init_weight" label="Weight" sortable width="80">
+                    <template #default="{ row }">
+                      {{ row.init_weight.toFixed(4) }}
+                    </template>
+                  </el-table-column>
+                </el-table>
+              </div>
+
+              <!-- Upper right: Gene -> Best Homolo table -->
+              <div class="panel gene-homolo-panel">
+                <div class="panel-title">Gene → Best Homolo</div>
+                <el-table
+                  :data="bestHomoloList"
+                  style="width: 100%; height: 280px; overflow-y: auto;"
+                  :row-height="36"
+                  v-loading="loadingBestHomolo"
+                  :empty-text="activatedCelltype ? 'No upstream genes' : 'Please select a cell type first'"
+                  highlight-current-row
+                  @row-click="handleGeneHomoloRowClick"
+                  class="gene-homolo-table"
+                >
+                  <el-table-column prop="gene" label="Gene" />
+                  <el-table-column prop="homolo" label="Best Homolo" />
+                  <el-table-column prop="relationConfidence" label="Confidence" sortable width="90">
+                    <template #default="{ row }">
+                      {{ row.relationConfidence.toFixed(4) }}
+                    </template>
+                  </el-table-column>
+                </el-table>
+              </div>
+            </div>
+
+            <!-- Lower row: Full directed graph -->
+            <div class="lower-row">
+              <div class="panel graph-panel">
+                <div class="panel-title">
+                  Gene → Homolo → Celltype Graph
+                  <span class="graph-legend">
+                    <span class="legend-dot gene-dot"></span>Gene
+                    <span class="legend-dot homolo-dot"></span>Homolo
+                    <span class="legend-dot celltype-dot"></span>Celltype
+                  </span>
+                </div>
+                <div class="gene-graph-container" v-loading="loadingGeneGraph">
+                  <div v-if="!selectedCluster" class="empty-text">Please select a cluster first</div>
+                  <GeneCelltypeGraph
+                    v-else-if="geneGraphData"
+                    ref="geneGraphComponent"
+                    :data="geneGraphData"
+                    :width="1100"
+                    :height="400"
+                    :show-all-upstream="showAllUpstreamCelltype"
+                    :highlight-path="highlightPath"
+                    @node-click="handleGraphNodeClick"
+                  />
+                </div>
+              </div>
             </div>
           </div>
         </div>
-        <el-button
-          v-if="refineResult"
-          type="primary"
-          size="small"
-          :loading="downloadingRefine"
-          @click="handleRefineDownload"
-          style="margin-top: 12px;"
-        >
-          Download Refine Result
-        </el-button>
-      </div>
-    </div>
+      </el-tab-pane>
+
+      <!-- Tab 3: Refinement -->
+      <el-tab-pane label="Refinement" name="refinement">
+        <div class="result-container">
+          <div class="section">
+            <div class="section-title">Refinement Function</div>
+
+            <!-- Cluster selection -->
+            <el-row :gutter="16">
+              <el-col :span="8">
+                <div class="cluster-selector">
+                  <span class="selector-label">Select Cluster ID:</span>
+                  <el-select
+                    v-model="selectedCluster"
+                    placeholder="Please select cluster ID"
+                    style="width: 200px;"
+                    :disabled="isRefining"
+                    clearable
+                    @change="handleClusterChange"
+                    @clear="handleClusterClear"
+                  >
+                    <el-option
+                      v-for="cluster in clusters"
+                      :key="cluster"
+                      :label="`Cluster ${cluster}`"
+                      :value="cluster"
+                    />
+                  </el-select>
+                </div>
+              </el-col>
+            </el-row>
+
+            <el-row :gutter="16" style="margin-top: 16px;">
+              <!-- Cell type weight table -->
+              <el-col :span="12">
+                <div class="panel">
+                  <div class="panel-title">Cell Type Weight</div>
+                  <el-table
+                    :data="celltypeWeights"
+                    style="width: 100%; height: 360px; overflow-y: auto;"
+                    :row-height="36"
+                    v-loading="loadingWeights"
+                    :default-sort="{ prop: 'init_weight', order: 'descending' }"
+                    :empty-text="selectedCluster ? 'No cell type weight data' : 'Please select a cluster first'"
+                  >
+                    <el-table-column prop="celltype" label="Cell Type" />
+                    <el-table-column prop="init_weight" label="Weight" sortable width="80">
+                      <template #default="{ row }">
+                        {{ row.init_weight.toFixed(4) }}
+                      </template>
+                    </el-table-column>
+                  </el-table>
+                </div>
+              </el-col>
+
+              <!-- Gene-Cell type relationship graph -->
+              <el-col :span="12">
+                <div class="panel">
+                  <div class="panel-title">Cell Type Relationship Graph</div>
+                  <div class="gene-graph-container" v-loading="loadingGeneGraph">
+                    <div v-if="!selectedCluster" class="empty-text">Please select a cluster first</div>
+                    <GeneCelltypeGraph
+                      v-else-if="geneGraphData"
+                      ref="geneGraphComponentRefine"
+                      :data="geneGraphData"
+                      :width="350"
+                      :height="360"
+                      @node-click="handleGraphNodeClick"
+                    />
+                  </div>
+                </div>
+              </el-col>
+            </el-row>
+
+            <!-- Second row: Refinement candidate selection -->
+            <el-row :gutter="16" style="margin-top: 16px;">
+              <el-col :span="24">
+                <div class="refine-selector">
+                  <span class="selector-label">Refinement Candidates:</span>
+                  <el-select
+                    v-model="candidateCelltype1"
+                    placeholder="Please select cell type 1"
+                    style="width: 50%; margin-right: 16px;"
+                    :disabled="!selectedCluster || isRefining"
+                    @change="handleCandidateChange"
+                  >
+                    <el-option
+                      v-for="celltype in availableCelltypes1"
+                      :key="celltype"
+                      :label="celltype"
+                      :value="celltype"
+                    />
+                  </el-select>
+                  <el-select
+                    v-model="candidateCelltype2"
+                    placeholder="Please select cell type 2"
+                    style="width: 50%; margin-right: 16px;"
+                    :disabled="!selectedCluster || isRefining"
+                    @change="handleCandidateChange"
+                  >
+                    <el-option
+                      v-for="celltype in availableCelltypes2"
+                      :key="celltype"
+                      :label="celltype"
+                      :value="celltype"
+                    />
+                  </el-select>
+                  <el-button
+                    type="primary"
+                    :disabled="!canGenerate || isRefining"
+                    :loading="isRefining"
+                    @click="handleGenerate"
+                    :class="{ 'pulse-button': needsGenerate }"
+                  >
+                    {{ isRefining ? 'Refining...' : 'Generate Refinement' }}
+                  </el-button>
+                </div>
+                <div v-if="generateError" class="error-text">{{ generateError }}</div>
+              </el-col>
+            </el-row>
+
+            <!-- Refine result UMAP -->
+            <div v-if="refineResult" class="umap-wrapper" style="margin-top: 16px;">
+              <div class="umap-canvas-container" v-loading="refineLoading">
+                <canvas ref="refineCanvas" class="umap-canvas"></canvas>
+              </div>
+              <div class="umap-legend" v-if="refineLegendData.length">
+                <div class="legend-title">Cell Type</div>
+                <div
+                  v-for="item in refineLegendData"
+                  :key="item.celltype"
+                  class="legend-item"
+                >
+                  <span class="legend-color" :style="{ background: item.color }"></span>
+                  <span class="legend-label">{{ item.celltype }}</span>
+                </div>
+              </div>
+            </div>
+            <el-button
+              v-if="refineResult"
+              type="primary"
+              size="small"
+              :loading="downloadingRefine"
+              @click="handleRefineDownload"
+              style="margin-top: 12px;"
+            >
+              Download Refine Result
+            </el-button>
+          </div>
+        </div>
+      </el-tab-pane>
+    </el-tabs>
   </el-dialog>
 </template>
 
@@ -298,6 +409,9 @@ const clusters = ref([])
 const clusterKey = ref('leiden')
 const selectedCluster = ref(null)
 
+// Tab navigation
+const activeTab = ref('overall')
+
 // 细胞类型
 const celltypes = ref([])
 const candidateCelltype1 = ref(null)
@@ -307,9 +421,17 @@ const candidateCelltype2 = ref(null)
 const celltypeWeights = ref([])
 const loadingWeights = ref(false)
 
+// Cluster Info - Celltype activation and gene->best homolo
+const activatedCelltype = ref(null)
+const bestHomoloList = ref([])
+const loadingBestHomolo = ref(false)
+const showAllUpstreamCelltype = ref(null)
+const highlightPath = ref(null)
+
 // 基因关系图
 const geneGraphData = ref(null)
 const geneGraphComponent = ref(null)
+const geneGraphComponentRefine = ref(null)
 const loadingGeneGraph = ref(false)
 
 // UMAP
@@ -1028,9 +1150,131 @@ function handleClusterClear() {
   }
   // 清除基因关系图数据
   geneGraphData.value = null
+  // 重置 Cluster Info 状态
+  activatedCelltype.value = null
+  bestHomoloList.value = []
+  showAllUpstreamCelltype.value = null
+  highlightPath.value = null
   // 重新渲染UMAP，无高亮
   if (umapData.value) {
     renderUmap(umapCanvas.value, umapData.value, null, null)
+  }
+}
+
+// Cluster Info - Celltype row click (left table activation)
+async function handleCelltypeRowClick(row) {
+  const celltype = row.celltype
+  activatedCelltype.value = celltype
+  highlightPath.value = null  // Clear right table highlight
+
+  // Update graph to show all upstream paths for this celltype
+  showAllUpstreamCelltype.value = celltype
+
+  // Compute best homolo list from graph data
+  computeBestHomoloList(celltype)
+}
+
+// Compute best homolo list: for each gene, keep only the homolo with highest relation_confidence
+function computeBestHomoloList(targetCelltype) {
+  if (!geneGraphComponent.value || !geneGraphData.value) {
+    bestHomoloList.value = []
+    return
+  }
+
+  loadingBestHomolo.value = true
+  try {
+    const graphData = geneGraphComponent.value.getGraphData()
+    const { nodes, links } = graphData
+
+    // Build upstream path: gene -> homolo -> celltype
+    // Find all homolo->celltype edges for the target celltype
+    const homoloToCelltypeEdges = []
+    const homoloMap = {}
+    const geneMap = {}
+
+    links.forEach(link => {
+      const sourceId = link.source.id || link.source
+      const targetId = link.target.id || link.target
+      const sourceNode = nodes.find(n => n.id === sourceId)
+      const targetNode = nodes.find(n => n.id === targetId)
+
+      if (!sourceNode || !targetNode) return
+
+      const srcName = sourceNode.name
+      const tgtName = targetNode.name
+
+      // homolo -> celltype edge
+      if (sourceNode.type === 'homolo' && targetNode.type === 'celltype' &&
+          (tgtName === targetCelltype || targetId === targetCelltype)) {
+        homoloToCelltypeEdges.push({
+          homolo: srcName,
+          homoloId: sourceId,
+          celltype: tgtName,
+          weight: link.weight
+        })
+        if (!homoloMap[srcName]) homoloMap[srcName] = []
+        homoloMap[srcName].push(link.weight)
+      }
+    })
+
+    // Find gene -> homolo edges
+    const geneToHomoloEdges = []
+    links.forEach(link => {
+      const sourceId = link.source.id || link.source
+      const targetId = link.target.id || link.target
+      const sourceNode = nodes.find(n => n.id === sourceId)
+      const targetNode = nodes.find(n => n.id === targetId)
+
+      if (!sourceNode || !targetNode) return
+
+      // gene -> homolo edge
+      if (sourceNode.type === 'gene' && targetNode.type === 'homolo') {
+        geneToHomoloEdges.push({
+          gene: sourceNode.name,
+          geneId: sourceId,
+          homolo: targetNode.name,
+          homoloId: targetId,
+          weight: link.weight
+        })
+      }
+    })
+
+    // For each gene, find the best homolo (highest relation_confidence)
+    // relation_confidence is the weight on the homolo->celltype edge
+    const geneBestHomolo = {}
+
+    // For each gene->homolo edge, find the corresponding homolo->celltype weight
+    geneToHomoloEdges.forEach(edge => {
+      const homoloWeights = homoloMap[edge.homolo] || []
+      if (homoloWeights.length > 0) {
+        const bestWeight = Math.max(...homoloWeights)
+        if (!geneBestHomolo[edge.gene] || bestWeight > geneBestHomolo[edge.gene].relationConfidence) {
+          geneBestHomolo[edge.gene] = {
+            gene: edge.gene,
+            homolo: edge.homolo,
+            relationConfidence: bestWeight
+          }
+        }
+      }
+    })
+
+    bestHomoloList.value = Object.values(geneBestHomolo)
+  } catch (error) {
+    console.error('Failed to compute best homolo list:', error)
+    bestHomoloList.value = []
+  } finally {
+    loadingBestHomolo.value = false
+  }
+}
+
+// Cluster Info - Gene->Homolo row click (right table activation)
+function handleGeneHomoloRowClick(row) {
+  if (!activatedCelltype.value) return  // Left must be activated first
+
+  highlightPath.value = {
+    gene: row.gene,
+    homolo: row.homolo,
+    celltype: activatedCelltype.value
   }
 }
 
@@ -1200,6 +1444,12 @@ function handleClose() {
   refineResult.value = null
   umapData.value = null
   isRefining.value = false
+  // 重置 Cluster Info 状态
+  activeTab.value = 'overall'
+  activatedCelltype.value = null
+  bestHomoloList.value = []
+  showAllUpstreamCelltype.value = null
+  highlightPath.value = null
   dialogVisible.value = false
 }
 </script>
@@ -1449,4 +1699,87 @@ function handleClose() {
   animation: pulse 1.5s infinite;
   border-color: #409EFF;
 }
+
+/* Result dialog - larger size with scroll */
+:deep(.result-dialog) {
+  max-height: 80vh;
+}
+
+.result-tabs {
+  margin-top: -12px;
+}
+
+.cluster-info-container {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.two-row-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.upper-row {
+  display: flex;
+  gap: 12px;
+}
+
+.lower-row {
+  width: 100%;
+}
+
+.weight-panel {
+  flex: 1;
+  min-width: 0;
+}
+
+.gene-homolo-panel {
+  flex: 1;
+  min-width: 0;
+}
+
+.graph-panel {
+  width: 100%;
+}
+
+.graph-legend {
+  float: right;
+  font-size: 11px;
+  font-weight: normal;
+  color: #606266;
+}
+
+.legend-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-left: 8px;
+  margin-right: 2px;
+}
+
+.gene-dot {
+  background: #A8DADC;
+}
+
+.homolo-dot {
+  background: #F4A261;
+}
+
+.celltype-dot {
+  background: #E63946;
+}
+
+:deep(.celltype-table .current-row),
+:deep(.gene-homolo-table .current-row) {
+  background: #e6f7ff;
+}
+
+:deep(.celltype-table .current-row:hover > td),
+:deep(.gene-homolo-table .current-row:hover > td) {
+  background: #d4f1ff !important;
+}
+
 </style>

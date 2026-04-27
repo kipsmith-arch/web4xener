@@ -28,6 +28,15 @@ const props = defineProps({
   baseColor: {
     type: String,
     default: '#2A9D8F'
+  },
+  // New props for three-state display
+  showAllUpstream: {
+    type: String,
+    default: null  // celltype_id to show all upstream paths for
+  },
+  highlightPath: {
+    type: Object,
+    default: null  // {gene, homolo, celltype} to highlight
   }
 })
 
@@ -64,7 +73,7 @@ function getNodeRadius(d) {
   return Math.max(5, Math.min(20, d.weight * 30))
 }
 
-// Parse GEXF XML to graph data
+// Parse GEXF XML to graph data (keeps all node types and all edges)
 function parseXmlToGraph(xmlString) {
   const parser = new DOMParser()
   const xmlDoc = parser.parseFromString(xmlString, 'text/xml')
@@ -83,8 +92,7 @@ function parseXmlToGraph(xmlString) {
   const isGexf = xmlDoc.querySelector('gexf') !== null
 
   if (isGexf) {
-    // GEXF format parsing
-    // Parse nodes
+    // GEXF format parsing - keep ALL node types (gene, homolo, celltype)
     xmlDoc.querySelectorAll('node').forEach(node => {
       const id = node.getAttribute('id')
       const label = node.getAttribute('label') || id
@@ -102,26 +110,28 @@ function parseXmlToGraph(xmlString) {
       const weight = parseFloat(attvalues['1']) || 1
       const type = attvalues['2'] || 'unknown'
 
-      if (type === 'celltype') {
+      // Keep all three types: gene, homolo, celltype
+      if (type === 'gene' || type === 'homolo' || type === 'celltype') {
         const nodeObj = { id, name, weight, type }
         allNodes.push(nodeObj)
         nodeMap[id] = nodeObj
       }
     })
 
-    // Parse edges - only keep edges between celltype nodes
+    // Parse edges - keep ALL edges with relation_confidence
     xmlDoc.querySelectorAll('edge').forEach(edge => {
       const source = edge.getAttribute('source')
       const target = edge.getAttribute('target')
 
-      // Get edge weight from attvalue (for="5" = relation_confidence)
+      // Get edge attributes from attvalue
       const attvalues = {}
       edge.querySelectorAll('attvalue').forEach(av => {
         attvalues[av.getAttribute('for')] = av.getAttribute('value')
       })
+      // for="5" = relation_confidence
       const weight = parseFloat(attvalues['5']) || 1
 
-      // Only add edge if both source and target are celltype nodes
+      // Only add edge if both source and target exist in nodeMap
       if (nodeMap[source] && nodeMap[target]) {
         allLinks.push({ source, target, weight })
       }
@@ -134,7 +144,8 @@ function parseXmlToGraph(xmlString) {
       const weight = parseFloat(node.getAttribute('weight')) || 1
       const label = node.querySelector('label')?.textContent || id
 
-      if (type === 'celltype') {
+      // Keep all three types
+      if (type === 'gene' || type === 'homolo' || type === 'celltype') {
         const nodeObj = { id, name: label, weight, type }
         allNodes.push(nodeObj)
         nodeMap[id] = nodeObj
@@ -178,6 +189,18 @@ function drag(simulation) {
     .on('start', dragstarted)
     .on('drag', dragged)
     .on('end', dragended)
+}
+
+// Node colors by type
+const NODE_COLORS = {
+  gene: '#A8DADC',    // light cyan
+  homolo: '#F4A261',  // orange
+  celltype: '#E63946' // red
+}
+
+// Get node color based on type
+function getNodeColor(type) {
+  return NODE_COLORS[type] || props.baseColor
 }
 
 // Initialize graph
@@ -229,34 +252,47 @@ function initGraph() {
     .attr('d', 'M0,-5L10,0L0,5')
     .attr('fill', '#999')
 
+  // Determine which nodes and links to show based on display state
+  const { visibleNodes, visibleLinks } = getVisibleElements()
+
   // Create simulation
-  simulation = d3.forceSimulation(nodes)
-    .force('link', d3.forceLink(links).id(d => d.name).distance(100))
+  simulation = d3.forceSimulation(visibleNodes)
+    .force('link', d3.forceLink(visibleLinks).id(d => d.name).distance(100))
     .force('charge', d3.forceManyBody().strength(-300))
     .force('center', d3.forceCenter(props.width / 2, props.height / 2))
     .force('collision', d3.forceCollide().radius(d => getNodeRadius(d) + 5))
 
+  // Apply centering force if showAllUpstream is set
+  if (props.showAllUpstream) {
+    const centerNode = visibleNodes.find(n => n.name === props.showAllUpstream || n.id === props.showAllUpstream)
+    if (centerNode) {
+      simulation.force('x', d3.forceX(props.width / 2).strength(0.1))
+      simulation.force('y', d3.forceY(props.height / 2).strength(0.1))
+    }
+  }
+
   // Draw links (directed with arrow)
   linkGroup = g.append('g').attr('class', 'links')
   const link = linkGroup.selectAll('line')
-    .data(links)
+    .data(visibleLinks)
     .join('line')
     .attr('class', 'link')
     .attr('stroke', d => getEdgeColor(d.weight))
-    .attr('stroke-opacity', 0.8)
-    .attr('stroke-width', d => Math.sqrt(d.weight) * 2)
+    .attr('stroke-opacity', d => isHighlightedLink(d) ? 1 : 0.6)
+    .attr('stroke-width', d => isHighlightedLink(d) ? Math.sqrt(d.weight) * 3 + 2 : Math.sqrt(d.weight) * 2)
     .attr('marker-end', 'url(#arrowhead)')
 
-  // Draw nodes (统一颜色)
+  // Draw nodes (colored by type)
   nodeGroup = g.append('g').attr('class', 'nodes')
   const node = nodeGroup.selectAll('circle')
-    .data(nodes)
+    .data(visibleNodes)
     .join('circle')
     .attr('class', 'node')
-    .attr('r', d => getNodeRadius(d))
-    .attr('fill', props.baseColor)
-    .attr('stroke', '#fff')
-    .attr('stroke-width', 1.5)
+    .attr('r', d => isHighlightedNode(d) ? getNodeRadius(d) * 1.3 : getNodeRadius(d))
+    .attr('fill', d => getNodeColor(d.type))
+    .attr('stroke', d => isHighlightedNode(d) ? '#333' : '#fff')
+    .attr('stroke-width', d => isHighlightedNode(d) ? 3 : 1.5)
+    .attr('opacity', d => isDimmedNode(d) ? 0.3 : 1)
     .call(drag(simulation))
     .on('mouseover', handleMouseOver)
     .on('mouseout', handleMouseOut)
@@ -264,14 +300,15 @@ function initGraph() {
 
   // Add labels to nodes
   nodeGroup.selectAll('text')
-    .data(nodes)
+    .data(visibleNodes)
     .join('text')
     .attr('class', 'node-label')
     .text(d => d.name)
-    .attr('font-size', '10px')
-    .attr('fill', '#333')
+    .attr('font-size', d => isHighlightedNode(d) ? '12px' : '10px')
+    .attr('fill', d => isDimmedNode(d) ? '#999' : '#333')
     .attr('text-anchor', 'middle')
     .attr('dy', d => getNodeRadius(d) + 12)
+    .attr('opacity', d => isDimmedNode(d) ? 0.3 : 1)
     .style('pointer-events', 'none')
 
   // Update positions on tick
@@ -290,6 +327,180 @@ function initGraph() {
       .attr('x', d => d.x)
       .attr('y', d => d.y)
   })
+}
+
+// Get visible elements based on display state
+function getVisibleElements() {
+  if (!props.showAllUpstream && !props.highlightPath) {
+    // State 1: Only celltype nodes and celltype-to-celltype relationships
+    const celltypeNodes = nodes.filter(n => n.type === 'celltype')
+    const celltypeIds = new Set(celltypeNodes.map(n => n.id))
+    const celltypeLinks = links.filter(l =>
+      celltypeIds.has(l.source.id || l.source) && celltypeIds.has(l.target.id || l.target)
+    )
+    return { visibleNodes: celltypeNodes, visibleLinks: celltypeLinks }
+  }
+
+  if (props.showAllUpstream && !props.highlightPath) {
+    // State 2: Show all upstream paths for the activated celltype
+    const targetCelltype = props.showAllUpstream
+    const upstreamNodes = new Set()
+    const upstreamLinks = []
+
+    // Find all upstream nodes and links for this celltype
+    // gene -> homolo -> celltype
+    links.forEach(link => {
+      const sourceId = link.source.id || link.source
+      const targetId = link.target.id || link.target
+      const targetNode = nodes.find(n => n.id === targetId)
+
+      if (targetNode && (targetNode.name === targetCelltype || targetNode.id === targetCelltype)) {
+        upstreamNodes.add(sourceId)
+        upstreamNodes.add(targetId)
+        upstreamLinks.push(link)
+
+        // Find the gene for this homolo
+        const sourceNode = nodes.find(n => n.id === sourceId)
+        if (sourceNode && sourceNode.type === 'homolo') {
+          links.forEach(l2 => {
+            const srcId = l2.source.id || l2.source
+            const tgtId = l2.target.id || l2.target
+            if (tgtId === sourceId) {
+              upstreamNodes.add(srcId)
+              upstreamLinks.push(l2)
+            }
+          })
+        }
+      }
+    })
+
+    // Always include all celltype nodes and their relationships
+    nodes.forEach(n => {
+      if (n.type === 'celltype') upstreamNodes.add(n.id)
+    })
+    links.forEach(l => {
+      const srcId = l.source.id || l.source
+      const tgtId = l.target.id || l.target
+      const srcNode = nodes.find(n => n.id === srcId)
+      const tgtNode = nodes.find(n => n.id === tgtId)
+      if (srcNode && tgtNode && srcNode.type === 'celltype' && tgtNode.type === 'celltype') {
+        if (!upstreamLinks.includes(l)) upstreamLinks.push(l)
+      }
+    })
+
+    const visibleNodes = nodes.filter(n => upstreamNodes.has(n.id))
+    return { visibleNodes, visibleLinks: upstreamLinks }
+  }
+
+  if (props.highlightPath) {
+    // State 3: Highlight specific gene->homolo->celltype path
+    const { gene, homolo, celltype } = props.highlightPath
+    const highlightedNodes = new Set()
+    const highlightedLinks = []
+
+    // Find the path
+    links.forEach(link => {
+      const sourceId = link.source.id || link.source
+      const targetId = link.target.id || link.target
+
+      // Direct path: gene -> homolo -> celltype
+      const srcNode = nodes.find(n => n.id === sourceId)
+      const tgtNode = nodes.find(n => n.id === targetId)
+
+      if (srcNode && tgtNode) {
+        const srcName = srcNode.name
+        const tgtName = tgtNode.name
+
+        // Check if this link is part of the highlighted path
+        if (
+          (srcName === gene && tgtName === homolo) ||
+          (srcName === homolo && tgtName === celltype)
+        ) {
+          highlightedNodes.add(sourceId)
+          highlightedNodes.add(targetId)
+          highlightedLinks.push(link)
+        }
+      }
+    })
+
+    // Include all celltype nodes and their relationships
+    nodes.forEach(n => {
+      if (n.type === 'celltype') highlightedNodes.add(n.id)
+    })
+    links.forEach(l => {
+      const srcId = l.source.id || l.source
+      const tgtId = l.target.id || l.target
+      const srcNode = nodes.find(n => n.id === srcId)
+      const tgtNode = nodes.find(n => n.id === tgtId)
+      if (srcNode && tgtNode && srcNode.type === 'celltype' && tgtNode.type === 'celltype') {
+        if (!highlightedLinks.includes(l)) highlightedLinks.push(l)
+      }
+    })
+
+    // Also show all upstream paths for the highlighted celltype
+    links.forEach(link => {
+      const sourceId = link.source.id || link.source
+      const targetId = link.target.id || link.target
+      const tgtNode = nodes.find(n => n.id === targetId)
+
+      if (tgtNode && (tgtNode.name === celltype || tgtNode.id === celltype)) {
+        highlightedNodes.add(sourceId)
+        highlightedNodes.add(targetId)
+        if (!highlightedLinks.includes(link)) highlightedLinks.push(link)
+
+        // Find gene for this homolo
+        const srcNode = nodes.find(n => n.id === sourceId)
+        if (srcNode && srcNode.type === 'homolo') {
+          links.forEach(l2 => {
+            const srcId2 = l2.source.id || l2.source
+            const tgtId2 = l2.target.id || l2.target
+            if (tgtId2 === sourceId) {
+              highlightedNodes.add(srcId2)
+              if (!highlightedLinks.includes(l2)) highlightedLinks.push(l2)
+            }
+          })
+        }
+      }
+    })
+
+    const visibleNodes = nodes.filter(n => highlightedNodes.has(n.id))
+    return { visibleNodes, visibleLinks: highlightedLinks }
+  }
+
+  return { visibleNodes: nodes, visibleLinks: links }
+}
+
+// Check if node should be highlighted
+function isHighlightedNode(d) {
+  if (props.highlightPath) {
+    const { gene, homolo, celltype } = props.highlightPath
+    return d.name === gene || d.name === homolo || d.name === celltype
+  }
+  if (props.showAllUpstream) {
+    return d.name === props.showAllUpstream || d.id === props.showAllUpstream
+  }
+  return false
+}
+
+// Check if node should be dimmed
+function isDimmedNode(d) {
+  if (props.highlightPath) {
+    const { gene, homolo, celltype } = props.highlightPath
+    return d.name !== gene && d.name !== homolo && d.name !== celltype
+  }
+  return false
+}
+
+// Check if link should be highlighted
+function isHighlightedLink(d) {
+  if (!props.highlightPath) return false
+  const { gene, homolo, celltype } = props.highlightPath
+  const srcName = d.source.name || d.source
+  const tgtName = d.target.name || d.target
+  return (
+    (srcName === gene && tgtName === homolo) ||
+    (srcName === homolo && tgtName === celltype)
+  )
 }
 
 // Handle mouse over
@@ -369,12 +580,46 @@ watch(
   },
 )
 
+// Watch for showAllUpstream changes (re-render graph with new centering)
+watch(
+  () => props.showAllUpstream,
+  async () => {
+    if (simulation) {
+      simulation.stop()
+      simulation = null
+    }
+    await initGraph()
+  }
+)
+
+// Watch for highlightPath changes (re-render graph with new highlight)
+watch(
+  () => props.highlightPath,
+  async () => {
+    if (simulation) {
+      simulation.stop()
+      simulation = null
+    }
+    await initGraph()
+  }
+)
+
 // Exposed methods
 defineExpose({
   downloadSvg,
   resetView,
-  zoomToFit
+  zoomToFit,
+  getGraphData
 })
+
+// Get parsed graph data for parent component
+function getGraphData() {
+  const parsed = parseXmlToGraph(props.data)
+  return {
+    nodes: parsed.nodes,
+    links: parsed.links
+  }
+}
 
 // Download as SVG
 function downloadSvg(filename = 'gene_celltype_graph.svg') {
