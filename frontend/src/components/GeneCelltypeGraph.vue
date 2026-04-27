@@ -226,6 +226,7 @@ function initGraph() {
   const container = containerRef.value
   const containerWidth = container ? container.clientWidth : props.width
   const containerHeight = container ? container.clientHeight : props.height
+  if (!containerWidth || !containerHeight) return
 
   svg = d3.select(svgRef.value)
     .attr('width', '100%')
@@ -727,6 +728,7 @@ onBeforeUnmount(() => {
 <style scoped>
 .gene-celltype-graph {
   width: 100%;
+  aspect-ratio: 1 / 1;
   background: #fff;
   border-radius: 8px;
   overflow: hidden;

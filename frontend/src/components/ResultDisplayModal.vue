@@ -112,7 +112,7 @@
                   v-loading="loadingWeights"
                   :default-sort="{ prop: 'init_weight', order: 'descending' }"
                   :empty-text="selectedCluster ? 'No cell type weight data' : 'Please select a cluster first'"
-                  highlight-current-row
+                  :row-class-name="getCelltypeRowClass"
                   @row-click="handleCelltypeRowClick"
                   class="celltype-table"
                 >
@@ -134,7 +134,7 @@
                   :row-height="36"
                   v-loading="loadingBestHomolo"
                   :empty-text="activatedCelltype ? 'No upstream genes' : 'Please select a cell type first'"
-                  highlight-current-row
+                  :row-class-name="getGeneHomoloRowClass"
                   @row-click="handleGeneHomoloRowClick"
                   class="gene-homolo-table"
                 >
@@ -423,6 +423,7 @@ const loadingWeights = ref(false)
 
 // Cluster Info - Celltype activation and gene->best homolo
 const activatedCelltype = ref(null)
+const highlightedGeneHomolo = ref(null)  // For right table row highlight
 const bestHomoloList = ref([])
 const loadingBestHomolo = ref(false)
 const showAllUpstreamCelltype = ref(null)
@@ -1077,6 +1078,7 @@ async function handleClusterChange(cluster) {
 
   // 重置 Cluster Info 状态
   activatedCelltype.value = null
+  highlightedGeneHomolo.value = null
   bestHomoloList.value = []
   showAllUpstreamCelltype.value = null
   highlightPath.value = null
@@ -1158,6 +1160,7 @@ function handleClusterClear() {
   geneGraphData.value = null
   // 重置 Cluster Info 状态
   activatedCelltype.value = null
+  highlightedGeneHomolo.value = null
   bestHomoloList.value = []
   showAllUpstreamCelltype.value = null
   highlightPath.value = null
@@ -1165,6 +1168,15 @@ function handleClusterClear() {
   if (umapData.value) {
     renderUmap(umapCanvas.value, umapData.value, null, null)
   }
+}
+
+// Row class functions for manual highlight (replaces Element Plus highlight-current-row)
+function getCelltypeRowClass({ row }) {
+  return activatedCelltype.value === row.celltype ? 'activated-row' : ''
+}
+
+function getGeneHomoloRowClass({ row }) {
+  return highlightedGeneHomolo.value === `${row.gene}::${row.homolo}` ? 'activated-row' : ''
 }
 
 // Cluster Info - Celltype row click (left table activation)
@@ -1177,11 +1189,13 @@ async function handleCelltypeRowClick(row) {
     bestHomoloList.value = []
     showAllUpstreamCelltype.value = null
     highlightPath.value = null
+    highlightedGeneHomolo.value = null
     return
   }
 
   activatedCelltype.value = celltype
   highlightPath.value = null  // Clear right table highlight
+  highlightedGeneHomolo.value = null  // Clear right table row highlight
 
   // Update graph to show all upstream paths for this celltype
   showAllUpstreamCelltype.value = celltype
@@ -1293,6 +1307,7 @@ function handleGeneHomoloRowClick(row) {
       highlightPath.value.homolo === row.homolo &&
       highlightPath.value.celltype === activatedCelltype.value) {
     highlightPath.value = null
+    highlightedGeneHomolo.value = null
     return
   }
 
@@ -1301,6 +1316,7 @@ function handleGeneHomoloRowClick(row) {
     homolo: row.homolo,
     celltype: activatedCelltype.value
   }
+  highlightedGeneHomolo.value = `${row.gene}::${row.homolo}`
 }
 
 // 候选变化
@@ -1807,14 +1823,9 @@ function handleClose() {
   background: #E63946;
 }
 
-:deep(.celltype-table .current-row),
-:deep(.gene-homolo-table .current-row) {
-  background: #e6f7ff;
-}
-
-:deep(.celltype-table .current-row:hover > td),
-:deep(.gene-homolo-table .current-row:hover > td) {
-  background: #d4f1ff !important;
+:deep(.celltype-table .activated-row td),
+:deep(.gene-homolo-table .activated-row td) {
+  background: #e6f7ff !important;
 }
 
 </style>
