@@ -480,18 +480,6 @@ function getVisibleElements() {
 function isHighlightedNode(d) {
   if (props.highlightPath) {
     const { gene, homolo, celltype } = props.highlightPath
-    return d.name === gene || d.name === homolo || d.name === celltype
-  }
-  if (props.showAllUpstream) {
-    return d.name === props.showAllUpstream || d.id === props.showAllUpstream
-  }
-  return false
-}
-
-// Check if node should be highlighted
-function isHighlightedNode(d) {
-  if (props.highlightPath) {
-    const { gene, homolo, celltype } = props.highlightPath
     // Must match BOTH type and name to avoid ambiguity when gene and homolo share the same name
     if (d.type === 'gene' && d.name === gene) return true
     if (d.type === 'homolo' && d.name === homolo) return true
