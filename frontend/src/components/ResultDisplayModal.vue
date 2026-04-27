@@ -77,38 +77,38 @@
       <!-- Tab 2: Cluster Info -->
       <el-tab-pane label="Cluster Info" name="cluster">
         <div class="cluster-info-container">
-          <!-- Cluster selector -->
-          <div class="cluster-selector">
-            <span class="selector-label">Select Cluster ID:</span>
-            <el-select
-              v-model="selectedCluster"
-              placeholder="Please select cluster ID"
-              style="width: 200px;"
-              :disabled="isRefining"
-              clearable
-              @change="handleClusterChange"
-              @clear="handleClusterClear"
-            >
-              <el-option
-                v-for="cluster in clusters"
-                :key="cluster"
-                :label="`Cluster ${cluster}`"
-                :value="cluster"
-              />
-            </el-select>
-          </div>
+          <!-- Left-right layout -->
+          <div class="lr-layout">
+            <!-- Left: selector + two tables stacked vertically -->
+            <div class="left-tables">
+              <!-- Cluster selector -->
+              <div class="cluster-selector-row">
+                <span class="selector-label">Select Cluster ID:</span>
+                <el-select
+                  v-model="selectedCluster"
+                  placeholder="Please select cluster ID"
+                  style="width: 200px;"
+                  :disabled="isRefining"
+                  clearable
+                  @change="handleClusterChange"
+                  @clear="handleClusterClear"
+                >
+                  <el-option
+                    v-for="cluster in clusters"
+                    :key="cluster"
+                    :label="`Cluster ${cluster}`"
+                    :value="cluster"
+                  />
+                </el-select>
+              </div>
 
-          <!-- Two-row layout -->
-          <div class="two-row-layout">
-            <!-- Upper row -->
-            <div class="upper-row">
-              <!-- Upper left: Cell type weight table -->
+              <!-- Cell type weight table -->
               <div class="panel weight-panel">
-                <div class="panel-title">Cell Type Weight</div>
+                <div class="section-title">Cell Type Weight</div>
                 <el-table
                   :data="celltypeWeights"
-                  style="width: 100%; height: 280px; overflow-y: auto;"
-                  :row-height="36"
+                  style="width: 100%;"
+                  :height="345"
                   v-loading="loadingWeights"
                   :default-sort="{ prop: 'init_weight', order: 'descending' }"
                   :empty-text="selectedCluster ? 'No cell type weight data' : 'Please select a cluster first'"
@@ -116,7 +116,7 @@
                   @row-click="handleCelltypeRowClick"
                   class="celltype-table"
                 >
-                  <el-table-column prop="celltype" label="Cell Type" />
+                  <el-table-column prop="celltype" label="Cell Type" min-width="0" />
                   <el-table-column prop="init_weight" label="Weight" sortable width="80">
                     <template #default="{ row }">
                       {{ row.init_weight.toFixed(4) }}
@@ -125,34 +125,29 @@
                 </el-table>
               </div>
 
-              <!-- Upper right: Gene -> Best Homolo table -->
+              <!-- Gene -> Best Homolo table (without confidence column) -->
               <div class="panel gene-homolo-panel">
-                <div class="panel-title">Gene → Best Homolo</div>
+                <div class="section-title">Gene → Best Homolo</div>
                 <el-table
                   :data="bestHomoloList"
-                  style="width: 100%; height: 280px; overflow-y: auto;"
-                  :row-height="36"
+                  style="width: 100%;"
+                  :height="345"
                   v-loading="loadingBestHomolo"
                   :empty-text="activatedCelltype ? 'No upstream genes' : 'Please select a cell type first'"
                   :row-class-name="getGeneHomoloRowClass"
                   @row-click="handleGeneHomoloRowClick"
                   class="gene-homolo-table"
                 >
-                  <el-table-column prop="gene" label="Gene" />
-                  <el-table-column prop="homolo" label="Best Homolo" />
-                  <el-table-column prop="relationConfidence" label="Confidence" sortable width="90">
-                    <template #default="{ row }">
-                      {{ row.relationConfidence.toFixed(4) }}
-                    </template>
-                  </el-table-column>
+                  <el-table-column prop="gene" label="Gene" min-width="0" />
+                  <el-table-column prop="homolo" label="Best Homolo" min-width="0" align="right" header-align="right" />
                 </el-table>
               </div>
             </div>
 
-            <!-- Lower row: Full directed graph -->
-            <div class="lower-row">
+            <!-- Right: Full directed graph -->
+            <div class="right-graph">
               <div class="panel graph-panel">
-                <div class="panel-title">
+                <div class="section-title">
                   Gene → Homolo → Celltype Graph
                   <span class="graph-legend">
                     <span class="legend-dot gene-dot"></span>Gene
@@ -160,14 +155,14 @@
                     <span class="legend-dot celltype-dot"></span>Celltype
                   </span>
                 </div>
-                <div class="gene-graph-container square-graph" v-loading="loadingGeneGraph">
+                <div class="gene-graph-wrapper" v-loading="loadingGeneGraph">
                   <div v-if="!selectedCluster" class="empty-text">Please select a cluster first</div>
                   <GeneCelltypeGraph
                     v-else-if="geneGraphData"
                     ref="geneGraphComponent"
                     :data="geneGraphData"
-                    :width="1100"
-                    :height="1100"
+                    :width="700"
+                    :height="700"
                     :show-all-upstream="showAllUpstreamCelltype"
                     :highlight-path="highlightPath"
                     @node-click="handleGraphNodeClick"
@@ -1672,12 +1667,6 @@ function handleClose() {
   overflow: auto;
 }
 
-.square-graph {
-  aspect-ratio: 1 / 1;
-  height: auto;
-  max-height: none;
-}
-
 .gene-graph-placeholder {
   width: 100%;
   overflow: auto;
@@ -1752,6 +1741,11 @@ function handleClose() {
   max-height: 80vh;
 }
 
+:deep(.result-dialog .el-dialog__body) {
+  padding: 20px;
+  box-sizing: border-box;
+}
+
 .result-tabs {
   margin-top: -12px;
 }
@@ -1760,39 +1754,107 @@ function handleClose() {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  width: 100%;
+  box-sizing: border-box;
 }
 
-.two-row-layout {
+/* Left-right layout */
+.lr-layout {
+  display: flex;
+  gap: 16px;
+  width: 100%;
+  box-sizing: border-box;
+  align-items: stretch;
+}
+
+.left-tables {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  width: 340px;
+  flex-shrink: 0;
+  box-sizing: border-box;
 }
 
-.upper-row {
+.right-graph {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+}
+
+/* Selector row */
+.cluster-selector-row {
   display: flex;
-  gap: 12px;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid #e8e8e8;
+  border-radius: 4px;
+  background: #fff;
 }
 
-.lower-row {
-  width: 100%;
-}
-
-.graph-panel {
-  width: 100%;
-}
-
-.weight-panel {
-  flex: 1;
-  min-width: 0;
-}
-
+.weight-panel,
 .gene-homolo-panel {
-  flex: 1;
-  min-width: 0;
+  width: 100%;
+  padding: 0;
+  border: 1px solid #e8e8e8;
+  border-radius: 4px;
+  background: #fff;
+  overflow: hidden;
 }
+
+.weight-panel .section-title,
+.gene-homolo-panel .section-title {
+  padding: 10px 12px;
+  margin: 0;
+  border-bottom: 1px solid #e8e8e8;
+  font-size: 13px;
+  font-weight: 600;
+  color: #303133;
+}
+
+.weight-panel :deep(.el-table),
+.gene-homolo-panel :deep(.el-table) {
+  font-size: 12px;
+}
+
 
 .graph-panel {
   width: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  border: 1px solid #e8e8e8;
+  border-radius: 4px;
+  background: #fff;
+  box-sizing: border-box;
+  flex-shrink: 0;
+}
+
+.graph-panel .section-title {
+  padding: 10px 12px;
+  margin: 0;
+  border-bottom: 1px solid #e8e8e8;
+  font-size: 13px;
+  font-weight: 600;
+  color: #303133;
+}
+
+.gene-graph-wrapper {
+  padding: 12px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex: 1;
+  min-height: 0;
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.gene-graph-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .graph-legend {
