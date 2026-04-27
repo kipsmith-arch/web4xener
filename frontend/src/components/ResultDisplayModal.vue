@@ -160,14 +160,14 @@
                     <span class="legend-dot celltype-dot"></span>Celltype
                   </span>
                 </div>
-                <div class="gene-graph-container" v-loading="loadingGeneGraph">
+                <div class="gene-graph-container square-graph" v-loading="loadingGeneGraph">
                   <div v-if="!selectedCluster" class="empty-text">Please select a cluster first</div>
                   <GeneCelltypeGraph
                     v-else-if="geneGraphData"
                     ref="geneGraphComponent"
                     :data="geneGraphData"
                     :width="1100"
-                    :height="400"
+                    :height="1100"
                     :show-all-upstream="showAllUpstreamCelltype"
                     :highlight-path="highlightPath"
                     @node-click="handleGraphNodeClick"
@@ -1170,6 +1170,16 @@ function handleClusterClear() {
 // Cluster Info - Celltype row click (left table activation)
 async function handleCelltypeRowClick(row) {
   const celltype = row.celltype
+
+  // Toggle: if already activated, deselect
+  if (activatedCelltype.value === celltype) {
+    activatedCelltype.value = null
+    bestHomoloList.value = []
+    showAllUpstreamCelltype.value = null
+    highlightPath.value = null
+    return
+  }
+
   activatedCelltype.value = celltype
   highlightPath.value = null  // Clear right table highlight
 
@@ -1276,6 +1286,15 @@ function computeBestHomoloList(targetCelltype) {
 // Cluster Info - Gene->Homolo row click (right table activation)
 function handleGeneHomoloRowClick(row) {
   if (!activatedCelltype.value) return  // Left must be activated first
+
+  // Toggle: if already highlighted, deselect
+  if (highlightPath.value &&
+      highlightPath.value.gene === row.gene &&
+      highlightPath.value.homolo === row.homolo &&
+      highlightPath.value.celltype === activatedCelltype.value) {
+    highlightPath.value = null
+    return
+  }
 
   highlightPath.value = {
     gene: row.gene,
@@ -1637,6 +1656,12 @@ function handleClose() {
   overflow: auto;
 }
 
+.square-graph {
+  aspect-ratio: 1 / 1;
+  height: auto;
+  max-height: none;
+}
+
 .gene-graph-placeholder {
   width: 100%;
   overflow: auto;
@@ -1733,6 +1758,10 @@ function handleClose() {
 }
 
 .lower-row {
+  width: 100%;
+}
+
+.graph-panel {
   width: 100%;
 }
 

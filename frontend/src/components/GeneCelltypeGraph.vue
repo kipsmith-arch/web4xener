@@ -222,10 +222,15 @@ function initGraph() {
   maxLinkWeight = Math.max(...validWeights, 1)
 
   // Create SVG
+  // Get container dimensions for responsive SVG
+  const container = containerRef.value
+  const containerWidth = container ? container.clientWidth : props.width
+  const containerHeight = container ? container.clientHeight : props.height
+
   svg = d3.select(svgRef.value)
-    .attr('width', props.width)
-    .attr('height', props.height)
-    .attr('viewBox', [0, 0, props.width, props.height])
+    .attr('width', '100%')
+    .attr('height', '100%')
+    .attr('viewBox', [0, 0, containerWidth, containerHeight])
 
   // Add zoom behavior
   zoomBehavior = d3.zoom()
@@ -483,11 +488,26 @@ function isHighlightedNode(d) {
   return false
 }
 
+// Check if node should be highlighted
+function isHighlightedNode(d) {
+  if (props.highlightPath) {
+    const { gene, homolo, celltype } = props.highlightPath
+    // Must match BOTH type and name to avoid ambiguity when gene and homolo share the same name
+    if (d.type === 'gene' && d.name === gene) return true
+    if (d.type === 'homolo' && d.name === homolo) return true
+    if (d.type === 'celltype' && d.name === celltype) return true
+    return false
+  }
+  if (props.showAllUpstream) {
+    return d.name === props.showAllUpstream || d.id === props.showAllUpstream
+  }
+  return false
+}
+
 // Check if node should be dimmed
 function isDimmedNode(d) {
   if (props.highlightPath) {
-    const { gene, homolo, celltype } = props.highlightPath
-    return d.name !== gene && d.name !== homolo && d.name !== celltype
+    return !isHighlightedNode(d)
   }
   return false
 }
@@ -496,12 +516,24 @@ function isDimmedNode(d) {
 function isHighlightedLink(d) {
   if (!props.highlightPath) return false
   const { gene, homolo, celltype } = props.highlightPath
-  const srcName = d.source.name || d.source
-  const tgtName = d.target.name || d.target
-  return (
-    (srcName === gene && tgtName === homolo) ||
-    (srcName === homolo && tgtName === celltype)
-  )
+
+  // Get source and target nodes with their types
+  const sourceId = d.source.id || d.source
+  const targetId = d.target.id || d.target
+  const sourceNode = nodes.find(n => n.id === sourceId)
+  const targetNode = nodes.find(n => n.id === targetId)
+
+  if (!sourceNode || !targetNode) return false
+
+  // gene->homolo: source must be gene type with gene name, target must be homolo type with homolo name
+  const isGeneToHomolo = sourceNode.type === 'gene' && targetNode.type === 'homolo' &&
+                         sourceNode.name === gene && targetNode.name === homolo
+
+  // homolo->celltype: source must be homolo type with homolo name, target must be celltype type with celltype name
+  const isHomoloToCelltype = sourceNode.type === 'homolo' && targetNode.type === 'celltype' &&
+                              sourceNode.name === homolo && targetNode.name === celltype
+
+  return isGeneToHomolo || isHomoloToCelltype
 }
 
 // Handle mouse over
@@ -715,6 +747,7 @@ onBeforeUnmount(() => {
 
 .graph-svg {
   width: 100%;
+  height: 100%;
   display: block;
 }
 
