@@ -1075,6 +1075,12 @@ async function handleClusterChange(cluster) {
   // 清除细胞类型高亮（簇高亮和细胞类型高亮互斥）
   highlightedCelltype.value = null
 
+  // 重置 Cluster Info 状态
+  activatedCelltype.value = null
+  bestHomoloList.value = []
+  showAllUpstreamCelltype.value = null
+  highlightPath.value = null
+
   if (!cluster) return
 
   // 校验 cluster 类型

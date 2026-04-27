@@ -257,14 +257,15 @@ function initGraph() {
 
   // Create simulation
   simulation = d3.forceSimulation(visibleNodes)
-    .force('link', d3.forceLink(visibleLinks).id(d => d.name).distance(100))
+    .force('link', d3.forceLink(visibleLinks).id(d => d.id).distance(100))
     .force('charge', d3.forceManyBody().strength(-300))
     .force('center', d3.forceCenter(props.width / 2, props.height / 2))
     .force('collision', d3.forceCollide().radius(d => getNodeRadius(d) + 5))
 
   // Apply centering force if showAllUpstream is set
   if (props.showAllUpstream) {
-    const centerNode = visibleNodes.find(n => n.name === props.showAllUpstream || n.id === props.showAllUpstream)
+    // Match by id (XML node id) or name (display name)
+    const centerNode = visibleNodes.find(n => n.id === props.showAllUpstream || n.name === props.showAllUpstream)
     if (centerNode) {
       simulation.force('x', d3.forceX(props.width / 2).strength(0.1))
       simulation.force('y', d3.forceY(props.height / 2).strength(0.1))
@@ -571,11 +572,12 @@ function hideTooltip() {
 // Watch for data changes
 watch(
   () => props.data,
-  async () => {
+  async (newData) => {
     if (simulation) {
       simulation.stop()
       simulation = null
     }
+    if (!newData) return
     await initGraph()
   },
 )
@@ -588,6 +590,7 @@ watch(
       simulation.stop()
       simulation = null
     }
+    if (!props.data) return
     await initGraph()
   }
 )
@@ -600,6 +603,7 @@ watch(
       simulation.stop()
       simulation = null
     }
+    if (!props.data) return
     await initGraph()
   }
 )
