@@ -61,3 +61,8 @@
 - **`_setup_logging` 竞态条件** — `self._configured_tasks` 字典在并发场景下可能导致日志配置错误。需要线程安全的设计。
 - **缺少路径遍历测试** — 测试未覆盖 `outdir` 包含路径遍历字符的场景。建议添加专门的路径安全测试。
 - **测试覆盖缺口** — `test_mapping_skip_if_exists` 的 mock 设置可进一步改进，更真实地验证跳过逻辑。
+
+## Deferred from: code review of story-11.1 (2026-04-30)
+
+- **缺少基因存在性的专门验证机制** — KG 接口缺少类似 `available_organ_set` 的基因验证集合，无法区分"基因不存在"和"基因存在但细胞类型计数为0"。需要 xener_ann KG 接口支持。
+- **无性能测试验证 AC5 (响应时间 < 1秒)** — 单元测试使用 mock 无法测量真实性能，需集成测试或压力测试。
