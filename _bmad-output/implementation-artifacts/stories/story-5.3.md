@@ -4,7 +4,7 @@ story_key: 5-3-细分结果展示
 epic_id: 5
 epic_name: 细分流程实现
 status: review
-last_updated: 2026-04-16
+last_updated: 2026-04-30
 generated_by: bmad-create-story
 input_artifacts:
   - name: epics.md
@@ -531,7 +531,7 @@ Story 5.1 (簇选择和细胞类型候选) ──────► Story 5.2 (执�
 - [x] 添加 `renderRefineUmap` 函数
 - [x] 修改 `handleGenerate` 成功后调用 `loadRefineUmapData`
 - [x] 添加 `refineLegendData` 状态和图例渲染
-- [ ] 添加前端单元测试
+- [x] 添加前端单元测试
 
 ---
 
@@ -558,6 +558,7 @@ Claude Opus 4.6 (claude-opus-4-6)
    - 前端: 添加 `loadRefineUmapData` 和 `renderRefineUmap` 函数
    - 前端: 修改 `handleGenerate` 成功后调用 `loadRefineUmapData`
    - 后端测试: 添加 `TestGetRefineUmap` 测试类（3个测试用例全部通过）
+   - 前端测试: 添加 vitest + happy-dom 基础设施，23个测试用例全部通过
 
 2. **前置Story完成内容** (Story 5.2):
    - 后端: refine_service.py, refine.py, refine-list API（使用**双下划线**分隔）
@@ -576,6 +577,7 @@ Claude Opus 4.6 (claude-opus-4-6)
 | 2026-04-21 | 调整布局与Story 6.2一致(umap-wrapper侧边布局)，AC7改为文件不存在时重新计算 |
 | 2026-04-21 | AC3修改为不显示坐标轴，保持图表简洁 |
 | 2026-04-21 | 添加AC8(选择细胞类型后自动检查结果)，新增checkRefineResultExists API和闪烁按钮功能 |
+| 2026-04-30 | 添加前端单元测试：vitest + happy-dom 基础设施，23个测试全部通过 |
 
 ---
 
@@ -588,6 +590,7 @@ Claude Opus 4.6 (claude-opus-4-6)
 | 代码审查 | done | 2026-04-16 |
 | 测试通过 | done | 2026-04-16 |
 | Story完成 | done | 2026-04-16 |
+| 代码审查 (2026-04-30) | done | 2026-04-30 |
 
 ---
 
@@ -616,3 +619,24 @@ Claude Opus 4.6 (claude-opus-4-6)
 - [x] [Review][Patch] JS sort()缺少localeCompare — **已修复** ✅ 改为 `.sort((a, b) => a.localeCompare(b))`
 - [x] [Review][Patch] console.error暴露原始异常 — **已修复** ✅ 改为 `error?.message || error`
 - [x] [Review][Patch] refineLoading无UI反馈 — **已修复** ✅ 添加 `v-loading="refineLoading"` 到细分结果面板
+
+---
+
+## Review Findings (2026-04-30)
+
+### High
+
+- [x] [Review][Patch] Y轴翻转与主UMAP不一致 — **已修复** ✅ 移除翻转以匹配主UMAP
+- [x] [Review][Patch] refineResultExists 死代码 — **已修复** ✅ 移除未使用的变量
+- [x] [Review][Patch] Unicode细胞类型名称导致后端验证失败 — **已修复** ✅ 改为 `^[\w\s一-鿿]+$`
+- [x] [Review][Patch] renderRefineUmap 无数组长度匹配检查 — **已修复** ✅ 使用 Math.min 限制循环
+
+### Medium
+
+- [x] [Review][Patch] 快速连续调用 loadRefineUmapData 存在竞态条件 — **已修复** ✅ 添加 pendingRefineController
+- [x] [Review][Patch] loadRefineUmapData 失败后 needsGenerate 未重置 — **已修复** ✅ catch块中添加 needsGenerate.value = true
+- [x] [Review][Patch] 空UMAP数据无用户反馈 — **已修复** ✅ 添加 "No UMAP data available" 提示
+
+### Low
+
+- [x] [Review][Defer] task_id 含特殊字符可能导致URL编码问题 — deferred, 前置Story已有类似问题的处理方式

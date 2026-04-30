@@ -256,8 +256,8 @@ async def get_refine_umap(
     try:
         workspace = get_task_workspace(task_id)
 
-        # Validate type_str format: allow letters, numbers, underscores, spaces
-        if not re.match(r'^[\w\s]+$', type_str):
+        # Validate type_str format: allow letters, numbers, underscores, spaces, and Unicode characters
+        if not re.match(r'^[\w\s一-鿿]+$', type_str):
             raise HTTPException(
                 status_code=400,
                 detail=f"Invalid type_str format: {type_str}"

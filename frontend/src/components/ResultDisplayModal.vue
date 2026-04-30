@@ -447,7 +447,6 @@ const highlightedCelltype = ref(null)
 const refineResult = ref(null)
 const refineParams = ref(null)
 const refineLoading = ref(false)
-const refineResultExists = ref(false)
 const needsGenerate = ref(false)
 const refineLegendData = ref([])
 
@@ -460,6 +459,7 @@ const generateError = ref('')
 
 // 进行中的请求 AbortController，用于取消过时请求
 let pendingClusterController = null
+let pendingRefineController = null
 
 // 计算属性: 可用于候选1的细胞类型 (排除候选2已选的)
 const availableCelltypes1 = computed(() => {
@@ -576,6 +576,13 @@ function calculateRefineLegendData(celltypes) {
 async function loadRefineUmapData(taskId) {
   if (!refineParams.value) return
 
+  // 取消前一个进行中的请求
+  if (pendingRefineController) {
+    pendingRefineController.abort()
+    pendingRefineController = null
+  }
+  pendingRefineController = new AbortController()
+
   refineLoading.value = true
   try {
     const data = await getRefineUmapData(
@@ -592,10 +599,15 @@ async function loadRefineUmapData(taskId) {
     // 渲染细分UMAP
     renderRefineUmap(refineCanvas.value, data)
   } catch (error) {
+    // 如果是取消的请求，不显示错误
+    if (axios.isCancel(error)) return
     console.error('加载细分UMAP数据失败:', error?.message || error)
     ElMessage.error('Failed to load refine result')
+    // 重置 needsGenerate 状态以恢复按钮闪烁
+    needsGenerate.value = true
   } finally {
     refineLoading.value = false
+    pendingRefineController = null
   }
 }
 
@@ -1026,7 +1038,14 @@ function renderRefineUmap(canvas, data) {
   const refineCelltypes = data.celltypes
 
   // 计算范围
-  if (!umap1.length || !umap2.length) return
+  if (!umap1.length || !umap2.length) {
+    // 显示空数据提示
+    ctx.font = '14px Arial'
+    ctx.fillStyle = '#909399'
+    ctx.textAlign = 'center'
+    ctx.fillText('No UMAP data available', width / 2, height / 2)
+    return
+  }
 
   const xMin = Math.min(...umap1)
   const xMax = Math.max(...umap1)
@@ -1048,11 +1067,13 @@ function renderRefineUmap(canvas, data) {
   })
 
   // 绘制点（不使用坐标轴）
-  for (let i = 0; i < umap1.length; i++) {
+  // 使用 Math.min 限制循环次数，防止数组长度不一致导致的问题
+  const maxLen = Math.min(umap1.length, umap2.length, refineCelltypes.length)
+  for (let i = 0; i < maxLen; i++) {
     if (isNaN(umap1[i]) || isNaN(umap2[i])) continue
 
-    const x = ((umap1[i] - xMin) / xRange) * width
-    const y = height - ((umap2[i] - yMin) / yRange) * height
+    const x = ((umap1[i] - xMin) / xRange) * (width - 40) + 20
+    const y = ((umap2[i] - yMin) / yRange) * (height - 40) + 20
 
     const color = colorMap[refineCelltypes[i]] || '#999999'
 
@@ -1336,7 +1357,6 @@ async function handleCandidateChange() {
         candidateCelltype1.value,
         candidateCelltype2.value
       )
-      refineResultExists.value = exists
       needsGenerate.value = !exists
 
       // 如果结果已存在，直接加载并显示
@@ -1353,7 +1373,6 @@ async function handleCandidateChange() {
       needsGenerate.value = true
     }
   } else {
-    refineResultExists.value = false
     needsGenerate.value = false
   }
 }

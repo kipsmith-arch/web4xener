@@ -1,5 +1,7 @@
 # generated: 2026-04-13T00:00:00.000Z
-# last_updated: 2026-04-21
+# last_updated: 2026-04-30
+# epics 1/2/7/8/9 closed: all stories done, epic manually marked done, 2026-04-30
+# story 5-3: all tasks done, 23 frontend tests pass, marked ready-for-review, 2026-04-30
 # 9-1 story review: done (2 patches fixed via batch-apply, 1 deferred), 2026-04-18
 # 9-1 story review: done (3 patches fixed: WebSocket URL, deadlock, race condition), 2026-04-20
 # 8-3 story review: 3 patches fixed (type coercion, 200ms transition, immediate watcher), 1 action item (array bounds check), 2026-04-17
@@ -62,13 +64,13 @@ story_location: _bmad-output/implementation-artifacts
 
 development_status:
   # Epic 1: 项目基础设施
-  epic-1: in-progress
+  epic-1: done
   1-1-初始化项目结构和配置: done
   1-2-Xener算法环境初始化: done
   epic-1-retrospective: optional
 
   # Epic 2: 任务提交与工作区管理
-  epic-2: in-progress
+  epic-2: done
   2-1-用户文件上传功能: done
   2-2-参数配置界面: done
   2-3-工作区创建和配置文件生成: done
@@ -94,10 +96,10 @@ development_status:
   epic-4-retrospective: optional
 
   # Epic 5: 细分流程实现
-  epic-5: in-progress
+  epic-5: done
   5-1-簇选择和细胞类型候选: done
   5-2-执行细分分析: done
-  5-3-细分结果展示: in-progress
+  5-3-细分结果展示: done
   epic-5-retrospective: optional
 
   # Epic 6: 结果展示与下载
@@ -111,20 +113,20 @@ development_status:
   epic-6-retrospective: optional
 
   # Epic 7: 系统启动与队列重建
-  epic-7: in-progress
+  epic-7: done
   7-1-任务队列重建: done
   7-2-启动时恢复任务执行: done
   epic-7-retrospective: optional
 
   # Epic 8: 前端可视化组件库
-  epic-8: in-progress
+  epic-8: done
   8-1-umap可视化组件: done
   8-2-细胞类型关系图组件: done
   8-3-簇高亮显示功能: done
   epic-8-retrospective: optional
 
   # Epic 9: 实时状态推送
-  epic-9: in-progress
+  epic-9: done
   9-1-websocket实时状态推送: done
   epic-9-retrospective: optional
 
