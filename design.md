@@ -359,3 +359,30 @@ USER_DATA = user_data# 用户数据目录
 - 未发现`data_info.yaml`的`status`字段：正在排队
 
 系统重建任务队列后，自动执行正在运行的任务以及正在排队的任务。任何时候只有一个注释任务正在运行，轮流执行队列中的任务。
+
+# 图谱接口设计
+将知识图谱的查询方法封装为同名的API，知识图谱是`xener_ann.KG`的一系列方法，需要封装的方法如下:
+```python
+
+    def get_genecount_kg(celltype: str) -> int:
+        pass
+
+    def get_celltypecount_kg(gene: str) -> int:
+        pass
+
+    def get_gene2celltype_kg(
+        homolo_nodes: list[str] = None,
+        organ: str = None,
+        resolution: Literal["Cell", "Tissue"] = "Cell",
+        condidate_type: list[str] = None,
+    ) -> tuple[list[str], list[str], "sp.csr_matrix"]:
+        pass
+
+    def get_celltype2celltype_kg(
+        nodes: list[str], symmetric: bool = False, max_step: int = 1
+    ) -> tuple["sp.csr_matrix", list[str]]:
+        pass
+
+    def get_species_organ_cell() -> "pd.DataFrame":
+        pass
+```

@@ -57,6 +57,13 @@ FR31: 工作区目录结构规范：USER_DATA/{label}/下包含原始文件和ou
 FR32: 系统使用集中配置模块统一管理所有环境变量
 FR33: 各模块通过 `from backend.core.config import settings` 访问配置
 FR34: 禁止在 services/routes 模块中直接调用 `load_dotenv()`
+FR35: 图谱API对外暴露，支持无鉴权访问
+FR36: 封装 `get_genecount_kg` 和 `get_celltypecount_kg` 为 REST API
+FR37: 封装 `get_gene2celltype_kg` 为 REST API
+FR38: 封装 `get_celltype2celltype_kg` 为 REST API
+FR39: 封装 `get_species_organ_cell` 为 REST API
+FR40: 限流配置集中管理，通过环境变量配置无需代码修改
+FR41: 实现IP并发控制，防止过度调用
 
 ### NonFunctional Requirements
 
@@ -142,6 +149,7 @@ UX-DR15: 按钮loading状态显示
 | FR22, FR25, FR30 | Epic 8: 前端可视化组件库 | Story 8.1-8.3 |
 | UX-DR2 | Epic 9: 实时状态推送 | Story 9.1 |
 | FR32-FR34 | Epic 10: 配置管理集中化 | Story 10.1-10.5 |
+| FR35-FR41 | Epic 11: 图谱API封装模块 | Story 11.1-11.5 |
 
 ## Epic List
 
@@ -155,6 +163,7 @@ UX-DR15: 按钮loading状态显示
 - Epic 8: 前端可视化组件库
 - Epic 9: 实时状态推送
 - Epic 10: 配置管理集中化
+- Epic 11: 图谱API封装模块 (新增)
 
 ---
 
@@ -883,4 +892,157 @@ So that 确保配置管理符合架构规范。
 grep -r "load_dotenv" backend/ --include="*.py"
 # 应仅返回 backend/core/config.py
 ```
+
+---
+
+## Epic 11: 图谱API封装模块
+
+将知识图谱 KG 的查询方法封装为 REST API，对外暴露供前端及外部系统调用，同时实现 IP 并发控制。
+
+### Story 11.1: 计数类接口封装
+
+As an API调用者,
+I want 通过 REST API 获取细胞类型的基因计数和基因的细胞类型计数,
+So that 可以在前端展示和外部调用中获取图谱的统计信息。
+
+**Acceptance Criteria:**
+
+**Given** API服务运行中
+**When** 调用 `GET /api/kg/genecount/{celltype}`
+**Then** 返回该细胞类型的基因计数，格式 `{ "count": <int> }`
+
+**Given** API服务运行中
+**When** 调用 `GET /api/kg/celltypecount/{gene}`
+**Then** 返回该基因的细胞类型计数，格式 `{ "count": <int> }`
+
+**Given** 请求的 celltype 或 gene 不存在
+**When** 调用对应接口
+**Then** 返回 `404 Not Found`，错误信息提示资源不存在
+
+### Story 11.2: 基因-细胞类型图谱查询接口
+
+As an API调用者,
+I want 查询基因与细胞类型之间的关联关系,
+So that 获取图谱中基因与细胞类型的关联矩阵。
+
+**Acceptance Criteria:**
+
+**Given** API服务运行中
+**When** 调用 `GET /api/kg/gene2celltype`
+**Then** 支持以下查询参数:
+- `homolo_nodes`: `list[str]` (可选)
+- `organ`: `str` (可选)
+- `resolution`: `"Cell" | "Tissue"` (默认 "Cell")
+- `condidate_type`: `list[str]` (可选)
+**And** 返回格式（稀疏矩阵使用 CSR JSON 序列化）:
+```json
+{
+  "genes": ["gene1", "gene2", ...],
+  "celltypes": ["celltype1", "celltype2", ...],
+  "matrix": {
+    "format": "csr",
+    "data": [1.5, 2.3, ...],
+    "indices": [0, 2, 5, ...],
+    "indptr": [0, 2, 3, ...],
+    "shape": [100, 200]
+  }
+}
+```
+
+**Given** resolution 参数为非法值
+**When** 调用接口
+**Then** 返回 `400 Bad Request`
+
+### Story 11.3: 细胞类型-细胞类型关系查询接口
+
+As an API调用者,
+I want 查询细胞类型之间的关系,
+So that 获取细胞类型之间的关联图谱。
+
+**Acceptance Criteria:**
+
+**Given** API服务运行中
+**When** 调用 `GET /api/kg/celltype2celltype`
+**Then** 支持以下查询参数:
+- `nodes`: `list[str]` (必填)
+- `symmetric`: `bool` (默认 false)
+- `max_step`: `int` (默认 1)
+**And** 返回格式（稀疏矩阵使用 CSR JSON 序列化）:
+```json
+{
+  "matrix": {
+    "format": "csr",
+    "data": [1.5, 2.3, ...],
+    "indices": [0, 2, 5, ...],
+    "indptr": [0, 2, 3, ...],
+    "shape": [50, 50]
+  },
+  "nodes": ["celltype1", "celltype2", ...]
+}
+```
+
+**Given** 未提供 nodes 参数
+**When** 调用接口
+**Then** 返回 `400 Bad Request`
+
+### Story 11.4: 物种-器官-细胞层级数据接口
+
+As an API调用者,
+I want 获取物种-器官-细胞的层级结构数据,
+So that 了解图谱中支持的物种、器官和细胞类型组织层次。
+
+**Acceptance Criteria:**
+
+**Given** API服务运行中
+**When** 调用 `GET /api/kg/species-organ-cell`
+**Then** 返回格式（DataFrame 使用列式 JSON）:
+```json
+{
+  "data": {
+    "species": ["Oryza_sativa", "Triticum_aestivum", ...],
+    "organ": ["Leaf", "Root", ...],
+    "cell": ["mesophyll", "guard cell", ...]
+  }
+}
+```
+**And** 包含所有可用的物种、器官和细胞类型列表
+
+### Story 11.5: IP并发控制中间件
+
+As an 系统管理员,
+I want 实现API的IP并发控制,
+So that 防止外部过度调用影响服务质量。
+
+**Acceptance Criteria:**
+
+**Given** 图谱API对外暴露
+**When** 实现并发控制中间件
+**Then** 使用 `slowapi` 或自定义中间件实现 IP 限流
+**And** 支持配置单IP请求频率阈值
+**And** 支持配置单IP并发连接数阈值
+**And** 全局 API 超时时间设置为 30 秒
+
+**限流配置字段（新增到 Settings）:**
+```python
+# backend/core/config.py
+class Settings(BaseSettings):
+    # ... 现有配置 ...
+    # 限流配置
+    api_rate_limit: str = "100/minute"   # 请求频率
+    api_concurrency: int = 10            # 并发连接数
+    api_timeout: int = 30               # 超时秒数
+```
+
+**Given** 请求超出 IP 限制
+**When** 调用 API
+**Then** 返回 `429 Too Many Requests`
+**And** 响应头包含 `Retry-After` 字段提示重试时间
+
+**Given** 请求处理超时
+**When** API 处理时间超过 30 秒
+**Then** 返回 `504 Gateway Timeout`
+
+**Given** 修改限流阈值
+**When** 运维人员更新环境变量
+**Then** 无需修改代码，重启服务即可生效（通过 `settings.api_rate_limit` 等字段）
 

@@ -83,6 +83,9 @@ Xener是一个用于单细胞转录组数据分析的生物信息学算法工具
 
 ### 3.1 核心功能模块
 
+- Epic 1-10: (见项目已有功能)
+- Epic 11: 图谱API封装模块 (新增)
+
 #### 3.1.1 环境初始化模块
 
 | 功能描述 | 技术要求 |
@@ -142,6 +145,100 @@ Xener是一个用于单细胞转录组数据分析的生物信息学算法工具
 | 细胞类型权重 | 按init_weight降序展示权重表格 |
 | 细胞类型关系图 | 展示细胞类型之间的关系图 |
 | 文件下载 | 支持下载xener_result.zip、celltype_weight.zip等 |
+
+#### 3.1.7 图谱API封装模块
+
+将知识图谱的查询方法封装为REST API，供前端及外部系统调用。
+
+##### 需要封装的方法列表
+
+| 方法名 | 返回类型 | 描述 |
+|--------|---------|------|
+| `get_genecount_kg(celltype: str)` | `int` | 获取某细胞类型的基因计数 |
+| `get_celltypecount_kg(gene: str)` | `int` | 获取某基因的细胞类型计数 |
+| `get_gene2celltype_kg(...)` | `tuple[list, list, sp.csr_matrix]` | 基因→细胞类型图谱查询 |
+| `get_celltype2celltype_kg(...)` | `tuple[sp.csr_matrix, list]` | 细胞类型→细胞类型关系查询 |
+| `get_species_organ_cell()` | `pd.DataFrame` | 获取物种-器官-细胞层级数据 |
+
+##### API端点设计
+
+| 端点 | 方法 | 描述 |
+|------|------|------|
+| `/api/kg/genecount/{celltype}` | GET | 获取指定细胞类型的基因计数 |
+| `/api/kg/celltypecount/{gene}` | GET | 获取指定基因的细胞类型计数 |
+| `/api/kg/gene2celltype` | GET | 基因→细胞类型图谱查询 |
+| `/api/kg/celltype2celltype` | GET | 细胞类型→细胞类型关系查询 |
+| `/api/kg/species-organ-cell` | GET | 获取物种-器官-细胞层级数据 |
+
+##### 请求/响应格式
+
+**通用说明**：
+- 稀疏矩阵使用压缩的 CSR/CSC 格式 JSON 序列化
+- DataFrame 使用列式 JSON 格式
+
+**get_genecount_kg / get_celltypecount_kg**
+- Path Parameter: `celltype` 或 `gene` 字符串
+- Response: `{ "count": <int> }`
+
+**get_gene2celltype_kg**
+- Query Parameters:
+  - `homolo_nodes`: `list[str]` (可选)
+  - `organ`: `str` (可选)
+  - `resolution`: `"Cell" | "Tissue"` (默认 "Cell")
+  - `condidate_type`: `list[str]` (可选)
+- Response:
+```json
+{
+  "genes": ["gene1", "gene2", ...],
+  "celltypes": ["celltype1", "celltype2", ...],
+  "matrix": {
+    "format": "csr",
+    "data": [1.5, 2.3, ...],
+    "indices": [0, 2, 5, ...],
+    "indptr": [0, 2, 3, ...],
+    "shape": [100, 200]
+  }
+}
+```
+
+**get_celltype2celltype_kg**
+- Query Parameters:
+  - `nodes`: `list[str]` (必填)
+  - `symmetric`: `bool` (默认 false)
+  - `max_step`: `int` (默认 1)
+- Response:
+```json
+{
+  "matrix": {
+    "format": "csr",
+    "data": [1.5, 2.3, ...],
+    "indices": [0, 2, 5, ...],
+    "indptr": [0, 2, 3, ...],
+    "shape": [50, 50]
+  },
+  "nodes": ["celltype1", "celltype2", ...]
+}
+```
+
+**get_species_organ_cell**
+- Response:
+```json
+{
+  "data": {
+    "species": ["Oryza_sativa", "Triticum_aestivum", ...],
+    "organ": ["Leaf", "Root", ...],
+    "cell": ["mesophyll", "guard cell", ...]
+  }
+}
+```
+
+##### 并发控制策略
+
+- 使用 FastAPI 中间件实现 IP 限流
+- 基于 `slowapi` 或自定义中间件实现
+- 限制粒度：单IP请求频率 + 并发连接数
+- 全局 API 超时时间：30秒
+- 超出限制返回 `429 Too Many Requests`
 
 ### 3.2 用户输入参数
 
@@ -349,6 +446,15 @@ homolo2celltype: null
 
 - 用户上传文件存储在独立工作区
 - 不暴露敏感路径信息
+- 图谱API对外暴露，需实现IP并发控制
+
+### 6.5 图谱API并发控制需求
+
+| 约束项 | 限制值 |
+|-------|-------|
+| 单IP请求频率限制 | 待定（根据实际负载确认） |
+| 单IP并发连接数限制 | 待定 |
+| 全局API超时时间 | 30秒 |
 
 ---
 
@@ -367,6 +473,8 @@ homolo2celltype: null
 | 结果展示 | 正确展示UMAP图、权重表格和关系图 |
 | 文件下载 | 可下载各结果文件 |
 | 队列重建 | 系统重启后正确恢复任务状态 |
+| 图谱API | 各端点正确响应，返回数据格式正确 |
+| IP并发控制 | 超出限制正确返回429状态码 |
 
 ### 7.2 错误处理验收
 
