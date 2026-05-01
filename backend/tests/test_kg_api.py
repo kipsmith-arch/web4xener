@@ -1,7 +1,8 @@
 """Tests for knowledge graph API endpoints"""
 import pytest
 from fastapi.testclient import TestClient
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
+import scipy.sparse as sp
 
 
 class TestKGAPIEndpoints:
@@ -13,6 +14,13 @@ class TestKGAPIEndpoints:
         mock = MagicMock()
         mock.get_genecount_kg = MagicMock(return_value=100)
         mock.get_celltypecount_kg = MagicMock(return_value=50)
+        # Mock gene2celltype result
+        mock_matrix = sp.csr_matrix([[1.0, 2.0], [3.0, 4.0]])
+        mock_result = MagicMock()
+        mock_result.genes = ["gene1", "gene2"]
+        mock_result.celltypes = ["celltype1", "celltype2"]
+        mock_result.matrix = mock_matrix
+        mock.get_gene2celltype_kg = MagicMock(return_value=mock_result)
         return mock
 
     @pytest.fixture
@@ -27,12 +35,12 @@ class TestKGAPIEndpoints:
         """创建mock的xener engine"""
         mock = MagicMock()
         mock.get_xener_ann.return_value = mock_xener_ann
+        mock.is_initialized.return_value = True
         return mock
 
     @pytest.fixture
     def client(self, mock_engine, mock_kg):
         """创建测试客户端 with mocked xener engine"""
-        from unittest.mock import patch
         with patch('backend.api.routes.kg.get_xener_engine', return_value=mock_engine):
             from backend.main import app
             client = TestClient(app)
@@ -40,6 +48,7 @@ class TestKGAPIEndpoints:
             # Reset mocks after each test to avoid state pollution
             mock_kg.get_genecount_kg.reset_mock()
             mock_kg.get_celltypecount_kg.reset_mock()
+            mock_kg.get_gene2celltype_kg.reset_mock()
 
     def test_genecount_returns_count(self, client, mock_kg):
         """测试 genecount 接口返回正确的计数"""
@@ -92,6 +101,126 @@ class TestKGAPIEndpoints:
         assert response.status_code == 400
 
 
+class TestGene2CellTypeEndpoints:
+    """Tests for gene2celltype endpoint"""
+
+    @pytest.fixture
+    def mock_kg(self):
+        """创建mock的KG对象"""
+        mock = MagicMock()
+        mock_matrix = sp.csr_matrix([[1.0, 2.0], [3.0, 4.0]])
+        mock_result = MagicMock()
+        mock_result.genes = ["gene1", "gene2"]
+        mock_result.celltypes = ["celltype1", "celltype2"]
+        mock_result.matrix = mock_matrix
+        mock.get_gene2celltype_kg = MagicMock(return_value=mock_result)
+        return mock
+
+    @pytest.fixture
+    def mock_xener_ann(self, mock_kg):
+        """创建mock的xener_ann对象"""
+        mock = MagicMock()
+        mock.KG = mock_kg
+        return mock
+
+    @pytest.fixture
+    def mock_engine(self, mock_xener_ann):
+        """创建mock的xener engine"""
+        mock = MagicMock()
+        mock.get_xener_ann.return_value = mock_xener_ann
+        mock.is_initialized.return_value = True
+        return mock
+
+    @pytest.fixture
+    def client(self, mock_engine, mock_kg):
+        """创建测试客户端 with mocked xener engine"""
+        with patch('backend.api.routes.kg.get_xener_engine', return_value=mock_engine):
+            from backend.main import app
+            client = TestClient(app)
+            yield client
+            mock_kg.get_gene2celltype_kg.reset_mock()
+
+    def test_gene2celltype_resolution_cell(self, client, mock_kg):
+        """测试 gene2celltype 接口 - resolution=Cell 正常返回"""
+        response = client.get("/api/kg/gene2celltype?resolution=Cell")
+        assert response.status_code == 200
+        data = response.json()
+        assert "genes" in data
+        assert "celltypes" in data
+        assert "matrix" in data
+
+    def test_gene2celltype_resolution_tissue(self, client, mock_kg):
+        """测试 gene2celltype 接口 - resolution=Tissue 正常返回"""
+        response = client.get("/api/kg/gene2celltype?resolution=Tissue")
+        assert response.status_code == 200
+
+    def test_gene2celltype_resolution_invalid(self, client, mock_kg):
+        """测试 gene2celltype 接口 - resolution=invalid 返回 400"""
+        response = client.get("/api/kg/gene2celltype?resolution=Invalid")
+        assert response.status_code == 400
+        assert "resolution 参数无效" in response.json()["detail"]
+
+    def test_gene2celltype_with_homolo_nodes(self, client, mock_kg):
+        """测试 gene2celltype 接口 - 带 homolo_nodes 参数"""
+        response = client.get("/api/kg/gene2celltype?homolo_nodes=node1,node2")
+        assert response.status_code == 200
+        # Verify the mock was called with correct arguments
+        mock_kg.get_gene2celltype_kg.assert_called_once()
+        call_kwargs = mock_kg.get_gene2celltype_kg.call_args[1]
+        assert call_kwargs["homolo_nodes"] == ["node1", "node2"]
+
+    def test_gene2celltype_with_organ(self, client, mock_kg):
+        """测试 gene2celltype 接口 - 带 organ 参数"""
+        response = client.get("/api/kg/gene2celltype?organ=Leaf")
+        assert response.status_code == 200
+        call_kwargs = mock_kg.get_gene2celltype_kg.call_args[1]
+        assert call_kwargs["organ"] == "Leaf"
+
+    def test_gene2celltype_with_candidate_type(self, client, mock_kg):
+        """测试 gene2celltype 接口 - 带 candidate_type 参数"""
+        response = client.get("/api/kg/gene2celltype?candidate_type=type1,type2")
+        assert response.status_code == 200
+        call_kwargs = mock_kg.get_gene2celltype_kg.call_args[1]
+        assert call_kwargs["condidate_type"] == ["type1", "type2"]
+
+    def test_gene2celltype_engine_not_initialized(self, mock_xener_ann):
+        """测试 gene2celltype 接口 - 引擎未初始化返回 503"""
+        mock_engine = MagicMock()
+        mock_engine.is_initialized.return_value = False
+
+        with patch('backend.api.routes.kg.get_xener_engine', return_value=mock_engine):
+            from backend.main import app
+            client = TestClient(app)
+            response = client.get("/api/kg/gene2celltype")
+            assert response.status_code == 503
+
+    def test_gene2celltype_returns_csr_matrix(self, client, mock_kg):
+        """测试 gene2celltype 接口 - CSR 矩阵格式正确性"""
+        response = client.get("/api/kg/gene2celltype")
+        assert response.status_code == 200
+        data = response.json()
+        assert data["matrix"]["format"] == "csr"
+        assert "data" in data["matrix"]
+        assert "indices" in data["matrix"]
+        assert "indptr" in data["matrix"]
+        assert "shape" in data["matrix"]
+
+    def test_gene2celltype_value_error_returns_400(self, mock_kg):
+        """测试 gene2celltype 接口 - KG 抛出 ValueError 返回 400"""
+        mock_engine = MagicMock()
+        mock_engine.is_initialized.return_value = True
+        mock_xener_ann = MagicMock()
+        mock_xener_ann.KG = mock_kg
+        mock_engine.get_xener_ann.return_value = mock_xener_ann
+        mock_kg.get_gene2celltype_kg = MagicMock(side_effect=ValueError("无效参数"))
+
+        with patch('backend.api.routes.kg.get_xener_engine', return_value=mock_engine):
+            from backend.main import app
+            client = TestClient(app)
+            response = client.get("/api/kg/gene2celltype")
+            assert response.status_code == 400
+
+
 class TestKGAPIModels:
     """Tests for KG API response models"""
 
@@ -109,3 +238,46 @@ class TestKGAPIModels:
         response = CountResponse(count=100)
         json_data = response.model_dump()
         assert json_data == {"count": 100}
+
+    def test_csr_matrix_model(self):
+        """测试 CSRMatrix 模型"""
+        from backend.api.routes.kg import CSRMatrix
+
+        matrix = CSRMatrix(
+            format="csr",
+            data=[1.0, 2.0, 3.0],
+            indices=[0, 1, 2],
+            indptr=[0, 1, 2, 3],
+            shape=[2, 2]
+        )
+        assert matrix.format == "csr"
+        assert matrix.data == [1.0, 2.0, 3.0]
+
+    def test_gene2celltype_response_model(self):
+        """测试 Gene2CellTypeResponse 模型"""
+        from backend.api.routes.kg import Gene2CellTypeResponse, CSRMatrix
+
+        response = Gene2CellTypeResponse(
+            genes=["gene1", "gene2"],
+            celltypes=["celltype1", "celltype2"],
+            matrix=CSRMatrix(
+                format="csr",
+                data=[1.0, 2.0],
+                indices=[0, 1],
+                indptr=[0, 1, 2],
+                shape=[2, 1]
+            )
+        )
+        assert response.genes == ["gene1", "gene2"]
+        assert response.celltypes == ["celltype1", "celltype2"]
+        assert response.matrix.format == "csr"
+
+    def test_parse_comma_separated(self):
+        """测试 _parse_comma_separated 辅助函数"""
+        from backend.api.routes.kg import _parse_comma_separated
+
+        assert _parse_comma_separated("a,b,c") == ["a", "b", "c"]
+        assert _parse_comma_separated(" a , b , c ") == ["a", "b", "c"]
+        assert _parse_comma_separated(None) is None
+        assert _parse_comma_separated("") is None
+        assert _parse_comma_separated("  ") is None

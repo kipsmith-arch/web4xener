@@ -4,9 +4,11 @@
 提供图谱计数类接口:
 - GET /api/kg/genecount/{celltype} - 获取细胞类型的基因计数
 - GET /api/kg/celltypecount/{gene} - 获取基因的细胞类型计数
+- GET /api/kg/gene2celltype - 获取基因-细胞类型关联矩阵
 """
 import logging
-from fastapi import APIRouter, HTTPException, Path
+from typing import Optional, List, Literal
+from fastapi import APIRouter, HTTPException, Path, Query
 from pydantic import BaseModel
 
 from backend.core.xener_engine import get_xener_engine
@@ -19,6 +21,22 @@ router = APIRouter(prefix="/api/kg", tags=["knowledge-graph"])
 class CountResponse(BaseModel):
     """计数响应模型"""
     count: int
+
+
+class CSRMatrix(BaseModel):
+    """CSR 稀疏矩阵格式"""
+    format: Literal["csr"]
+    data: List[float]
+    indices: List[int]
+    indptr: List[int]
+    shape: List[int]
+
+
+class Gene2CellTypeResponse(BaseModel):
+    """基因-细胞类型关联矩阵响应"""
+    genes: List[str]
+    celltypes: List[str]
+    matrix: CSRMatrix
 
 
 @router.get("/genecount/{celltype}", response_model=CountResponse)
@@ -97,3 +115,90 @@ async def get_celltypecount(
     except (KeyError, AttributeError, RuntimeError) as e:
         logger.error(f"获取细胞类型计数失败: {e}")
         raise HTTPException(status_code=500, detail=f"获取细胞类型计数失败: {str(e)}")
+
+
+def _parse_comma_separated(value: Optional[str]) -> Optional[List[str]]:
+    """解析逗号分隔的字符串列表"""
+    if not value:
+        return None
+    items = [item.strip() for item in value.split(",")]
+    # 过滤空字符串
+    items = [item for item in items if item]
+    return items if items else None
+
+
+@router.get("/gene2celltype", response_model=Gene2CellTypeResponse)
+async def get_gene2celltype(
+    homolo_nodes: Optional[str] = Query(None, description="同源节点列表，逗号分隔"),
+    organ: Optional[str] = Query(None, description="器官类型"),
+    resolution: Optional[str] = Query("Cell", description="'Cell' 或 'Tissue'"),
+    candidate_type: Optional[str] = Query(None, description="细胞类型候选列表，逗号分隔")
+):
+    """
+    获取基因-细胞类型关联矩阵
+
+    Args:
+        homolo_nodes: 同源节点列表，逗号分隔
+        organ: 器官类型
+        resolution: 分辨率，"Cell" 或 "Tissue"，默认 "Cell"
+        candidate_type: 细胞类型候选列表，逗号分隔
+
+    Returns:
+        Gene2CellTypeResponse: 包含基因-细胞类型关联矩阵的响应
+
+    Raises:
+        HTTPException: 400 - resolution 参数无效或 KG 抛出 ValueError
+        HTTPException: 503 - 引擎未初始化
+        HTTPException: 500 - 服务器内部错误
+    """
+    # 1. 验证 resolution
+    if resolution not in ("Cell", "Tissue"):
+        raise HTTPException(
+            status_code=400,
+            detail="resolution 参数无效，仅支持 'Cell' 或 'Tissue'"
+        )
+
+    # 2. 解析列表参数
+    homolo_list = _parse_comma_separated(homolo_nodes) if homolo_nodes else None
+    candidate_list = _parse_comma_separated(candidate_type) if candidate_type else None
+
+    # 3. 获取 KG 对象
+    xener_engine = get_xener_engine()
+    if not xener_engine.is_initialized():
+        raise HTTPException(status_code=503, detail="服务暂不可用，请稍后重试")
+
+    try:
+        xener_ann = xener_engine.get_xener_ann()
+    except RuntimeError as e:
+        logger.error(f"Xener引擎未初始化: {e}")
+        raise HTTPException(status_code=503, detail="服务暂不可用，请稍后重试")
+
+    kg = xener_ann.KG
+
+    # 4. 调用 KG 方法
+    try:
+        result = kg.get_gene2celltype_kg(
+            homolo_nodes=homolo_list,
+            organ=organ,
+            resolution=resolution,
+            condidate_type=candidate_list
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=f"无效请求: {str(e)}")
+    except (KeyError, AttributeError) as e:
+        logger.error(f"获取基因-细胞类型关联矩阵失败: {e}")
+        raise HTTPException(status_code=500, detail="获取基因-细胞类型关联矩阵失败")
+
+    # 5. CSR 矩阵序列化
+    matrix = result.matrix
+    return Gene2CellTypeResponse(
+        genes=result.genes,
+        celltypes=result.celltypes,
+        matrix=CSRMatrix(
+            format="csr",
+            data=matrix.data.tolist() if hasattr(matrix, 'data') else matrix.data,
+            indices=matrix.indices.tolist() if hasattr(matrix, 'indices') else matrix.indices,
+            indptr=matrix.indptr.tolist() if hasattr(matrix, 'indptr') else matrix.indptr,
+            shape=list(matrix.shape)
+        )
+    )
