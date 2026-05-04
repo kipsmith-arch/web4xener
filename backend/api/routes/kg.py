@@ -221,7 +221,7 @@ async def get_gene2celltype(
                 homolo_nodes=homolo_list,
                 organ=organ,
                 resolution=resolution,
-                condidate_type=candidate_list
+                candidate_type=candidate_list
             )
         except ValueError as e:
             raise HTTPException(status_code=400, detail=f"无效请求: {str(e)}")

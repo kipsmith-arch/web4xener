@@ -165,7 +165,7 @@ class TestGene2CellTypeEndpoints:
         response = client.get("/api/kg/gene2celltype?homolo_nodes=node1,node2&candidate_type=type1,type2")
         assert response.status_code == 200
         call_kwargs = mock_kg.get_gene2celltype_kg.call_args[1]
-        assert call_kwargs["condidate_type"] == ["type1", "type2"]
+        assert call_kwargs["candidate_type"] == ["type1", "type2"]
 
     def test_gene2celltype_engine_not_initialized(self, mock_xener_ann):
         """测试 gene2celltype 接口 - 引擎未初始化返回 503"""
