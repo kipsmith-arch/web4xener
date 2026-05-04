@@ -54,6 +54,9 @@ class Settings(BaseSettings):
     api_concurrency: int = 10            # 并发连接数
     api_timeout: int = 30               # 超时秒数
 
+    # 文件下载配置
+    browse_root_dir: str = ""            # 可下载文件的根目录（绝对路径）
+
     class Config:
         env_file = ".env"
         # 允许从环境变量覆盖字段（不区分大小写）
@@ -73,6 +76,16 @@ class Settings(BaseSettings):
         if not self.frontend_dist_dir:
             return None
         return _resolve_path(self.frontend_dist_dir, "FRONTEND_DIST_DIR")
+
+    def get_browse_root_dir(self) -> Path | None:
+        """获取文件下载根目录的绝对路径，返回 None 表示未配置"""
+        if not self.browse_root_dir:
+            return None
+        path = _resolve_path(self.browse_root_dir, "BROWSE_ROOT_DIR")
+        if not path.is_dir():
+            print(f"[CONFIG WARNING] BROWSE_ROOT_DIR 指向的路径不是有效目录: {path}")
+            return None
+        return path
 
 
 # 全局单例配置实例
