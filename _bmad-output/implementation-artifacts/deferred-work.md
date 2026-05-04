@@ -66,3 +66,7 @@
 
 - **缺少基因存在性的专门验证机制** — KG 接口缺少类似 `available_organ_set` 的基因验证集合，无法区分"基因不存在"和"基因存在但细胞类型计数为0"。需要 xener_ann KG 接口支持。
 - **无性能测试验证 AC5 (响应时间 < 1秒)** — 单元测试使用 mock 无法测量真实性能，需集成测试或压力测试。
+
+## Deferred from: code review of 11-5-IP并发控制中间件 (2026-05-04)
+
+- **Retry-After 硬编码为 "60" 而非动态计算** — `backend/middleware/rate_limit.py` 中限流超限响应的 `Retry-After` 头硬编码为 "60"，未根据限流窗口动态计算。规范中未明确定义此行为，当前硬编码值可用。

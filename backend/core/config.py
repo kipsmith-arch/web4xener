@@ -49,6 +49,11 @@ class Settings(BaseSettings):
     default_cluster_key: str = "leiden"
     xener_config: str = ""
 
+    # 限流配置
+    api_rate_limit: str = "100/minute"   # 请求频率
+    api_concurrency: int = 10            # 并发连接数
+    api_timeout: int = 30               # 超时秒数
+
     class Config:
         env_file = ".env"
         # 允许从环境变量覆盖字段（不区分大小写）

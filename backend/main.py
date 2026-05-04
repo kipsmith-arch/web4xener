@@ -1,9 +1,11 @@
 import logging
 from pathlib import Path
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
 
 from backend.api.routes import files
 from backend.api.routes import init
@@ -16,6 +18,8 @@ from backend.api.routes import kg
 from backend.core.xener_engine import get_xener_engine
 from backend.core.config import settings
 from backend.services.scheduler import task_runner
+from backend.middleware.rate_limit import limiter, rate_limit_exceeded_handler, ConcurrencyLimitExceeded, concurrency_limit_exceeded_handler
+from backend.middleware.timeout import TimeoutMiddleware
 
 logging.basicConfig(
     level=logging.INFO,
@@ -71,6 +75,14 @@ app = FastAPI(
     version="1.0.0",
     lifespan=lifespan
 )
+
+# 添加限流中间件
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, rate_limit_exceeded_handler)
+app.add_exception_handler(ConcurrencyLimitExceeded, concurrency_limit_exceeded_handler)
+
+# 添加超时中间件
+app.add_middleware(TimeoutMiddleware)
 
 app.add_middleware(
     CORSMiddleware,
