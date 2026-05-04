@@ -281,3 +281,142 @@ class TestKGAPIModels:
         assert _parse_comma_separated(None) is None
         assert _parse_comma_separated("") is None
         assert _parse_comma_separated("  ") is None
+
+
+class TestCelltype2CelltypeEndpoints:
+    """Tests for celltype2celltype endpoint"""
+
+    @pytest.fixture
+    def mock_kg(self):
+        """创建mock的KG对象"""
+        mock = MagicMock()
+        mock_matrix = sp.csr_matrix([[1.0, 2.0], [3.0, 4.0]])
+        mock_result = MagicMock()
+        mock_result.matrix = mock_matrix
+        mock_result.nodes = ["celltype1", "celltype2"]
+        mock.get_celltype2celltype_kg = MagicMock(return_value=mock_result)
+        return mock
+
+    @pytest.fixture
+    def mock_xener_ann(self, mock_kg):
+        """创建mock的xener_ann对象"""
+        mock = MagicMock()
+        mock.KG = mock_kg
+        return mock
+
+    @pytest.fixture
+    def mock_engine(self, mock_xener_ann):
+        """创建mock的xener engine"""
+        mock = MagicMock()
+        mock.get_xener_ann.return_value = mock_xener_ann
+        mock.is_initialized.return_value = True
+        return mock
+
+    @pytest.fixture
+    def client(self, mock_engine, mock_kg):
+        """创建测试客户端 with mocked xener engine"""
+        with patch('backend.api.routes.kg.get_xener_engine', return_value=mock_engine):
+            from backend.main import app
+            client = TestClient(app)
+            yield client
+            mock_kg.get_celltype2celltype_kg.reset_mock()
+
+    def test_celltype2celltype_missing_nodes(self, mock_engine):
+        """测试 celltype2celltype 接口 - 缺少 nodes 参数返回 422"""
+        with patch('backend.api.routes.kg.get_xener_engine', return_value=mock_engine):
+            from backend.main import app
+            client = TestClient(app)
+            response = client.get("/api/kg/celltype2celltype")
+            assert response.status_code == 422  # FastAPI validation error for missing required param
+
+    def test_celltype2celltype_invalid_max_step(self, mock_engine):
+        """测试 celltype2celltype 接口 - max_step=0 返回 400"""
+        with patch('backend.api.routes.kg.get_xener_engine', return_value=mock_engine):
+            from backend.main import app
+            client = TestClient(app)
+            response = client.get("/api/kg/celltype2celltype?nodes=cell1,cell2&max_step=0")
+            assert response.status_code == 422  # FastAPI validation error for ge=1
+
+    def test_celltype2celltype_default_max_step(self, client, mock_kg):
+        """测试 celltype2celltype 接口 - max_step=1 正常返回"""
+        response = client.get("/api/kg/celltype2celltype?nodes=cell1,cell2")
+        assert response.status_code == 200
+        data = response.json()
+        assert "matrix" in data
+        assert "nodes" in data
+
+    def test_celltype2celltype_with_symmetric_true(self, client, mock_kg):
+        """测试 celltype2celltype 接口 - symmetric=true 正常返回"""
+        response = client.get("/api/kg/celltype2celltype?nodes=cell1,cell2&symmetric=true")
+        assert response.status_code == 200
+        mock_kg.get_celltype2celltype_kg.assert_called_once()
+        call_kwargs = mock_kg.get_celltype2celltype_kg.call_args[1]
+        assert call_kwargs["symmetric"] is True
+        assert call_kwargs["max_step"] == 1
+
+    def test_celltype2celltype_with_nodes_param(self, client, mock_kg):
+        """测试 celltype2celltype 接口 - 带 nodes 参数"""
+        response = client.get("/api/kg/celltype2celltype?nodes=cell1,cell2,cell3")
+        assert response.status_code == 200
+        mock_kg.get_celltype2celltype_kg.assert_called_once()
+        call_kwargs = mock_kg.get_celltype2celltype_kg.call_args[1]
+        assert call_kwargs["nodes"] == ["cell1", "cell2", "cell3"]
+
+    def test_celltype2celltype_engine_not_initialized(self, mock_xener_ann):
+        """测试 celltype2celltype 接口 - 引擎未初始化返回 503"""
+        mock_engine = MagicMock()
+        mock_engine.is_initialized.return_value = False
+
+        with patch('backend.api.routes.kg.get_xener_engine', return_value=mock_engine):
+            from backend.main import app
+            client = TestClient(app)
+            response = client.get("/api/kg/celltype2celltype?nodes=cell1,cell2")
+            assert response.status_code == 503
+
+    def test_celltype2celltype_value_error_returns_400(self, mock_kg):
+        """测试 celltype2celltype 接口 - KG 抛出 ValueError 返回 400"""
+        mock_engine = MagicMock()
+        mock_engine.is_initialized.return_value = True
+        mock_xener_ann = MagicMock()
+        mock_xener_ann.KG = mock_kg
+        mock_engine.get_xener_ann.return_value = mock_xener_ann
+        mock_kg.get_celltype2celltype_kg = MagicMock(side_effect=ValueError("无效参数"))
+
+        with patch('backend.api.routes.kg.get_xener_engine', return_value=mock_engine):
+            from backend.main import app
+            client = TestClient(app)
+            response = client.get("/api/kg/celltype2celltype?nodes=cell1,cell2")
+            assert response.status_code == 400
+
+    def test_celltype2celltype_returns_csr_matrix(self, client, mock_kg):
+        """测试 celltype2celltype 接口 - CSR 矩阵格式正确性"""
+        response = client.get("/api/kg/celltype2celltype?nodes=cell1,cell2")
+        assert response.status_code == 200
+        data = response.json()
+        assert data["matrix"]["format"] == "csr"
+        assert "data" in data["matrix"]
+        assert "indices" in data["matrix"]
+        assert "indptr" in data["matrix"]
+        assert "shape" in data["matrix"]
+        assert "nodes" in data
+
+
+class TestCelltype2CelltypeModels:
+    """Tests for Celltype2CelltypeResponse model"""
+
+    def test_celltype2celltype_response_model(self):
+        """测试 Celltype2CelltypeResponse 模型"""
+        from backend.api.routes.kg import Celltype2CelltypeResponse, CSRMatrix
+
+        response = Celltype2CelltypeResponse(
+            matrix=CSRMatrix(
+                format="csr",
+                data=[1.0, 2.0],
+                indices=[0, 1],
+                indptr=[0, 1, 2],
+                shape=[2, 1]
+            ),
+            nodes=["celltype1", "celltype2"]
+        )
+        assert response.nodes == ["celltype1", "celltype2"]
+        assert response.matrix.format == "csr"

@@ -39,6 +39,12 @@ class Gene2CellTypeResponse(BaseModel):
     matrix: CSRMatrix
 
 
+class Celltype2CelltypeResponse(BaseModel):
+    """细胞类型-细胞类型关联矩阵响应"""
+    matrix: CSRMatrix
+    nodes: List[str]
+
+
 @router.get("/genecount/{celltype}", response_model=CountResponse)
 async def get_genecount(
     celltype: str = Path(..., description="细胞类型名称", min_length=1)
@@ -201,4 +207,75 @@ async def get_gene2celltype(
             indptr=matrix.indptr.tolist() if hasattr(matrix, 'indptr') else matrix.indptr,
             shape=list(matrix.shape)
         )
+    )
+
+
+@router.get("/celltype2celltype", response_model=Celltype2CelltypeResponse)
+async def get_celltype2celltype(
+    nodes: str = Query(..., description="细胞类型节点列表，逗号分隔", min_length=1),
+    symmetric: bool = Query(False, description="是否对称"),
+    max_step: int = Query(1, ge=1, le=100, description="最大步长")
+):
+    """
+    获取细胞类型-细胞类型关联矩阵
+
+    Args:
+        nodes: 细胞类型节点列表，逗号分隔
+        symmetric: 是否对称，默认为 false
+        max_step: 最大步长，默认为 1
+
+    Returns:
+        Celltype2CelltypeResponse: 包含细胞类型-细胞类型关联矩阵的响应
+
+    Raises:
+        HTTPException: 400 - nodes 为空或 max_step 无效
+        HTTPException: 503 - 引擎未初始化
+        HTTPException: 500 - 服务器内部错误
+    """
+    # 1. 验证 nodes 不为空
+    if not nodes or not nodes.strip():
+        raise HTTPException(status_code=400, detail="nodes 参数不能为空")
+
+    # 2. 解析 nodes 列表
+    nodes_list = _parse_comma_separated(nodes)
+    if not nodes_list:
+        raise HTTPException(status_code=400, detail="nodes 参数不能为空")
+
+    # 4. 获取 KG 对象
+    xener_engine = get_xener_engine()
+    if not xener_engine.is_initialized():
+        raise HTTPException(status_code=503, detail="服务暂不可用，请稍后重试")
+
+    try:
+        xener_ann = xener_engine.get_xener_ann()
+    except RuntimeError as e:
+        logger.error(f"Xener引擎未初始化: {e}")
+        raise HTTPException(status_code=503, detail="服务暂不可用，请稍后重试")
+
+    kg = xener_ann.KG
+
+    # 5. 调用 KG 方法
+    try:
+        result = kg.get_celltype2celltype_kg(
+            nodes=nodes_list,
+            symmetric=symmetric,
+            max_step=max_step
+        )
+    except (ValueError, TypeError, RuntimeError) as e:
+        raise HTTPException(status_code=400, detail=f"无效请求: {str(e)}")
+    except (KeyError, AttributeError) as e:
+        logger.error(f"获取细胞类型关联矩阵失败: {e}")
+        raise HTTPException(status_code=500, detail="获取细胞类型关联矩阵失败")
+
+    # 6. CSR 矩阵序列化
+    matrix = result.matrix
+    return Celltype2CelltypeResponse(
+        matrix=CSRMatrix(
+            format="csr",
+            data=matrix.data.tolist(),
+            indices=matrix.indices.tolist(),
+            indptr=matrix.indptr.tolist(),
+            shape=list(matrix.shape)
+        ),
+        nodes=result.nodes
     )

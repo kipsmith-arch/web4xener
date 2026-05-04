@@ -1,5 +1,5 @@
 # generated: 2026-04-13T00:00:00.000Z
-# last_updated: 2026-04-30
+# last_updated: 2026-05-01
 # 11-2 story created: ready-for-dev, 2026-04-30
 # 11-2 story implementation: done, review, 2026-04-30
 # epic-11 added: 5 stories (11.1-11.5), all in backlog
@@ -146,7 +146,7 @@ development_status:
   epic-11: in-progress
   11-1-计数类接口封装: done
   11-2-基因-细胞类型图谱查询接口: done
-  11-3-细胞类型-细胞类型关系查询接口: backlog
+  11-3-细胞类型-细胞类型关系查询接口: done
   11-4-物种-器官-细胞层级数据接口: backlog
   11-5-IP并发控制中间件: backlog
   epic-11-retrospective: optional
