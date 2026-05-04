@@ -420,3 +420,132 @@ class TestCelltype2CelltypeModels:
         )
         assert response.nodes == ["celltype1", "celltype2"]
         assert response.matrix.format == "csr"
+
+
+class TestSpeciesOrganCellEndpoints:
+    """Tests for species-organ-cell endpoint"""
+
+    @pytest.fixture
+    def mock_kg(self):
+        """创建mock的KG对象"""
+        mock = MagicMock()
+        mock.get_species_organ_cell = MagicMock(return_value={
+            "species": ["Oryza_sativa", "Triticum_aestivum"],
+            "organ": ["Leaf", "Root"],
+            "cell": ["mesophyll", "guard cell"]
+        })
+        return mock
+
+    @pytest.fixture
+    def mock_xener_ann(self, mock_kg):
+        """创建mock的xener_ann对象"""
+        mock = MagicMock()
+        mock.KG = mock_kg
+        return mock
+
+    @pytest.fixture
+    def mock_engine(self, mock_xener_ann):
+        """创建mock的xener engine"""
+        mock = MagicMock()
+        mock.get_xener_ann.return_value = mock_xener_ann
+        mock.is_initialized.return_value = True
+        return mock
+
+    @pytest.fixture
+    def client(self, mock_engine, mock_kg):
+        """创建测试客户端 with mocked xener engine"""
+        with patch('backend.api.routes.kg.get_xener_engine', return_value=mock_engine):
+            from backend.main import app
+            client = TestClient(app)
+            yield client
+            mock_kg.get_species_organ_cell.reset_mock()
+
+    def test_species_organ_cell_success(self, client, mock_kg):
+        """测试 species-organ-cell 接口 - 正常返回"""
+        response = client.get("/api/kg/species-organ-cell")
+        assert response.status_code == 200
+        data = response.json()
+        assert "data" in data
+        assert "species" in data["data"]
+        assert "organ" in data["data"]
+        assert "cell" in data["data"]
+
+    def test_species_organ_cell_returns_lists(self, client, mock_kg):
+        """测试 species-organ-cell 接口 - 返回类型为列表"""
+        response = client.get("/api/kg/species-organ-cell")
+        data = response.json()
+        assert isinstance(data["data"]["species"], list)
+        assert isinstance(data["data"]["organ"], list)
+        assert isinstance(data["data"]["cell"], list)
+
+    def test_species_organ_cell_engine_not_initialized(self, mock_xener_ann):
+        """测试 species-organ-cell 接口 - 引擎未初始化返回 503"""
+        mock_engine = MagicMock()
+        mock_engine.is_initialized.return_value = False
+
+        with patch('backend.api.routes.kg.get_xener_engine', return_value=mock_engine):
+            from backend.main import app
+            client = TestClient(app)
+            response = client.get("/api/kg/species-organ-cell")
+            assert response.status_code == 503
+
+    def test_species_organ_cell_value_error_returns_500(self, mock_kg):
+        """测试 species-organ-cell 接口 - KG 抛出 ValueError 返回 500"""
+        mock_engine = MagicMock()
+        mock_engine.is_initialized.return_value = True
+        mock_xener_ann = MagicMock()
+        mock_xener_ann.KG = mock_kg
+        mock_engine.get_xener_ann.return_value = mock_xener_ann
+        mock_kg.get_species_organ_cell = MagicMock(side_effect=ValueError("数据不可用"))
+
+        with patch('backend.api.routes.kg.get_xener_engine', return_value=mock_engine):
+            from backend.main import app
+            client = TestClient(app)
+            response = client.get("/api/kg/species-organ-cell")
+            assert response.status_code == 500
+
+    def test_species_organ_cell_runtime_error_returns_500(self, mock_kg):
+        """测试 species-organ-cell 接口 - KG 抛出 RuntimeError 返回 500"""
+        mock_engine = MagicMock()
+        mock_engine.is_initialized.return_value = True
+        mock_xener_ann = MagicMock()
+        mock_xener_ann.KG = mock_kg
+        mock_engine.get_xener_ann.return_value = mock_xener_ann
+        mock_kg.get_species_organ_cell = MagicMock(side_effect=RuntimeError("内部错误"))
+
+        with patch('backend.api.routes.kg.get_xener_engine', return_value=mock_engine):
+            from backend.main import app
+            client = TestClient(app)
+            response = client.get("/api/kg/species-organ-cell")
+            assert response.status_code == 500
+
+
+class TestSpeciesOrganCellModels:
+    """Tests for SpeciesOrganCellResponse models"""
+
+    def test_species_organ_cell_data_model(self):
+        """测试 SpeciesOrganCellData 模型"""
+        from backend.api.routes.kg import SpeciesOrganCellData
+
+        data = SpeciesOrganCellData(
+            species=["Oryza_sativa"],
+            organ=["Leaf"],
+            cell=["mesophyll"]
+        )
+        assert data.species == ["Oryza_sativa"]
+        assert data.organ == ["Leaf"]
+        assert data.cell == ["mesophyll"]
+
+    def test_species_organ_cell_response_model(self):
+        """测试 SpeciesOrganCellResponse 模型"""
+        from backend.api.routes.kg import SpeciesOrganCellResponse, SpeciesOrganCellData
+
+        data = SpeciesOrganCellData(
+            species=["Oryza_sativa", "Triticum_aestivum"],
+            organ=["Leaf", "Root"],
+            cell=["mesophyll", "guard cell"]
+        )
+        response = SpeciesOrganCellResponse(data=data)
+        assert response.data.species == ["Oryza_sativa", "Triticum_aestivum"]
+        assert response.data.organ == ["Leaf", "Root"]
+        assert response.data.cell == ["mesophyll", "guard cell"]

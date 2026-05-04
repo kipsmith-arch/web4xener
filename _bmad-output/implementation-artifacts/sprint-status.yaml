@@ -147,6 +147,6 @@ development_status:
   11-1-计数类接口封装: done
   11-2-基因-细胞类型图谱查询接口: done
   11-3-细胞类型-细胞类型关系查询接口: done
-  11-4-物种-器官-细胞层级数据接口: backlog
+  11-4-物种-器官-细胞层级数据接口: done
   11-5-IP并发控制中间件: backlog
   epic-11-retrospective: optional

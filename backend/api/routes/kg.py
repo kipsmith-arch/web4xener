@@ -45,6 +45,18 @@ class Celltype2CelltypeResponse(BaseModel):
     nodes: List[str]
 
 
+class SpeciesOrganCellData(BaseModel):
+    """物种-器官-细胞层级数据"""
+    species: List[str]
+    organ: List[str]
+    cell: List[str]
+
+
+class SpeciesOrganCellResponse(BaseModel):
+    """物种-器官-细胞层级数据响应"""
+    data: SpeciesOrganCellData
+
+
 @router.get("/genecount/{celltype}", response_model=CountResponse)
 async def get_genecount(
     celltype: str = Path(..., description="细胞类型名称", min_length=1)
@@ -278,4 +290,49 @@ async def get_celltype2celltype(
             shape=list(matrix.shape)
         ),
         nodes=result.nodes
+    )
+
+
+@router.get("/species-organ-cell", response_model=SpeciesOrganCellResponse)
+async def get_species_organ_cell():
+    """
+    获取物种-器官-细胞的层级结构数据
+
+    Returns:
+        SpeciesOrganCellResponse: 包含物种、器官、细胞类型列表的响应
+
+    Raises:
+        HTTPException: 503 - 引擎未初始化
+        HTTPException: 500 - 服务器内部错误
+    """
+    # 1. 获取 KG 对象
+    xener_engine = get_xener_engine()
+    if not xener_engine.is_initialized():
+        raise HTTPException(status_code=503, detail="服务暂不可用，请稍后重试")
+
+    try:
+        xener_ann = xener_engine.get_xener_ann()
+    except RuntimeError as e:
+        logger.error(f"Xener引擎未初始化: {e}")
+        raise HTTPException(status_code=503, detail="服务暂不可用，请稍后重试")
+
+    kg = xener_ann.KG
+
+    # 2. 调用 KG 方法
+    try:
+        result = kg.get_species_organ_cell()
+    except (ValueError, TypeError, RuntimeError) as e:
+        logger.error(f"获取层级数据失败: {e}")
+        raise HTTPException(status_code=500, detail="获取层级数据失败")
+    except (KeyError, AttributeError) as e:
+        logger.error(f"获取层级数据失败: {e}")
+        raise HTTPException(status_code=500, detail="获取层级数据失败")
+
+    # 3. 构建响应
+    return SpeciesOrganCellResponse(
+        data=SpeciesOrganCellData(
+            species=result.get("species", []),
+            organ=result.get("organ", []),
+            cell=result.get("cell", [])
+        )
     )
