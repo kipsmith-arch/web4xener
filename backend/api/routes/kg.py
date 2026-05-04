@@ -162,7 +162,7 @@ def _parse_comma_separated(value: Optional[str]) -> Optional[List[str]]:
 @limiter.limit(getKGEndpointLimit)
 async def get_gene2celltype(
     request: Request,
-    homolo_nodes: Optional[str] = Query(None, description="同源节点列表，逗号分隔"),
+    homolo_nodes: str = Query(..., description="同源节点列表，逗号分隔，必选非空，最大长度 100"),
     organ: Optional[str] = Query(None, description="器官类型"),
     resolution: Optional[str] = Query("Cell", description="'Cell' 或 'Tissue'"),
     candidate_type: Optional[str] = Query(None, description="细胞类型候选列表，逗号分隔")
@@ -171,7 +171,7 @@ async def get_gene2celltype(
     获取基因-细胞类型关联矩阵
 
     Args:
-        homolo_nodes: 同源节点列表，逗号分隔
+        homolo_nodes: 同源节点列表，逗号分隔，必选非空，最大长度 100
         organ: 器官类型
         resolution: 分辨率，"Cell" 或 "Tissue"，默认 "Cell"
         candidate_type: 细胞类型候选列表，逗号分隔
@@ -180,23 +180,29 @@ async def get_gene2celltype(
         Gene2CellTypeResponse: 包含基因-细胞类型关联矩阵的响应
 
     Raises:
-        HTTPException: 400 - resolution 参数无效或 KG 抛出 ValueError
+        HTTPException: 400 - homolo_nodes 无效或 resolution 参数无效
         HTTPException: 503 - 引擎未初始化
         HTTPException: 500 - 服务器内部错误
     """
     async with concurrency_limit(request):
-        # 1. 验证 resolution
+        # 1. 解析并验证 homolo_nodes（必选非空，最大长度 100）
+        homolo_list = _parse_comma_separated(homolo_nodes)
+        if not homolo_list:
+            raise HTTPException(status_code=400, detail="homolo_nodes 参数无效：必选非空列表")
+        if len(homolo_list) > 100:
+            raise HTTPException(status_code=400, detail="homolo_nodes 参数无效：最大长度 100")
+
+        # 2. 验证 resolution
         if resolution not in ("Cell", "Tissue"):
             raise HTTPException(
                 status_code=400,
                 detail="resolution 参数无效，仅支持 'Cell' 或 'Tissue'"
             )
 
-        # 2. 解析列表参数
-        homolo_list = _parse_comma_separated(homolo_nodes) if homolo_nodes else None
+        # 3. 解析可选列表参数
         candidate_list = _parse_comma_separated(candidate_type) if candidate_type else None
 
-        # 3. 获取 KG 对象
+        # 4. 获取 KG 对象
         xener_engine = get_xener_engine()
         if not xener_engine.is_initialized():
             raise HTTPException(status_code=503, detail="服务暂不可用，请稍后重试")
@@ -209,9 +215,9 @@ async def get_gene2celltype(
 
         kg = xener_ann.KG
 
-        # 4. 调用 KG 方法
+        # 5. 调用 KG 方法
         try:
-            result = kg.get_gene2celltype_kg(
+            gene_nodes, celltype_nodes, gene2celltype_matrix = kg.get_gene2celltype_kg(
                 homolo_nodes=homolo_list,
                 organ=organ,
                 resolution=resolution,
@@ -223,11 +229,11 @@ async def get_gene2celltype(
             logger.error(f"获取基因-细胞类型关联矩阵失败: {e}")
             raise HTTPException(status_code=500, detail="获取基因-细胞类型关联矩阵失败")
 
-        # 5. CSR 矩阵序列化
-        matrix = result.matrix
+        # 6. CSR 矩阵序列化
+        matrix = gene2celltype_matrix
         return Gene2CellTypeResponse(
-            genes=result.genes,
-            celltypes=result.celltypes,
+            genes=gene_nodes,
+            celltypes=celltype_nodes,
             matrix=CSRMatrix(
                 format="csr",
                 data=matrix.data.tolist() if hasattr(matrix, 'data') else matrix.data,
@@ -287,7 +293,7 @@ async def get_celltype2celltype(
 
         # 5. 调用 KG 方法
         try:
-            result = kg.get_celltype2celltype_kg(
+            celltype2celltype_matrix, celltype_nodes = kg.get_celltype2celltype_kg(
                 nodes=nodes_list,
                 symmetric=symmetric,
                 max_step=max_step
@@ -299,7 +305,7 @@ async def get_celltype2celltype(
             raise HTTPException(status_code=500, detail="获取细胞类型关联矩阵失败")
 
         # 6. CSR 矩阵序列化
-        matrix = result.matrix
+        matrix = celltype2celltype_matrix
         return Celltype2CelltypeResponse(
             matrix=CSRMatrix(
                 format="csr",
@@ -308,7 +314,7 @@ async def get_celltype2celltype(
                 indptr=matrix.indptr.tolist(),
                 shape=list(matrix.shape)
             ),
-            nodes=result.nodes
+            nodes=celltype_nodes
         )
 
 

@@ -27,14 +27,14 @@ Story 11.1 已完成计数类接口封装（genecount、celltypecount），建�
 
 ## Acceptance Criteria
 
-1. [AC1] GET `/api/kg/gene2celltype` 支持查询参数 `homolo_nodes` (可选，list[str])
+1. [AC1] GET `/api/kg/gene2celltype` 查询参数 `homolo_nodes` (必选，非空 list，最大长度 100)
 2. [AC2] GET `/api/kg/gene2celltype` 支持查询参数 `organ` (可选，str)
 3. [AC3] GET `/api/kg/gene2celltype` 支持查询参数 `resolution` (可选，"Cell" | "Tissue"，默认 "Cell")
 4. [AC4] GET `/api/kg/gene2celltype` 支持查询参数 `condidate_type` (可选，list[str])
 5. [AC5] 返回格式为 CSR JSON 序列化: `{ "genes": [...], "celltypes": [...], "matrix": { "format": "csr", "data": [...], "indices": [...], "indptr": [...], "shape": [...] } }`
 6. [AC6] resolution 参数为非法值时返回 `400 Bad Request`
 7. [AC7] 引擎未初始化时返回 `503 Service Unavailable`
-8. [AC8] 所有查询参数为空或无效时返回适当错误响应
+8. [AC8] homolo_nodes 为空或超过 100 时返回 `400 Bad Request`
 
 ## Tasks / Subtasks
 
@@ -71,7 +71,7 @@ GET /api/kg/gene2celltype
 
 | 参数 | 类型 | 位置 | 必填 | 说明 |
 |------|------|------|------|------|
-| homolo_nodes | list[str] | query | 否 | 同源节点列表 |
+| homolo_nodes | list[str] | query | **是** | 同源节点列表，逗号分隔，必选非空，最大长度 100 |
 | organ | str | query | 否 | 器官类型 |
 | resolution | str | query | 否 | "Cell" 或 "Tissue"，默认 "Cell" |
 | candidate_type | list[str] | query | 否 | 细胞类型候选列表 |
@@ -97,6 +97,13 @@ GET /api/kg/gene2celltype
 ```json
 {
   "detail": "resolution 参数无效，仅支持 'Cell' 或 'Tissue'"
+}
+```
+
+**错误响应 (400 - homolo_nodes 为空或超过 100):**
+```json
+{
+  "detail": "homolo_nodes 参数无效：必选非空列表，最大长度 100"
 }
 ```
 
