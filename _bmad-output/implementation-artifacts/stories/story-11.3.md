@@ -27,12 +27,13 @@ Story 11.1 完成了计数类接口封装，Story 11.2 完成了基因-细胞类
 
 1. [AC1] GET `/api/kg/celltype2celltype` 支持查询参数 `nodes` (必填，list[str])
 2. [AC2] GET `/api/kg/celltype2celltype` 支持查询参数 `symmetric` (可选，bool，默认 false)
-3. [AC3] GET `/api/kg/celltype2celltype` 支持查询参数 `max_step` (可选，int，默认 1)
+3. [AC3] GET `/api/kg/celltype2celltype` 支持查询参数 `max_step` (可选，int，默认 1，最大 100)
 4. [AC4] 返回格式为 CSR JSON 序列化: `{ "matrix": { "format": "csr", "data": [...], "indices": [...], "indptr": [...], "shape": [...] }, "nodes": [...] }`
 5. [AC5] 未提供 nodes 参数时返回 `400 Bad Request`
 6. [AC6] max_step 为非正数时返回 `400 Bad Request`
 7. [AC7] 引擎未初始化时返回 `503 Service Unavailable`
 8. [AC8] KG 方法抛出 ValueError 时返回 `400 Bad Request`
+9. [AC9] nodes 超过 100 个时返回 `400 Bad Request`
 
 ## Tasks / Subtasks
 
@@ -70,9 +71,9 @@ GET /api/kg/celltype2celltype
 
 | 参数 | 类型 | 位置 | 必填 | 说明 |
 |------|------|------|------|------|
-| nodes | list[str] | query | 是 | 细胞类型节点列表，逗号分隔 |
+| nodes | list[str] | query | 是 | 细胞类型节点列表，逗号分隔，最多 100 个 |
 | symmetric | bool | query | 否 | 是否对称，默认为 false |
-| max_step | int | query | 否 | 最大步长，默认为 1 |
+| max_step | int | query | 否 | 最大步长，默认为 1，最大 100 |
 
 **成功响应 (200):**
 ```json
@@ -92,6 +93,13 @@ GET /api/kg/celltype2celltype
 ```json
 {
   "detail": "nodes 参数不能为空"
+}
+```
+
+**错误响应 (400 - nodes 超过 100 个):**
+```json
+{
+  "detail": "nodes 最多支持 100 个元素"
 }
 ```
 

@@ -277,6 +277,8 @@ async def get_celltype2celltype(
         nodes_list = _parse_comma_separated(nodes)
         if not nodes_list:
             raise HTTPException(status_code=400, detail="nodes 参数不能为空")
+        if len(nodes_list) > 100:
+            raise HTTPException(status_code=400, detail="nodes 最多支持 100 个元素")
 
         # 4. 获取 KG 对象
         xener_engine = get_xener_engine()
