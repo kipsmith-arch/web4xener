@@ -15,7 +15,7 @@ from backend.api.routes import results
 from backend.api.routes import refine
 from backend.api.routes import websocket
 from backend.api.routes import kg
-from backend.api.routes import file_browser
+from backend.api.routes import public_file
 from backend.core.xener_engine import get_xener_engine
 from backend.core.config import settings
 from backend.services.scheduler import task_runner
@@ -101,7 +101,7 @@ app.include_router(results.router)
 app.include_router(refine.router)
 app.include_router(websocket.router)
 app.include_router(kg.router)
-app.include_router(file_browser.router)
+app.include_router(public_file.router)
 
 # ------------------------------------------------------------------------------
 # 前端静态文件托管 (SPA 单页应用)
