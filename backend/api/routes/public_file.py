@@ -22,7 +22,7 @@ SAFE_FILENAME_PATTERN = re.compile(r'^[\w\-\. ]+$')
 
 def _get_public_root() -> Path:
     """获取文件下载根目录，不存在则返回 None"""
-    root = settings.get_browse_root_dir()
+    root = settings.get_public_file_dir()
     return root
 
 
@@ -71,7 +71,7 @@ async def download_file(file: str = Query(..., description="要下载的文件�
     if public_root is None:
         raise HTTPException(
             status_code=503,
-            detail="文件下载功能未配置，请联系管理员设置 BROWSE_ROOT_DIR"
+            detail="文件下载功能未配置，请联系管理员设置 PUBLIC_FILE_DIR"
         )
 
     # 验证文件名
