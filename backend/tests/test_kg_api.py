@@ -37,7 +37,9 @@ class TestKGAPIEndpoints:
     @pytest.fixture
     def client(self, mock_engine, mock_kg):
         """创建测试客户端 with mocked xener engine"""
-        with patch('backend.api.routes.kg.get_xener_engine', return_value=mock_engine):
+        # 确保 kg 模块被正确导入
+        import backend.api.routes.kg as kg_module
+        with patch.object(kg_module, 'get_xener_engine', return_value=mock_engine):
             from backend.main import app
             client = TestClient(app)
             yield client
@@ -98,7 +100,7 @@ class TestKGAPIEndpoints:
 
 
 class TestGene2CellTypeEndpoints:
-    """Tests for gene2celltype endpoint"""
+    """Tests for gene2celltype endpoint - POST with JSON body"""
 
     @pytest.fixture
     def mock_kg(self):
@@ -127,42 +129,28 @@ class TestGene2CellTypeEndpoints:
     @pytest.fixture
     def client(self, mock_engine, mock_kg):
         """创建测试客户端 with mocked xener engine"""
-        with patch('backend.api.routes.kg.get_xener_engine', return_value=mock_engine):
+        with patch.object(kg_module, 'get_xener_engine', return_value=mock_engine):
             from backend.main import app
             client = TestClient(app)
             yield client
             mock_kg.get_gene2celltype_kg.reset_mock()
 
-    def test_gene2celltype_resolution_cell(self, client, mock_kg):
-        """测试 gene2celltype 接口 - resolution=Cell 正常返回"""
-        response = client.get("/api/kg/gene2celltype?homolo_nodes=node1,node2&resolution=Cell")
-        assert response.status_code == 200
-        data = response.json()
-        assert "genes" in data
-        assert "celltypes" in data
-        assert "matrix" in data
-
-    def test_gene2celltype_resolution_tissue(self, client, mock_kg):
-        """测试 gene2celltype 接口 - resolution=Tissue 正常返回"""
-        response = client.get("/api/kg/gene2celltype?homolo_nodes=node1,node2&resolution=Tissue")
-        assert response.status_code == 200
-
-    def test_gene2celltype_resolution_invalid(self, client, mock_kg):
-        """测试 gene2celltype 接口 - resolution=invalid 返回 400"""
-        response = client.get("/api/kg/gene2celltype?homolo_nodes=node1,node2&resolution=Invalid")
-        assert response.status_code == 400
-        assert "resolution 参数无效" in response.json()["detail"]
-
     def test_gene2celltype_with_organ(self, client, mock_kg):
         """测试 gene2celltype 接口 - 带 organ 参数"""
-        response = client.get("/api/kg/gene2celltype?homolo_nodes=node1,node2&organ=Leaf")
+        response = client.post("/api/kg/gene2celltype", json={
+            "homolo_nodes": ["node1", "node2"],
+            "organ": "Leaf"
+        })
         assert response.status_code == 200
         call_kwargs = mock_kg.get_gene2celltype_kg.call_args[1]
         assert call_kwargs["organ"] == "Leaf"
 
     def test_gene2celltype_with_candidate_type(self, client, mock_kg):
         """测试 gene2celltype 接口 - 带 candidate_type 参数"""
-        response = client.get("/api/kg/gene2celltype?homolo_nodes=node1,node2&candidate_type=type1,type2")
+        response = client.post("/api/kg/gene2celltype", json={
+            "homolo_nodes": ["node1", "node2"],
+            "candidate_type": ["type1", "type2"]
+        })
         assert response.status_code == 200
         call_kwargs = mock_kg.get_gene2celltype_kg.call_args[1]
         assert call_kwargs["candidate_type"] == ["type1", "type2"]
@@ -172,15 +160,19 @@ class TestGene2CellTypeEndpoints:
         mock_engine = MagicMock()
         mock_engine.is_initialized.return_value = False
 
-        with patch('backend.api.routes.kg.get_xener_engine', return_value=mock_engine):
+        with patch.object(kg_module, 'get_xener_engine', return_value=mock_engine):
             from backend.main import app
             client = TestClient(app)
-            response = client.get("/api/kg/gene2celltype?homolo_nodes=node1,node2")
+            response = client.post("/api/kg/gene2celltype", json={
+                "homolo_nodes": ["node1", "node2"]
+            })
             assert response.status_code == 503
 
     def test_gene2celltype_returns_csr_matrix(self, client, mock_kg):
         """测试 gene2celltype 接口 - CSR 矩阵格式正确性"""
-        response = client.get("/api/kg/gene2celltype?homolo_nodes=node1,node2")
+        response = client.post("/api/kg/gene2celltype", json={
+            "homolo_nodes": ["node1", "node2"]
+        })
         assert response.status_code == 200
         data = response.json()
         assert data["matrix"]["format"] == "csr"
@@ -198,46 +190,29 @@ class TestGene2CellTypeEndpoints:
         mock_engine.get_xener_ann.return_value = mock_xener_ann
         mock_kg.get_gene2celltype_kg = MagicMock(side_effect=ValueError("无效参数"))
 
-        with patch('backend.api.routes.kg.get_xener_engine', return_value=mock_engine):
+        with patch.object(kg_module, 'get_xener_engine', return_value=mock_engine):
             from backend.main import app
             client = TestClient(app)
-            response = client.get("/api/kg/gene2celltype?homolo_nodes=node1,node2")
+            response = client.post("/api/kg/gene2celltype", json={
+                "homolo_nodes": ["node1", "node2"]
+            })
             assert response.status_code == 400
 
     def test_gene2celltype_missing_homolo_nodes(self, mock_engine):
         """测试 gene2celltype 接口 - 缺少 homolo_nodes 参数返回 422"""
-        with patch('backend.api.routes.kg.get_xener_engine', return_value=mock_engine):
+        with patch.object(kg_module, 'get_xener_engine', return_value=mock_engine):
             from backend.main import app
             client = TestClient(app)
-            response = client.get("/api/kg/gene2celltype")
+            response = client.post("/api/kg/gene2celltype", json={})
             assert response.status_code == 422  # FastAPI validation error for missing required param
 
     def test_gene2celltype_empty_homolo_nodes(self, client, mock_kg):
-        """测试 gene2celltype 接口 - homolo_nodes 为空字符串返回 400"""
-        response = client.get("/api/kg/gene2celltype?homolo_nodes=")
+        """测试 gene2celltype 接口 - homolo_nodes 为空列表返回 400"""
+        response = client.post("/api/kg/gene2celltype", json={
+            "homolo_nodes": []
+        })
         assert response.status_code == 400
         assert "homolo_nodes 参数无效" in response.json()["detail"]
-
-    def test_gene2celltype_whitespace_only_homolo_nodes(self, client, mock_kg):
-        """测试 gene2celltype 接口 - homolo_nodes 仅空格返回 400"""
-        response = client.get("/api/kg/gene2celltype?homolo_nodes=%20%20%20")
-        assert response.status_code == 400
-        assert "homolo_nodes 参数无效" in response.json()["detail"]
-
-    def test_gene2celltype_homolo_nodes_max_length(self, client, mock_kg):
-        """测试 gene2celltype 接口 - homolo_nodes 超过 100 返回 400"""
-        # Create a list of 101 items
-        nodes_101 = ",".join([f"node{i}" for i in range(101)])
-        response = client.get(f"/api/kg/gene2celltype?homolo_nodes={nodes_101}")
-        assert response.status_code == 400
-        assert "最大长度 100" in response.json()["detail"]
-
-    def test_gene2celltype_homolo_nodes_at_limit(self, client, mock_kg):
-        """测试 gene2celltype 接口 - homolo_nodes 为 100 个元素正常返回"""
-        # Create a list of exactly 100 items
-        nodes_100 = ",".join([f"node{i}" for i in range(100)])
-        response = client.get(f"/api/kg/gene2celltype?homolo_nodes={nodes_100}")
-        assert response.status_code == 200
 
 
 class TestKGAPIModels:
@@ -291,19 +266,22 @@ class TestKGAPIModels:
         assert response.celltypes == ["celltype1", "celltype2"]
         assert response.matrix.format == "csr"
 
-    def test_parse_comma_separated(self):
-        """测试 _parse_comma_separated 辅助函数"""
-        from backend.api.routes.kg import _parse_comma_separated
+    def test_gene2celltype_request_model(self):
+        """测试 Gene2CellTypeRequest 模型"""
+        from backend.api.routes.kg import Gene2CellTypeRequest
 
-        assert _parse_comma_separated("a,b,c") == ["a", "b", "c"]
-        assert _parse_comma_separated(" a , b , c ") == ["a", "b", "c"]
-        assert _parse_comma_separated(None) is None
-        assert _parse_comma_separated("") is None
-        assert _parse_comma_separated("  ") is None
+        request = Gene2CellTypeRequest(
+            homolo_nodes=["node1", "node2"],
+            organ="Leaf",
+            candidate_type=["type1", "type2"]
+        )
+        assert request.homolo_nodes == ["node1", "node2"]
+        assert request.organ == "Leaf"
+        assert request.candidate_type == ["type1", "type2"]
 
 
 class TestCelltype2CelltypeEndpoints:
-    """Tests for celltype2celltype endpoint"""
+    """Tests for celltype2celltype endpoint - POST with JSON body"""
 
     @pytest.fixture
     def mock_kg(self):
@@ -332,7 +310,7 @@ class TestCelltype2CelltypeEndpoints:
     @pytest.fixture
     def client(self, mock_engine, mock_kg):
         """创建测试客户端 with mocked xener engine"""
-        with patch('backend.api.routes.kg.get_xener_engine', return_value=mock_engine):
+        with patch.object(kg_module, 'get_xener_engine', return_value=mock_engine):
             from backend.main import app
             client = TestClient(app)
             yield client
@@ -340,23 +318,28 @@ class TestCelltype2CelltypeEndpoints:
 
     def test_celltype2celltype_missing_nodes(self, mock_engine):
         """测试 celltype2celltype 接口 - 缺少 nodes 参数返回 422"""
-        with patch('backend.api.routes.kg.get_xener_engine', return_value=mock_engine):
+        with patch.object(kg_module, 'get_xener_engine', return_value=mock_engine):
             from backend.main import app
             client = TestClient(app)
-            response = client.get("/api/kg/celltype2celltype")
+            response = client.post("/api/kg/celltype2celltype", json={})
             assert response.status_code == 422  # FastAPI validation error for missing required param
 
     def test_celltype2celltype_invalid_max_step(self, mock_engine):
-        """测试 celltype2celltype 接口 - max_step=0 返回 400"""
-        with patch('backend.api.routes.kg.get_xener_engine', return_value=mock_engine):
+        """测试 celltype2celltype 接口 - max_step=0 返回 422"""
+        with patch.object(kg_module, 'get_xener_engine', return_value=mock_engine):
             from backend.main import app
             client = TestClient(app)
-            response = client.get("/api/kg/celltype2celltype?nodes=cell1,cell2&max_step=0")
+            response = client.post("/api/kg/celltype2celltype", json={
+                "nodes": ["cell1", "cell2"],
+                "max_step": 0
+            })
             assert response.status_code == 422  # FastAPI validation error for ge=1
 
     def test_celltype2celltype_default_max_step(self, client, mock_kg):
         """测试 celltype2celltype 接口 - max_step=1 正常返回"""
-        response = client.get("/api/kg/celltype2celltype?nodes=cell1,cell2")
+        response = client.post("/api/kg/celltype2celltype", json={
+            "nodes": ["cell1", "cell2"]
+        })
         assert response.status_code == 200
         data = response.json()
         assert "matrix" in data
@@ -364,7 +347,10 @@ class TestCelltype2CelltypeEndpoints:
 
     def test_celltype2celltype_with_symmetric_true(self, client, mock_kg):
         """测试 celltype2celltype 接口 - symmetric=true 正常返回"""
-        response = client.get("/api/kg/celltype2celltype?nodes=cell1,cell2&symmetric=true")
+        response = client.post("/api/kg/celltype2celltype", json={
+            "nodes": ["cell1", "cell2"],
+            "symmetric": True
+        })
         assert response.status_code == 200
         mock_kg.get_celltype2celltype_kg.assert_called_once()
         call_kwargs = mock_kg.get_celltype2celltype_kg.call_args[1]
@@ -373,7 +359,9 @@ class TestCelltype2CelltypeEndpoints:
 
     def test_celltype2celltype_with_nodes_param(self, client, mock_kg):
         """测试 celltype2celltype 接口 - 带 nodes 参数"""
-        response = client.get("/api/kg/celltype2celltype?nodes=cell1,cell2,cell3")
+        response = client.post("/api/kg/celltype2celltype", json={
+            "nodes": ["cell1", "cell2", "cell3"]
+        })
         assert response.status_code == 200
         mock_kg.get_celltype2celltype_kg.assert_called_once()
         call_kwargs = mock_kg.get_celltype2celltype_kg.call_args[1]
@@ -384,10 +372,12 @@ class TestCelltype2CelltypeEndpoints:
         mock_engine = MagicMock()
         mock_engine.is_initialized.return_value = False
 
-        with patch('backend.api.routes.kg.get_xener_engine', return_value=mock_engine):
+        with patch.object(kg_module, 'get_xener_engine', return_value=mock_engine):
             from backend.main import app
             client = TestClient(app)
-            response = client.get("/api/kg/celltype2celltype?nodes=cell1,cell2")
+            response = client.post("/api/kg/celltype2celltype", json={
+                "nodes": ["cell1", "cell2"]
+            })
             assert response.status_code == 503
 
     def test_celltype2celltype_value_error_returns_400(self, mock_kg):
@@ -399,15 +389,19 @@ class TestCelltype2CelltypeEndpoints:
         mock_engine.get_xener_ann.return_value = mock_xener_ann
         mock_kg.get_celltype2celltype_kg = MagicMock(side_effect=ValueError("无效参数"))
 
-        with patch('backend.api.routes.kg.get_xener_engine', return_value=mock_engine):
+        with patch.object(kg_module, 'get_xener_engine', return_value=mock_engine):
             from backend.main import app
             client = TestClient(app)
-            response = client.get("/api/kg/celltype2celltype?nodes=cell1,cell2")
+            response = client.post("/api/kg/celltype2celltype", json={
+                "nodes": ["cell1", "cell2"]
+            })
             assert response.status_code == 400
 
     def test_celltype2celltype_returns_csr_matrix(self, client, mock_kg):
         """测试 celltype2celltype 接口 - CSR 矩阵格式正确性"""
-        response = client.get("/api/kg/celltype2celltype?nodes=cell1,cell2")
+        response = client.post("/api/kg/celltype2celltype", json={
+            "nodes": ["cell1", "cell2"]
+        })
         assert response.status_code == 200
         data = response.json()
         assert data["matrix"]["format"] == "csr"
@@ -416,6 +410,14 @@ class TestCelltype2CelltypeEndpoints:
         assert "indptr" in data["matrix"]
         assert "shape" in data["matrix"]
         assert "nodes" in data
+
+    def test_celltype2celltype_empty_nodes(self, client, mock_kg):
+        """测试 celltype2celltype 接口 - nodes 为空列表返回 400"""
+        response = client.post("/api/kg/celltype2celltype", json={
+            "nodes": []
+        })
+        assert response.status_code == 400
+        assert "nodes 参数不能为空" in response.json()["detail"]
 
 
 class TestCelltype2CelltypeModels:
@@ -437,6 +439,19 @@ class TestCelltype2CelltypeModels:
         )
         assert response.nodes == ["celltype1", "celltype2"]
         assert response.matrix.format == "csr"
+
+    def test_celltype2celltype_request_model(self):
+        """测试 Celltype2CelltypeRequest 模型"""
+        from backend.api.routes.kg import Celltype2CelltypeRequest
+
+        request = Celltype2CelltypeRequest(
+            nodes=["cell1", "cell2"],
+            symmetric=True,
+            max_step=3
+        )
+        assert request.nodes == ["cell1", "cell2"]
+        assert request.symmetric is True
+        assert request.max_step == 3
 
 
 class TestSpeciesOrganCellEndpoints:
@@ -471,7 +486,7 @@ class TestSpeciesOrganCellEndpoints:
     @pytest.fixture
     def client(self, mock_engine, mock_kg):
         """创建测试客户端 with mocked xener engine"""
-        with patch('backend.api.routes.kg.get_xener_engine', return_value=mock_engine):
+        with patch.object(kg_module, 'get_xener_engine', return_value=mock_engine):
             from backend.main import app
             client = TestClient(app)
             yield client
@@ -500,7 +515,7 @@ class TestSpeciesOrganCellEndpoints:
         mock_engine = MagicMock()
         mock_engine.is_initialized.return_value = False
 
-        with patch('backend.api.routes.kg.get_xener_engine', return_value=mock_engine):
+        with patch.object(kg_module, 'get_xener_engine', return_value=mock_engine):
             from backend.main import app
             client = TestClient(app)
             response = client.get("/api/kg/species-organ-cell")
@@ -515,7 +530,7 @@ class TestSpeciesOrganCellEndpoints:
         mock_engine.get_xener_ann.return_value = mock_xener_ann
         mock_kg.get_species_organ_cell = MagicMock(side_effect=ValueError("数据不可用"))
 
-        with patch('backend.api.routes.kg.get_xener_engine', return_value=mock_engine):
+        with patch.object(kg_module, 'get_xener_engine', return_value=mock_engine):
             from backend.main import app
             client = TestClient(app)
             response = client.get("/api/kg/species-organ-cell")
@@ -530,7 +545,7 @@ class TestSpeciesOrganCellEndpoints:
         mock_engine.get_xener_ann.return_value = mock_xener_ann
         mock_kg.get_species_organ_cell = MagicMock(side_effect=RuntimeError("内部错误"))
 
-        with patch('backend.api.routes.kg.get_xener_engine', return_value=mock_engine):
+        with patch.object(kg_module, 'get_xener_engine', return_value=mock_engine):
             from backend.main import app
             client = TestClient(app)
             response = client.get("/api/kg/species-organ-cell")

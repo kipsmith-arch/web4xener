@@ -25,9 +25,9 @@ Story 11.1 完成了计数类接口封装，Story 11.2 完成了基因-细胞类
 
 ## Acceptance Criteria
 
-1. [AC1] GET `/api/kg/celltype2celltype` 支持查询参数 `nodes` (必填，list[str])
-2. [AC2] GET `/api/kg/celltype2celltype` 支持查询参数 `symmetric` (可选，bool，默认 false)
-3. [AC3] GET `/api/kg/celltype2celltype` 支持查询参数 `max_step` (可选，int，默认 1，最大 100)
+1. [AC1] POST `/api/kg/celltype2celltype` 支持请求体 `nodes` (必填，list[str])
+2. [AC2] POST `/api/kg/celltype2celltype` 支持请求体 `symmetric` (可选，bool，默认 false)
+3. [AC3] POST `/api/kg/celltype2celltype` 支持请求体 `max_step` (可选，int，默认 1，最大 100)
 4. [AC4] 返回格式为 CSR JSON 序列化: `{ "matrix": { "format": "csr", "data": [...], "indices": [...], "indptr": [...], "shape": [...] }, "nodes": [...] }`
 5. [AC5] 未提供 nodes 参数时返回 `400 Bad Request`
 6. [AC6] max_step 为非正数时返回 `400 Bad Request`
@@ -66,14 +66,14 @@ Story 11.1 完成了计数类接口封装，Story 11.2 完成了基因-细胞类
 **端点: 获取细胞类型-细胞类型关联矩阵**
 
 ```
-GET /api/kg/celltype2celltype
+POST /api/kg/celltype2celltype
 ```
 
 | 参数 | 类型 | 位置 | 必填 | 说明 |
 |------|------|------|------|------|
-| nodes | list[str] | query | 是 | 细胞类型节点列表，逗号分隔，最多 100 个 |
-| symmetric | bool | query | 否 | 是否对称，默认为 false |
-| max_step | int | query | 否 | 最大步长，默认为 1，最大 100 |
+| nodes | list[str] | body | 是 | 细胞类型节点列表，必选非空 |
+| symmetric | bool | body | 否 | 是否对称，默认为 false |
+| max_step | int | body | 否 | 最大步长，默认为 1，最大 100 |
 
 **成功响应 (200):**
 ```json
@@ -120,6 +120,12 @@ GET /api/kg/celltype2celltype
 ### Pydantic 模型设计
 
 ```python
+class Celltype2CelltypeRequest(BaseModel):
+    """细胞类型-细胞类型关联矩阵请求"""
+    nodes: List[str] = Field(..., description="细胞类型节点列表，必选非空")
+    symmetric: bool = Field(False, description="是否对称")
+    max_step: int = Field(1, ge=1, le=100, description="最大步长")
+
 class Celltype2CelltypeResponse(BaseModel):
     """细胞类型-细胞类型关联矩阵响应"""
     matrix: CSRMatrix  # 复用 Story 11.2 定义的 CSRMatrix

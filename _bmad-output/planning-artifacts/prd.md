@@ -166,8 +166,8 @@ Xener是一个用于单细胞转录组数据分析的生物信息学算法工具
 |------|------|------|
 | `/api/kg/genecount/{celltype}` | GET | 获取指定细胞类型的基因计数 |
 | `/api/kg/celltypecount/{gene}` | GET | 获取指定基因的细胞类型计数 |
-| `/api/kg/gene2celltype` | GET | 基因→细胞类型图谱查询 |
-| `/api/kg/celltype2celltype` | GET | 细胞类型→细胞类型关系查询 |
+| `/api/kg/gene2celltype` | POST | 基因→细胞类型图谱查询 |
+| `/api/kg/celltype2celltype` | POST | 细胞类型→细胞类型关系查询 |
 | `/api/kg/species-organ-cell` | GET | 获取物种-器官-细胞层级数据 |
 
 ##### 请求/响应格式
@@ -181,11 +181,11 @@ Xener是一个用于单细胞转录组数据分析的生物信息学算法工具
 - Response: `{ "count": <int> }`
 
 **get_gene2celltype_kg**
-- Query Parameters:
-  - `homolo_nodes`: `list[str]` (可选)
+- Request Body (JSON):
+  - `homolo_nodes`: `list[str]` (必填)
   - `organ`: `str` (可选)
   - `resolution`: `"Cell" | "Tissue"` (默认 "Cell")
-  - `condidate_type`: `list[str]` (可选)
+  - `candidate_type`: `list[str]` (可选)
 - Response:
 ```json
 {
@@ -202,7 +202,7 @@ Xener是一个用于单细胞转录组数据分析的生物信息学算法工具
 ```
 
 **get_celltype2celltype_kg**
-- Query Parameters:
+- Request Body (JSON):
   - `nodes`: `list[str]` (必填)
   - `symmetric`: `bool` (默认 false)
   - `max_step`: `int` (默认 1)
