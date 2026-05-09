@@ -25,6 +25,7 @@ So that 任务可以被正确执行。
 **When** 后端接收用户上传的文件
 **Then** 将用户上传的h5ad文件保存为 {label}/{label}.h5ad
 **And** 将用户上传的fasta文件保存为 {label}/{xxx}.fasta
+**And** 备份原始h5ad文件为 {label}/{task_id}_raw.h5ad (即 {label}_raw.h5ad)
 
 ### AC3: 配置文件生成
 
@@ -183,6 +184,7 @@ class TaskSubmitResponse(BaseModel):
    ```
    USER_DATA/{label}/
    ├── {label}.h5ad          # 用户上传的h5ad文件
+   ├── {label}_raw.h5ad      # 原始h5ad文件备份(用于存档)
    ├── {xxx}.fasta           # 用户上传的fasta文件
    ├── data_info.yaml        # 任务配置文件
    └── output/               # 输出目录
@@ -349,6 +351,7 @@ BMad Dev Story Agent (Trae IDE)
 - 实现了后端任务提交API `/api/tasks` POST 端点
 - 实现了工作区目录创建逻辑 (USER_DATA/{label}/)
 - 实现了文件复制逻辑 (从临时目录复制到工作区)
+- 实现了 h5ad 原始文件备份逻辑 ({label}_raw.h5ad)
 - 实现了 data_info.yaml 配置文件生成
 - 实现了前端任务提交集成，调用后端API创建任务
 - 编写了后端单元测试，19个测试全部通过
@@ -357,7 +360,7 @@ BMad Dev Story Agent (Trae IDE)
 ### File List
 
 - backend/models/task.py (新增)
-- backend/services/task_service.py (新增)
+- backend/services/task_service.py (新增 + 添加raw h5ad备份)
 - backend/api/routes/tasks.py (新增)
 - backend/tests/test_task_service.py (新增)
 - backend/main.py (修改 - 注册tasks路由)
@@ -368,6 +371,7 @@ BMad Dev Story Agent (Trae IDE)
 
 - 2026-04-13: Story 2.3 实现完成，所有任务完成，状态更新为 review
 - 2026-04-13: 代码审查通过，状态更新为 done
+- 2026-05-09: 添加 h5ad 原始文件备份功能 ({label}_raw.h5ad)
 
 ---
 

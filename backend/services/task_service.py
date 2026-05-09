@@ -98,6 +98,11 @@ class TaskService:
             shutil.copy2(h5ad_temp, h5ad_dest)
             logger.info(f"Copied h5ad from {h5ad_temp} to {h5ad_dest}")
 
+            # 备份原始h5ad文件为 {task_id}_raw.h5ad
+            raw_h5ad_dest = workspace_path / f"{label}_raw.h5ad"
+            shutil.copy2(h5ad_dest, raw_h5ad_dest)
+            logger.info(f"Backed up raw h5ad to {raw_h5ad_dest}")
+
             shutil.copy2(fasta_temp, fasta_dest)
             logger.info(f"Copied fasta from {fasta_temp} to {fasta_dest}")
 

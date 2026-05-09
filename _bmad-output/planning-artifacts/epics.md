@@ -256,6 +256,7 @@ So that 任务可以被正确执行。
 **When** 后端接收到提交请求
 **Then** 在USER_DATA目录下创建以标签命名的文件夹
 **And** 将用户上传的h5ad文件保存为 {label}/{label}.h5ad
+**And** 备份原始h5ad文件为 {label}/{label}_raw.h5ad
 **And** 将用户上传的fasta文件保存为 {label}/{xxx}.fasta
 **And** 创建output子目录 {label}/output/
 **And** 生成data_info.yaml配置文件，包含:
