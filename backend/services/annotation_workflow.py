@@ -513,7 +513,7 @@ class AnnotationWorkflow:
                 xener_ann = xener_engine.get_xener_ann()
                 cluster2celltype, cluster2max_initweight_celltype, celltype_weight, cluster_celltype_ann, homolo2celltype = xener_ann.cell_annotation(
                     topk_markers, annotation_info_path, organ,
-                    threshold, candidate_annotation, save=False,
+                    threshold, candidate_annotation, 
                     mode=mode, decay_factor=decay_factor)
 
                 if celltype_weight is None or homolo2celltype is None:

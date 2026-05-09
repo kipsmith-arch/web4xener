@@ -80,11 +80,6 @@ class RefineService:
             refine_output_path = outdir / 'refine_output'
             refine_output_path.mkdir(parents=True, exist_ok=True)
 
-            # 读取 h5ad 文件
-            import scanpy as sc
-            logger.info(f"读取h5ad文件: {h5ad_path}")
-            adata = sc.read_h5ad(str(h5ad_path))
-
             # 读取 xener_result.zip 获取子簇数据
             xener_result_path = outdir / 'xener_result.zip'
             if xener_result_path.exists():
@@ -108,6 +103,14 @@ class RefineService:
             logger.info(f"执行细分分析: cluster={cluster_id}, celltypes={celltypes}")
             xener_engine = self._get_xener_engine()
             xener_ann = xener_engine.get_xener_ann()
+
+            # 读取 h5ad 文件
+            logger.info(f"读取h5ad文件: {h5ad_path}")
+            adata = xener_ann.read_h5ad(str(h5ad_path))
+            
+            from xener.utils.logger import add_file_handler, logger as xener_logger
+            log_file = outdir / "refine.log"
+            add_file_handler(xener_logger, log_file, disable_console=True, overwrite=False)
 
             xener_ann.refine_single_cluster(
                 adata,
