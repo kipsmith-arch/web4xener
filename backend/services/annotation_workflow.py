@@ -1,5 +1,6 @@
 import yaml
 import logging
+import threading
 from pathlib import Path
 from typing import Dict, Any
 import pandas as pd
@@ -89,6 +90,18 @@ class AnnotationWorkflow:
         logger.info(f"保存h5ad文件: {h5ad_path}")
         xener_ann.write_h5ad(adata, h5ad_path)
 
+    def _save_adata_background(self, xener_ann: Any, adata: Any, h5ad_path: str) -> None:
+        """后台线程保存 h5ad，失败仅记录日志不中断流水线"""
+
+        def _save():
+            try:
+                self._save_adata(xener_ann, adata, h5ad_path)
+                logger.info("后台 h5ad 保存完成")
+            except Exception as e:
+                logger.error(f"后台 h5ad 保存失败: {e}")
+
+        threading.Thread(target=_save, daemon=True, name="h5ad-save").start()
+
     def _prepare_workspace(self, label: str, config: Dict[str, Any]):
         """准备工作空间：验证路径、创建目录、设置日志"""
         non_model_h5ad = config.get('non_model_h5ad', None)
@@ -130,12 +143,36 @@ class AnnotationWorkflow:
             self._compute_leiden(adata, config)
             self._compute_umap(adata)
 
-            self._save_adata(xener_ann, adata, str(h5ad_path))
-
             cluster_key = config['cluster_key']
+
+            # h5ad 保存移入后台线程（不阻塞流水线）
+            self._save_adata_background(xener_ann, adata, str(h5ad_path))
+
+            # 使用内存 adata 计算 markers（消除 write-read 往返）
+            logger.info("获取标记基因（内存中计算）")
+            marker_gene = xener_ann.get_markers(adata, cluster_key)
+            markers_file = outdir / 'markers.zip'
+            marker_gene.to_csv(markers_file, index=False)
+            config['marker_gene'] = str(markers_file)
+            logger.info(f"标记基因已保存到: {markers_file}")
+
+            # 预生成 xener_result.zip（UMAP 坐标 + cluster_key 列）
+            umap_df = pd.DataFrame(
+                adata.obsm['X_umap'],
+                columns=['UMAP_1', 'UMAP_2'],
+                index=adata.obs_names
+            )
+            result_df = pd.concat(
+                [umap_df, adata.obs[[cluster_key]].copy()], axis=1
+            )
+            xener_result_file = outdir / 'xener_result.zip'
+            result_df.to_csv(xener_result_file)
+            logger.info(f"xener_result.zip 初始版本已保存到: {xener_result_file}")
+
             logger.info(f"初始化任务完成, cluster_key: {cluster_key}")
 
-            config['status'] = 'get_markers'
+            # 跳过 get_markers 步骤，直达 get_gene_weight
+            config['status'] = 'get_gene_weight'
             config['error_msg'] = ''
 
             self._save_config(label, config)
@@ -145,6 +182,7 @@ class AnnotationWorkflow:
                 "label": label,
                 "status": config['status'],
                 "cluster_key": cluster_key,
+                "marker_gene_file": str(markers_file),
                 "message": "初始化任务完成"
             }
 
@@ -167,6 +205,7 @@ class AnnotationWorkflow:
             }
 
     def get_markers(self, label: str) -> Dict[str, Any]:
+        """断点恢复专用：正常流水线已跳过此步骤，仅当 markers.zip 缺失时重新计算"""
         config = None
         try:
             config = self._load_config(label)
@@ -176,17 +215,15 @@ class AnnotationWorkflow:
 
             outdir, xener_ann, h5ad_path = self._prepare_workspace(label, config)
 
-            logger.info(f"读取h5ad文件: {h5ad_path}")
-            adata = xener_ann.read_h5ad(str(h5ad_path))
-
             cluster_key = config.get('cluster_key', 'leiden')
-            logger.info("获取标记基因")
 
             marker_gene_path = config.get('marker_gene', None)
             if marker_gene_path and Path(marker_gene_path).exists():
                 logger.info(f"读取已存在的标记基因文件: {marker_gene_path}")
                 marker_gene = pd.read_csv(marker_gene_path)
             else:
+                logger.info("markers.zip 不存在，重新读取 h5ad 计算标记基因")
+                adata = xener_ann.read_h5ad(str(h5ad_path))
                 marker_gene = xener_ann.get_markers(adata, cluster_key)
                 markers_file = outdir / 'markers.zip'
                 marker_gene.to_csv(markers_file, index=False)
@@ -588,10 +625,6 @@ class AnnotationWorkflow:
             self._save_config(label, config)
 
             user_data_dir = settings.get_user_data_dir()
-            outdir, xener_ann, h5ad_path = self._prepare_workspace(label, config)
-
-            logger.info("保存结果")
-            adata = xener_ann.read_h5ad(str(h5ad_path))
 
             cluster_key = config.get('cluster_key', 'leiden')
             cluster2celltype_path = config.get('cluster2celltype', None)
@@ -604,23 +637,38 @@ class AnnotationWorkflow:
             with open(cluster2celltype_path, 'r', encoding='utf-8') as f:
                 cluster2celltype = yaml.safe_load(f)
 
-            # 将cluster_key列和xener列写入adata.obs
-            # 由于cluster2celltype的key必定为string，所以adata.obs[cluster_key]必须为string类型
-            adata.obs[cluster_key] = adata.obs[cluster_key].astype(str)
-            adata.obs['xener'] = adata.obs[cluster_key].map(cluster2celltype)
+            outdir = user_data_dir / config['outdir']
+            self._validate_path(outdir, user_data_dir, 'outdir')
+            outdir.mkdir(parents=True, exist_ok=True)
 
-            # 生成UMAP坐标数据
-            umap_df = pd.DataFrame(
-                adata.obsm['X_umap'],
-                columns=['UMAP_1', 'UMAP_2'],
-                index=adata.obs_names
-            )
-
-            # 读取cluster_key和xener列，合并到umap_df
-            result_df = pd.concat([umap_df, adata.obs[[cluster_key, 'xener']].copy()], axis=1)
-
-            # 保存xener_result.zip
             xener_result_file = outdir / 'xener_result.zip'
+
+            if xener_result_file.exists():
+                # 优化路径：读取小 CSV 追加 xener 列，不再读取 h5ad
+                logger.info("从 xener_result.zip 缓存读取（跳过 h5ad）")
+                result_df = pd.read_csv(xener_result_file, index_col=0)
+                result_df[cluster_key] = result_df[cluster_key].astype(str)
+                result_df['xener'] = result_df[cluster_key].map(cluster2celltype)
+            else:
+                # 回退路径：旧任务 init 未预生成 xener_result.zip，读 h5ad 提取
+                logger.info("xener_result.zip 不存在，回退到读取 h5ad")
+                _, xener_ann, h5ad_path = self._prepare_workspace(label, config)
+
+                adata = xener_ann.read_h5ad(str(h5ad_path))
+
+                adata.obs[cluster_key] = adata.obs[cluster_key].astype(str)
+                adata.obs['xener'] = adata.obs[cluster_key].map(cluster2celltype)
+
+                umap_df = pd.DataFrame(
+                    adata.obsm['X_umap'],
+                    columns=['UMAP_1', 'UMAP_2'],
+                    index=adata.obs_names
+                )
+                result_df = pd.concat(
+                    [umap_df, adata.obs[[cluster_key, 'xener']].copy()], axis=1
+                )
+
+            # 写入最终 xener_result.zip（包含 UMAP_1, UMAP_2, cluster_key, xener）
             result_df.to_csv(xener_result_file)
             logger.info(f"xener结果已保存到: {xener_result_file}")
 
