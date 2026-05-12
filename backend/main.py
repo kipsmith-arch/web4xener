@@ -15,6 +15,7 @@ from backend.api.routes import results
 from backend.api.routes import refine
 from backend.api.routes import websocket
 from backend.api.routes import kg
+from backend.api.routes import auth
 from backend.api.routes import public_file
 from backend.core.xener_engine import get_xener_engine
 from backend.core.config import settings
@@ -109,6 +110,7 @@ app.include_router(results.router)
 app.include_router(refine.router)
 app.include_router(websocket.router)
 app.include_router(kg.router)
+app.include_router(auth.router)
 app.include_router(public_file.router)
 
 # ------------------------------------------------------------------------------
