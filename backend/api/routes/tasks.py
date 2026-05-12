@@ -5,7 +5,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 import yaml
 
-from backend.models.task import TaskSubmitRequest, TaskSubmitResponse
+from backend.models.task_schemas import TaskSubmitRequest, TaskSubmitResponse
 from backend.services.task_service import task_service
 from backend.services.scheduler import task_runner
 from backend.core.config import settings

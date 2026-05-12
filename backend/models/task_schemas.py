@@ -1,0 +1,37 @@
+"""Pydantic schemas — 任务提交、响应、信息模型"""
+from typing import List, Optional
+
+from pydantic import BaseModel, Field
+
+
+class TaskSubmitRequest(BaseModel):
+    label: str = Field(..., description="任务标签")
+    organ: str = Field(..., description="组织类型")
+    model_species: List[str] = Field(..., description="参考物种列表")
+    cluster_key: str = Field(default="leiden", description="聚类键名")
+    h5ad_temp_path: str = Field(..., description="已上传h5ad文件的临时路径")
+    fasta_temp_path: str = Field(..., description="已上传fasta文件的临时路径")
+    h5ad_original_name: str = Field(..., description="h5ad原始文件名")
+    fasta_original_name: str = Field(..., description="fasta原始文件名")
+
+
+class TaskSubmitResponse(BaseModel):
+    success: bool
+    task_id: Optional[str] = None
+    label: Optional[str] = None
+    status: Optional[str] = None
+    message: str
+    data: Optional[dict] = None
+
+
+class TaskInfo(BaseModel):
+    label: str
+    organ: str
+    model_species: List[str]
+    cluster_key: str
+    non_model_fasta: str
+    non_model_h5ad: str
+    outdir: str
+    status: str = "queued"
+    error_msg: str = ""
+    submit_time: Optional[str] = None

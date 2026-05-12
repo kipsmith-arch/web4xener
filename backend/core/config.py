@@ -2,11 +2,14 @@
 集中配置模块
 所有配置必须通过此模块访问，避免重复 load_dotenv() 调用
 """
+import logging
 import sys
 from pathlib import Path
 
 from dotenv import load_dotenv
 from pydantic_settings import BaseSettings
+
+logger = logging.getLogger(__name__)
 
 # 唯一允许调用 load_dotenv() 的位置
 load_dotenv()
@@ -57,11 +60,41 @@ class Settings(BaseSettings):
     # 文件下载配置
     public_file_dir: str = ""            # 可下载文件的根目录（绝对路径）
 
+    # 数据库配置
+    database_url: str = ""               # postgresql+asyncpg://user:pass@host:5432/xener
+    redis_url: str = ""                  # redis://host:6379/0
+
+    # Redis 配置
+    redis_socket_timeout: int = 1
+    redis_socket_connect_timeout: int = 1
+
+    # 认证配置
+    jwt_secret: str = ""
+    jwt_expiration_days: int = 7
+
+    # 管理员配置
+    admin_emails: str = ""               # 逗号分隔的管理员邮箱列表
+    admin_password_hash: str = ""        # bcrypt 哈希的管理员密码
+
+    # 邮件配置
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
+    email_from: str = ""
+
     class Config:
         env_file = ".env"
         # 允许从环境变量覆盖字段（不区分大小写）
         case_sensitive = False
         extra = "allow"
+
+    def model_post_init(self, _context) -> None:
+        if not self.jwt_secret:
+            logger.warning(
+                "JWT_SECRET is empty. Authentication tokens will be insecure. "
+                "Set JWT_SECRET in .env to a random 64-char hex string."
+            )
 
     def get_user_data_dir(self) -> Path:
         """获取用户数据目录的绝对路径"""

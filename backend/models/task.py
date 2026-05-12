@@ -1,35 +1,38 @@
-from pydantic import BaseModel, Field
+"""SQLAlchemy Task ORM 模型"""
+import json
 from typing import List, Optional
 
+from sqlalchemy import Column, DateTime, ForeignKey, Integer, String, Text, func
 
-class TaskSubmitRequest(BaseModel):
-    label: str = Field(..., description="任务标签")
-    organ: str = Field(..., description="组织类型")
-    model_species: List[str] = Field(..., description="参考物种列表")
-    cluster_key: str = Field(default="leiden", description="聚类键名")
-    h5ad_temp_path: str = Field(..., description="已上传h5ad文件的临时路径")
-    fasta_temp_path: str = Field(..., description="已上传fasta文件的临时路径")
-    h5ad_original_name: str = Field(..., description="h5ad原始文件名")
-    fasta_original_name: str = Field(..., description="fasta原始文件名")
+from backend.core.database import Base
 
 
-class TaskSubmitResponse(BaseModel):
-    success: bool
-    task_id: Optional[str] = None
-    label: Optional[str] = None
-    status: Optional[str] = None
-    message: str
-    data: Optional[dict] = None
+class Task(Base):
+    __tablename__ = "tasks"
 
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    label = Column(String(255), unique=True, nullable=False, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=True, index=True)
+    visibility = Column(String(10), default="public")
+    organ = Column(String(255), nullable=True)
+    _model_species = Column("model_species", Text, nullable=True)
+    cluster_key = Column(String(255), default="leiden")
+    status = Column(String(50), default="queued", index=True)
+    error_msg = Column(Text, default="")
+    submit_time = Column(DateTime, server_default=func.now(), index=True)
+    outdir = Column(String(500), nullable=True)
+    non_model_fasta = Column(String(500), nullable=True)
+    non_model_h5ad = Column(String(500), nullable=True)
 
-class TaskInfo(BaseModel):
-    label: str
-    organ: str
-    model_species: List[str]
-    cluster_key: str
-    non_model_fasta: str
-    non_model_h5ad: str
-    outdir: str
-    status: str = "queued"
-    error_msg: str = ""
-    submit_time: Optional[str] = None
+    @property
+    def model_species(self) -> List[str]:
+        if self._model_species:
+            try:
+                return json.loads(self._model_species)
+            except (json.JSONDecodeError, TypeError):
+                return []
+        return []
+
+    @model_species.setter
+    def model_species(self, value: Optional[List[str]]):
+        self._model_species = json.dumps(value) if value is not None else None

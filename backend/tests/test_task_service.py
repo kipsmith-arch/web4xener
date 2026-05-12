@@ -9,7 +9,7 @@ from unittest.mock import patch, MagicMock
 import sys
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
-from backend.models.task import TaskSubmitRequest, TaskInfo
+from backend.models.task_schemas import TaskSubmitRequest, TaskInfo
 from backend.services.task_service import TaskService
 
 

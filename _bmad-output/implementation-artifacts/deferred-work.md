@@ -67,6 +67,14 @@
 - **缺少基因存在性的专门验证机制** — KG 接口缺少类似 `available_organ_set` 的基因验证集合，无法区分"基因不存在"和"基因存在但细胞类型计数为0"。需要 xener_ann KG 接口支持。
 - **无性能测试验证 AC5 (响应时间 < 1秒)** — 单元测试使用 mock 无法测量真实性能，需集成测试或压力测试。
 
+## Deferred from: code review of 12-1-postgresql-数据库初始化与数据模型 (2026-05-12)
+
+- **admin_emails 存为原始字符串** — Phase 2+ 管理功能实现时再加解析逻辑
+- **admin_password_hash 在配置中明文** — Story 12.3/12.8 处理管理员认证流程
+- **新任务只写 YAML 不同步 PostgreSQL** — Story 12-adapt-taskinfo 范围
+- **User 模型无 password_hash 字段** — 按 spec 设计，Phase 1 仅管理员通过配置文件认证
+- **.env.example 缺少尾部换行** — pre-existing，非本次变更引入
+
 ## Deferred from: code review of 11-5-IP并发控制中间件 (2026-05-04)
 
 - **Retry-After 硬编码为 "60" 而非动态计算** — `backend/middleware/rate_limit.py` 中限流超限响应的 `Retry-After` 头硬编码为 "60"，未根据限流窗口动态计算。规范中未明确定义此行为，当前硬编码值可用。

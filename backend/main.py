@@ -18,6 +18,7 @@ from backend.api.routes import kg
 from backend.api.routes import public_file
 from backend.core.xener_engine import get_xener_engine
 from backend.core.config import settings
+from backend.core.database import init_db, init_redis, close_db, close_redis, migrate_yaml_tasks_to_db
 from backend.services.scheduler import task_runner
 from backend.middleware.rate_limit import limiter, rate_limit_exceeded_handler, ConcurrencyLimitExceeded, concurrency_limit_exceeded_handler
 from backend.middleware.timeout import TimeoutMiddleware
@@ -43,6 +44,10 @@ async def lifespan(app: FastAPI):
     USER_DATA_DIR.mkdir(exist_ok=True)
     logger.info(f"Application started, user_data directory: {USER_DATA_DIR}")
 
+    await init_db()
+    await init_redis()
+    await migrate_yaml_tasks_to_db()
+
     xener_engine = get_xener_engine()
     try:
         xener_engine.initialize()
@@ -65,6 +70,9 @@ async def lifespan(app: FastAPI):
         logger.info("Xener engine cleanup completed")
 
     task_runner.stop()
+
+    await close_redis()
+    await close_db()
     logger.info("Application shutdown")
 
 

@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Dict, Any
 from datetime import datetime
 
-from backend.models.task import TaskSubmitRequest, TaskInfo
+from backend.models.task_schemas import TaskSubmitRequest, TaskInfo
 from backend.services.scheduler import task_runner
 from backend.core.config import settings
 
