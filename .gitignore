@@ -11,3 +11,6 @@ __pycache__/
 .venv/
 venv/
 USER_DATA/
+.claude/
+frontend/frontend_dist/
+*.zip

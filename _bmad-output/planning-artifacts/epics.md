@@ -1,5 +1,8 @@
 ---
-stepsCompleted: [1, 2, 3, 4]
+stepsCompleted: [1, 2, 3, 4, 5, 6, 7, 8]
+lastStep: 8
+status: 'complete'
+completedAt: '2026-05-12'
 inputDocuments:
   - name: design.md
     path: d:\data\university\BGI\researchgroup\mission\web4xener\design.md
@@ -11,6 +14,8 @@ inputDocuments:
     path: d:\data\university\BGI\researchgroup\mission\web4xener\_bmad-output\planning-artifacts\ux-design-specification.md
   - name: implementation-readiness-report.md
     path: d:\data\university\BGI\researchgroup\mission\web4xener\_bmad-output\planning-artifacts\implementation-readiness-report-2026-04-13.md
+  - name: sprint-change-proposal-2026-05-12.md
+    path: d:\data\university\BGI\researchgroup\mission\web4xener\_bmad-output\planning-artifacts\sprint-change-proposal-2026-05-12.md
 ---
 
 # Xener生信算法Web应用 - Epic Breakdown
@@ -1046,4 +1051,633 @@ class Settings(BaseSettings):
 **Given** 修改限流阈值
 **When** 运维人员更新环境变量
 **Then** 无需修改代码，重启服务即可生效（通过 `settings.api_rate_limit` 等字段）
+
+---
+
+## Epic 12: 用户系统
+
+### 需求清单（2026-05-12 提取）
+
+**功能需求：**
+
+FR-USER-1: 三种身份模式——公共账户（未登录）、个人账户（验证码登录，首次即注册）、管理员（ADMIN_EMAILS + bcrypt）
+
+FR-USER-2: 邮箱验证码鉴权：发送6位数字 → 10分钟有效 → 校验签发JWT；首次使用自动创建账户
+
+FR-USER-3: 管理员登录前端UI完全一致，后端不发送邮件，code按bcrypt校验ADMIN_PASSWORD_HASH
+
+FR-USER-4: JWT（7天过期）通过 Authorization: Bearer 携带；登出将JWT加入Redis黑名单
+
+FR-USER-5: 认证可选，未登录=公共账户，无token不返回401
+
+FR-USER-6: 公共账户仅public；登录用户默认private，toggle切换public时提示
+
+FR-USER-7: 任务所有者可在卡片上随时切换可见性（PATCH /api/tasks/{id}/visibility）
+
+FR-USER-8: 单一列表，public排前private排后，标签+卡片色调区分
+
+FR-USER-9: 每用户10任务上限：公共超限删最旧，个人超限提示手动删
+
+FR-USER-10: 任务7天过期清理（finished/failed/queued，不含running）
+
+FR-USER-11: private任务过期前3天和1天邮件通知
+
+FR-USER-12: 每小时定时扫描过期任务
+
+FR-USER-13: 认证失败统一提示"验证码错误或已过期"
+
+FR-USER-14: 管理员登录跳转后台示例页
+
+FR-USER-15: send-code限流：每email 60秒内1次
+
+**非功能需求：**
+
+NFR-USER-1: JWT HMAC-SHA256签名，密钥通过JWT_SECRET配置
+
+NFR-USER-2: 管理员密码bcrypt哈希，通过ADMIN_PASSWORD_HASH配置
+
+NFR-USER-3: SMTP凭据通过环境变量配置
+
+NFR-USER-4: Redis不可用时认证中间件降级（跳过黑名单检查）
+
+NFR-USER-5: 任务列表Redis缓存（TTL 60s），读取穿透模式
+
+NFR-USER-6: PostgreSQL连接池：pool_size=10, max_overflow=20
+
+NFR-USER-7: Redis socket_timeout=1s，异常降级不阻塞
+
+NFR-USER-8: 未登录用户无需任何操作即可使用基本功能
+
+**架构约束：**
+
+AR-01: 中间件顺序 timeout → rate_limit → auth → slowapi(仅auth路由) → handler
+
+AR-02: 认证架构路径C：Depends注入数据，require_auth/require_owner在handler内调用
+
+AR-03: PostgreSQL覆盖所有任务数据，YAML降级为引擎瞬态输入
+
+AR-04: 现有YAML任务需迁移脚本导入PostgreSQL（user_id=NULL, visibility=public）
+
+AR-05: 前端认证状态模块作用域响应式单例（useAuth composable）
+
+AR-06: 后台任务直接从AsyncSessionLocal()获取会话，不使用FastAPI Depends
+
+AR-07: 所有修改端点后端强制验证所有权
+
+**UX设计需求：**
+
+UX-DR-01: 头部增加用户状态区——未登录"登录"按钮，已登录邮箱+登出
+
+UX-DR-02: 登录弹窗：邮箱输入 + 发送验证码（60s倒计时）+ 验证码输入 + 登录
+
+UX-DR-03: 任务提交窗口增加可见性toggle——公共账户隐藏，登录默认private
+
+UX-DR-04: toggle切换public时弹出确认提示
+
+UX-DR-05: 任务卡片public/private标签 + 色调区分（public灰色，private蓝色）
+
+UX-DR-06: 任务卡片可见性开关（仅所有者可见）
+
+UX-DR-07: 管理员登录后跳转后台示例页
+
+UX-DR-08: 公共账户提交任务时显示提示（非拦截）
+
+UX-DR-09: 登录/登出保留当前页面状态
+
+### FR 覆盖映射
+
+| FR | Story | 说明 |
+|----|-------|------|
+| FR-USER-1 (三种身份) | 12.1, 12.2, 12.8 | User模型 + 认证 + 管理员 |
+| FR-USER-2 (验证码鉴权) | 12.2, 12.3 | send-code + login |
+| FR-USER-3 (管理员登录) | 12.2, 12.8 | 后端不发送邮件 + 后台页面 |
+| FR-USER-4 (JWT + 黑名单) | 12.3, 12.4 | login 签发 + middleware 校验 |
+| FR-USER-5 (认证可选) | 12.4 | get_current_user 返回 None |
+| FR-USER-6 (提交可见性) | 12.5, 12.11 | visibility 字段 + 前端 toggle |
+| FR-USER-7 (切换可见性) | 12.5, 12.10 | PATCH API + 卡片 toggle |
+| FR-USER-8 (列表区分) | 12.10, 6.1-adapt | 排序 + 标签 + 色调 |
+| FR-USER-9 (任务配额) | 12.6 | 10上限规则 |
+| FR-USER-10 (过期清理) | 12.7 | 7天 + status 过滤 |
+| FR-USER-11 (邮件通知) | 12.7 | 3天前 + 1天前 |
+| FR-USER-12 (定时扫描) | 12.7 | 每小时 |
+| FR-USER-13 (统一错误) | 12.2, 12.3 | "验证码错误或已过期" |
+| FR-USER-14 (管理员后台) | 12.8 | 管理后台示例页 |
+| FR-USER-15 (send-code限流) | 12.2 | email 60s/次 |
+| UX-DR-01 (用户状态区) | 12.9 | useAuth + App.vue |
+| UX-DR-02 (登录弹窗) | 12.9 | LoginModal.vue |
+| UX-DR-03 (提交toggle) | 12.11 | TaskSubmitModal 适配 |
+| UX-DR-04 (切换提示) | 12.11 | 确认弹窗 |
+| UX-DR-05 (卡片标签+色调) | 12.10 | App.vue 任务卡片 |
+| UX-DR-06 (卡片开关) | 12.10 | 可见性 toggle |
+| UX-DR-07 (后台页面) | 12.8 | 管理后台路由 |
+| UX-DR-08 (公共提示) | 12.11 | 非登录提交提示 |
+| UX-DR-09 (状态保留) | 12.9 | useAuth 不刷新页面 |
+
+---
+
+## Epic 12: 用户系统
+
+**目标：** 为用户提供注册、登录、任务归属与可见性控制的完整身份系统。不强制登录，未登录用户以公共账户使用。
+
+**FR覆盖：** FR-USER-1 ~ FR-USER-15
+**Story总数：** 12 个新增 + 2 个适配
+
+### 实施阶段
+
+**Phase 1 (基础设施)：** 12.1 → 12.2 → 12.3 → 12.4（后端认证基础）
+**Phase 2 (业务适配)：** 12.5 → 12.6 → 12.7 → 2.3-adapt → 6.1-adapt（任务关联+配额+清理）
+**Phase 3 (前端+管理)：** 12.8 → 12.9 → 12.10 → 12.11 → 12.12（UI + 迁移）
+
+---
+
+### Story 12.1: PostgreSQL 数据库初始化与数据模型
+
+As a 系统管理员,
+I want 系统启动时自动初始化 PostgreSQL 数据库并创建 users/tasks/verification_codes 表,
+So that 用户系统和任务元数据有持久化的关系型存储。
+
+**Acceptance Criteria:**
+
+**Given** 系统启动且 `.env` 中 DATABASE_URL 配置正确
+**When** 应用启动事件触发
+**Then** SQLAlchemy `create_all` 创建 users、verification_codes、tasks 表（如不存在）
+**And** 数据库连接池初始化（pool_size=10, max_overflow=20）
+
+**Given** Redis URL 配置正确
+**When** 系统启动
+**Then** Redis 异步客户端初始化（socket_timeout=1s, socket_connect_timeout=1s）
+
+**Given** `user_data/` 目录中存在现有任务的 `data_info.yaml` 文件
+**When** 系统启动
+**Then** 迁移脚本扫描所有现有任务，将其插入 PostgreSQL `tasks` 表（user_id=NULL, visibility='public'）
+**And** 迁移脚本为幂等操作——重复执行不产生重复数据
+
+**Given** 数据库连接失败
+**When** 系统启动
+**Then** 记录错误日志并退出（`sys.exit(1)`）
+
+**Implemented by:** `backend/core/database.py`, `backend/models/user.py`, `backend/models/verification_code.py`, `backend/models/task.py`, `backend/core/config.py`
+
+---
+
+### Story 12.2: 发送验证码接口
+
+As a 访客用户,
+I want 输入邮箱后收到 6 位数字验证码邮件,
+So that 我可以用来登录系统。
+
+**Acceptance Criteria:**
+
+**Given** 用户输入邮箱 `user@example.com`（非管理员邮箱）
+**When** 调用 `POST /api/auth/send-code` 且该邮箱 60 秒内未发送过验证码
+**Then** 生成 6 位随机数字验证码，存入 Redis `verify:{email}`（TTL 600秒）
+**And** 通过 SMTP 发送包含验证码的邮件
+**And** 在 Redis 中设置 `rate:send_code:{email}`（TTL 60秒）限制频率
+**And** 返回 `{success: true, message: "验证码已发送"}`
+
+**Given** 用户输入邮箱属于 `ADMIN_EMAILS` 配置
+**When** 调用 `POST /api/auth/send-code`
+**Then** 不实际发送邮件，但仍设置 Redis 频率限制
+**And** 返回与普通用户完全相同的成功响应
+
+**Given** 用户 60 秒内重复调用 send-code
+**When** 调用 `POST /api/auth/send-code`
+**Then** 返回 400 "请稍后再试"
+
+**Given** 邮箱格式无效
+**When** 调用 `POST /api/auth/send-code`
+**Then** 返回 400 "邮箱格式无效"
+
+**Given** SMTP 服务不可用（非管理员邮箱）
+**When** 发送验证码
+**Then** 返回 500 "邮件发送失败，请稍后重试"
+
+**Implemented by:** `backend/api/routes/auth.py`, `backend/models/auth_schemas.py`, `backend/services/user_service.py`, `backend/services/email_service.py`
+
+---
+
+### Story 12.3: 登录/登出接口
+
+As a 用户,
+I want 输入邮箱和验证码（或管理员密码）后登录系统获得 JWT token,
+So that 系统可以识别我的身份。
+
+**Acceptance Criteria:**
+
+**Given** 普通用户已获取验证码（Redis 中存在 `verify:{email}`）
+**When** 调用 `POST /api/auth/login` 并输入正确的验证码
+**Then** 校验通过，删除 Redis 中的验证码（一次性使用）
+**And** 若用户不存在则自动创建 User 记录（email, is_admin=False）
+**And** 签发 JWT token（含 user_id, email, is_admin，7天过期）
+**And** 返回 `{success: true, data: {token, user}}`
+
+**Given** 管理员邮箱调用 login，code 字段为正确的管理员密码
+**When** 后端检测到邮箱属于 ADMIN_EMAILS
+**Then** 将 code 与 ADMIN_PASSWORD_HASH 作 bcrypt 比对
+**And** 签发含 `is_admin: true` 的 JWT
+**And** 前端交互与普通用户完全一致
+
+**Given** 验证码错误或已过期，或管理员密码错误
+**When** 调用 `POST /api/auth/login`
+**Then** 返回 401，detail 统一为 "验证码错误或已过期"
+**And** 不区分失败原因，不暴露账户是否存在
+
+**Given** 用户已登录（持有有效 JWT）
+**When** 调用 `POST /api/auth/logout`
+**Then** 将 JWT 的 SHA256 哈希加入 Redis 黑名单 `blacklist:{hash}`，TTL = token 剩余有效时间
+**And** 返回 `{success: true, message: "已登出"}`
+
+**Given** login 端点被同一 email 连续调用超过 5 次/分钟
+**When** 第 6 次调用
+**Then** 返回 429 Too Many Requests
+
+**Implemented by:** `backend/api/routes/auth.py`, `backend/models/auth_schemas.py`, `backend/services/user_service.py`
+
+---
+
+### Story 12.4: 认证中间件
+
+As a 系统,
+I want 每个 HTTP 请求可选地解析 JWT 以识别用户身份,
+So that 后端端点可以区分公共账户和个人账户，且未登录用户不被拒绝。
+
+**Acceptance Criteria:**
+
+**Given** 请求携带 `Authorization: Bearer <valid_jwt>`
+**When** 中间件 `get_current_user` 执行
+**Then** 解码 JWT，检查 Redis 黑名单（如 Redis 不可用则跳过黑名单检查）
+**And** 从 PostgreSQL 查询 User 对象，注入为 `request.user`
+**And** 黑名单中的 token 视为未认证（返回 None）
+
+**Given** 请求不带 Authorization 头
+**When** 中间件执行
+**Then** `request.user` = None（公共账户），不返回 401
+
+**Given** 请求携带过期或无效的 JWT
+**When** 中间件执行
+**Then** `request.user` = None，不返回 401，不抛出异常
+
+**Given** Redis 不可用（连接超时）
+**When** 中间件检查黑名单
+**Then** 跳过黑名单检查（信任 JWT），不阻塞请求
+**And** 记录警告日志
+
+**Given** 端点不需要认证
+**When** 路由处理器声明 `user: Optional[User] = Depends(get_current_user)`
+**Then** user 为 None 时端点正常执行（如 `GET /api/tasks` 返回公共任务）
+
+**Implemented by:** `backend/middleware/auth.py`
+
+---
+
+### Story 12.5: 任务-用户关联与可见性切换
+
+As a 登录用户,
+I want 我的任务关联我的用户 ID，并能随时切换任务的 public/private 可见性,
+So that 我可以控制哪些任务对他人可见。
+
+**Acceptance Criteria:**
+
+**Given** 登录用户提交任务
+**When** TaskService 创建任务记录
+**Then** PostgreSQL `tasks` 表中 `user_id` = 当前用户 ID，`visibility` = 提交时指定的值
+**And** 引擎执行前从 PostgreSQL 生成临时 `data_info.yaml`
+
+**Given** 公共账户提交任务
+**When** TaskService 创建任务记录
+**Then** `user_id` = NULL，`visibility` = 'public'
+
+**Given** 任务所有者调用 `PATCH /api/tasks/{id}/visibility` 并传入 `{visibility: "private"}`
+**When** 后端处理请求
+**Then** `require_auth(user)` 验证登录
+**And** `require_owner(task, user)` 验证 `task.user_id == user.id or user.is_admin`
+**And** 更新 tasks 表中 visibility 字段
+**And** 返回更新后的任务信息
+
+**Given** 非所有者调用 `PATCH /api/tasks/{id}/visibility`
+**When** 后端处理请求
+**Then** 返回 403 "无权操作此任务"
+
+**Given** 未登录用户调用 `PATCH /api/tasks/{id}/visibility`
+**When** 后端处理请求
+**Then** 返回 401 "请先登录"
+
+**Implemented by:** `backend/services/task_service.py`, `backend/models/task_schemas.py`, `backend/api/routes/tasks.py`
+
+---
+
+### Story 12.6: 任务配额管理
+
+As a 系统,
+I want 强制每用户最多 10 个任务的配额限制,
+So that 系统资源被公平分配。
+
+**Acceptance Criteria:**
+
+**Given** 公共账户已有 10 个 public 任务（user_id=NULL）
+**When** 公共账户提交第 11 个任务
+**Then** 系统自动删除最早提交（submit_time 最小）的公共任务及其工作区文件
+**And** 新任务成功创建
+
+**Given** 个人账户已有 10 个任务（任意 visibility）
+**When** 个人账户尝试提交第 11 个任务
+**Then** 返回 400 "任务数量已达上限（10个），请删除部分任务后再提交"
+**And** 不自动删除个人账户的任务
+
+**Given** 个人账户有 9 个任务
+**When** 提交新任务
+**Then** 任务成功创建，不触发任何限制
+
+**Given** 管理员账户
+**When** 提交任务
+**Then** 同样受 10 个任务配额限制
+
+**Implemented by:** `backend/services/task_service.py`
+
+---
+
+### Story 12.7: 任务过期清理调度
+
+As a 系统,
+I want 定时扫描并清理超过 7 天的过期任务,
+So that 存储空间不被无限占用，用户收到及时的过期提醒。
+
+**Acceptance Criteria:**
+
+**Given** 任务状态为 `finished`、`failed` 或 `queued`，且 submit_time 超过 7 天
+**When** CleanupService 每小时扫描执行
+**Then** 删除该任务的 PostgreSQL 记录和工作区文件夹
+**And** 记录清理日志
+
+**Given** 任务状态为 `running` 且 submit_time 超过 7 天
+**When** 清理扫描执行
+**Then** 不删除该任务（可能在执行长时间细分分析）
+
+**Given** private 任务距离过期还有 3 天
+**When** 清理扫描执行
+**Then** 发送邮件通知任务所有者："您的任务 '{label}' 将于 3 天后过期"
+
+**Given** private 任务距离过期还有 1 天
+**When** 清理扫描执行
+**Then** 发送邮件通知任务所有者："您的任务 '{label}' 将于明天过期"
+
+**Given** public 任务即将过期
+**When** 清理扫描执行
+**Then** 不发送邮件通知（无所有者）
+
+**Given** CleanupService 启动
+**When** 应用启动事件触发
+**Then** 后台 asyncio 任务启动，每 3600 秒执行一次清理扫描
+
+**Implemented by:** `backend/services/cleanup_service.py`
+
+---
+
+### Story 12.8: 管理员配置与后台页面
+
+As a 管理员,
+I want 使用管理员邮箱和密码登录后进入后台管理页面,
+So that 我可以查看系统状态和执行管理操作（后续迭代扩展）。
+
+**Acceptance Criteria:**
+
+**Given** 用户使用 `ADMIN_EMAILS` 中配置的邮箱登录成功
+**When** JWT 中 `is_admin` = true
+**Then** 前端检测到 admin 角色，跳转到后台管理示例页面而非主页
+
+**Given** 管理员访问后台页面
+**When** 页面加载
+**Then** 显示 "管理后台" 标题和预留的功能区域（具体管理功能后续迭代实现）
+**And** 页面包含返回主页的导航
+
+**Given** `.env` 中 `ADMIN_EMAILS` 包含多个邮箱（逗号分隔）
+**When** 任一管理员邮箱登录
+**Then** 均识别为管理员
+
+**Given** 管理员登录后访问 `GET /api/auth/me`
+**When** 携带有效 JWT
+**Then** 返回 `{success: true, data: {email, is_admin: true, created_at, last_login_at}}`
+
+**Implemented by:** `backend/api/routes/auth.py`, `frontend/src/App.vue`
+
+---
+
+### Story 12.9: 前端登录/注册弹窗组件
+
+As a 用户,
+I want 通过弹窗输入邮箱和验证码完成登录,
+So that 我无需离开当前页面即可登录。
+
+**Acceptance Criteria:**
+
+**Given** 用户点击页面头部"登录"按钮
+**When** LoginModal 弹窗打开
+**Then** 显示邮箱输入框 + "发送验证码"按钮
+**And** 弹窗有淡入动画（fade in + scale from 0.95）
+
+**Given** 用户输入邮箱并点击"发送验证码"
+**When** API 调用成功
+**Then** 显示验证码输入框（6位数字），"发送验证码"按钮变为 60 秒倒计时禁用状态
+**And** 显示"验证码已发送至您的邮箱"提示
+
+**Given** 用户输入验证码并点击"登录"
+**When** API 调用成功
+**Then** `useAuth` composable 的 `currentUser` ref 更新为登录用户
+**And** localStorage 存储 JWT token
+**And** 弹窗关闭，页面头部显示用户邮箱和"登出"按钮
+**And** 任务列表刷新（显示个人+公共任务）
+**And** 管理员用户跳转到后台页面
+
+**Given** 登录 API 返回 401
+**When** 前端处理错误
+**Then** 在验证码输入框下方显示红色错误提示"验证码错误或已过期"
+
+**Given** 用户已登录状态点击"登出"
+**When** 调用 logout API
+**Then** 清除 localStorage 中的 token
+**And** `currentUser` 重置为 null
+**And** 页面头部恢复显示"登录"按钮
+**And** 任务列表刷新为仅公共任务
+**And** 保留当前页面状态（不丢失滚动位置或展开的弹窗）
+
+**Given** send-code API 返回 400
+**When** 前端处理错误
+**Then** 在邮箱输入框下方显示错误提示
+
+**Implemented by:** `frontend/src/components/LoginModal.vue`, `frontend/src/composables/useAuth.js`, `frontend/src/api/auth.js`
+
+---
+
+### Story 12.10: 前端任务列表区分
+
+As a 用户,
+I want 任务列表中 public 和 private 任务通过标签和卡片色调区分且 public 排前,
+So that 我可以一目了然地识别任务的可见性。
+
+**Acceptance Criteria:**
+
+**Given** 用户（任意状态）查看任务列表
+**When** 页面加载
+**Then** public 任务排列在 private 任务前面
+**And** public 任务卡片为灰色调（左边框 #CBD5E0，无特殊背景色）
+**And** private 任务卡片为蓝色调（左边框 #1E3A5F，背景 #EBF4FF）
+**And** 每张卡片左上角显示 "公开"/"私有" 标签
+
+**Given** 登录用户查看自己的 private 任务卡片
+**When** 卡片渲染
+**Then** 卡片上显示可见性 toggle 开关，当前状态与任务 visibility 一致
+**And** 用户可点击开关切换 public ↔ private
+
+**Given** 登录用户点击任务卡片上的可见性 toggle
+**When** 调用 `PATCH /api/tasks/{id}/visibility`
+**Then** 成功后卡片色调和标签即时更新
+**And** 若切换为 public，卡片移至列表前部
+
+**Given** 公共账户查看任务列表
+**When** 页面加载
+**Then** 所有任务卡片不显示可见性 toggle 开关
+**And** 所有任务为 public 色调（灰色）
+
+**Given** 登录用户查看他人的 private 任务
+**When** 页面加载
+**Then** 他人的 private 任务不出现在列表中（后端过滤）
+
+**Given** 任务列表为空
+**When** 页面加载
+**Then** 显示 "暂无任务" 空状态提示
+
+**Implemented by:** `frontend/src/App.vue`
+
+---
+
+### Story 12.11: 前端任务提交增强
+
+As a 登录用户,
+I want 在提交任务时通过 toggle 开关控制任务可见性,
+So that 我可以决定任务是公开还是私有。
+
+**Acceptance Criteria:**
+
+**Given** 公共账户打开任务提交窗口
+**When** 窗口渲染
+**Then** 不显示可见性 toggle 开关
+**And** 所有提交的任务自动为 public
+**And** 在提交按钮上方显示提示信息："未登录状态下提交的任务为公共任务，无需登录即可提交"
+
+**Given** 登录用户打开任务提交窗口
+**When** 窗口渲染
+**Then** 显示可见性 toggle 开关，默认位置为 "私有"
+**And** 开关标签显示当前选择（私有/公开）
+
+**Given** 登录用户将可见性 toggle 从 private 切换为 public
+**When** 开关状态变更
+**Then** 弹出确认提示："该任务将向所有人展示，确定切换为公开？"
+**And** 用户确认后开关切换为 public
+**And** 用户取消后开关恢复为 private
+
+**Given** 登录用户提交任务时配额已满（10个）
+**When** 点击提交
+**Then** 返回错误提示 "任务数量已达上限（10个），请删除部分任务后再提交"
+
+**Given** 公共账户提交任务时公共配额已满（10个）
+**When** 点击提交
+**Then** 提交成功（后端自动删除最旧公共任务），前端无额外提示
+
+**Given** 所有用户提交任务
+**When** API 请求携带 `Authorization` 头（登录用户）或不携带（公共账户）
+**Then** 后端根据认证状态和可见性设置创建任务
+
+**Implemented by:** `frontend/src/components/TaskSubmitModal.vue`
+
+---
+
+### Story 12.12: YAML 迁移脚本与队列重建适配
+
+As a 系统,
+I want 将现有 YAML 任务数据迁移至 PostgreSQL 并在启动时从 PostgreSQL 重建队列,
+So that 现有任务不丢失，队列重建使用新的数据源。
+
+**Acceptance Criteria:**
+
+**Given** `user_data/` 目录中存在现有任务工作区（含 `data_info.yaml`）
+**When** 迁移脚本首次执行
+**Then** 扫描所有 `data_info.yaml` 文件，提取 label、status、submit_time、error_msg、organ、model_species、cluster_key、outdir 等字段
+**And** 插入 PostgreSQL `tasks` 表（user_id=NULL, visibility='public'），以 label 作为唯一键去重
+**And** 记录迁移日志（成功/跳过/失败数量）
+
+**Given** 迁移脚本重复执行
+**When** 部分任务已存在于 PostgreSQL
+**Then** 幂等操作——已存在的 label 跳过，不产生重复
+
+**Given** 队列重建逻辑变更
+**When** 系统启动时扫描队列
+**Then** 从 PostgreSQL `tasks` 表查询 status IN ('queued', 'running') 的任务
+**And** 验证对应的工作区目录存在
+**And** PostgreSQL 中存在但文件系统不存在的任务标记为 `orphaned`（status='failed', error_msg='工作区丢失'）
+
+**Given** 文件上传和任务提交
+**When** 新任务创建
+**Then** 仅写入 PostgreSQL（不再写入持久化 YAML），引擎执行前生成临时 `data_info.yaml`
+
+**Implemented by:** `backend/services/task_service.py`, `backend/core/database.py`, `backend/services/scheduler/task_queue.py`
+
+---
+
+### Story 2.3-adapt: TaskInfo 增加用户和可见性字段
+
+As a 开发者,
+I want Pydantic TaskInfo 模型包含 user_id 和 visibility 字段,
+So that 前端可以获取和展示任务的用户归属与可见性信息。
+
+**Acceptance Criteria:**
+
+**Given** `TaskInfo` Pydantic 模型（`backend/models/task_schemas.py`）
+**When** 序列化任务数据
+**Then** 包含 `user_id: Optional[int]` 字段（None = 公共任务）
+**And** 包含 `visibility: str` 字段（'public' 或 'private'，默认 'public'）
+
+**Given** `TaskSubmitRequest` Pydantic 模型
+**When** 接收提交请求
+**Then** 包含 `visibility: Optional[str]` 字段（'public' 或 'private'）
+**And** 不包含 `user_id`（由后端根据认证状态自动设置）
+
+**Given** 前端任务列表 API 响应
+**When** 返回任务数据
+**Then** 每个任务对象包含 `user_id` 和 `visibility` 字段
+
+**Implemented by:** `backend/models/task_schemas.py`
+
+---
+
+### Story 6.1-adapt: GET /api/tasks 按用户角色过滤
+
+As a 系统,
+I want `GET /api/tasks` 根据用户认证状态返回不同的任务列表,
+So that 公共账户只看 public 任务，登录用户看 public + 自己的 private 任务。
+
+**Acceptance Criteria:**
+
+**Given** 未登录用户（user=None）调用 `GET /api/tasks`
+**When** 查询任务列表
+**Then** 仅返回 `visibility='public'` 的任务
+**And** 按 submit_time 降序排列
+
+**Given** 登录用户（user 非空）调用 `GET /api/tasks`
+**When** 查询任务列表
+**Then** 返回 `visibility='public'` 的所有任务 + `user_id=当前用户ID` 的所有任务
+**And** public 任务排在 private 任务前面
+**And** 仅对用户自己的任务返回 `user_id` 和 `visibility` 字段的完整信息
+
+**Given** 管理员用户调用 `GET /api/tasks`
+**When** 查询任务列表
+**Then** 返回所有任务（public + 全部 private）
+**And** 每条任务显示 owner 邮箱（便于管理）
+
+**Given** 任务列表 Redis 缓存键
+**When** 查询请求
+**Then** 公共账户使用缓存键 `task_list:public`
+**And** 登录用户使用缓存键 `task_list:user:{user_id}`
+**And** 缓存 TTL 60 秒
+
+**Implemented by:** `backend/api/routes/tasks.py`, `backend/services/task_service.py`
 
