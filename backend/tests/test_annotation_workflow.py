@@ -374,8 +374,7 @@ class TestGetGeneWeight:
         marker_gene_file.write_text("gene,score\nGene1,0.5\nGene2,0.6")
 
         config = self._create_config(label, {
-            'marker_gene': str(marker_gene_file),
-            'marker_weight_method': 'prod'
+            'marker_gene': str(marker_gene_file)
         })
         config_path = workspace / "data_info.yaml"
         with open(config_path, 'w', encoding='utf-8') as f:
@@ -641,9 +640,7 @@ class TestGetTopkGene:
         gene_homolo_weight_file.write_text("gene,homolo_gene,weight\nGene1,OsGene1,0.5\nGene2,OsGene2,0.6")
 
         config = self._create_config(label, {
-            'gene_homolo_weight': str(gene_homolo_weight_file),
-            'top_num': 40,
-            'multihomolo': True
+            'gene_homolo_weight': str(gene_homolo_weight_file)
         })
         config_path = workspace / "data_info.yaml"
         with open(config_path, 'w', encoding='utf-8') as f:
@@ -743,71 +740,6 @@ class TestGetTopkGene:
 
         assert saved_config['status'] == 'get_topk_gene'
         assert saved_config['error_msg'] != ''
-
-    def test_get_topk_gene_invalid_top_num(self, workflow, temp_dirs):
-        import pandas as pd
-        label = "test-task"
-        workspace = temp_dirs["user_data"] / label
-        workspace.mkdir(parents=True, exist_ok=True)
-        outdir = workspace / "output"
-        outdir.mkdir(parents=True, exist_ok=True)
-
-        gene_homolo_weight_file = workspace / "gene_homolo_weight.zip"
-        gene_homolo_weight_file.write_text("gene,homolo_gene,weight\nGene1,OsGene1,0.5")
-
-        config = self._create_config(label, {
-            'gene_homolo_weight': str(gene_homolo_weight_file),
-            'top_num': 'abc'
-        })
-        config_path = workspace / "data_info.yaml"
-        with open(config_path, 'w', encoding='utf-8') as f:
-            yaml.dump(config, f)
-
-        mock_xener_engine = MagicMock()
-        mock_xener_ann = MagicMock()
-        mock_xener_engine.get_xener_ann.return_value = mock_xener_ann
-
-        with patch.object(workflow, '_get_xener_engine', return_value=mock_xener_engine):
-            with patch('pandas.read_csv') as mock_read_csv:
-                mock_read_csv.return_value = pd.DataFrame({'a': [1]})
-                result = workflow.get_topk_gene(label)
-
-        assert result["success"] == False
-        assert result["status"] == "get_topk_gene"
-        assert "top_num" in result["error_msg"]
-
-    def test_get_topk_gene_invalid_multihomolo(self, workflow, temp_dirs):
-        import pandas as pd
-        label = "test-task"
-        workspace = temp_dirs["user_data"] / label
-        workspace.mkdir(parents=True, exist_ok=True)
-        outdir = workspace / "output"
-        outdir.mkdir(parents=True, exist_ok=True)
-
-        gene_homolo_weight_file = workspace / "gene_homolo_weight.zip"
-        gene_homolo_weight_file.write_text("gene,homolo_gene,weight\nGene1,OsGene1,0.5")
-
-        config = self._create_config(label, {
-            'gene_homolo_weight': str(gene_homolo_weight_file),
-            'top_num': 40,
-            'multihomolo': 'yes'
-        })
-        config_path = workspace / "data_info.yaml"
-        with open(config_path, 'w', encoding='utf-8') as f:
-            yaml.dump(config, f)
-
-        mock_xener_engine = MagicMock()
-        mock_xener_ann = MagicMock()
-        mock_xener_engine.get_xener_ann.return_value = mock_xener_ann
-
-        with patch.object(workflow, '_get_xener_engine', return_value=mock_xener_engine):
-            with patch('pandas.read_csv') as mock_read_csv:
-                mock_read_csv.return_value = pd.DataFrame({'a': [1]})
-                result = workflow.get_topk_gene(label)
-
-        assert result["success"] == False
-        assert result["status"] == "get_topk_gene"
-        assert "multihomolo" in result["error_msg"]
 
 
 class TestInitTaskOptimized:

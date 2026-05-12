@@ -257,15 +257,9 @@ class TaskConfig(BaseModel):
     gene_homolo_weight: Optional[str] = None
     topk_markers: Optional[str] = None
     celltype_weight: Optional[str] = None
-    homolo2celltype: Optional[str] = None
     
     # 算法参数
-    candidate_annotation: Optional[str] = None
-    decay_factor: float = 0.7
-    marker_weight_method: str = "prod"
-    mode: str = "path"
     multihomolo: bool = True
-    top_num: int = 30
     is_protein_fasta: bool = True
 ```
 

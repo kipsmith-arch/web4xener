@@ -112,7 +112,7 @@ class RefineService:
             log_file = outdir / "refine.log"
             add_file_handler(xener_logger, log_file, disable_console=True, overwrite=False)
 
-            xener_ann.refine_single_cluster(
+            _, _, refine_result = xener_ann.refine_single_cluster(
                 adata,
                 gene_homolo_weight,
                 cluster_key,
@@ -124,8 +124,7 @@ class RefineService:
                 markergene_method='all'
             )
 
-            # 保存细分结果到 adata.obs['refine']
-            sub_cluster['refine'] = adata.obs['refine']
+            sub_cluster['refine'] = refine_result['refine']
 
             # 生成输出文件名: refine_{cluster}4{type_str}.zip
             # type_str 使用双下划线分隔，例如: refine_0__epidermal-cell__leaf-mesophyll.zip
