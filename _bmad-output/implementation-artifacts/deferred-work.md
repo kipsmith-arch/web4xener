@@ -92,3 +92,11 @@
 
 - **`_task_start_times` 读写锁不一致** — `_check_timeouts()` 在 line 514 无锁读取 `_task_start_times`，而 `_execute_task_async` 在有锁时写入。这是 TaskRunner 中预先存在的锁模式不一致，非本次变更引入。`_cleanup_finished_task` 中的新增 pop 操作也未加锁，与 `_check_timeouts` 的读操作对称。Python GIL 下 dict.pop 是原子操作，实际风险极低。
 - **`gc.collect()` 在 API 请求路径中的延迟** — refine API 端点在成功/失败路径都会调用 `gc.collect()`，可能导致请求延迟增加 10-50ms。Spec 的 "Ask First" 部分已标注此为可接受的权衡。如需优化可考虑将 gc 触发移到后台线程。
+## Deferred from: code review of 12-3-登录-登出接口 (2026-05-13)
+
+- **JWT 缺少 jti（JWT ID）声明** — 增强项，非 AC 要求。后续可加 UUID 以支持按 ID 吊销 token。
+- **JWT 缺少 aud/iss 声明** — 增强项。多个服务共享 jwt_secret 时可防止 token 跨服务使用。
+- **/me 和 /logout 缺少速率限制** — 低风险，可选添加 `@limiter.limit` 装饰器。
+- **缺少 IP 级登录频率限制纵深防御** — 设计决策超出当前 Story 范围，后续可添加基于 IP 的第二层限流。
+- **Redis 黑名单失败时 fail-open（已注销 token 被接受）** — 规范显式设计的降级行为（Redis 不可用时跳过黑名单检查）。此临时实现将在 Story 12.4 中被统一中间件替换。
+

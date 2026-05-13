@@ -1,7 +1,9 @@
-"""send-code 端点集成测试"""
+"""send-code / login / logout / me 端点集成测试"""
 import sys
 import pytest
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
+
+from backend.core.database import get_db, get_redis
 
 
 @pytest.fixture(scope="module")
@@ -14,6 +16,9 @@ def client():
         from fastapi import FastAPI
 
         app = FastAPI()
+        # 重写 get_db 依赖，避免需要真实数据库
+        app.dependency_overrides[get_db] = lambda: AsyncMock()
+        app.dependency_overrides[get_redis] = lambda: AsyncMock()
         app.include_router(router)
         yield TestClient(app)
 
@@ -202,3 +207,340 @@ class TestSendCodeApi:
 
         assert response.status_code == 500
         assert response.json()["detail"] == "服务暂不可用"
+
+
+# ---- Story 12.3: 登录/登出/当前用户 API 测试 ----
+
+
+class TestLoginApi:
+    def test_success(self, client):
+        with (
+            patch(
+                "backend.api.routes.auth.user_service.check_and_increment_login_attempt",
+                new_callable=AsyncMock,
+            ) as mock_rate_check,
+            patch(
+                "backend.api.routes.auth.user_service.is_admin_email",
+                return_value=False,
+            ),
+            patch(
+                "backend.api.routes.auth.user_service.verify_code",
+                new_callable=AsyncMock,
+            ) as mock_verify,
+            patch(
+                "backend.api.routes.auth.user_service.get_or_create_user",
+                new_callable=AsyncMock,
+            ) as mock_get_or_create,
+            patch(
+                "backend.api.routes.auth.user_service.create_token",
+                return_value="test-jwt-token",
+            ),
+        ):
+            mock_rate_check.return_value = True
+            mock_verify.return_value = True
+            mock_user = MagicMock()
+            mock_user.email = "user@example.com"
+            mock_user.is_admin = False
+            mock_user.created_at = None
+            mock_user.last_login_at = None
+            mock_get_or_create.return_value = mock_user
+
+            response = client.post(
+                "/api/auth/login", json={"email": "user@example.com", "code": "123456"}
+            )
+
+        assert response.status_code == 200
+        data = response.json()
+        assert data["success"] is True
+        assert data["data"]["token"] == "test-jwt-token"
+        assert data["data"]["user"]["email"] == "user@example.com"
+
+    def test_wrong_code(self, client):
+        with (
+            patch(
+                "backend.api.routes.auth.user_service.check_and_increment_login_attempt",
+                new_callable=AsyncMock,
+            ) as mock_rate_check,
+            patch(
+                "backend.api.routes.auth.user_service.is_admin_email",
+                return_value=False,
+            ),
+            patch(
+                "backend.api.routes.auth.user_service.verify_code",
+                new_callable=AsyncMock,
+            ) as mock_verify,
+        ):
+            mock_rate_check.return_value = True
+            mock_verify.return_value = False
+
+            response = client.post(
+                "/api/auth/login", json={"email": "user@example.com", "code": "wrong"}
+            )
+
+        assert response.status_code == 401
+        assert response.json()["detail"] == "验证码错误或已过期"
+
+    def test_code_expired(self, client):
+        with (
+            patch(
+                "backend.api.routes.auth.user_service.check_and_increment_login_attempt",
+                new_callable=AsyncMock,
+            ) as mock_rate_check,
+            patch(
+                "backend.api.routes.auth.user_service.is_admin_email",
+                return_value=False,
+            ),
+            patch(
+                "backend.api.routes.auth.user_service.verify_code",
+                new_callable=AsyncMock,
+            ) as mock_verify,
+        ):
+            mock_rate_check.return_value = True
+            mock_verify.return_value = False
+
+            response = client.post(
+                "/api/auth/login", json={"email": "user@example.com", "code": "expired"}
+            )
+
+        assert response.status_code == 401
+        assert response.json()["detail"] == "验证码错误或已过期"
+
+    def test_admin_password(self, client):
+        with (
+            patch(
+                "backend.api.routes.auth.user_service.check_and_increment_login_attempt",
+                new_callable=AsyncMock,
+            ) as mock_rate_check,
+            patch(
+                "backend.api.routes.auth.user_service.is_admin_email",
+                return_value=True,
+            ),
+            patch(
+                "backend.api.routes.auth.user_service.verify_admin_password",
+                new_callable=AsyncMock,
+                return_value=True,
+            ),
+            patch(
+                "backend.api.routes.auth.user_service.get_or_create_user",
+                new_callable=AsyncMock,
+            ) as mock_get_or_create,
+            patch(
+                "backend.api.routes.auth.user_service.create_token",
+                return_value="admin-jwt-token",
+            ),
+        ):
+            mock_rate_check.return_value = True
+            mock_user = MagicMock()
+            mock_user.email = "admin@example.com"
+            mock_user.is_admin = True
+            mock_user.created_at = None
+            mock_user.last_login_at = None
+            mock_get_or_create.return_value = mock_user
+
+            response = client.post(
+                "/api/auth/login",
+                json={"email": "admin@example.com", "code": "admin-password"},
+            )
+
+        assert response.status_code == 200
+        data = response.json()
+        assert data["success"] is True
+        assert data["data"]["user"]["is_admin"] is True
+
+    def test_admin_wrong_password(self, client):
+        with (
+            patch(
+                "backend.api.routes.auth.user_service.check_and_increment_login_attempt",
+                new_callable=AsyncMock,
+            ) as mock_rate_check,
+            patch(
+                "backend.api.routes.auth.user_service.is_admin_email",
+                return_value=True,
+            ),
+            patch(
+                "backend.api.routes.auth.user_service.verify_admin_password",
+                new_callable=AsyncMock,
+                return_value=False,
+            ),
+        ):
+            mock_rate_check.return_value = True
+
+            response = client.post(
+                "/api/auth/login",
+                json={"email": "admin@example.com", "code": "wrong-password"},
+            )
+
+        assert response.status_code == 401
+        assert response.json()["detail"] == "验证码错误或已过期"
+
+    def test_auto_create_user(self, client):
+        with (
+            patch(
+                "backend.api.routes.auth.user_service.check_and_increment_login_attempt",
+                new_callable=AsyncMock,
+            ) as mock_rate_check,
+            patch(
+                "backend.api.routes.auth.user_service.is_admin_email",
+                return_value=False,
+            ),
+            patch(
+                "backend.api.routes.auth.user_service.verify_code",
+                new_callable=AsyncMock,
+            ) as mock_verify,
+            patch(
+                "backend.api.routes.auth.user_service.get_or_create_user",
+                new_callable=AsyncMock,
+            ) as mock_get_or_create,
+            patch(
+                "backend.api.routes.auth.user_service.create_token",
+                return_value="new-user-token",
+            ),
+        ):
+            mock_rate_check.return_value = True
+            mock_verify.return_value = True
+            new_user = MagicMock()
+            new_user.email = "new@example.com"
+            new_user.is_admin = False
+            new_user.created_at = None
+            new_user.last_login_at = None
+            mock_get_or_create.return_value = new_user
+
+            response = client.post(
+                "/api/auth/login", json={"email": "new@example.com", "code": "123456"}
+            )
+
+        assert response.status_code == 200
+        mock_get_or_create.assert_called_once()
+        args, _ = mock_get_or_create.call_args
+        assert args[1] == "new@example.com"
+
+    def test_rate_limited(self, client):
+        with (
+            patch(
+                "backend.api.routes.auth.user_service.check_and_increment_login_attempt",
+                new_callable=AsyncMock,
+            ) as mock_rate_check,
+        ):
+            mock_rate_check.return_value = False
+
+            response = client.post(
+                "/api/auth/login", json={"email": "user@example.com", "code": "123456"}
+            )
+
+        assert response.status_code == 429
+
+
+class TestLogoutApi:
+    def test_success(self, client):
+        with patch(
+            "backend.api.routes.auth.user_service.blacklist_token",
+            new_callable=AsyncMock,
+        ) as mock_blacklist:
+            response = client.post(
+                "/api/auth/logout",
+                headers={"Authorization": "Bearer test-jwt-token"},
+            )
+
+        assert response.status_code == 200
+        data = response.json()
+        assert data["success"] is True
+        assert data["message"] == "已登出"
+        mock_blacklist.assert_called_once_with("test-jwt-token")
+
+    def test_without_token(self, client):
+        response = client.post("/api/auth/logout")
+
+        assert response.status_code == 401
+        assert response.json()["detail"] == "请先登录"
+
+    def test_without_bearer_prefix(self, client):
+        response = client.post(
+            "/api/auth/logout",
+            headers={"Authorization": "Basic token"},
+        )
+
+        assert response.status_code == 401
+        assert response.json()["detail"] == "请先登录"
+
+
+class TestMeApi:
+    def test_authenticated(self, client):
+        mock_user = MagicMock()
+        mock_user.email = "user@example.com"
+        mock_user.is_admin = False
+        mock_user.created_at = None
+        mock_user.last_login_at = None
+
+        mock_db = AsyncMock()
+        mock_db.get.return_value = mock_user
+
+        saved_override = client.app.dependency_overrides.get(get_db)
+        client.app.dependency_overrides[get_db] = lambda: mock_db
+
+        import jwt as pyjwt
+        from datetime import datetime, timedelta
+
+        token = pyjwt.encode(
+            {"user_id": 1, "email": "user@example.com", "is_admin": False, "exp": datetime.utcnow() + timedelta(hours=1)},
+            "test-secret",
+            algorithm="HS256",
+        )
+
+        try:
+            with (
+                patch("backend.api.routes.auth.get_redis", return_value=None),
+                patch("backend.api.routes.auth.settings.jwt_secret", "test-secret"),
+            ):
+                response = client.get(
+                    "/api/auth/me",
+                    headers={"Authorization": f"Bearer {token}"},
+                )
+
+            assert response.status_code == 200
+            data = response.json()
+            assert data["success"] is True
+            assert data["data"]["email"] == "user@example.com"
+        finally:
+            if saved_override is not None:
+                client.app.dependency_overrides[get_db] = saved_override
+            else:
+                client.app.dependency_overrides.pop(get_db, None)
+
+    def test_unauthenticated(self, client):
+        response = client.get("/api/auth/me")
+
+        assert response.status_code == 401
+        assert response.json()["detail"] == "请先登录"
+
+    def test_invalid_token(self, client):
+        response = client.get(
+            "/api/auth/me",
+            headers={"Authorization": "Bearer invalid-token"},
+        )
+
+        assert response.status_code == 401
+
+    def test_blacklisted_token(self, client):
+        import jwt as pyjwt
+        from datetime import datetime, timedelta
+
+        token = pyjwt.encode(
+            {"user_id": 1, "email": "user@example.com", "is_admin": False, "exp": datetime.utcnow() + timedelta(hours=1)},
+            "test-secret",
+            algorithm="HS256",
+        )
+
+        mock_redis = AsyncMock()
+        mock_redis.exists.return_value = True
+
+        with (
+            patch("backend.api.routes.auth.get_redis", return_value=mock_redis),
+            patch("backend.api.routes.auth.settings.jwt_secret", "test-secret"),
+        ):
+            response = client.get(
+                "/api/auth/me",
+                headers={"Authorization": f"Bearer {token}"},
+            )
+
+        assert response.status_code == 401
+        assert response.json()["detail"] == "请先登录"

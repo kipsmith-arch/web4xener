@@ -1,10 +1,18 @@
 """用户服务 — 验证码生成、邮箱校验、管理员判断"""
+import asyncio
+import hashlib
 import logging
 import re
 import secrets
+from datetime import datetime, timedelta
+
+import bcrypt
+import jwt
+from sqlalchemy import select
 
 from backend.core.config import settings
 from backend.core.database import get_redis
+from backend.models.user import User
 
 logger = logging.getLogger(__name__)
 
@@ -96,6 +104,123 @@ class UserService:
             return
         key = f"rate:send_code:{email}"
         await r.setex(key, 60, "1")
+
+
+    # ---- Story 12.3: 验证码校验 / 用户 CRUD / JWT / 管理员密码 -----------------
+
+    async def verify_code(self, email: str, code: str) -> bool:
+        """校验验证码，一次性使用。原子 GETDEL 避免 TOCTOU。"""
+        redis_client = get_redis()
+        if redis_client is None:
+            raise RuntimeError("Redis unavailable")
+        stored = await redis_client.getdel(f"verify:{email}")
+        if stored is None:
+            return False
+        return secrets.compare_digest(stored.decode(), code)
+
+    async def get_or_create_user(self, db, email: str, is_admin: bool = False) -> User:
+        """查询用户，不存在则创建。更新 last_login_at。捕获 IntegrityError 处理并发。"""
+        result = await db.execute(select(User).where(User.email == email))
+        user = result.scalar_one_or_none()
+        if user is None:
+            from sqlalchemy.exc import IntegrityError
+            try:
+                user = User(email=email, is_admin=is_admin, last_login_at=datetime.utcnow())
+                db.add(user)
+                await db.commit()
+                await db.refresh(user)
+            except IntegrityError:
+                await db.rollback()
+                result = await db.execute(select(User).where(User.email == email))
+                user = result.scalar_one_or_none()
+                if user is None:
+                    raise
+                user.last_login_at = datetime.utcnow()
+                await db.commit()
+                await db.refresh(user)
+        else:
+            user.last_login_at = datetime.utcnow()
+            await db.commit()
+            await db.refresh(user)
+        return user
+
+    def create_token(self, user: User) -> str:
+        """签发 JWT，7 天过期。"""
+        payload = {
+            "user_id": user.id,
+            "email": user.email,
+            "is_admin": user.is_admin,
+            "exp": datetime.utcnow() + timedelta(days=settings.jwt_expiration_days),
+            "iat": datetime.utcnow(),
+        }
+        return jwt.encode(payload, settings.jwt_secret, algorithm="HS256")
+
+    def hash_token(self, token: str) -> str:
+        """SHA256 哈希（用于黑名单 key）。"""
+        return hashlib.sha256(token.encode()).hexdigest()
+
+    async def blacklist_token(self, token: str):
+        """将 JWT 加入 Redis 黑名单，TTL = token 剩余有效期。"""
+        redis_client = get_redis()
+        if redis_client is None:
+            return
+        token_hash = self.hash_token(token)
+        try:
+            payload = jwt.decode(token, settings.jwt_secret, algorithms=["HS256"])
+            remaining = max(1, int(payload["exp"] - datetime.utcnow().timestamp()))
+            await redis_client.setex(f"blacklist:{token_hash}", remaining, "1")
+        except jwt.PyJWTError:
+            logger.warning("Attempt to blacklist invalid/expired token")
+
+    async def verify_admin_password(self, password: str) -> bool:
+        """bcrypt 比对管理员密码（异步执行避免阻塞事件循环）。"""
+        if not settings.admin_password_hash:
+            return False
+        try:
+            return await asyncio.to_thread(
+                bcrypt.checkpw,
+                password.encode(),
+                settings.admin_password_hash.encode(),
+            )
+        except (ValueError, TypeError):
+            return False
+
+    async def check_and_increment_login_attempt(self, email: str) -> bool:
+        """原子检查并递增登录尝试次数（60s TTL）。返回 True = 允许。"""
+        redis_client = get_redis()
+        if redis_client is None:
+            return True
+        key = f"rate:login:{email.lower()}"
+        count = await redis_client.incr(key)
+        if count == 1:
+            await redis_client.expire(key, 60)
+        if count > 5:
+            return False
+        return True
+
+    async def check_login_rate_limit(self, email: str) -> bool:
+        """检查 login 频率限制，返回 True = 允许。"""
+        redis_client = get_redis()
+        if redis_client is None:
+            return True
+        key = f"rate:login:{email.lower()}"
+        count = await redis_client.get(key)
+        if count:
+            try:
+                if int(count) >= 5:
+                    return False
+            except (ValueError, TypeError):
+                logger.warning("Invalid rate limit count value: %s", count)
+        return True
+
+    async def increment_login_attempt(self, email: str):
+        """递增 login 尝试次数（60s TTL）。"""
+        redis_client = get_redis()
+        if redis_client is None:
+            return
+        key = f"rate:login:{email.lower()}"
+        await redis_client.incr(key)
+        await redis_client.expire(key, 60)
 
 
 # 服务单例
