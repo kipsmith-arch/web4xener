@@ -1,3 +1,4 @@
+import gc
 import logging
 from pathlib import Path
 from typing import Dict, Any, List
@@ -138,6 +139,13 @@ class RefineService:
             # 返回相对路径
             refine_output_relative = f"refine_output/{output_filename}"
 
+            # 显式释放主进程中的大对象，避免内存滞留
+            try:
+                del adata
+                gc.collect()
+            except Exception:
+                pass
+
             return {
                 "success": True,
                 "refine_output": refine_output_relative,
@@ -146,6 +154,13 @@ class RefineService:
 
         except Exception as e:
             logger.error(f"细分分析失败: {e}")
+            # 异常路径也需释放已加载的大对象
+            if 'adata' in locals():
+                try:
+                    del adata
+                    gc.collect()
+                except Exception:
+                    pass
             return {
                 "success": False,
                 "error": f"细分分析失败: {str(e)}"
