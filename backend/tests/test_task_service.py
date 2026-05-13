@@ -144,6 +144,8 @@ class TestTaskService:
         assert config["cluster_key"] == "leiden"
         assert config["status"] == "queued"
         assert config["error_msg"] == ""
+        assert "user_id" not in config
+        assert "visibility" not in config
 
     def test_create_task_invalid_label(self, task_service):
         request = TaskSubmitRequest(
@@ -215,9 +217,11 @@ class TestTaskInfoModel:
             non_model_h5ad="test.h5ad",
             outdir="test/output"
         )
-        
+
         assert info.status == "queued"
         assert info.error_msg == ""
+        assert info.user_id is None
+        assert info.visibility == "public"
 
     def test_task_info_custom_values(self):
         info = TaskInfo(
@@ -231,9 +235,77 @@ class TestTaskInfoModel:
             status="running",
             error_msg="some error"
         )
-        
+
         assert info.status == "running"
         assert info.error_msg == "some error"
+        assert info.user_id is None
+        assert info.visibility == "public"
+
+    def test_task_info_with_user_id_and_visibility(self):
+        info = TaskInfo(
+            label="test",
+            organ="leaf",
+            model_species=["arabidopsis"],
+            cluster_key="leiden",
+            non_model_fasta="test.fasta",
+            non_model_h5ad="test.h5ad",
+            outdir="test/output",
+            user_id=1,
+            visibility="private"
+        )
+
+        assert info.user_id == 1
+        assert info.visibility == "private"
+        d = info.model_dump()
+        assert d["user_id"] == 1
+        assert d["visibility"] == "private"
+
+    def test_task_info_serialize_new_fields(self):
+        info = TaskInfo(
+            label="test",
+            organ="leaf",
+            model_species=["arabidopsis"],
+            cluster_key="leiden",
+            non_model_fasta="test.fasta",
+            non_model_h5ad="test.h5ad",
+            outdir="test/output"
+        )
+        d = info.model_dump()
+        assert "user_id" in d
+        assert "visibility" in d
+        assert d["user_id"] is None
+        assert d["visibility"] == "public"
+
+
+class TestTaskSubmitRequestModel:
+    def test_submit_request_without_visibility(self):
+        req = TaskSubmitRequest(
+            label="test",
+            organ="leaf",
+            model_species=["arabidopsis"],
+            cluster_key="leiden",
+            h5ad_temp_path="/tmp/test.h5ad",
+            fasta_temp_path="/tmp/test.fasta",
+            h5ad_original_name="test.h5ad",
+            fasta_original_name="test.fasta"
+        )
+        assert req.visibility is None
+
+    def test_submit_request_with_visibility(self):
+        req = TaskSubmitRequest(
+            label="test",
+            organ="leaf",
+            model_species=["arabidopsis"],
+            cluster_key="leiden",
+            h5ad_temp_path="/tmp/test.h5ad",
+            fasta_temp_path="/tmp/test.fasta",
+            h5ad_original_name="test.h5ad",
+            fasta_original_name="test.fasta",
+            visibility="private"
+        )
+        assert req.visibility == "private"
+        d = req.model_dump()
+        assert d["visibility"] == "private"
 
 
 if __name__ == "__main__":

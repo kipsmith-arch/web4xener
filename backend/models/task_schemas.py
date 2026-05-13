@@ -13,6 +13,7 @@ class TaskSubmitRequest(BaseModel):
     fasta_temp_path: str = Field(..., description="已上传fasta文件的临时路径")
     h5ad_original_name: str = Field(..., description="h5ad原始文件名")
     fasta_original_name: str = Field(..., description="fasta原始文件名")
+    visibility: Optional[str] = Field(default=None, description="可见性: 'public' 或 'private'，None 表示后端默认 public")
 
 
 class TaskSubmitResponse(BaseModel):
@@ -35,3 +36,5 @@ class TaskInfo(BaseModel):
     status: str = "queued"
     error_msg: str = ""
     submit_time: Optional[str] = None
+    user_id: Optional[int] = Field(default=None, description="用户ID，None=公共任务")
+    visibility: str = Field(default="public", description="可见性: public 或 private")

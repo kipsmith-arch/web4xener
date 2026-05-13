@@ -132,7 +132,7 @@ class TaskService:
             config_path = workspace_path / "data_info.yaml"
             with open(config_path, 'w', encoding='utf-8') as f:
                 yaml.dump(
-                    task_info.model_dump(),
+                    task_info.model_dump(exclude={'user_id', 'visibility'}),
                     f,
                     default_flow_style=False,
                     allow_unicode=True
