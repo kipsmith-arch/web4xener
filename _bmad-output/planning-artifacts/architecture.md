@@ -1206,8 +1206,8 @@ redis_client = redis.asyncio.Redis.from_url(
 | 12.10 前端任务列表区分 | — | `frontend/src/App.vue` |
 | 12.11 前端任务提交增强 | — | `frontend/src/components/TaskSubmitModal.vue` |
 | 12.12 YAML 迁移脚本 | — | `backend/services/task_service.py`, `backend/services/scheduler/task_queue.py` |
-| 2.3-adapt | — | `backend/models/task_schemas.py`, `backend/services/task_service.py` |
-| 6.1-adapt | — | `backend/api/routes/tasks.py`, `frontend/src/api/tasks.js` |
+| 12.13 (原 2.3-adapt) | — | `backend/models/task_schemas.py`, `backend/services/task_service.py` |
+| 12.14 (原 6.1-adapt) | — | `backend/api/routes/tasks.py`, `frontend/src/api/tasks.js` |
 
 ### 14.2 完整项目目录结构
 
@@ -1397,8 +1397,8 @@ aiosmtplib>=3.0
 | 12.10 前端任务列表 | ✅ | App.vue |
 | 12.11 前端任务提交 | ✅ | TaskSubmitModal.vue |
 | 12.12 YAML 迁移 | ✅ | task_service.py, task_queue.py |
-| 2.3-adapt | ✅ | task_schemas.py, task_service.py |
-| 6.1-adapt | ✅ | tasks.py, tasks.js |
+| 12.13 (原 2.3-adapt) | ✅ | task_schemas.py, task_service.py |
+| 12.14 (原 6.1-adapt) | ✅ | tasks.py, tasks.js |
 
 非功能性需求全部覆盖：安全（JWT + bcrypt + 限流 + 所有权）、性能（Redis 缓存 + 连接池）、可靠性（Redis 降级）、可维护性（14 条强制规则）。
 
@@ -1428,7 +1428,7 @@ aiosmtplib>=3.0
 - 遵守第 14 章的项目结构和边界
 - 按 Sprint Change Proposal §5.2 的 3 阶段顺序实施：
   - Phase 1: 12.1 → 12.2 → 12.3 → 12.4（后端认证基础）
-  - Phase 2: 12.5 → 12.6 → 12.7 + 2.3-adapt + 6.1-adapt（业务适配）
+  - Phase 2: 12.5 → 12.6 → 12.7 + 12.13 + 12.14（业务适配）
   - Phase 3: 12.8 → 12.9 → 12.10 → 12.11 → 12.12（前端+管理+迁移）
 
 ---

@@ -290,7 +290,7 @@ inputDocuments:
 | FR-056 | GET /api/auth/me | FR-USER-4 | 12.8 | ✅ |
 | FR-057 | 队列满拒绝新任务并提示 | FR10 | 3.1 | ✅ |
 | FR-058 | 登出清除token恢复公共状态 | FR-USER-4 | 12.9 | ✅ |
-| FR-059 | 列表区分(public前private后+标签+色调) | FR-USER-8 | 12.10, 6.1-adapt | ✅ |
+| FR-059 | 列表区分(public前private后+标签+色调) | FR-USER-8 | 12.10, 12.14 | ✅ |
 
 ### NFR 覆盖分析
 
@@ -313,7 +313,7 @@ inputDocuments:
 | NFR-015 | 认证可选 | FR-USER-5, Story 12.4 | ✅ |
 | NFR-016 | 文件独立工作区 | FR31, Epic 2 | ✅ |
 | NFR-017 | SQLite禁止外部访问 | Architecture约束 | ⚠️ 架构级 |
-| NFR-018 | 邮箱不公开暴露 | Story 6.1-adapt | ✅ |
+| NFR-018 | 邮箱不公开暴露 | Story 12.14 | ✅ |
 | NFR-019 | 可见性切换仅限所有者 | Story 12.5 | ✅ |
 | NFR-020 | 管理员不可通过注册获取 | FR-USER-3 | ✅ |
 | NFR-021 | 图谱API IP并发控制 | Story 11.5 | ✅ |
@@ -352,7 +352,7 @@ inputDocuments:
 | NFR 薄弱覆盖 | 3 |
 | NFR 覆盖率 (含薄弱) | **100%** |
 | Epic 总数 | 12 (Epic 1-11 已有 + Epic 12 新增) |
-| Story 总数 | 14 新增 + 2 适配 (Story 2.3-adapt, 6.1-adapt) |
+| Story 总数 | 16 (12.1 ~ 12.14) |
 
 **结论：FR 覆盖完整，NFR 有 3 项薄弱但无阻塞性问题。**
 
@@ -476,8 +476,8 @@ UX 文档创建于 2026-04-13，早于用户系统 Sprint Change Proposal（2026
 ```
 12.5 (visibility) → 12.6 (quota)
 12.7 (cleanup) 独立
-2.3-adapt (TaskInfo 字段) 独立
-6.1-adapt (GET /api/tasks 过滤) 依赖 12.4
+12.13 (TaskInfo 字段) 独立
+12.14 (GET /api/tasks 过滤) 依赖 12.4
 ```
 - 12.5 依赖 12.1 (DB), 12.4 (auth) ✅
 - 12.6 依赖 12.5 (需要 user_id 关联) ✅
@@ -488,7 +488,7 @@ UX 文档创建于 2026-04-13，早于用户系统 Sprint Change Proposal（2026
 ```
 12.8 (admin) 依赖 12.3
 12.9 (login UI) 依赖 12.2, 12.3
-12.10 (task list UI) 依赖 12.5, 6.1-adapt
+12.10 (task list UI) 依赖 12.5, 12.14
 12.11 (submit UI) 依赖 12.5, 12.9
 12.12 (YAML migration) 独立
 ```
@@ -512,8 +512,8 @@ UX 文档创建于 2026-04-13，早于用户系统 Sprint Change Proposal（2026
 | 12.10 | 7 | ✅ 空列表 | ✅ 他人private不可见/管理员全见 | ✅ |
 | 12.11 | 7 | ✅ 配额满提示 | ✅ toggle确认/公共无toggle | ✅ |
 | 12.12 | 4 | ✅ 孤儿任务 | ✅ 幂等 | ✅ |
-| 2.3-adapt | 3 | ✅ | ✅ user_id可空 | ✅ |
-| 6.1-adapt | 5 | ✅ | ✅ 缓存键区分/管理员 | ✅ |
+| 12.13 | 3 | ✅ | ✅ user_id可空 | ✅ |
+| 12.14 | 5 | ✅ | ✅ 缓存键区分/管理员 | ✅ |
 
 **Story 质量评定：所有 14 个 Story 均使用标准 BDD Given/When/Then 格式，覆盖了 Happy Path + Error Cases + Edge Cases。所有 AC 可独立测试验证。**
 
@@ -523,7 +523,7 @@ UX 文档创建于 2026-04-13，早于用户系统 Sprint Change Proposal（2026
 |------|------|-------|
 | M (中) | 5 | 12.1, 12.2, 12.3, 12.4, 12.12 |
 | S-M (中小) | 5 | 12.5, 12.7, 12.8, 12.9, 12.11 |
-| S (小) | 4 | 12.6, 12.10, 2.3-adapt, 6.1-adapt |
+| S (小) | 4 | 12.6, 12.10, 12.13, 12.14 |
 
 每个 Story 都有明确的 `Implemented by:` 文件列表，可在一个开发周期内完成。
 
@@ -625,7 +625,7 @@ UX 文档创建于 2026-04-13，早于用户系统 Sprint Change Proposal（2026
 2. ✅ 补充 UX 设计规范中用户系统模块的视觉规格（已完成，v1.1）
 3. 按 Phase 1 → Phase 2 → Phase 3 顺序启动 `bmad-dev-story` 实现：
    - **Phase 1:** Story 12.1 → 12.2 → 12.3 → 12.4
-   - **Phase 2:** Story 12.5 → 12.6 → 12.7 + Story 2.3-adapt + Story 6.1-adapt
+   - **Phase 2:** Story 12.5 → 12.6 → 12.7 + Story 12.13 + Story 12.14
    - **Phase 3:** Story 12.8 → 12.9 → 12.10 → 12.11 → 12.12
 
 ### Final Note
