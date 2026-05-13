@@ -100,3 +100,11 @@
 - **缺少 IP 级登录频率限制纵深防御** — 设计决策超出当前 Story 范围，后续可添加基于 IP 的第二层限流。
 - **Redis 黑名单失败时 fail-open（已注销 token 被接受）** — 规范显式设计的降级行为（Redis 不可用时跳过黑名单检查）。此临时实现将在 Story 12.4 中被统一中间件替换。
 
+## Deferred from: code review of 12-13-taskinfo-增加用户和可见性字段 (2026-05-13)
+
+- **visibility 字段缺少值约束** — 字段定义为纯 str 无 Literal/validator，与现有 status 字段风格一致，改造需全局对齐。
+- **user_id 始终为 None，无填充路径** — 认证中间件 (story 12.4) 和任务-用户关联 (story 12.5) 尚未接入。
+- **user_id/visibility 排除出 YAML 后无持久化路径** — 过渡期设计，PostgreSQL 接入在 story 12.12。
+- **visibility=None 进入业务代码可能导致 TypeError** — 当前未使用该字段，接入时同步处理。
+- **缺少端到端集成测试** — wiring 实现后补充。
+
