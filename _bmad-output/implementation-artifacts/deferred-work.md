@@ -78,3 +78,8 @@
 ## Deferred from: code review of 11-5-IP并发控制中间件 (2026-05-04)
 
 - **Retry-After 硬编码为 "60" 而非动态计算** — `backend/middleware/rate_limit.py` 中限流超限响应的 `Retry-After` 头硬编码为 "60"，未根据限流窗口动态计算。规范中未明确定义此行为，当前硬编码值可用。
+
+## Deferred from: memory leak fix review (2026-05-13)
+
+- **`_task_start_times` 读写锁不一致** — `_check_timeouts()` 在 line 514 无锁读取 `_task_start_times`，而 `_execute_task_async` 在有锁时写入。这是 TaskRunner 中预先存在的锁模式不一致，非本次变更引入。`_cleanup_finished_task` 中的新增 pop 操作也未加锁，与 `_check_timeouts` 的读操作对称。Python GIL 下 dict.pop 是原子操作，实际风险极低。
+- **`gc.collect()` 在 API 请求路径中的延迟** — refine API 端点在成功/失败路径都会调用 `gc.collect()`，可能导致请求延迟增加 10-50ms。Spec 的 "Ask First" 部分已标注此为可接受的权衡。如需优化可考虑将 gc 触发移到后台线程。

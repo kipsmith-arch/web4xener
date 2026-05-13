@@ -31,7 +31,7 @@ def get_task_workspace(task_id: str) -> Path:
 
 
 class RefineRequest(BaseModel):
-    cluster_id: int
+    cluster_id: str
     celltype1: str
     celltype2: str
 
@@ -44,7 +44,7 @@ class RefineSuccessResponse(BaseModel):
 
 class RefineResultItem(BaseModel):
     filename: str
-    cluster_id: int
+    cluster_id: str
     celltypes: List[str]
 
 

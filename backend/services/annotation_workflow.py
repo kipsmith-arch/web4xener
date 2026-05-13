@@ -43,6 +43,22 @@ class AnnotationWorkflow:
         with open(config_path, 'w', encoding='utf-8') as f:
             yaml.dump(config, f, default_flow_style=False, allow_unicode=True)
 
+    def _get_debug_params_path(self, label: str) -> Path:
+        workspace_path = settings.get_user_data_dir() / label
+        return workspace_path / "debug_params.yaml"
+
+    def _load_debug_params(self, label: str) -> dict:
+        path = self._get_debug_params_path(label)
+        if path.exists():
+            with open(path, 'r', encoding='utf-8') as f:
+                return yaml.safe_load(f) or {}
+        return {}
+
+    def _save_debug_params(self, label: str, debug_params: dict) -> None:
+        path = self._get_debug_params_path(label)
+        with open(path, 'w', encoding='utf-8') as f:
+            yaml.dump(debug_params, f, default_flow_style=False, allow_unicode=True)
+
     def _setup_logging(self, label: str, outdir: Path) -> None:
         if label in self._configured_tasks:
             return
@@ -288,17 +304,19 @@ class AnnotationWorkflow:
                 marker_gene = pd.read_csv(marker_gene_path)
                 logger.info(f"读取标记基因文件: {marker_gene_path}")
 
-                method = config.get('marker_weight_method', 'prod')
-                logger.info(f"计算基因权重, method: {method}")
+                debug_params = self._load_debug_params(label)
 
                 xener_engine = self._get_xener_engine()
                 xener_ann = xener_engine.get_xener_ann()
-                marker_weight = xener_ann.get_gene_weight(marker_gene, method)
+                marker_weight, debug_gw = xener_ann.get_gene_weight(marker_gene)
+                debug_params['get_gene_weight'] = debug_gw
 
                 marker_weight_file = outdir / 'marker_weight.zip'
                 marker_weight.to_csv(marker_weight_file, index=False)
                 config['marker_weight'] = str(marker_weight_file)
                 logger.info(f"基因权重已保存到: {marker_weight_file}")
+
+                self._save_debug_params(label, debug_params)
 
             config['status'] = 'mapping'
             config['error_msg'] = ''
@@ -369,15 +387,20 @@ class AnnotationWorkflow:
 
                 logger.info("同源映射")
 
+                debug_params = self._load_debug_params(label)
+
                 xener_engine = self._get_xener_engine()
                 xener_ann = xener_engine.get_xener_ann()
                 xener_ann.blastp_result_path = None
-                gene_homolo_weight = xener_ann.mapping(marker_weight, non_model_fasta, model_species, outdir)
+                gene_homolo_weight, debug_map = xener_ann.mapping(marker_weight, non_model_fasta, model_species, outdir)
+                debug_params['mapping'] = debug_map
 
                 gene_homolo_weight_file = outdir / 'gene_homolo_weight.zip'
                 gene_homolo_weight.to_csv(gene_homolo_weight_file, index=False)
                 config['gene_homolo_weight'] = str(gene_homolo_weight_file)
                 logger.info(f"同源映射结果已保存到: {gene_homolo_weight_file}")
+
+                self._save_debug_params(label, debug_params)
 
             config['status'] = 'get_topk_gene'
             config['error_msg'] = ''
@@ -440,22 +463,19 @@ class AnnotationWorkflow:
                 gene_homolo_weight = pd.read_csv(gene_homolo_weight_path)
                 logger.info(f"读取同源映射结果文件: {gene_homolo_weight_path}")
 
-                k = config.get('top_num', 40)
-                if not isinstance(k, int) or k <= 0:
-                    raise ValueError(f"top_num 必须为正整数，当前值: {k}")
-                multihomolo = config.get('multihomolo', True)
-                if not isinstance(multihomolo, bool):
-                    raise ValueError(f"multihomolo 必须为布尔值，当前值: {multihomolo}")
-                logger.info(f"获取Top基因, k: {k}, multihomolo: {multihomolo}")
+                debug_params = self._load_debug_params(label)
 
                 xener_engine = self._get_xener_engine()
                 xener_ann = xener_engine.get_xener_ann()
-                topk_markers = xener_ann.get_topk_gene(gene_homolo_weight, k, multihomolo)
+                topk_markers, debug_topk = xener_ann.get_topk_gene(gene_homolo_weight)
+                debug_params['get_topk_gene'] = debug_topk
 
                 topk_markers_file = outdir / 'topk_markers.zip'
                 topk_markers.to_csv(topk_markers_file, index=False)
                 config['topk_markers'] = str(topk_markers_file)
                 logger.info(f"Top基因已保存到: {topk_markers_file}")
+
+                self._save_debug_params(label, debug_params)
 
             config['status'] = 'cell_annotation'
             config['error_msg'] = ''
@@ -499,15 +519,12 @@ class AnnotationWorkflow:
 
             # AC2: 跳过已计算的细胞注释
             celltype_weight_path = config.get('celltype_weight', None)
-            homolo2celltype_path = config.get('homolo2celltype', None)
-            if celltype_weight_path and homolo2celltype_path:
+            if celltype_weight_path:
                 celltype_weight_path = Path(celltype_weight_path)
-                homolo2celltype_path = Path(homolo2celltype_path)
                 self._validate_path(celltype_weight_path, user_data_dir, 'celltype_weight')
-                self._validate_path(homolo2celltype_path, user_data_dir, 'homolo2celltype')
-                if celltype_weight_path.exists() and homolo2celltype_path.exists():
+                if celltype_weight_path.exists():
                     logger.info("细胞注释")
-                    logger.info(f"读取已存在的细胞注释结果: celltype_weight={celltype_weight_path}, homolo2celltype={homolo2celltype_path}")
+                    logger.info(f"读取已存在的细胞注释结果: celltype_weight={celltype_weight_path}")
                     config['status'] = 'saving'
                     config['error_msg'] = ''
                     self._save_config(label, config)
@@ -516,7 +533,6 @@ class AnnotationWorkflow:
                         "label": label,
                         "status": "saving",
                         "celltype_weight_file": str(celltype_weight_path),
-                        "homolo2celltype_file": str(homolo2celltype_path),
                         "message": "细胞注释完成（使用缓存）"
                     }
             else:
@@ -539,40 +555,33 @@ class AnnotationWorkflow:
 
                 # 获取配置参数
                 organ = config.get('organ', None)
-                threshold = config.get('threshold', None)
-                candidate_annotation = config.get('candidate_annotation', None)
-                mode = config.get('mode', 'path')
-                decay_factor = config.get('decay_factor', 0.7)
 
-                logger.info(f"细胞注释, mode: {mode}, decay_factor: {decay_factor}")
+                debug_params = self._load_debug_params(label)
 
                 xener_engine = self._get_xener_engine()
                 xener_ann = xener_engine.get_xener_ann()
-                cluster2celltype, cluster2max_initweight_celltype, celltype_weight, cluster_celltype_ann, homolo2celltype = xener_ann.cell_annotation(
-                    topk_markers, annotation_info_path, organ,
-                    threshold, candidate_annotation, 
-                    mode=mode, decay_factor=decay_factor)
+                cluster2celltype, cluster2max_initweight_celltype, celltype_weight, debug_ann = xener_ann.cell_annotation(
+                    topk_markers, annotation_info_path, organ)
+                debug_params['cell_annotation'] = debug_ann
 
-                if celltype_weight is None or homolo2celltype is None:
+                if celltype_weight is None:
                     raise ValueError("cell_annotation 返回值为 None")
 
                 # 保存结果文件
                 celltype_weight_file = outdir / 'celltype_weight.zip'
-                homolo2celltype_file = outdir / 'homolo2celltype.zip'
                 cluster2celltype_file = outdir / 'cluster2celltype.yaml'
 
                 celltype_weight.to_csv(celltype_weight_file, index=False)
-                homolo2celltype.to_csv(homolo2celltype_file, index=False)
                 # 强制转化，如果是np类型yaml会报错
                 cluster2celltype = {str(k): v for k, v in cluster2celltype.items()}
                 with open(cluster2celltype_file, 'w', encoding='utf-8') as f:
                     yaml.dump(cluster2celltype, f, default_flow_style=False, allow_unicode=True)
                 config['celltype_weight'] = str(celltype_weight_file)
-                config['homolo2celltype'] = str(homolo2celltype_file)
                 config['cluster2celltype'] = str(cluster2celltype_file)
                 logger.info(f"细胞类型权重已保存到: {celltype_weight_file}")
-                logger.info(f"同源到细胞类型映射已保存到: {homolo2celltype_file}")
                 logger.info(f"聚类到细胞类型映射已保存到: {cluster2celltype_file}")
+
+                self._save_debug_params(label, debug_params)
 
             config['status'] = 'saving'
             config['error_msg'] = ''
@@ -583,7 +592,6 @@ class AnnotationWorkflow:
                 "label": label,
                 "status": config['status'],
                 "celltype_weight_file": config.get('celltype_weight', ''),
-                "homolo2celltype_file": config.get('homolo2celltype', ''),
                 "message": "细胞注释完成"
             }
 

@@ -1,3 +1,4 @@
+import gc
 import logging
 from pathlib import Path
 from typing import Dict, Any, List
@@ -35,7 +36,7 @@ class RefineService:
     def refine_single_cluster(
         self,
         label: str,
-        cluster_id: int,
+        cluster_id: str,
         celltype1: str,
         celltype2: str
     ) -> Dict[str, Any]:
@@ -84,7 +85,7 @@ class RefineService:
             xener_result_path = outdir / 'xener_result.zip'
             if xener_result_path.exists():
                 umap_df = pd.read_csv(xener_result_path, index_col=0)
-                sub_cluster = umap_df[umap_df[cluster_key] == cluster_id].copy()
+                sub_cluster = umap_df[umap_df[cluster_key].astype(str) == str(cluster_id)].copy()
                 logger.info(f"子簇形状: {sub_cluster.shape}")
                 if sub_cluster.empty:
                     raise ValueError(f"指定的簇ID {cluster_id} 在xener结果中不存在或为空")
@@ -112,7 +113,7 @@ class RefineService:
             log_file = outdir / "refine.log"
             add_file_handler(xener_logger, log_file, disable_console=True, overwrite=False)
 
-            xener_ann.refine_single_cluster(
+            _, _, refine_result = xener_ann.refine_single_cluster(
                 adata,
                 gene_homolo_weight,
                 cluster_key,
@@ -124,8 +125,7 @@ class RefineService:
                 markergene_method='all'
             )
 
-            # 保存细分结果到 adata.obs['refine']
-            sub_cluster['refine'] = adata.obs['refine']
+            sub_cluster['refine'] = refine_result['refine']
 
             # 生成输出文件名: refine_{cluster}4{type_str}.zip
             # type_str 使用双下划线分隔，例如: refine_0__epidermal-cell__leaf-mesophyll.zip
@@ -139,6 +139,13 @@ class RefineService:
             # 返回相对路径
             refine_output_relative = f"refine_output/{output_filename}"
 
+            # 显式释放主进程中的大对象，避免内存滞留
+            try:
+                del adata
+                gc.collect()
+            except Exception:
+                pass
+
             return {
                 "success": True,
                 "refine_output": refine_output_relative,
@@ -147,6 +154,13 @@ class RefineService:
 
         except Exception as e:
             logger.error(f"细分分析失败: {e}")
+            # 异常路径也需释放已加载的大对象
+            if 'adata' in locals():
+                try:
+                    del adata
+                    gc.collect()
+                except Exception:
+                    pass
             return {
                 "success": False,
                 "error": f"细分分析失败: {str(e)}"
@@ -171,12 +185,8 @@ class RefineService:
                 # 例如: refine_0__epidermal-cell__leaf-mesophyll.zip (type_str使用双下划线分隔)
                 parts = filename.replace("refine_", "").replace(".zip", "").split("4")
                 if len(parts) == 2:
-                    cluster_id_str = parts[0]
+                    cluster_id = parts[0]
                     type_str = parts[1]
-                    try:
-                        cluster_id = int(cluster_id_str)
-                    except ValueError:
-                        cluster_id = cluster_id_str
 
                     celltypes = type_str.split("__")  # 使用双下划线分隔
                     refine_results.append({

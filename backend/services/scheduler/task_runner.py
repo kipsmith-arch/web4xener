@@ -424,9 +424,10 @@ class TaskRunner:
 
             self._task_process = None
 
-            # 清理最后已知状态
+            # 清理最后已知状态和开始时间
             if task_id:
                 self._last_known_status.pop(task_id, None)
+                self._task_start_times.pop(task_id, None)
                 logger.info(f"Task {task_id} subprocess finished")
 
     def _execute_task_async(self, item: 'TaskItem'):
@@ -475,6 +476,7 @@ class TaskRunner:
             with self._executing_lock:
                 self._executing_task = None
                 self._task_config_path = None
+                self._task_start_times.pop(task_id, None)
             self._task_process = None
             return
 

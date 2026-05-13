@@ -173,7 +173,7 @@ function createMockRefineData() {
       UMAP_2: [1.5, 2.5, 3.5, 4.5, 5.5],
     },
     celltypes: ['leaf mesophyll', 'leaf guard cell', 'leaf mesophyll', 'leaf guard cell', 'leaf mesophyll'],
-    cluster: 4,
+    cluster: "4",
   }
 }
 
@@ -190,7 +190,7 @@ describe('results.js API 函数 - Story 5.3', () => {
       const mockData = createMockRefineData()
       mockGet.mockResolvedValueOnce({ data: mockData })
 
-      const result = await getRefineUmapData('task-001', 4, 'leaf mesophyll', 'leaf guard cell')
+      const result = await getRefineUmapData('task-001', "4", 'leaf mesophyll', 'leaf guard cell')
 
       // 验证 type_str 使用双下划线分隔
       const expectedTypeStr = 'leaf guard cell__leaf mesophyll'
@@ -199,7 +199,7 @@ describe('results.js API 函数 - Story 5.3', () => {
         '/api/tasks/task-001/result/refine-umap',
         expect.objectContaining({
           params: expect.objectContaining({
-            cluster_id: 4,
+            cluster_id: "4",
             type_str: expectedTypeStr,
           }),
         })
@@ -211,7 +211,7 @@ describe('results.js API 函数 - Story 5.3', () => {
       mockGet.mockResolvedValueOnce({ data: createMockRefineData() })
 
       // 测试 'zygote cell' < 'leaf mesophyll' 按字母排序
-      await getRefineUmapData('task-001', 0, 'zygote cell', 'leaf mesophyll')
+      await getRefineUmapData('task-001', "0", 'zygote cell', 'leaf mesophyll')
 
       expect(mockGet).toHaveBeenCalledWith(
         '/api/tasks/task-001/result/refine-umap',
@@ -228,7 +228,7 @@ describe('results.js API 函数 - Story 5.3', () => {
     it('test_check_refine_result_exists - 检查结果文件是否存在 - 文件存在返回true', async () => {
       mockGet.mockResolvedValueOnce({ status: 200 })
 
-      const result = await checkRefineResultExists('task-001', 4, 'celltype A', 'celltype B')
+      const result = await checkRefineResultExists('task-001', "4", 'celltype A', 'celltype B')
 
       expect(result).toBe(true)
       expect(mockGet).toHaveBeenCalledWith(
@@ -246,7 +246,7 @@ describe('results.js API 函数 - Story 5.3', () => {
       error.response = { status: 404 }
       mockGet.mockRejectedValueOnce(error)
 
-      const result = await checkRefineResultExists('task-001', 4, 'celltype A', 'celltype B')
+      const result = await checkRefineResultExists('task-001', "4", 'celltype A', 'celltype B')
 
       expect(result).toBe(false)
     })
@@ -257,7 +257,7 @@ describe('results.js API 函数 - Story 5.3', () => {
       mockGet.mockRejectedValueOnce(error)
 
       await expect(
-        checkRefineResultExists('task-001', 4, 'celltype A', 'celltype B')
+        checkRefineResultExists('task-001', "4", 'celltype A', 'celltype B')
       ).rejects.toThrow('Server error')
     })
   })
@@ -361,7 +361,7 @@ describe('renderRefineUmap 渲染函数 - Story 5.3', () => {
     const emptyData = {
       umap: { UMAP_1: [], UMAP_2: [] },
       celltypes: [],
-      cluster: 4,
+      cluster: "4",
     }
     renderRefineUmap(canvas, emptyData)
 
@@ -377,7 +377,7 @@ describe('renderRefineUmap 渲染函数 - Story 5.3', () => {
         UMAP_2: [1.5, 2.5, 3.5],
       },
       celltypes: ['type A', 'type B', 'type A'],
-      cluster: 4,
+      cluster: "4",
     }
     renderRefineUmap(canvas, data)
 
@@ -446,7 +446,7 @@ describe('handleCandidateChange 逻辑 - Story 5.3', () => {
 
     // 模拟 handleCandidateChange 逻辑
     const taskId = 'task-001'
-    const cluster = 4
+    const cluster = "4"
     const celltype1 = 'leaf mesophyll'
     const celltype2 = 'leaf guard cell'
 
@@ -470,7 +470,7 @@ describe('handleCandidateChange 逻辑 - Story 5.3', () => {
     }
 
     expect(refineParams.value).toEqual({
-      cluster: 4,
+      cluster: "4",
       celltype1: 'leaf mesophyll',
       celltype2: 'leaf guard cell',
     })
@@ -482,7 +482,7 @@ describe('handleCandidateChange 逻辑 - Story 5.3', () => {
     error404.response = { status: 404 }
     mockGet.mockRejectedValueOnce(error404)
 
-    const result = await checkRefineResultExists('task-001', 4, 'celltype A', 'celltype B')
+    const result = await checkRefineResultExists('task-001', "4", 'celltype A', 'celltype B')
 
     // 404 错误应导致返回 false
     expect(result).toBe(false)

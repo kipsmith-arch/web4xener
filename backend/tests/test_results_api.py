@@ -229,7 +229,7 @@ class TestGetRefineUmap:
         # 按字母排序后 celltype_a 在前，celltype_b 在后
         response = client.get(
             f"/api/tasks/{task_id}/result/refine-umap",
-            params={"cluster_id": 0, "type_str": "celltype_a__celltype_b"}
+            params={"cluster_id": "0", "type_str": "celltype_a__celltype_b"}
         )
 
         assert response.status_code == 200
@@ -237,7 +237,7 @@ class TestGetRefineUmap:
         assert 'umap' in data
         assert 'celltypes' in data
         assert 'cluster' in data
-        assert data['cluster'] == 0
+        assert data['cluster'] == "0"
         assert len(data['umap']['UMAP_1']) == 3
 
     def test_get_refine_umap_file_not_found(self, client_with_temp_workspace):
@@ -246,7 +246,7 @@ class TestGetRefineUmap:
 
         response = client.get(
             f"/api/tasks/{task_id}/result/refine-umap",
-            params={"cluster_id": 999, "type_str": "celltype_a__celltype_b"}
+            params={"cluster_id": "999", "type_str": "celltype_a__celltype_b"}
         )
 
         assert response.status_code == 404

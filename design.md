@@ -101,6 +101,13 @@ with open(task_config, 'r', encoding='utf-8') as f:
 config['status'] = 'init'
 config['error_msg'] = ''
 
+debug_params_path = 'PRJNA662627/debug_params.yaml'
+if os.path.exists(debug_params_path):
+    with open(debug_params_path, 'r', encoding='utf-8') as f:
+        debug_params = yaml.load(f, Loader=yaml.FullLoader)
+else:
+    debug_params = {}
+
 non_model_h5ad = config.get('non_model_h5ad', None)
 try:
     outdir = Path(config['outdir'])
@@ -157,14 +164,16 @@ if marker_weight is not None:
     marker_weight = pd.read_csv(marker_weight)
 else:
     try:
-        method = config.get('marker_weight_method', 'prod')
-        marker_weight = xener_ann.get_gene_weight(marker_gene, method)
+        marker_weight, debug_gw = xener_ann.get_gene_weight(marker_gene)
+        debug_params['get_gene_weight'] = debug_gw
         marker_weight.to_csv(outdir / 'marker_weight.zip', index=False)
         config['marker_weight'] = str(outdir / 'marker_weight.zip')
     except Exception as e:
         config['error_msg'] = str(e)
 with open(task_config, 'w', encoding='utf-8') as f:
     yaml.dump(config, f)
+with open(debug_params_path, 'w', encoding='utf-8') as f:
+    yaml.dump(debug_params, f)
 if config['error_msg'] != '':
     exit()
 ```
@@ -180,7 +189,8 @@ else:
         xener_ann.blastp_result_path = None
         non_model_fasta = config['non_model_fasta']
         model_species = config['model_species']
-        gene_homolo_weight = xener_ann.mapping(marker_weight, non_model_fasta, model_species, outdir)
+        gene_homolo_weight, debug_map = xener_ann.mapping(marker_weight, non_model_fasta, model_species, outdir)
+        debug_params['mapping'] = debug_map
         gene_homolo_weight.to_csv(outdir / 'gene_homolo_weight.zip', index=False)
         config['gene_homolo_weight'] = str(outdir / 'gene_homolo_weight.zip')
     except Exception as e:
@@ -188,6 +198,8 @@ else:
 
 with open(task_config, 'w', encoding='utf-8') as f:
     yaml.dump(config, f)
+with open(debug_params_path, 'w', encoding='utf-8') as f:
+    yaml.dump(debug_params, f)
 if config['error_msg'] != '':
     exit()
 ```
@@ -200,15 +212,16 @@ if topk_markers is not None:
     topk_markers = pd.read_csv(topk_markers)
 else:
     try:
-        k = config.get('top_num', 40)
-        multihomolo = config.get('multihomolo', True)
-        topk_markers = xener_ann.get_topk_gene(gene_homolo_weight, k, multihomolo)
+        topk_markers, debug_topk = xener_ann.get_topk_gene(gene_homolo_weight)
+        debug_params['get_topk_gene'] = debug_topk
         topk_markers.to_csv(outdir / 'topk_markers.zip', index=False)
         config['topk_markers'] = str(outdir / 'topk_markers.zip')
     except Exception as e:
         config['error_msg'] = str(e)
 with open(task_config, 'w', encoding='utf-8') as f:
     yaml.dump(config, f)
+with open(debug_params_path, 'w', encoding='utf-8') as f:
+    yaml.dump(debug_params, f)
 if config['error_msg'] != '':
     exit()
 ```
@@ -223,19 +236,18 @@ try:
     candidate_annotation = config.get('candidate_annotation', None)
     mode = config.get('mode', 'path')
     decay_factor = config.get('decay_factor', 0.7)
-    cluster2celltype, cluster2max_initweight_celltype, celltype_weight, cluster_celltype_ann, homolo2celltype = xener_ann.cell_annotation(
-        topk_markers, annotation_info_path, organ, 
-        threshold, candidate_annotation, save=False, 
-        mode=mode, decay_factor=decay_factor)
+    cluster2celltype, cluster2max_initweight_celltype, celltype_weight, debug_ann = xener_ann.cell_annotation(
+        topk_markers, annotation_info_path, organ)
+    debug_params['cell_annotation'] = debug_ann
     celltype_weight.to_csv(outdir / 'celltype_weight.zip', index=False)
-    homolo2celltype.to_csv(outdir / 'homolo2celltype.zip', index=False)
     config['celltype_weight'] = str(outdir / 'celltype_weight.zip')
-    config['homolo2celltype'] = str(outdir / 'homolo2celltype.zip')
 except Exception as e:
     config['error_msg'] = str(e)
 
 with open(task_config, 'w', encoding='utf-8') as f:
     yaml.dump(config, f)
+with open(debug_params_path, 'w', encoding='utf-8') as f:
+    yaml.dump(debug_params, f)
 if config['error_msg'] != '':
     exit()
 ```
@@ -294,10 +306,10 @@ type_str = '-'.join(sorted(celltypes))
 sub_cluster = umap_df[umap_df[cluster_key]==current_cluster].copy()
 print('sub_cluster.shape', sub_cluster.shape)
 try:
-    xener_ann.refine_single_cluster(adata, gene_homolo_weight, 
+    _, _, refine_result = xener_ann.refine_single_cluster(adata, gene_homolo_weight, 
                                 cluster_key, current_cluster, celltypes,
                                 'refine', organ, split_method='argmax', markergene_method='all')
-    sub_cluster['refine'] = adata.obs['refine']
+    sub_cluster['refine'] = refine_result['refine']
 except Exception as e:
     print('ERR', e)
 sub_cluster.to_csv(refine_output_path / f"refine_{current_cluster}4{type_str}.zip") # 必须保留索引

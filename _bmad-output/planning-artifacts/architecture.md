@@ -250,6 +250,7 @@ class TaskConfig(BaseModel):
     # 状态追踪
     status: str = "queued"         # 任务状态
     error_msg: str = ""            # 错误信息
+    debug_params: Optional[dict] = None  # 调试参数 (持久化至 debug_params.yaml)
     
     # 中间结果 (用于断点恢复)
     marker_gene: Optional[str] = None
@@ -257,15 +258,9 @@ class TaskConfig(BaseModel):
     gene_homolo_weight: Optional[str] = None
     topk_markers: Optional[str] = None
     celltype_weight: Optional[str] = None
-    homolo2celltype: Optional[str] = None
     
     # 算法参数
-    candidate_annotation: Optional[str] = None
-    decay_factor: float = 0.7
-    marker_weight_method: str = "prod"
-    mode: str = "path"
     multihomolo: bool = True
-    top_num: int = 30
     is_protein_fasta: bool = True
 ```
 
