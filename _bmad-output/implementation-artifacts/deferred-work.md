@@ -92,6 +92,7 @@
 
 - **`_task_start_times` 读写锁不一致** — `_check_timeouts()` 在 line 514 无锁读取 `_task_start_times`，而 `_execute_task_async` 在有锁时写入。这是 TaskRunner 中预先存在的锁模式不一致，非本次变更引入。`_cleanup_finished_task` 中的新增 pop 操作也未加锁，与 `_check_timeouts` 的读操作对称。Python GIL 下 dict.pop 是原子操作，实际风险极低。
 - **`gc.collect()` 在 API 请求路径中的延迟** — refine API 端点在成功/失败路径都会调用 `gc.collect()`，可能导致请求延迟增加 10-50ms。Spec 的 "Ask First" 部分已标注此为可接受的权衡。如需优化可考虑将 gc 触发移到后台线程。
+
 ## Deferred from: code review of 12-3-登录-登出接口 (2026-05-13)
 
 - **JWT 缺少 jti（JWT ID）声明** — 增强项，非 AC 要求。后续可加 UUID 以支持按 ID 吊销 token。
@@ -108,3 +109,9 @@
 - **visibility=None 进入业务代码可能导致 TypeError** — 当前未使用该字段，接入时同步处理。
 - **缺少端到端集成测试** — wiring 实现后补充。
 
+## Deferred from: code review of 12-7-任务过期清理调度 (2026-05-13)
+
+- **粘滞 running 任务永不清理** — AC2 明确说不清理 running，超时机制非本 story 范围。如果任务因进程崩溃永远 stuck 在 running 状态，其工作目录将无限期占用磁盘空间。
+- **多 worker 部署重复扫描** — uvicorn --workers N 时每个子进程独立创建 CleanupService 实例，同时扫描数据库互相竞争删除。
+- **naive datetime 时区不一致** — `datetime.utcnow()` 返回 naive datetime，数据库 `Column(DateTime)` 亦无 `timezone=True`。全代码库预存问题。
+- **已清理行永久残留，无硬删除策略** — Story 12.7 只实现了标记 purged_at 的软删除，无后续硬删除策略清理数据库行。

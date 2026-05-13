@@ -21,6 +21,7 @@ from backend.core.xener_engine import get_xener_engine
 from backend.core.config import settings
 from backend.core.database import init_db, init_redis, close_db, close_redis, migrate_yaml_tasks_to_db
 from backend.services.scheduler import task_runner
+from backend.services.cleanup_service import cleanup_service
 from backend.middleware.rate_limit import limiter, rate_limit_exceeded_handler, ConcurrencyLimitExceeded, concurrency_limit_exceeded_handler
 from backend.middleware.timeout import TimeoutMiddleware
 
@@ -64,11 +65,22 @@ async def lifespan(app: FastAPI):
     except Exception as e:
         logger.error(f"Failed to start task runner: {e}")
 
+    try:
+        cleanup_service.start()
+        logger.info("Cleanup service started successfully")
+    except Exception as e:
+        logger.error(f"Failed to start cleanup service: {e}")
+
     yield
 
     if app.state.xener_engine is not None:
         app.state.xener_engine.cleanup()
         logger.info("Xener engine cleanup completed")
+
+    try:
+        await cleanup_service.stop()
+    except Exception as e:
+        logger.error(f"Failed to stop cleanup service: {e}")
 
     task_runner.stop()
 

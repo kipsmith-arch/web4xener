@@ -23,6 +23,7 @@ class Task(Base):
     outdir = Column(String(500), nullable=True)
     non_model_fasta = Column(String(500), nullable=True)
     non_model_h5ad = Column(String(500), nullable=True)
+    purged_at = Column(DateTime, nullable=True, default=None, index=True)
 
     @property
     def model_species(self) -> List[str]:

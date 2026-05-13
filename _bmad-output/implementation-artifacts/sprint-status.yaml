@@ -160,7 +160,7 @@ development_status:
   # Phase 2: 业务适配 (任务关联 + 配额 + 清理 + 适配)
   12-5-任务-用户关联与可见性切换: backlog
   12-6-任务配额管理: backlog
-  12-7-任务过期清理调度: backlog
+  12-7-任务过期清理调度: review
   12-13-taskinfo-增加用户和可见性字段: done
   12-14-get-api-tasks-按用户角色过滤: backlog
 
