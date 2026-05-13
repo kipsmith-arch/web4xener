@@ -13,21 +13,34 @@ class TestSendCodeRequest:
         req = SendCodeRequest(email="user+tag@example.com")
         assert req.email == "user+tag@example.com"
 
-    def test_email_stripped_whitespace(self):
-        req = SendCodeRequest(email=" user@example.com ")
+    def test_email_stripped_and_lowercased(self):
+        req = SendCodeRequest(email=" User@Example.com ")
         assert req.email == "user@example.com"
 
     def test_missing_email_raises(self):
         with pytest.raises(ValidationError):
             SendCodeRequest()
 
-    def test_empty_email(self):
-        req = SendCodeRequest(email="")
-        assert req.email == ""
+    def test_empty_email_raises(self):
+        with pytest.raises(ValidationError, match="邮箱不能为空"):
+            SendCodeRequest(email="")
 
-    def test_email_without_at(self):
-        req = SendCodeRequest(email="notanemail")
-        assert req.email == "notanemail"
+    def test_whitespace_only_email_raises(self):
+        with pytest.raises(ValidationError):
+            SendCodeRequest(email="   ")
+
+    def test_email_without_at_raises(self):
+        with pytest.raises(ValidationError, match="邮箱格式无效"):
+            SendCodeRequest(email="notanemail")
+
+    def test_email_too_long_raises(self):
+        long_email = "a" * 250 + "@b.com"
+        with pytest.raises(ValidationError, match="String should have at most 254"):
+            SendCodeRequest(email=long_email)
+
+    def test_email_double_dot_raises(self):
+        with pytest.raises(ValidationError, match="邮箱格式无效"):
+            SendCodeRequest(email="user..name@example.com")
 
 
 class TestSendCodeResponse:

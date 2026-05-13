@@ -82,6 +82,9 @@ class Settings(BaseSettings):
     smtp_user: str = ""
     smtp_password: str = ""
     email_from: str = ""
+    smtp_use_tls: bool = False          # 隐式 TLS（端口 465 场景）
+    smtp_start_tls: bool = True         # STARTTLS（端口 587 场景）
+    smtp_timeout: int = 10              # SMTP 连接/发送超时秒数
 
     class Config:
         env_file = ".env"

@@ -1,5 +1,14 @@
 # Deferred Work
 
+## Deferred from: code review of 12-2-发送验证码接口 (2026-05-13)
+
+- **Gmail 别名机制绕过每邮箱频率限制** — Gmail 忽略本地部分 `.` 且支持 `+` 别名，不同变体生成不同 Redis key。这是 email-based rate limiting 的已知局限，非本次变更特有问题。
+- **测试夹具 scope="module" 脆弱性** — `scope="module"` + `sys.modules.pop` 在并行测试下可能失效。测试基础设施改进，非生产代码问题。
+- **Redis Key 前缀过于泛化** — `verify:` 和 `rate:send_code:` 前缀与项目其他模块共享 Redis 时存在命名冲突风险。改为 `auth:verify:` 等可能影响其他引用处。
+- **HTML 邮件中验证码未做 HTML 转义** — 当前 `generate_code()` 始终返回纯数字，无实际注入风险。防御性编程改进，不急迫。
+- **check_rate_limit 返回值语义反向不直观** — 函数名 `check_rate_limit` 返回 True=允许（非被限制），与直觉相反。命名问题，非 bug。
+- **测试客户端类型与规格不一致** — 规格要求 httpx.AsyncClient，实际使用 TestClient。功能等价，取决于测试框架偏好。
+
 ## Deferred from: code review of 5-2-执行细分分析 (2026-04-16)
 
 - **AC4: 细分结果UMAP展示未实现** — Spec要求刷新UMAP数据以展示细分结果，但当前只刷新原始UMAP。Story 5.3 (细分结果展示) 将实现此功能。

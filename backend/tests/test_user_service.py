@@ -1,7 +1,7 @@
 """UserService 单元测试"""
 import pytest
 from unittest.mock import AsyncMock, patch, MagicMock
-from backend.services.user_service import UserService
+from backend.services.user_service import UserService, _reset_admin_email_cache
 
 
 class TestValidateEmailFormat:
@@ -29,10 +29,19 @@ class TestValidateEmailFormat:
         svc = UserService()
         assert svc.validate_email_format("@example.com") is False
 
+    def test_invalid_double_dot(self):
+        svc = UserService()
+        assert svc.validate_email_format("user..name@example.com") is False
+
+    def test_invalid_leading_dot(self):
+        svc = UserService()
+        assert svc.validate_email_format(".user@example.com") is False
+
 
 class TestIsAdminEmail:
     @patch("backend.services.user_service.settings")
     def test_admin_email_match(self, mock_settings):
+        _reset_admin_email_cache()
         mock_settings.admin_emails = "admin@example.com,root@example.com"
         svc = UserService()
         assert svc.is_admin_email("admin@example.com") is True
@@ -40,12 +49,14 @@ class TestIsAdminEmail:
 
     @patch("backend.services.user_service.settings")
     def test_non_admin_email(self, mock_settings):
+        _reset_admin_email_cache()
         mock_settings.admin_emails = "admin@example.com"
         svc = UserService()
         assert svc.is_admin_email("user@example.com") is False
 
     @patch("backend.services.user_service.settings")
     def test_case_insensitive(self, mock_settings):
+        _reset_admin_email_cache()
         mock_settings.admin_emails = "Admin@Example.com"
         svc = UserService()
         assert svc.is_admin_email("admin@example.com") is True
@@ -53,12 +64,14 @@ class TestIsAdminEmail:
 
     @patch("backend.services.user_service.settings")
     def test_empty_admin_emails(self, mock_settings):
+        _reset_admin_email_cache()
         mock_settings.admin_emails = ""
         svc = UserService()
         assert svc.is_admin_email("admin@example.com") is False
 
     @patch("backend.services.user_service.settings")
     def test_admin_emails_with_whitespace(self, mock_settings):
+        _reset_admin_email_cache()
         mock_settings.admin_emails = " admin@example.com , root@example.com "
         svc = UserService()
         assert svc.is_admin_email("admin@example.com") is True
@@ -77,27 +90,36 @@ class TestGenerateCode:
             code = svc.generate_code()
             assert 100000 <= int(code) <= 999999
 
+    def test_generate_code_randomness(self):
+        """连续调用产生的验证码应不同"""
+        svc = UserService()
+        codes = [svc.generate_code() for _ in range(100)]
+        # 100 次调用中至少应有 50 个不同的值
+        assert len(set(codes)) >= 50
 
-class TestCheckRateLimit:
+
+class TestCheckAndSetRateLimit:
     @pytest.mark.asyncio
-    async def test_allowed_when_key_not_exists(self):
+    async def test_acquired_when_key_not_exists(self):
         svc = UserService()
         mock_redis = AsyncMock()
-        mock_redis.exists.return_value = False
+        mock_redis.set.return_value = True  # SET NX 成功
 
         with patch("backend.services.user_service.get_redis", return_value=mock_redis):
-            result = await svc.check_rate_limit("test@example.com")
+            result = await svc.check_and_set_rate_limit("test@example.com")
             assert result is True
-            mock_redis.exists.assert_called_once_with("rate:send_code:test@example.com")
+            mock_redis.set.assert_called_once_with(
+                "rate:send_code:test@example.com", "1", nx=True, ex=10
+            )
 
     @pytest.mark.asyncio
     async def test_blocked_when_key_exists(self):
         svc = UserService()
         mock_redis = AsyncMock()
-        mock_redis.exists.return_value = True
+        mock_redis.set.return_value = None  # SET NX 失败（key 已存在）
 
         with patch("backend.services.user_service.get_redis", return_value=mock_redis):
-            result = await svc.check_rate_limit("test@example.com")
+            result = await svc.check_and_set_rate_limit("test@example.com")
             assert result is False
 
     @pytest.mark.asyncio
@@ -105,7 +127,7 @@ class TestCheckRateLimit:
         svc = UserService()
         with patch("backend.services.user_service.get_redis", return_value=None):
             with pytest.raises(RuntimeError, match="Redis unavailable"):
-                await svc.check_rate_limit("test@example.com")
+                await svc.check_and_set_rate_limit("test@example.com")
 
 
 class TestSetRateLimit:
@@ -121,10 +143,10 @@ class TestSetRateLimit:
             )
 
     @pytest.mark.asyncio
-    async def test_redis_none_noop(self):
+    async def test_redis_none_logs_and_returns(self):
         svc = UserService()
         with patch("backend.services.user_service.get_redis", return_value=None):
-            await svc.set_rate_limit("test@example.com")  # 不抛异常
+            await svc.set_rate_limit("test@example.com")  # 不抛异常，仅记录日志
 
 
 class TestStoreCode:

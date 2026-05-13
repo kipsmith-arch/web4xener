@@ -9,11 +9,26 @@ from backend.core.config import settings
 logger = logging.getLogger(__name__)
 
 
+def _mask_email(email: str) -> str:
+    """遮蔽邮箱地址用于日志输出"""
+    if "@" in email:
+        local, domain = email.split("@", 1)
+        if len(local) > 2:
+            local = local[0] + "***" + local[-1]
+        else:
+            local = local[0] + "***"
+        return f"{local}@{domain}"
+    return email[:1] + "***"
+
+
 class EmailService:
     """通过外部 SMTP 服务发送邮件"""
 
     async def send_verification_code(self, to_email: str, code: str) -> None:
         """发送 6 位验证码 HTML 邮件"""
+        if not settings.smtp_host:
+            raise RuntimeError("SMTP 未配置（smtp_host 为空）")
+
         html = (
             "<html><body>"
             "<p>您的验证码是：</p>"
@@ -30,15 +45,16 @@ class EmailService:
         smtp = SMTP(
             hostname=settings.smtp_host,
             port=settings.smtp_port,
-            use_tls=settings.smtp_port == 465,
-            start_tls=settings.smtp_port == 587,
+            use_tls=settings.smtp_use_tls,
+            start_tls=settings.smtp_start_tls,
+            timeout=settings.smtp_timeout,
         )
         async with smtp:
             if settings.smtp_user and settings.smtp_password:
                 await smtp.login(settings.smtp_user, settings.smtp_password)
             await smtp.send_message(message)
 
-        logger.info("Verification code sent to %s", to_email)
+        logger.info("Verification code sent to %s", _mask_email(to_email))
 
 
 # 服务单例

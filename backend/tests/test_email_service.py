@@ -11,6 +11,9 @@ def _make_mock_settings():
     s.smtp_user = ""
     s.smtp_password = ""
     s.email_from = "noreply@test.com"
+    s.smtp_use_tls = False
+    s.smtp_start_tls = True
+    s.smtp_timeout = 10
     return s
 
 
@@ -63,3 +66,13 @@ class TestSendVerificationCode:
             mock_smtp.login.assert_called_once_with(
                 "noreply@test.com", "pass123"
             )
+
+    @pytest.mark.asyncio
+    async def test_raises_when_smtp_host_empty(self):
+        svc = EmailService()
+        mock_settings = _make_mock_settings()
+        mock_settings.smtp_host = ""
+
+        with patch("backend.services.email_service.settings", mock_settings):
+            with pytest.raises(RuntimeError, match="SMTP 未配置"):
+                await svc.send_verification_code("user@example.com", "123456")
