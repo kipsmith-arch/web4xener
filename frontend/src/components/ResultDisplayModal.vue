@@ -1454,7 +1454,7 @@ async function handleRefineDownload() {
     const { cluster, celltype1, celltype2 } = refineParams.value
     // Defensive validation (Issue #13)
     if (
-      cluster == null || typeof cluster !== 'number' ||
+      cluster == null || typeof cluster !== 'string' ||
       !celltype1 || typeof celltype1 !== 'string' ||
       !celltype2 || typeof celltype2 !== 'string'
     ) {

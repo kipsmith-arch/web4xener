@@ -85,7 +85,7 @@ class TestRefineAPI:
         client, task_id = client_with_temp_workspace
         response = client.post(
             f"/api/tasks/nonexistent_task/refine",
-            json={"cluster_id": 0, "celltype1": "a", "celltype2": "b"}
+            json={"cluster_id": "0", "celltype1": "a", "celltype2": "b"}
         )
         assert response.status_code == 404
 
@@ -95,7 +95,7 @@ class TestRefineAPI:
         # FastAPI首先会尝试路由匹配，../..会被当作不存在的任务ID返回404
         response = client.post(
             f"/api/tasks/../../../etc/refine",
-            json={"cluster_id": 0, "celltype1": "a", "celltype2": "b"}
+            json={"cluster_id": "0", "celltype1": "a", "celltype2": "b"}
         )
         # FastAPI返回404因为路由不匹配
         assert response.status_code == 404
@@ -123,10 +123,10 @@ class TestRefineService:
         assert result['refine_results'] == []
 
     def test_refine_invalid_cluster_id_type(self, client_with_temp_workspace):
-        """测试cluster_id类型错误"""
+        """测试cluster_id类型错误（传入数字而非字符串）"""
         client, task_id = client_with_temp_workspace
         response = client.post(
             f"/api/tasks/{task_id}/refine",
-            json={"cluster_id": "not_a_number", "celltype1": "a", "celltype2": "b"}
+            json={"cluster_id": 123, "celltype1": "a", "celltype2": "b"}
         )
         assert response.status_code == 422  # Validation error

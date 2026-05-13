@@ -35,7 +35,7 @@ class RefineService:
     def refine_single_cluster(
         self,
         label: str,
-        cluster_id: int,
+        cluster_id: str,
         celltype1: str,
         celltype2: str
     ) -> Dict[str, Any]:
@@ -84,7 +84,7 @@ class RefineService:
             xener_result_path = outdir / 'xener_result.zip'
             if xener_result_path.exists():
                 umap_df = pd.read_csv(xener_result_path, index_col=0)
-                sub_cluster = umap_df[umap_df[cluster_key] == cluster_id].copy()
+                sub_cluster = umap_df[umap_df[cluster_key].astype(str) == str(cluster_id)].copy()
                 logger.info(f"子簇形状: {sub_cluster.shape}")
                 if sub_cluster.empty:
                     raise ValueError(f"指定的簇ID {cluster_id} 在xener结果中不存在或为空")
@@ -170,12 +170,8 @@ class RefineService:
                 # 例如: refine_0__epidermal-cell__leaf-mesophyll.zip (type_str使用双下划线分隔)
                 parts = filename.replace("refine_", "").replace(".zip", "").split("4")
                 if len(parts) == 2:
-                    cluster_id_str = parts[0]
+                    cluster_id = parts[0]
                     type_str = parts[1]
-                    try:
-                        cluster_id = int(cluster_id_str)
-                    except ValueError:
-                        cluster_id = cluster_id_str
 
                     celltypes = type_str.split("__")  # 使用双下划线分隔
                     refine_results.append({

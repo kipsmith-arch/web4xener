@@ -5,7 +5,7 @@ const BASE_URL = '/api'
 /**
  * 获取任务的簇列表
  * @param {string} taskId - 任务ID
- * @returns {Promise<{clusters: number[], cluster_key: string}>}
+ * @returns {Promise<{clusters: string[], cluster_key: string}>}
  */
 export async function getClusters(taskId) {
   const response = await axios.get(`${BASE_URL}/tasks/${taskId}/result/clusters`)
@@ -25,7 +25,7 @@ export async function getCelltypes(taskId) {
 /**
  * 获取指定簇的细胞类型权重
  * @param {string} taskId - 任务ID
- * @param {number} cluster - 簇ID
+ * @param {string} cluster - 簇ID
  * @returns {Promise<{weights: Array<{celltype: string, init_weight: number, cluster_count: number}>}>}
  */
 export async function getCelltypeWeight(taskId, cluster) {
@@ -38,7 +38,7 @@ export async function getCelltypeWeight(taskId, cluster) {
 /**
  * 获取指定簇的基因-细胞类型关系图XML
  * @param {string} taskId - 任务ID
- * @param {number} cluster - 簇ID
+ * @param {string} cluster - 簇ID
  * @returns {Promise<string>} XML内容
  */
 export async function getGeneGraph(taskId, cluster) {
@@ -54,7 +54,7 @@ export async function getGeneGraph(taskId, cluster) {
 /**
  * 获取UMAP数据
  * @param {string} taskId - 任务ID
- * @returns {Promise<{umap: {UMAP_1: number[], UMAP_2: number[]}, clusters: number[], celltypes: string[], cluster_key: string}>}
+ * @returns {Promise<{umap: {UMAP_1: number[], UMAP_2: number[]}, clusters: string[], celltypes: string[], cluster_key: string}>}
  */
 export async function getUmapData(taskId) {
   const response = await axios.get(`${BASE_URL}/tasks/${taskId}/result/umap`)
@@ -64,7 +64,7 @@ export async function getUmapData(taskId) {
 /**
  * 执行细分分析
  * @param {string} taskId - 任务ID
- * @param {number} clusterId - 簇ID
+ * @param {string} clusterId - 簇ID
  * @param {string} celltype1 - 第一个候选细胞类型
  * @param {string} celltype2 - 第二个候选细胞类型
  * @returns {Promise<{success: boolean, refine_output?: string, error?: string}>}
@@ -81,7 +81,7 @@ export async function refineCluster(taskId, clusterId, celltype1, celltype2) {
 /**
  * 获取细分结果列表
  * @param {string} taskId - 任务ID
- * @returns {Promise<{refine_results: Array<{filename: string, cluster_id: number, celltypes: string[]}>}>}
+ * @returns {Promise<{refine_results: Array<{filename: string, cluster_id: string, celltypes: string[]}>}>}
  */
 export async function getRefineList(taskId) {
   const response = await axios.get(`${BASE_URL}/tasks/${taskId}/result/refine-list`)
@@ -91,10 +91,10 @@ export async function getRefineList(taskId) {
 /**
  * 获取细分结果的UMAP数据
  * @param {string} taskId - 任务ID
- * @param {number} clusterId - 簇ID
+ * @param {string} clusterId - 簇ID
  * @param {string} celltype1 - 第一个候选细胞类型
  * @param {string} celltype2 - 第二个候选细胞类型
- * @returns {Promise<{umap: {UMAP_1: number[], UMAP_2: number[]}, celltypes: string[], cluster: number}>}
+ * @returns {Promise<{umap: {UMAP_1: number[], UMAP_2: number[]}, celltypes: string[], cluster: string}>}
  */
 export async function getRefineUmapData(taskId, clusterId, celltype1, celltype2) {
   const celltypes = [celltype1, celltype2].sort((a, b) => a.localeCompare(b))  // 按字母排序
@@ -111,7 +111,7 @@ export async function getRefineUmapData(taskId, clusterId, celltype1, celltype2)
 /**
  * 检查细分结果文件是否存在（不触发计算）
  * @param {string} taskId - 任务ID
- * @param {number} clusterId - 簇ID
+ * @param {string} clusterId - 簇ID
  * @param {string} celltype1 - 第一个细胞类型
  * @param {string} celltype2 - 第二个细胞类型
  * @returns {Promise<boolean>} 文件是否存在
@@ -169,13 +169,13 @@ export async function downloadXenerResult(taskId) {
 /**
  * 下载细分结果文件
  * @param {string} taskId - 任务ID (label)
- * @param {number} clusterId - 簇ID
+ * @param {string} clusterId - 簇ID
  * @param {string} typeStr - 类型字符串 (用于构建文件名)
  * @returns {Promise<void>}
  */
 export async function downloadRefineResult(taskId, clusterId, typeStr) {
   // 验证输入参数，防止构造畸形文件名
-  if (clusterId == null || typeof clusterId !== 'number' || clusterId < 0 || !Number.isInteger(clusterId)) {
+  if (clusterId == null || typeof clusterId !== 'string' || clusterId.trim() === '') {
     throw Object.assign(new Error('无效的簇ID'), { response: null })
   }
   if (!typeStr || typeof typeStr !== 'string') {

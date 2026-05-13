@@ -250,6 +250,7 @@ class TaskConfig(BaseModel):
     # 状态追踪
     status: str = "queued"         # 任务状态
     error_msg: str = ""            # 错误信息
+    debug_params: Optional[dict] = None  # 调试参数 (持久化至 debug_params.yaml)
     
     # 中间结果 (用于断点恢复)
     marker_gene: Optional[str] = None

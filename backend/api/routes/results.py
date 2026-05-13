@@ -74,7 +74,7 @@ class UmapDataResponse(BaseModel):
 class RefineUmapResponse(BaseModel):
     umap: dict
     celltypes: List[str]
-    cluster: int
+    cluster: str
 
 
 @router.get("/tasks/{task_id}/result/clusters", response_model=ClustersResponse)
@@ -138,7 +138,7 @@ async def get_celltypes(task_id: str):
 @router.get("/tasks/{task_id}/result/celltype-weight", response_model=CelltypeWeightResponse)
 async def get_celltype_weight(
     task_id: str,
-    cluster: int = Query(..., description="簇ID")
+    cluster: str = Query(..., description="簇ID")
 ):
     """获取指定簇的细胞类型权重"""
     try:
@@ -153,7 +153,7 @@ async def get_celltype_weight(
 
         # Read celltype_weight.zip and filter by cluster
         df = pd.read_csv(celltype_weight_path)
-        cluster_df = df[df['cluster'] == cluster]
+        cluster_df = df[df['cluster'].astype(str) == str(cluster)]
 
         # Sort by init_weight descending
         cluster_df = cluster_df.sort_values('init_weight', ascending=False)
@@ -245,7 +245,7 @@ async def get_umap_data(task_id: str):
 @router.get("/tasks/{task_id}/result/refine-umap", response_model=RefineUmapResponse)
 async def get_refine_umap(
     task_id: str,
-    cluster_id: int = Query(..., description="簇ID"),
+    cluster_id: str = Query(..., description="簇ID"),
     type_str: str = Query(..., description="细胞类型字符串，使用双下划线分隔"),
     check_only: bool = Query(False, description="仅检查文件是否存在，不执行计算")
 ):
