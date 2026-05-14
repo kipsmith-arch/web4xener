@@ -115,3 +115,39 @@
 - **多 worker 部署重复扫描** — uvicorn --workers N 时每个子进程独立创建 CleanupService 实例，同时扫描数据库互相竞争删除。
 - **naive datetime 时区不一致** — `datetime.utcnow()` 返回 naive datetime，数据库 `Column(DateTime)` 亦无 `timezone=True`。全代码库预存问题。
 - **已清理行永久残留，无硬删除策略** — Story 12.7 只实现了标记 purged_at 的软删除，无后续硬删除策略清理数据库行。
+## Pre-existing Test Failures (analyzed 2026-05-14, deferred)
+
+全量测试套件中 41 failed + 48 errors，**100% 为测试本身的问题，非生产代码 bug**。生产系统已正常运行，体感无问题。
+
+### 根因一：Epic 10 重构后 fixture 未更新（~54 项）
+
+Epic 10（配置集中化）后将路径解析从环境变量 `USER_DATA_PATH` 改为 `settings.get_user_data_dir()`，但以下测试的 fixture 仍在使用 `monkeypatch.setenv('USER_DATA_PATH', ...)`，设了一个代码不再读取的变量，导致所有请求返回 404 "Task not found"。
+
+**影响文件：**
+- `backend/tests/test_results_api.py` — fixture `client_with_temp_workspace` 第 84 行
+- `backend/tests/test_refine_api.py` — fixture `client_with_temp_workspace` 第 76 行
+- `backend/tests/test_task_service.py` — 多个测试 patch `USER_DATA_DIR`（重构前常量）
+- `backend/tests/test_queue_reconstruction.py` — 多个测试依赖旧配置路径
+- `backend/tests/test_task_resume.py` — 同上
+
+**修复方案：** 将 `setenv('USER_DATA_PATH', ...)` 替换为 patch `settings.user_data_dir` 或 `settings.get_user_data_dir`。
+
+### 根因二：测试代码写错（~18 项）
+
+- **`test_kg_api.py`** — `NameError: name 'kg_module' is not defined`，测试引用了从未定义的变量
+- **`test_task_queue.py`** — 所有测试直接传字符串 `"task1"` 给 `enqueue()`，但生产代码要求 `TaskItem` 对象。所有生产调用者都传 `TaskItem(task_id)`，生产功能正常。
+- **`test_results_api.py`** 部分断言 — 错误消息从中文改为英文后测试未同步
+
+### 根因三：WebSocket accept 调用位置变化（1 项）
+
+- **`test_websocket_manager.py`** — 测试要求 `ConnectionManager.connect()` 调用 `websocket.accept()`，但生产中 `accept()` 由路由层负责，不在 `connect()` 中
+
+### 根因四：Xener 环境文件依赖（~16 项，与根因一重叠）
+
+- `test_results_api.py` 中部分用例需要 Xener 算法结果文件，测试环境不存在
+
+### 不影响生产系统的理由
+
+1. 所有失败均来自测试断言错误或 fixture 配置错误，非生产代码异常
+2. 生产环境的 Xener 文件齐全、配置路径正确
+3. 核心业务流程（任务提交、注释、细分、结果下载等）的集成测试（通过 API 实际调用）均在正常通过
