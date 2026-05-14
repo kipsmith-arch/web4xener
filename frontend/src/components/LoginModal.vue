@@ -1,0 +1,547 @@
+<template>
+  <Teleport to="body">
+    <Transition name="modal">
+      <div v-if="visible" ref="overlayRef" class="login-overlay" tabindex="-1" @click.self="handleClose" @keydown.escape="handleClose">
+        <div class="login-modal" role="dialog" aria-modal="true">
+          <button class="modal-close" @click="handleClose" aria-label="关闭">&times;</button>
+
+          <!-- 步骤一：邮箱输入 -->
+          <div v-if="step === 1" class="modal-body">
+            <h2 class="modal-title">登录</h2>
+            <p class="modal-subtitle">首次使用将自动创建账户</p>
+
+            <div class="form-group">
+              <label class="form-label">邮箱</label>
+              <input
+                ref="emailInputRef"
+                v-model="email"
+                type="email"
+                class="email-input"
+                placeholder="user@example.com"
+                :disabled="loading"
+                @keydown.enter="handleSendCode"
+              />
+              <p v-if="error" class="error-text">{{ error }}</p>
+            </div>
+
+            <button
+              class="btn-primary"
+              :disabled="loading || !email.trim()"
+              @click="handleSendCode"
+            >
+              <span v-if="loading" class="btn-loading"></span>
+              {{ loading ? '发送中...' : '发送验证码' }}
+            </button>
+          </div>
+
+          <!-- 步骤二：验证码输入 -->
+          <div v-else class="modal-body">
+            <h2 class="modal-title">输入验证码</h2>
+
+            <div class="email-display">
+              <span class="email-display__text">{{ email }}</span>
+              <button class="link-btn" @click="handleModify">修改</button>
+            </div>
+
+            <p v-if="successMessage" class="success-text">{{ successMessage }}</p>
+
+            <div class="code-input-group">
+              <input
+                v-for="(digit, i) in codeFields"
+                :key="i"
+                :ref="el => { if (el) codeInputRefs[i] = el }"
+                :value="digit"
+                type="text"
+                inputmode="numeric"
+                maxlength="1"
+                class="code-input"
+                :class="{ 'code-input--error': error && !successMessage }"
+                :disabled="loading"
+                @input="onCodeInput(i, $event)"
+                @keydown="onCodeKeydown(i, $event)"
+                @paste="onCodePaste(i, $event)"
+                @focus="onCodeFocus(i)"
+              />
+            </div>
+            <p v-if="error" class="error-text">{{ error }}</p>
+
+            <button
+              class="btn-primary"
+              :disabled="loading || codeFields.some(d => !d)"
+              @click="handleLogin"
+            >
+              <span v-if="loading" class="btn-loading"></span>
+              {{ loading ? '登录中...' : '登录' }}
+            </button>
+
+            <div class="resend-area">
+              <button
+                v-if="countdown > 0"
+                class="resend-btn resend-btn--disabled"
+                disabled
+              >
+                重新发送 ({{ countdown }}s)
+              </button>
+              <button
+                v-else
+                class="resend-btn"
+                @click="handleResend"
+              >
+                重新发送
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </Transition>
+  </Teleport>
+</template>
+
+<script setup>
+import { ref, watch, nextTick, onUnmounted } from 'vue'
+import * as authApi from '../api/auth'
+import { useAuth } from '../composables/useAuth'
+
+const props = defineProps({
+  visible: {
+    type: Boolean,
+    default: false,
+  },
+})
+
+const emit = defineEmits(['update:visible', 'login-success'])
+
+const step = ref(1)
+const email = ref('')
+const codeFields = ref(['', '', '', '', '', ''])
+const codeInputRefs = ref([])
+const countdown = ref(0)
+const loading = ref(false)
+const error = ref('')
+const successMessage = ref('')
+const emailInputRef = ref(null)
+const overlayRef = ref(null)
+
+const { login: authLogin } = useAuth()
+
+let countdownTimer = null
+let pastingLock = false
+let lastSendTime = 0
+
+watch(() => props.visible, (val) => {
+  if (val) {
+    resetState()
+    nextTick(() => {
+      overlayRef.value?.focus()
+      emailInputRef.value?.focus()
+    })
+  } else {
+    clearCountdown()
+  }
+})
+
+onUnmounted(() => {
+  clearCountdown()
+})
+
+function clearCountdown() {
+  if (countdownTimer) {
+    clearInterval(countdownTimer)
+    countdownTimer = null
+  }
+}
+
+function startCountdown() {
+  clearCountdown()
+  countdown.value = 60
+  const deadline = Date.now() + 60000
+  countdownTimer = setInterval(() => {
+    const remaining = Math.max(0, Math.round((deadline - Date.now()) / 1000))
+    countdown.value = remaining
+    if (remaining <= 0) {
+      clearCountdown()
+    }
+  }, 200)
+}
+
+function resetState() {
+  step.value = 1
+  email.value = ''
+  codeFields.value = ['', '', '', '', '', '']
+  error.value = ''
+  successMessage.value = ''
+  loading.value = false
+  clearCountdown()
+  countdown.value = 0
+}
+
+function getErrorMessage(err) {
+  if (err.response?.data?.detail) {
+    const detail = err.response.data.detail
+    return Array.isArray(detail) ? '请求参数错误' : detail
+  }
+  return '网络异常，请稍后重试'
+}
+
+function validateEmail(value) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
+}
+
+async function handleSendCode() {
+  if (!email.value.trim()) return
+  if (!validateEmail(email.value.trim())) {
+    error.value = '邮箱格式无效'
+    return
+  }
+
+  email.value = email.value.trim()
+  loading.value = true
+  error.value = ''
+  try {
+    await authApi.sendCode(email.value)
+    successMessage.value = '验证码已发送至您的邮箱'
+    step.value = 2
+    startCountdown()
+    nextTick(() => {
+      codeInputRefs.value[0]?.focus()
+    })
+  } catch (err) {
+    error.value = getErrorMessage(err)
+  } finally {
+    loading.value = false
+  }
+}
+
+async function handleResend() {
+  if (Date.now() - lastSendTime < 1000) return
+  lastSendTime = Date.now()
+  loading.value = true
+  error.value = ''
+  successMessage.value = ''
+  try {
+    await authApi.sendCode(email.value.trim())
+    successMessage.value = '验证码已发送至您的邮箱'
+    codeFields.value = ['', '', '', '', '', '']
+    startCountdown()
+    nextTick(() => {
+      codeInputRefs.value[0]?.focus()
+    })
+  } catch (err) {
+    error.value = getErrorMessage(err)
+  } finally {
+    loading.value = false
+  }
+}
+
+async function handleLogin() {
+  const code = codeFields.value.join('')
+  if (code.length !== 6) return
+
+  loading.value = true
+  error.value = ''
+  try {
+    const user = await authLogin(email.value.trim(), code)
+    emit('login-success', user)
+    emit('update:visible', false)
+  } catch (err) {
+    error.value = getErrorMessage(err)
+  } finally {
+    loading.value = false
+  }
+}
+
+function handleModify() {
+  if (loading.value) return
+  step.value = 1
+  error.value = ''
+  successMessage.value = ''
+  codeFields.value = ['', '', '', '', '', '']
+  clearCountdown()
+  countdown.value = 0
+  nextTick(() => {
+    emailInputRef.value?.focus()
+  })
+}
+
+function handleClose() {
+  resetState()
+  emit('update:visible', false)
+}
+
+function onCodeInput(index, event) {
+  if (pastingLock) return
+  const val = event.target.value
+  // 只允许输入一位数字
+  if (val && !/^\d$/.test(val)) {
+    event.target.value = ''
+    return
+  }
+  codeFields.value[index] = val
+  if (val && index < 5) {
+    codeInputRefs.value[index + 1]?.focus()
+  }
+}
+
+function onCodeKeydown(index, event) {
+  if (event.key === 'Backspace') {
+    if (!codeFields.value[index] && index > 0) {
+      codeInputRefs.value[index - 1]?.focus()
+    }
+  }
+}
+
+function onCodePaste(index, event) {
+  const pasted = event.clipboardData.getData('text')
+  const digits = pasted.replace(/\D/g, '').slice(0, 6)
+  if (digits.length > 0) {
+    event.preventDefault()
+    pastingLock = true
+    for (let i = 0; i < digits.length && i < 6; i++) {
+      codeFields.value[i] = digits[i]
+    }
+    const focusIndex = Math.min(digits.length - 1, 5)
+    codeInputRefs.value[focusIndex]?.focus()
+    nextTick(() => { pastingLock = false })
+  }
+}
+
+function onCodeFocus(index) {
+  codeInputRefs.value[index]?.select()
+}
+</script>
+
+<style scoped>
+.login-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.5);
+  outline: none;
+}
+
+.login-modal {
+  position: relative;
+  width: 420px;
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.12);
+  padding: 32px;
+}
+
+.modal-close {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  background: none;
+  border: none;
+  font-size: 24px;
+  color: #909399;
+  cursor: pointer;
+  line-height: 1;
+  padding: 4px;
+}
+.modal-close:hover {
+  color: #303133;
+}
+
+.modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.modal-title {
+  font-size: 20px;
+  font-weight: 600;
+  color: #1E3A5F;
+  margin: 0;
+}
+
+.modal-subtitle {
+  font-size: 12px;
+  color: #718096;
+  margin: -8px 0 0;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.form-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: #4A5568;
+}
+
+.email-input {
+  height: 40px;
+  border: 1px solid #CBD5E0;
+  border-radius: 6px;
+  padding: 0 12px;
+  font-size: 14px;
+  color: #303133;
+  outline: none;
+  transition: border-color 200ms;
+  box-sizing: border-box;
+  width: 100%;
+}
+.email-input:focus {
+  border-color: #1E3A5F;
+}
+.email-input::placeholder {
+  color: #A0AEC0;
+}
+.email-input:disabled {
+  background: #f5f7fa;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  height: 44px;
+  width: 100%;
+  background-color: #1E3A5F;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: background-color 200ms;
+}
+.btn-primary:hover:not(:disabled) {
+  background-color: #152d4a;
+}
+.btn-primary:disabled {
+  background-color: #E0E0E0;
+  color: #718096;
+  cursor: not-allowed;
+}
+
+.btn-loading {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.error-text {
+  font-size: 12px;
+  color: #E53E3E;
+  margin: 2px 0 0;
+}
+
+.success-text {
+  font-size: 12px;
+  color: #38A169;
+  margin: 0;
+}
+
+/* 邮箱只读显示 */
+.email-display {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: #4A5568;
+}
+.email-display__text {
+  font-weight: 500;
+}
+
+.link-btn {
+  background: none;
+  border: none;
+  color: #1E3A5F;
+  font-size: 13px;
+  cursor: pointer;
+  padding: 0;
+}
+.link-btn:hover {
+  text-decoration: underline;
+}
+
+/* 验证码输入格 */
+.code-input-group {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+
+.code-input {
+  width: 48px;
+  height: 56px;
+  border: 1px solid #CBD5E0;
+  border-radius: 6px;
+  text-align: center;
+  font-size: 24px;
+  font-family: 'JetBrains Mono', 'Courier New', monospace;
+  color: #303133;
+  outline: none;
+  transition: border-color 200ms;
+  box-sizing: border-box;
+}
+.code-input:focus {
+  border-color: #1E3A5F;
+}
+.code-input--error {
+  border-color: #E53E3E;
+}
+.code-input:disabled {
+  background: #f5f7fa;
+  cursor: not-allowed;
+}
+
+.resend-area {
+  display: flex;
+  justify-content: center;
+}
+
+.resend-btn {
+  background: none;
+  border: none;
+  font-size: 14px;
+  color: #1E3A5F;
+  cursor: pointer;
+  padding: 0;
+}
+.resend-btn:hover {
+  text-decoration: underline;
+}
+.resend-btn--disabled {
+  color: #718096;
+  cursor: not-allowed;
+  text-decoration: none;
+}
+
+/* 过渡动画 */
+.modal-enter-active {
+  transition: opacity 200ms ease-in-out, transform 200ms ease-in-out;
+}
+.modal-leave-active {
+  transition: opacity 200ms ease-in-out, transform 200ms ease-in-out;
+}
+.modal-enter-from {
+  opacity: 0;
+  transform: scale(0.95);
+}
+.modal-leave-to {
+  opacity: 0;
+  transform: scale(0.95);
+}
+</style>

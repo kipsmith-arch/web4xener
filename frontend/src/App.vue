@@ -4,6 +4,15 @@
       <el-header>
         <div class="header-content">
           <h1>Xenologous Evidence-based Network Resolver</h1>
+          <div class="user-area">
+            <template v-if="isLoggedIn">
+              <span class="user-email">{{ currentUser.email }}</span>
+              <button class="logout-btn" @click="handleLogout">登出</button>
+            </template>
+            <template v-else>
+              <button class="login-btn" @click="showLoginModal = true">登录</button>
+            </template>
+          </div>
         </div>
       </el-header>
       <el-main>
@@ -82,15 +91,23 @@
       v-model:visible="showResultModal"
       :task-info="currentTaskInfo"
     />
+
+    <LoginModal
+      v-model:visible="showLoginModal"
+      @login-success="handleLoginSuccess"
+    />
   </div>
 </template>
 
 <script setup>
 import { ref, onMounted, onUnmounted } from 'vue'
+import { ElMessage } from 'element-plus'
 import axios from 'axios'
 import TaskSubmitModal from './components/TaskSubmitModal.vue'
 import ResultDisplayModal from './components/ResultDisplayModal.vue'
+import LoginModal from './components/LoginModal.vue'
 import { websocketService } from './services/websocketService'
+import { useAuth } from './composables/useAuth'
 
 const ALLOWED_SPECIES = [
   'arabidopsis_thaliana', 'zea_mays', 'glycine_max', 'oryza_sativa',
@@ -103,9 +120,13 @@ const ALLOWED_SPECIES = [
 
 const showTaskModal = ref(false)
 const showResultModal = ref(false)
+const showLoginModal = ref(false)
 const taskList = ref([])
 const currentTaskInfo = ref({})
 const loadingTasks = ref(false)
+const showAdmin = ref(false)
+
+const { currentUser, isLoggedIn, checkAuth, logout, clearCachedTasks } = useAuth()
 
 // WebSocket状态更新处理
 function handleStatusUpdate(statusData) {
@@ -254,8 +275,24 @@ function handleTaskSubmit() {
   loadTaskList()
 }
 
-// 页面加载时获取任务列表
+function handleLoginSuccess(user) {
+  clearCachedTasks()
+  loadTaskList()
+  if (user.is_admin) {
+    showAdmin.value = true
+  }
+}
+
+async function handleLogout() {
+  await logout()
+  clearCachedTasks()
+  showAdmin.value = false
+  loadTaskList()
+}
+
+// 页面加载时检查登录状态再获取任务列表
 onMounted(() => {
+  checkAuth()
   loadTaskList()
 })
 
@@ -280,8 +317,55 @@ onUnmounted(() => {
   align-items: center;
 }
 
+.header-content {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
 .el-header h1 {
   margin: 0;
+  font-size: 18px;
+}
+
+.user-area {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.user-email {
+  font-size: 14px;
+  color: #fff;
+}
+
+.login-btn {
+  background: #fff;
+  color: #1E3A5F;
+  border: 1px solid #fff;
+  border-radius: 4px;
+  padding: 6px 16px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background-color 200ms;
+}
+.login-btn:hover {
+  background: #f0f4ff;
+}
+
+.logout-btn {
+  background: transparent;
+  color: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-radius: 4px;
+  padding: 4px 12px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background-color 200ms;
+}
+.logout-btn:hover {
+  background: rgba(255, 255, 255, 0.15);
 }
 
 .el-main {

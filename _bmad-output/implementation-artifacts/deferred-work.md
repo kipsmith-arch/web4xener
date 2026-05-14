@@ -115,6 +115,18 @@
 - **多 worker 部署重复扫描** — uvicorn --workers N 时每个子进程独立创建 CleanupService 实例，同时扫描数据库互相竞争删除。
 - **naive datetime 时区不一致** — `datetime.utcnow()` 返回 naive datetime，数据库 `Column(DateTime)` 亦无 `timezone=True`。全代码库预存问题。
 - **已清理行永久残留，无硬删除策略** — Story 12.7 只实现了标记 purged_at 的软删除，无后续硬删除策略清理数据库行。
+
+## Deferred from: code review of 12-9-前端登录-注册弹窗组件 (2026-05-14)
+
+- **currentUser 模块级 ref 在 HMR 时状态丢失** — `frontend/src/composables/useAuth.js`，Vue 3 HMR 重新执行模块时重置所有顶层 ref，开发中会静默登出。Vue limitation。
+- **showAdmin 死代码（为 story 12.8 预留）** — `frontend/src/App.vue`，showAdmin 被设置但模板中无消费，Story 12.8 将实现管理后台渲染。
+- **Story 12.8 依赖（管理后台 UI 未实现）** — 管理员登录后 showAdmin=true 但无 UI 组件渲染，Story 12.8 backlog。
+- **App.vue 未使用 scoped style（既有模式）** — 新增 `.login-btn`、`.logout-btn` 等类全局暴露，与 App.vue 现有 style 模式一致。
+- **App.vue 使用裸 axios 绕过 tasks.js 拦截器（既有问题）** — `loadTaskList()` 和 `viewResult()` 直接调用 `axios.get` 而非 `apiClient`，错误消息未规范化。
+- **WebSocket subscribe 悬空连接** — `frontend/src/services/websocketService.js`，`subscribe()` 在连接已有时覆盖 this.ws 不先 close()，预存 bug 由本 story 的登录重新订阅触发。
+- **auth.js 缺少 Authorization header（需全局 axios 拦截器）** — `frontend/src/api/auth.js`，story 14.2 将添加全局 axios 拦截器统一处理 token 注入，届时 auth.js 的 getMe/logout 自动获得 token bearer。
+- **Token 注入架构决策** — story 12.9 spec 设计决策：auth.js 不自行注入 token，由 story 12.14 统一加全局 axios 拦截器治理。
+
 ## Pre-existing Test Failures (analyzed 2026-05-14, deferred)
 
 全量测试套件中 41 failed + 48 errors，**100% 为测试本身的问题，非生产代码 bug**。生产系统已正常运行，体感无问题。

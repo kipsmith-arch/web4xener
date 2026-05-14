@@ -1,5 +1,5 @@
 # generated: 2026-04-13T00:00:00.000Z
-# last_updated: 2026-05-13
+# last_updated: 2026-05-14
 # 12-3 story created: ready-for-dev, 2026-05-13
 # 12-2 story created: ready-for-dev, 2026-05-12
 # 12-1 story created: ready-for-dev, 2026-05-12
@@ -166,7 +166,7 @@ development_status:
 
   # Phase 3: 前端 + 管理员 + 迁移
   12-8-管理员配置与后台页面: backlog
-  12-9-前端登录-注册弹窗组件: backlog
+  12-9-前端登录-注册弹窗组件: done
   12-10-前端任务列表区分: backlog
   12-11-前端任务提交增强: backlog
   12-12-yaml-迁移脚本与队列重建适配: backlog
