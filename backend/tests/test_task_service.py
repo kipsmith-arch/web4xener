@@ -4,13 +4,14 @@ import yaml
 import tempfile
 import shutil
 from pathlib import Path
-from unittest.mock import patch, MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import sys
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
-from backend.models.task_schemas import TaskSubmitRequest, TaskInfo
-from backend.services.task_service import TaskService
+from backend.models.task_schemas import TaskSubmitRequest, TaskInfo, VisibilityRequest
+from backend.models.user import User
+from backend.services.task_service import TaskService, task_service
 
 
 class TestTaskService:
@@ -306,6 +307,301 @@ class TestTaskSubmitRequestModel:
         assert req.visibility == "private"
         d = req.model_dump()
         assert d["visibility"] == "private"
+
+
+class TestCreateTaskWithUser:
+    """Tests for create_task with user parameter (AC #1, #2)"""
+
+    @pytest.fixture
+    def temp_dirs(self):
+        temp_base = tempfile.mkdtemp()
+        user_data_dir = Path(temp_base) / "user_data"
+        temp_uploads_dir = Path(temp_base) / "temp_uploads"
+        user_data_dir.mkdir(parents=True, exist_ok=True)
+        temp_uploads_dir.mkdir(parents=True, exist_ok=True)
+        yield {
+            "base": temp_base,
+            "user_data": user_data_dir,
+            "temp_uploads": temp_uploads_dir,
+        }
+        shutil.rmtree(temp_base, ignore_errors=True)
+
+    def _make_request(self, label="test-task", visibility=None, **kwargs):
+        return TaskSubmitRequest(
+            label=label,
+            organ="leaf",
+            model_species=["arabidopsis"],
+            cluster_key="leiden",
+            h5ad_temp_path=kwargs.get("h5ad_temp_path", "/tmp/test.h5ad"),
+            fasta_temp_path=kwargs.get("fasta_temp_path", "/tmp/test.fasta"),
+            h5ad_original_name="test.h5ad",
+            fasta_original_name="test.fasta",
+            visibility=visibility,
+        )
+
+    def _setup_temp_files(self, dirs, label="test-task"):
+        h5ad_temp = dirs["temp_uploads"] / f"{label}.h5ad"
+        h5ad_temp.write_text("mock h5ad")
+        fasta_temp = dirs["temp_uploads"] / f"{label}.fasta"
+        fasta_temp.write_text("mock fasta")
+        return h5ad_temp, fasta_temp
+
+    def test_create_task_with_user_default_private(self, temp_dirs):
+        """登录用户创建任务，visibility 未指定 → 默认 private"""
+        h5ad_temp, fasta_temp = self._setup_temp_files(temp_dirs)
+        service = TaskService()
+        user = MagicMock(spec=User, id=42)
+
+        with patch('backend.services.task_service.settings.get_user_data_dir',
+                   return_value=temp_dirs["user_data"]):
+            with patch('backend.services.task_service.settings.get_temp_upload_path',
+                       return_value=temp_dirs["temp_uploads"]):
+                request = self._make_request(
+                    h5ad_temp_path=str(h5ad_temp),
+                    fasta_temp_path=str(fasta_temp),
+                )
+                result = service.create_task(request, user)
+
+        assert result["success"] is True
+        config_path = temp_dirs["user_data"] / "test-task" / "data_info.yaml"
+        assert config_path.exists()
+        with open(config_path) as f:
+            config = yaml.safe_load(f)
+        assert "user_id" not in config
+        assert "visibility" not in config
+
+    def test_create_task_with_user_visibility_private(self, temp_dirs):
+        """登录用户创建任务，visibility=private"""
+        h5ad_temp, fasta_temp = self._setup_temp_files(temp_dirs)
+        service = TaskService()
+        user = MagicMock(spec=User, id=42)
+
+        with patch('backend.services.task_service.settings.get_user_data_dir',
+                   return_value=temp_dirs["user_data"]):
+            with patch('backend.services.task_service.settings.get_temp_upload_path',
+                       return_value=temp_dirs["temp_uploads"]):
+                request = self._make_request(
+                    visibility="private",
+                    h5ad_temp_path=str(h5ad_temp),
+                    fasta_temp_path=str(fasta_temp),
+                )
+                result = service.create_task(request, user)
+
+        assert result["success"] is True
+
+    def test_create_task_with_user_visibility_public(self, temp_dirs):
+        """登录用户创建任务，visibility=public"""
+        h5ad_temp, fasta_temp = self._setup_temp_files(temp_dirs)
+        service = TaskService()
+        user = MagicMock(spec=User, id=42)
+
+        with patch('backend.services.task_service.settings.get_user_data_dir',
+                   return_value=temp_dirs["user_data"]):
+            with patch('backend.services.task_service.settings.get_temp_upload_path',
+                       return_value=temp_dirs["temp_uploads"]):
+                request = self._make_request(
+                    visibility="public",
+                    h5ad_temp_path=str(h5ad_temp),
+                    fasta_temp_path=str(fasta_temp),
+                )
+                result = service.create_task(request, user)
+
+        assert result["success"] is True
+
+    def test_create_task_no_user_public(self, temp_dirs):
+        """公共账户创建任务 → user_id=NULL, visibility='public'（默认）"""
+        h5ad_temp, fasta_temp = self._setup_temp_files(temp_dirs)
+        service = TaskService()
+
+        with patch('backend.services.task_service.settings.get_user_data_dir',
+                   return_value=temp_dirs["user_data"]):
+            with patch('backend.services.task_service.settings.get_temp_upload_path',
+                       return_value=temp_dirs["temp_uploads"]):
+                request = self._make_request(
+                    h5ad_temp_path=str(h5ad_temp),
+                    fasta_temp_path=str(fasta_temp),
+                )
+                result = service.create_task(request, user=None)
+
+        assert result["success"] is True
+
+
+class TestTaskServiceAsyncMethods:
+    """Tests for async PostgreSQL methods"""
+    pytestmark = pytest.mark.asyncio
+
+    async def test_get_task_by_label_found(self):
+        """get_task_by_label 命中 → 返回 Task"""
+        mock_task = MagicMock()
+        mock_task.label = "test-label"
+        mock_task.user_id = 1
+        mock_task.visibility = "private"
+
+        mock_result = MagicMock()
+        mock_result.scalar_one_or_none.return_value = mock_task
+
+        mock_session = MagicMock()
+        mock_session.execute = AsyncMock(return_value=mock_result)
+
+        with patch('backend.services.task_service.db_module.AsyncSessionLocal') as mock_local:
+            mock_local.return_value.__aenter__.return_value = mock_session
+            result = await task_service.get_task_by_label("test-label")
+
+        assert result is mock_task
+        assert result.label == "test-label"
+
+    async def test_get_task_by_label_not_found(self):
+        """get_task_by_label 未命中 → 返回 None"""
+        mock_result = MagicMock()
+        mock_result.scalar_one_or_none.return_value = None
+
+        mock_session = MagicMock()
+        mock_session.execute = AsyncMock(return_value=mock_result)
+
+        with patch('backend.services.task_service.db_module.AsyncSessionLocal') as mock_local:
+            mock_local.return_value.__aenter__.return_value = mock_session
+            result = await task_service.get_task_by_label("nonexistent")
+
+        assert result is None
+
+    async def test_create_task_record_new(self):
+        """create_task_record 新记录 → 写入 PG"""
+        mock_result = MagicMock()
+        mock_result.scalar_one_or_none.return_value = None
+
+        mock_session = MagicMock()
+        mock_session.execute = AsyncMock(return_value=mock_result)
+        mock_session.add = MagicMock()
+        mock_session.commit = AsyncMock()
+
+        with patch('backend.services.task_service.db_module.AsyncSessionLocal') as mock_local:
+            mock_local.return_value.__aenter__.return_value = mock_session
+            await task_service.create_task_record(
+                label="new-task",
+                user_id=1,
+                visibility="private",
+                request=None,
+            )
+
+        mock_session.add.assert_called_once()
+        mock_session.commit.assert_called_once()
+
+        added_task = mock_session.add.call_args[0][0]
+        assert added_task.label == "new-task"
+        assert added_task.user_id == 1
+        assert added_task.visibility == "private"
+
+    async def test_create_task_record_idempotent(self):
+        """create_task_record 幂等 → 已存在则跳过"""
+        mock_existing = MagicMock()
+        mock_result = MagicMock()
+        mock_result.scalar_one_or_none.return_value = mock_existing
+
+        mock_session = MagicMock()
+        mock_session.execute = AsyncMock(return_value=mock_result)
+        mock_session.add = MagicMock()
+        mock_session.commit = AsyncMock()
+
+        with patch('backend.services.task_service.db_module.AsyncSessionLocal') as mock_local:
+            mock_local.return_value.__aenter__.return_value = mock_session
+            await task_service.create_task_record(
+                label="existing-task",
+                user_id=1,
+                visibility="private",
+            )
+
+        mock_session.add.assert_not_called()
+        mock_session.commit.assert_not_called()
+
+    async def test_create_task_record_with_request(self):
+        """create_task_record 带 request → 填充全部字段"""
+        mock_result = MagicMock()
+        mock_result.scalar_one_or_none.return_value = None
+
+        mock_session = MagicMock()
+        mock_session.execute = AsyncMock(return_value=mock_result)
+        mock_session.add = MagicMock()
+        mock_session.commit = AsyncMock()
+
+        request = TaskSubmitRequest(
+            label="full-task",
+            organ="root",
+            model_species=["arabidopsis", "rice"],
+            cluster_key="louvain",
+            h5ad_temp_path="/tmp/test.h5ad",
+            fasta_temp_path="/tmp/test.fasta",
+            h5ad_original_name="test.h5ad",
+            fasta_original_name="test.fasta",
+            visibility="private",
+        )
+
+        with patch('backend.services.task_service.db_module.AsyncSessionLocal') as mock_local:
+            mock_local.return_value.__aenter__.return_value = mock_session
+            await task_service.create_task_record(
+                label="full-task",
+                user_id=1,
+                visibility="private",
+                request=request,
+            )
+
+        added_task = mock_session.add.call_args[0][0]
+        assert added_task.label == "full-task"
+        assert added_task.user_id == 1
+        assert added_task.visibility == "private"
+        assert added_task.organ == "root"
+        assert added_task.cluster_key == "louvain"
+
+    async def test_update_visibility_success(self):
+        """update_visibility 成功 → 返回 True"""
+        mock_task = MagicMock()
+        mock_task.visibility = "public"
+
+        mock_result = MagicMock()
+        mock_result.scalar_one_or_none.return_value = mock_task
+
+        mock_session = MagicMock()
+        mock_session.execute = AsyncMock(return_value=mock_result)
+        mock_session.commit = AsyncMock()
+
+        with patch('backend.services.task_service.db_module.AsyncSessionLocal') as mock_local:
+            mock_local.return_value.__aenter__.return_value = mock_session
+            result = await task_service.update_visibility("test-label", "private")
+
+        assert result is True
+        assert mock_task.visibility == "private"
+        mock_session.commit.assert_called_once()
+
+    async def test_update_visibility_not_found(self):
+        """update_visibility 任务不存在 → 返回 False"""
+        mock_result = MagicMock()
+        mock_result.scalar_one_or_none.return_value = None
+
+        mock_session = MagicMock()
+        mock_session.execute = AsyncMock(return_value=mock_result)
+        mock_session.commit = AsyncMock()
+
+        with patch('backend.services.task_service.db_module.AsyncSessionLocal') as mock_local:
+            mock_local.return_value.__aenter__.return_value = mock_session
+            result = await task_service.update_visibility("nonexistent", "private")
+
+        assert result is False
+        mock_session.commit.assert_not_called()
+
+
+class TestVisibilityRequestModel:
+    """Tests for VisibilityRequest model"""
+
+    def test_valid_public(self):
+        req = VisibilityRequest(visibility="public")
+        assert req.visibility == "public"
+
+    def test_valid_private(self):
+        req = VisibilityRequest(visibility="private")
+        assert req.visibility == "private"
+
+    def test_invalid_value(self):
+        with pytest.raises(Exception):
+            VisibilityRequest(visibility="invalid")
 
 
 if __name__ == "__main__":

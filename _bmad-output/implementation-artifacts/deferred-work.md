@@ -127,6 +127,25 @@
 - **auth.js 缺少 Authorization header（需全局 axios 拦截器）** — `frontend/src/api/auth.js`，story 14.2 将添加全局 axios 拦截器统一处理 token 注入，届时 auth.js 的 getMe/logout 自动获得 token bearer。
 - **Token 注入架构决策** — story 12.9 spec 设计决策：auth.js 不自行注入 token，由 story 12.14 统一加全局 axios 拦截器治理。
 
+## Deferred from: code review of 12-5-任务-用户关联与可见性切换 (2026-05-14)
+
+- **TOCTOU 竞态 — create_task_record 先查后插非原子** — 并发下两条请求都通过存在性检查，UNIQUE 约束兜底。单用户研究工具中概率极低。
+- **PATCH handler 使用 4 个独立 DB 会话** — 无事务保证。过渡期设计权衡，story 12.12 全量迁移 PG 后统一。
+- **参数名 task_id 实际对应 label** — 现有 API 惯例（与 GET 端点一致），需后续重构统一。
+- **同步 file copy 阻塞事件循环** — shutil.copy2 在 async 端点中阻塞。Spec 明确 create_task 保持同步，非本 story 范围。
+- **部分文件写入导致孤立工作空间** — 文件复制中途失败后 workspace 残留。预存问题，需更大重构中处理。
+- **MagicMock 测试脆弱** — 大量使用 mock 而非真实 DB。pragmatic 选择，CI 中无法保证真实 DB 依赖。
+- **旧任务自动创建丢失请求上下文** — 降级路径 organ/model_species 等为 NULL。Spec 设计如此。
+- **require_owner 对 user_id=None 的旧任务行为** — 用户确认保持现状，仅管理员可管理旧任务。 [by-design]
+- **Service 层无 visibility 校验** — Pydantic 路由层校验，内部调用者自行负责。
+
+## Deferred from: re-review of 12-5-任务-用户关联与可见性切换 (2026-05-14)
+
+- **PATCH 路径遍历检查位置不佳** — `backend/api/routes/tasks.py:112` 检查仅在 `if task is None` 分支内，未来在 task.exists 分支添加文件系统操作时不受保护。
+- **并发 PATCH 丢失更新** — `backend/api/routes/tasks.py:103-142` 无乐观锁，last-write-wins。可见性切换场景可接受。
+- **冗余数据库查询（最多 3 次）** — `backend/api/routes/tasks.py:108+127` 降级路径最坏情况 3 次 DB 查询。
+- **返回字典缺少架构保证** — `backend/services/task_service.py:239-240` `create_task` 返回值无 Pydantic 校验，`success=True` 时缺少 `label`/`effective_*` 键会静默传 NULL 到 PG。
+
 ## Deferred from: code review of 12-4-认证中间件 (2026-05-14)
 
 - **无 aud/iss JWT 声明验证** [backend/middleware/auth.py:38] — 与旧 `_get_current_user_for_me` 行为一致，属既有设计决策，非本 story 引入

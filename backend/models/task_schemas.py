@@ -4,6 +4,11 @@ from typing import List, Optional
 from pydantic import BaseModel, Field
 
 
+class VisibilityRequest(BaseModel):
+    """可见性切换请求 — Pydantic Field pattern 自动校验，无效值返回 422。"""
+    visibility: str = Field(..., pattern="^(public|private)$")
+
+
 class TaskSubmitRequest(BaseModel):
     label: str = Field(..., description="任务标签")
     organ: str = Field(..., description="组织类型")

@@ -1,11 +1,13 @@
 import logging
 from pathlib import Path
 from typing import List, Optional
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 import yaml
 
-from backend.models.task_schemas import TaskSubmitRequest, TaskSubmitResponse
+from backend.middleware.auth import get_current_user, require_auth, require_owner
+from backend.models.task_schemas import TaskSubmitRequest, TaskSubmitResponse, VisibilityRequest
+from backend.models.user import User
 from backend.services.task_service import task_service
 from backend.services.scheduler import task_runner
 from backend.core.config import settings
@@ -50,17 +52,29 @@ class TaskDetailResponse(BaseModel):
 
 
 @router.post("/tasks")
-async def create_task(request: TaskSubmitRequest) -> TaskSubmitResponse:
+async def create_task(
+    request: TaskSubmitRequest,
+    user: Optional[User] = Depends(get_current_user),
+) -> TaskSubmitResponse:
     try:
         logger.info(f"Creating task with label: {request.label}")
 
-        result = task_service.create_task(request)
+        result = task_service.create_task(request, user)
 
         if not result.get("success"):
             return TaskSubmitResponse(
                 success=False,
                 message=result.get("message", "Failed to create task")
             )
+
+        # 双写策略：同步 YAML 写入成功后，异步写入 PostgreSQL
+        # effective_user_id/visibility 由 create_task 内部计算并返回
+        await task_service.create_task_record(
+            label=result.get("label"),
+            user_id=result.get("effective_user_id"),
+            visibility=result.get("effective_visibility"),
+            request=request,
+        )
 
         return TaskSubmitResponse(
             success=True,
@@ -75,10 +89,58 @@ async def create_task(request: TaskSubmitRequest) -> TaskSubmitResponse:
         raise
     except Exception as e:
         logger.error(f"Error creating task: {e}")
-        return TaskSubmitResponse(
-            success=False,
-            message=f"Failed to create task: {str(e)}"
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to create task: {str(e)}"
         )
+
+
+@router.patch("/tasks/{task_id}/visibility")
+async def update_task_visibility(
+    task_id: str,
+    body: VisibilityRequest,
+    user: Optional[User] = Depends(get_current_user),
+):
+    """切换任务可见性 — 需要登录 + 所有权验证。"""
+    try:
+        require_auth(user)
+
+        task = await task_service.get_task_by_label(task_id)
+
+        # 未命中 PG + YAML 工作区存在 → 自动创建 PG 记录（旧任务降级）
+        if task is None:
+            if '..' in task_id or '/' in task_id or '\\' in task_id:
+                raise HTTPException(status_code=400, detail="Invalid task ID")
+            user_data_dir = settings.get_user_data_dir()
+            config_file = user_data_dir / task_id / "data_info.yaml"
+            if config_file.exists():
+                await task_service.create_task_record(
+                    label=task_id,
+                    user_id=None,
+                    visibility="public",
+                    request=None,
+                )
+                task = await task_service.get_task_by_label(task_id)
+
+        require_owner(task, user)
+
+        updated = await task_service.update_visibility(task_id, body.visibility)
+        if not updated:
+            raise HTTPException(status_code=404, detail="任务不存在")
+
+        return {
+            "success": True,
+            "data": {
+                "label": task_id,
+                "visibility": body.visibility,
+            },
+        }
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Failed to update visibility: {e}")
+        raise HTTPException(status_code=500, detail="Internal server error")
 
 
 @router.get("/queue/status")

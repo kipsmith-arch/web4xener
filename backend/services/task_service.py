@@ -2,12 +2,17 @@ import yaml
 import shutil
 import logging
 from pathlib import Path
-from typing import Dict, Any
-from datetime import datetime
+from typing import Any, Dict, Optional
+from datetime import datetime, timezone
 
-from backend.models.task_schemas import TaskSubmitRequest, TaskInfo
-from backend.services.scheduler import task_runner
+from sqlalchemy import select
+
 from backend.core.config import settings
+from backend.core import database as db_module
+from backend.models.task import Task
+from backend.models.task_schemas import TaskSubmitRequest, TaskInfo
+from backend.models.user import User
+from backend.services.scheduler import task_runner
 
 logger = logging.getLogger(__name__)
 
@@ -56,7 +61,11 @@ class TaskService:
             logger.error(f"验证标签失败: {e}")
             return False, "验证失败"
 
-    def create_task(self, request: TaskSubmitRequest) -> Dict[str, Any]:
+    def create_task(
+        self,
+        request: TaskSubmitRequest,
+        user: Optional[User] = None,
+    ) -> Dict[str, Any]:
         try:
             label = request.label.strip()
 
@@ -78,6 +87,14 @@ class TaskService:
                     "success": False,
                     "message": "无效的fasta文件路径"
                 }
+
+            # 计算有效 user_id 和 visibility
+            if user is not None:
+                effective_user_id = user.id
+                effective_visibility = request.visibility if request.visibility is not None else 'private'
+            else:
+                effective_user_id = None
+                effective_visibility = 'public'
 
             user_data_dir = settings.get_user_data_dir()
             workspace_path = user_data_dir / label
@@ -126,7 +143,9 @@ class TaskService:
                 outdir=f"{label}/output",
                 status="queued",
                 error_msg="",
-                submit_time=datetime.now().isoformat()
+                submit_time=datetime.now(timezone.utc).isoformat(),
+                user_id=effective_user_id,
+                visibility=effective_visibility,
             )
 
             config_path = workspace_path / "data_info.yaml"
@@ -153,7 +172,9 @@ class TaskService:
                     "label": label,
                     "organ": request.organ,
                     "status": "queued"
-                }
+                },
+                "effective_user_id": effective_user_id,
+                "effective_visibility": effective_visibility,
             }
 
         except Exception as e:
@@ -162,6 +183,66 @@ class TaskService:
                 "success": False,
                 "message": f"创建任务失败: {str(e)}"
             }
+
+
+    async def create_task_record(
+        self,
+        label: str,
+        user_id: Optional[int],
+        visibility: str,
+        request: Optional[TaskSubmitRequest] = None,
+    ) -> None:
+        """异步写入 PostgreSQL tasks 表（幂等）。"""
+        async with db_module.AsyncSessionLocal() as db:
+            result = await db.execute(select(Task).where(Task.label == label))
+            if result.scalar_one_or_none() is not None:
+                logger.info(f"Task record for {label} already exists, skipping")
+                return
+
+            if request is not None:
+                fasta_filename = self._get_fasta_filename(request.fasta_original_name, label)
+                task = Task(
+                    label=label,
+                    user_id=user_id,
+                    visibility=visibility,
+                    organ=request.organ,
+                    model_species=request.model_species,
+                    cluster_key=request.cluster_key,
+                    status="queued",
+                    submit_time=datetime.now(timezone.utc),
+                    outdir=f"{label}/output",
+                    non_model_fasta=f"{label}/{fasta_filename}",
+                    non_model_h5ad=f"{label}/{label}.h5ad",
+                )
+            else:
+                # 降级路径：仅填充基本字段，其余留空或使用 ORM 默认值
+                task = Task(
+                    label=label,
+                    user_id=user_id,
+                    visibility=visibility,
+                    status="queued",
+                    submit_time=datetime.now(timezone.utc),
+                )
+
+            db.add(task)
+            await db.commit()
+
+    async def get_task_by_label(self, label: str) -> Optional[Task]:
+        """按 label 查询 PostgreSQL tasks 表，未命中返回 None。"""
+        async with db_module.AsyncSessionLocal() as db:
+            result = await db.execute(select(Task).where(Task.label == label))
+            return result.scalar_one_or_none()
+
+    async def update_visibility(self, label: str, visibility: str) -> bool:
+        """更新 PostgreSQL tasks 表中 label 匹配的记录的 visibility 字段。"""
+        async with db_module.AsyncSessionLocal() as db:
+            result = await db.execute(select(Task).where(Task.label == label))
+            task = result.scalar_one_or_none()
+            if task is None:
+                return False
+            task.visibility = visibility
+            await db.commit()
+            return True
 
 
 task_service = TaskService()
