@@ -56,7 +56,8 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 
 generated: 2026-04-13T00:00:00.000Z
-last_updated: 2026-05-13
+last_updated: 2026-05-14
+# 12-4 story created: ready-for-dev, 2026-05-13
 project: web4xener
 project_key: NOKEY
 tracking_system: file-system
@@ -155,7 +156,7 @@ development_status:
   12-1-postgresql-数据库初始化与数据模型: done
   12-2-发送验证码接口: done
   12-3-登录-登出接口: done
-  12-4-认证中间件: backlog
+  12-4-认证中间件: done
 
   # Phase 2: 业务适配 (任务关联 + 配额 + 清理 + 适配)
   12-5-任务-用户关联与可见性切换: backlog

@@ -1,0 +1,109 @@
+"""认证中间件 — 可选 JWT 解析 + 权限辅导函数"""
+import asyncio
+import logging
+from typing import Optional
+
+import jwt
+from fastapi import Depends, Header, HTTPException
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from backend.core.config import settings
+from backend.core.database import get_db, get_redis
+from backend.models.user import User
+from backend.services.user_service import user_service
+
+logger = logging.getLogger(__name__)
+
+
+async def get_current_user(
+    authorization: Optional[str] = Header(None),
+    db: AsyncSession = Depends(get_db),
+) -> Optional[User]:
+    """可选认证 — 从不返回 401。None = 公共账户。
+
+    认证路径：
+      1. 无 Authorization 头 → 返回 None
+      2. 无效/过期 JWT → 返回 None（静默降级，不抛异常）
+      3. 有效 JWT + 黑名单未命中 → 返回 User
+      4. 有效 JWT + 黑名单命中 → 返回 None（已登出）
+      5. Redis 不可用 → 跳过黑名单检查，信任 JWT（降级）
+    """
+    if not authorization or not authorization.startswith("Bearer "):
+        return None
+
+    token = authorization[7:]  # 移除 "Bearer " 前缀
+
+    # 1. 解码 JWT
+    try:
+        payload = jwt.decode(token, settings.jwt_secret, algorithms=["HS256"])
+    except jwt.ExpiredSignatureError:
+        return None  # 过期 token → 公共账户
+    except jwt.InvalidTokenError:
+        return None  # 无效 token → 公共账户
+
+    # 2. 检查 Redis 黑名单（带降级）
+    token_hash = user_service.hash_token(token)
+    redis_client = get_redis()
+
+    if redis_client is not None:
+        try:
+            # 双重超时保护：asyncio.wait_for(1s) + Redis 客户端 socket_timeout(1s)
+            # 覆盖 Redis 客户端配置可能被修改的场景
+            blacklisted = await asyncio.wait_for(
+                redis_client.exists(f"blacklist:{token_hash}"),
+                timeout=1.0,
+            )
+            if blacklisted:
+                return None  # 已登出 → 公共账户
+        except asyncio.TimeoutError:
+            logger.warning("Redis timeout while checking blacklist — skipping")
+        except Exception:
+            logger.warning("Redis error while checking blacklist — skipping")
+    else:
+        logger.warning("Redis unavailable — skipping blacklist check")
+
+    # 3. 查询 User
+    user_id = payload.get("user_id")
+    if user_id is None:
+        return None
+
+    try:
+        user = await db.get(User, user_id)
+    except Exception:
+        logger.exception("Database error in get_current_user")
+        return None
+
+    return user
+
+
+def require_auth(user: Optional[User]) -> User:
+    """要求登录 — 在 handler 内调用。
+
+    典型用法：
+        @router.get("/protected")
+        async def protected(user: Optional[User] = Depends(get_current_user)):
+            require_auth(user)
+            ...
+    """
+    if user is None:
+        raise HTTPException(status_code=401, detail="请先登录")
+    return user
+
+
+def require_owner(task, user: Optional[User]) -> None:
+    """要求所有权 — 在 handler 内调用（PATCH/DELETE 等修改端点）。
+
+    典型用法：
+        @router.patch("/tasks/{id}")
+        async def update(task_id: int, user: Optional[User] = Depends(get_current_user)):
+            require_auth(user)
+            task = await task_service.get_by_id(db, task_id)
+            require_owner(task, user)
+            ...
+    """
+    if task is None:
+        raise HTTPException(status_code=404, detail="任务不存在")
+    if user is None:
+        raise HTTPException(status_code=401, detail="请先登录")
+    if task.user_id != user.id and not user.is_admin:
+        raise HTTPException(status_code=403, detail="无权操作此任务")

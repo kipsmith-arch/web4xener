@@ -488,8 +488,8 @@ class TestMeApi:
 
         try:
             with (
-                patch("backend.api.routes.auth.get_redis", return_value=None),
-                patch("backend.api.routes.auth.settings.jwt_secret", "test-secret"),
+                patch("backend.middleware.auth.get_redis", return_value=None),
+                patch("backend.middleware.auth.settings.jwt_secret", "test-secret"),
             ):
                 response = client.get(
                     "/api/auth/me",
@@ -534,8 +534,8 @@ class TestMeApi:
         mock_redis.exists.return_value = True
 
         with (
-            patch("backend.api.routes.auth.get_redis", return_value=mock_redis),
-            patch("backend.api.routes.auth.settings.jwt_secret", "test-secret"),
+            patch("backend.middleware.auth.get_redis", return_value=mock_redis),
+            patch("backend.middleware.auth.settings.jwt_secret", "test-secret"),
         ):
             response = client.get(
                 "/api/auth/me",
@@ -544,3 +544,81 @@ class TestMeApi:
 
         assert response.status_code == 401
         assert response.json()["detail"] == "请先登录"
+
+
+# ---- Story 12.4: 统一认证中间件替换验证 ----
+
+
+class TestMeWithUnifiedMiddleware:
+    """验证 GET /me 替换为统一 get_current_user 后行为不变"""
+
+    def test_me_with_valid_token(self, client):
+        """有效 token → 正常返回用户信息"""
+        import jwt as pyjwt
+        from datetime import datetime, timedelta
+
+        token = _make_token(user_id=1, email="user@test.com")
+
+        mock_user = MagicMock()
+        mock_user.email = "user@test.com"
+        mock_user.is_admin = False
+        mock_user.created_at = None
+        mock_user.last_login_at = None
+
+        mock_db = AsyncMock()
+        mock_db.get.return_value = mock_user
+
+        saved_override = client.app.dependency_overrides.get(get_db)
+        client.app.dependency_overrides[get_db] = lambda: mock_db
+
+        try:
+            with (
+                patch("backend.middleware.auth.get_redis", return_value=None),
+                patch("backend.middleware.auth.settings.jwt_secret", "test-secret"),
+            ):
+                response = client.get(
+                    "/api/auth/me",
+                    headers={"Authorization": f"Bearer {token}"},
+                )
+
+            assert response.status_code == 200
+            data = response.json()
+            assert data["success"] is True
+            assert data["data"]["email"] == "user@test.com"
+        finally:
+            if saved_override is not None:
+                client.app.dependency_overrides[get_db] = saved_override
+            else:
+                client.app.dependency_overrides.pop(get_db, None)
+
+    def test_me_with_expired_token(self, client):
+        """过期 token → get_current_user 返回 None, require_auth 抛出 401"""
+        expired_token = _make_token(user_id=1, email="test@test.com", expired=True)
+
+        with (
+            patch("backend.middleware.auth.get_redis", return_value=None),
+            patch("backend.middleware.auth.settings.jwt_secret", "test-secret"),
+        ):
+            response = client.get(
+                "/api/auth/me",
+                headers={"Authorization": f"Bearer {expired_token}"},
+            )
+
+        assert response.status_code == 401
+        assert response.json()["detail"] == "请先登录"
+
+
+def _make_token(user_id: int, email: str, expired: bool = False) -> str:
+    """生成测试用 JWT"""
+    import jwt as pyjwt
+    from datetime import datetime, timedelta
+
+    payload = {
+        "user_id": user_id,
+        "email": email,
+        "is_admin": False,
+        "exp": datetime.utcnow() - timedelta(hours=1) if expired
+                else datetime.utcnow() + timedelta(days=7),
+        "iat": datetime.utcnow(),
+    }
+    return pyjwt.encode(payload, "test-secret", algorithm="HS256")

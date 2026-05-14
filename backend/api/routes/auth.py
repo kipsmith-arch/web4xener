@@ -1,15 +1,13 @@
 """认证路由 — send-code / login / logout / me"""
 import asyncio
-import hashlib
 import logging
 from typing import Optional
 
-import jwt
 from fastapi import APIRouter, Depends, HTTPException, Header, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.core.config import settings
-from backend.core.database import get_db, get_redis
+from backend.core.database import get_db
+from backend.middleware.auth import get_current_user, require_auth
 from backend.models.auth_schemas import (
     LoginData,
     LoginRequest,
@@ -43,43 +41,7 @@ def _mask_email(email: str) -> str:
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
 
-# ---- 轻量 JWT 解析依赖（Story 12.4 会替换为统一中间件） ----
-
-
-async def _get_current_user_for_me(
-    authorization: Optional[str] = Header(None),
-    db: AsyncSession = Depends(get_db),
-) -> User:
-    """从 Authorization 头解析 JWT，检查黑名单，返回 User。"""
-    if not authorization or not authorization.startswith("Bearer "):
-        raise HTTPException(status_code=401, detail="请先登录")
-    token = authorization[7:]
-    try:
-        payload = jwt.decode(token, settings.jwt_secret, algorithms=["HS256"])
-    except jwt.PyJWTError:
-        raise HTTPException(status_code=401, detail="请先登录")
-
-    # 检查 Redis 黑名单
-    token_hash = user_service.hash_token(token)
-    redis_client = get_redis()
-    if redis_client:
-        try:
-            blacklisted = await redis_client.exists(f"blacklist:{token_hash}")
-        except Exception:
-            blacklisted = False
-        if blacklisted:
-            raise HTTPException(status_code=401, detail="请先登录")
-
-    user_id = payload.get("user_id")
-    if not user_id:
-        raise HTTPException(status_code=401, detail="请先登录")
-    user = await db.get(User, user_id)
-    if not user:
-        raise HTTPException(status_code=401, detail="请先登录")
-    return user
-
-
-# ---- 现有 send-code 端点 ----
+# ---- send-code 端点 ----
 
 
 @router.post("/send-code", response_model=SendCodeResponse)
@@ -187,7 +149,8 @@ async def logout(authorization: Optional[str] = Header(None)):
 
 
 @router.get("/me", response_model=MeResponse)
-async def get_me(current_user: User = Depends(_get_current_user_for_me)):
+async def get_me(current_user: Optional[User] = Depends(get_current_user)):
+    require_auth(current_user)
     return MeResponse(
         success=True,
         data=UserData(

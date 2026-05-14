@@ -127,6 +127,11 @@
 - **auth.js 缺少 Authorization header（需全局 axios 拦截器）** — `frontend/src/api/auth.js`，story 14.2 将添加全局 axios 拦截器统一处理 token 注入，届时 auth.js 的 getMe/logout 自动获得 token bearer。
 - **Token 注入架构决策** — story 12.9 spec 设计决策：auth.js 不自行注入 token，由 story 12.14 统一加全局 axios 拦截器治理。
 
+## Deferred from: code review of 12-4-认证中间件 (2026-05-14)
+
+- **无 aud/iss JWT 声明验证** [backend/middleware/auth.py:38] — 与旧 `_get_current_user_for_me` 行为一致，属既有设计决策，非本 story 引入
+- **task.user_id is None 时非管理员被锁** [backend/middleware/auth.py:104] — YAML 迁移任务 `user_id=None`，此时非管理员一律返回 403。属既有产品设计问题
+
 ## Pre-existing Test Failures (analyzed 2026-05-14, deferred)
 
 全量测试套件中 41 failed + 48 errors，**100% 为测试本身的问题，非生产代码 bug**。生产系统已正常运行，体感无问题。
