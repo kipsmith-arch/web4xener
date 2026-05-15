@@ -31,20 +31,41 @@
                 </div>
               </template>
               <div v-if="!loadingTasks && taskList.length === 0" class="empty-placeholder">
-                <el-empty description="No tasks yet. Please submit a new task." />
+                <el-empty description="暂无任务" />
               </div>
               <div v-else class="task-cards" v-loading="loadingTasks">
                 <el-card
                   v-for="task in taskList"
                   :key="task.task_id || task.label"
                   class="task-card"
-                  :class="{ 'task-card--running': isRunningStatus(task.status) }"
+                  :class="{
+                    'task-card--running': isRunningStatus(task.status),
+                    'task-card--public': task.visibility !== 'private',
+                    'task-card--private': task.visibility === 'private'
+                  }"
                 >
                   <div class="task-card__header">
-                    <span class="task-card__time">{{ formatTime(task.submitTime) }}</span>
-                    <el-tag :type="getStatusType(task.status)" size="small">
-                      {{ getStatusText(task.status) }}
-                    </el-tag>
+                    <div class="task-card__header-left">
+                      <span class="task-card__time">{{ formatTime(task.submitTime) }}</span>
+                      <el-tag v-if="task.visibility != null"
+                        :type="task.visibility === 'private' ? 'primary' : 'info'" size="small" class="visibility-tag">
+                        {{ task.visibility === 'private' ? '私有' : '公开' }}
+                      </el-tag>
+                    </div>
+                    <div class="task-card__header-right">
+                      <el-switch
+                        v-if="isTaskOwner(task)"
+                        :model-value="task.visibility === 'private'"
+                        @change="handleVisibilityChange(task, $event)"
+                        active-color="#1E3A5F"
+                        inactive-color="#CBD5E0"
+                        :disabled="toggleLoading[task.task_id]"
+                        size="small"
+                      />
+                      <el-tag :type="getStatusType(task.status)" size="small">
+                        {{ getStatusText(task.status) }}
+                      </el-tag>
+                    </div>
                   </div>
                   <div class="task-card__body">
                     <div class="task-card__row">
@@ -132,6 +153,7 @@ const taskList = ref([])
 const currentTaskInfo = ref({})
 const loadingTasks = ref(false)
 const showAdmin = ref(false)
+const toggleLoading = ref({})
 
 const { currentUser, isLoggedIn, isAdmin, checkAuth, logout, clearCachedTasks } = useAuth()
 
@@ -139,7 +161,7 @@ const { currentUser, isLoggedIn, isAdmin, checkAuth, logout, clearCachedTasks } 
 function handleStatusUpdate(statusData) {
   // 更新对应任务的进度信息
   const index = taskList.value.findIndex(
-    t => t.task_id === statusData.task_id || t.label === statusData.task_id
+    t => t.task_id == statusData.task_id || t.label === statusData.task_id
   )
   if (index !== -1) {
     taskList.value[index] = {
@@ -168,12 +190,22 @@ function getProgressStatus(status) {
   return null
 }
 
+// 任务排序：public在前，private在后；同可见性按submitTime降序
+function sortTaskList(tasks) {
+  return [...tasks].sort((a, b) => {
+    const aVis = a.visibility === 'private' ? 1 : 0
+    const bVis = b.visibility === 'private' ? 1 : 0
+    if (aVis !== bVis) return aVis - bVis
+    return new Date(b.submitTime || 0) - new Date(a.submitTime || 0)
+  })
+}
+
 // 加载任务列表
 async function loadTaskList() {
   loadingTasks.value = true
   try {
     const response = await axios.get('/api/tasks')
-    taskList.value = response.data.tasks || []
+    taskList.value = sortTaskList(response.data.tasks || [])
 
     // 找到正在运行的任务，订阅WebSocket
     const runningTask = taskList.value.find(t => isRunningStatus(t.status))
@@ -298,6 +330,46 @@ async function handleLogout() {
   loadTaskList()
 }
 
+// 判断当前用户是否为任务所有者
+function isTaskOwner(task) {
+  return isLoggedIn.value && task.user_id != null && String(task.user_id) === String(currentUser.value?.id)
+}
+
+// 处理可见性切换
+async function handleVisibilityChange(task, newVal) {
+  if (task.task_id == null) return
+  if (toggleLoading.value[task.task_id]) return
+  const newVisibility = newVal ? 'private' : 'public'
+  toggleLoading.value[task.task_id] = true
+
+  try {
+    await axios.patch(`/api/tasks/${task.task_id}/visibility`, {
+      visibility: newVisibility
+    })
+    // 通过数组索引更新以解决 WebSocket handleStatusUpdate 的竞态
+    const idx = taskList.value.findIndex(t => t.task_id == task.task_id)
+    if (idx !== -1) {
+      taskList.value[idx] = { ...taskList.value[idx], visibility: newVisibility }
+    }
+    taskList.value = sortTaskList(taskList.value)
+  } catch (err) {
+    console.error('Failed to toggle visibility:', err)
+    if (err.response?.status === 401) {
+      ElMessage.error('请先登录')
+    } else if (err.response?.status === 403) {
+      ElMessage.error('无操作权限')
+    } else if (err.response?.status === 404) {
+      ElMessage.error('任务不存在')
+    } else if (err.response?.status === 400 || err.response?.status === 422) {
+      ElMessage.error('请求参数错误')
+    } else {
+      ElMessage.error('网络异常，请稍后重试')
+    }
+  } finally {
+    delete toggleLoading.value[task.task_id]
+  }
+}
+
 // 页面加载时检查登录状态再获取任务列表
 onMounted(async () => {
   await checkAuth()
@@ -396,6 +468,15 @@ onUnmounted(() => {
   height: fit-content;
 }
 
+.task-card--public {
+  border-left: 3px solid #CBD5E0;
+}
+
+.task-card--private {
+  border-left: 3px solid #1E3A5F;
+  background-color: #EBF4FF;
+}
+
 .task-card--running {
   border-left: 3px solid #D69E2E;
 }
@@ -410,6 +491,32 @@ onUnmounted(() => {
 .task-card__time {
   font-size: 12px;
   color: #909399;
+}
+
+.task-card__header-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow: hidden;
+}
+
+.task-card__header-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.visibility-tag {
+  flex-shrink: 0;
+}
+.visibility-tag.el-tag--info {
+  --el-tag-text-color: #718096;
+  color: #718096;
+}
+.visibility-tag.el-tag--primary {
+  --el-tag-text-color: #1E3A5F;
+  color: #1E3A5F;
 }
 
 .task-card__body {

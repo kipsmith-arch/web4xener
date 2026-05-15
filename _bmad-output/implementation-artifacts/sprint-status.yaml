@@ -173,7 +173,7 @@ development_status:
   12-8-管理员配置与后台页面: done
   last_updated: 2026-05-15
   12-9-前端登录-注册弹窗组件: done
-  12-10-前端任务列表区分: backlog
+  12-10-前端任务列表区分: done
   12-11-前端任务提交增强: backlog
   12-12-yaml-迁移脚本与队列重建适配: backlog
 
