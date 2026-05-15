@@ -94,10 +94,32 @@
           </el-col>
         </el-row>
       </div>
+
+      <!-- 可见性 toggle：仅登录用户可见 -->
+      <div v-if="isLoggedIn" class="form-section">
+        <div class="section-title">Visibility</div>
+        <div class="visibility-toggle">
+          <span class="visibility-label">可见性:</span>
+          <el-switch
+            :model-value="form.visibility"
+            active-value="private"
+            inactive-value="public"
+            active-color="#1E3A5F"
+            inactive-color="#CBD5E0"
+            @change="handleVisibilityChange"
+          />
+          <span class="visibility-text">
+            {{ form.visibility === 'private' ? '私有' : '公开' }}
+          </span>
+        </div>
+      </div>
     </el-form>
 
     <template #footer>
       <span class="dialog-footer">
+        <div v-if="!isLoggedIn" class="public-hint">
+          未登录状态下提交的任务为公共任务，无需登录即可提交
+        </div>
         <el-button @click="handleClose">Cancel</el-button>
         <el-button
           type="primary"
@@ -113,7 +135,7 @@
 
 <script setup>
 import { ref, computed, watch, onUnmounted } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import FileUpload from './FileUpload.vue'
 import { uploadFiles } from '../api/upload.js'
 import { getConfigOptions, validateLabel } from '../api/config.js'
@@ -128,6 +150,10 @@ onUnmounted(() => {
 
 const props = defineProps({
   visible: {
+    type: Boolean,
+    default: false
+  },
+  isLoggedIn: {
     type: Boolean,
     default: false
   }
@@ -150,6 +176,7 @@ const formRef = ref(null)
 const h5adUploadRef = ref(null)
 const fastaUploadRef = ref(null)
 const submitting = ref(false)
+const confirming = ref(false)  // guard: prevent stacked confirm dialogs
 
 const form = ref({
   h5adFile: null,
@@ -157,7 +184,8 @@ const form = ref({
   organ: '',
   modelSpecies: [],
   clusterKey: 'leiden',
-  label: ''
+  label: '',
+  visibility: 'private'
 })
 
 const organOptions = ref([])
@@ -225,6 +253,27 @@ function validateLabelUnique(rule, value, callback) {
   }, 500)
 }
 
+async function handleVisibilityChange(newVal) {
+  if (confirming.value) return
+  if (newVal === 'public') {
+    confirming.value = true
+    try {
+      await ElMessageBox.confirm(
+        '确定切换为公开？',
+        '该任务将向所有人展示',
+        { confirmButtonText: '确定', cancelButtonText: '取消', type: 'warning' }
+      )
+      form.value.visibility = 'public'
+    } catch {
+      // 取消 → toggle 保持 private（el-switch 使用 :model-value 绑定，不会自动跳动）
+    } finally {
+      confirming.value = false
+    }
+  } else {
+    form.value.visibility = 'private'
+  }
+}
+
 const rules = {
   organ: [
     { required: true, message: 'Please select organ type', trigger: 'change' }
@@ -262,7 +311,8 @@ function handleClose() {
     organ: '',
     modelSpecies: [],
     clusterKey: 'leiden',
-    label: ''
+    label: '',
+    visibility: 'private'
   }
   h5adUploadRef.value?.clearFile()
   fastaUploadRef.value?.clearFile()
@@ -281,9 +331,8 @@ async function handleSubmit() {
   }
 
   try {
-    await formRef.value?.validate()
-
     submitting.value = true
+    await formRef.value?.validate()
 
     const files = [
       { ...form.value.h5adFile, fileType: 'h5ad' },
@@ -308,7 +357,8 @@ async function handleSubmit() {
       h5adTempPath: h5adResult.data?.filepath || h5adResult.data?.temp_path,
       fastaTempPath: fastaResult.data?.filepath || fastaResult.data?.temp_path,
       h5adOriginalName: h5adResult.data?.filename || h5adResult.data?.original_filename,
-      fastaOriginalName: fastaResult.data?.filename || fastaResult.data?.original_filename
+      fastaOriginalName: fastaResult.data?.filename || fastaResult.data?.original_filename,
+      visibility: props.isLoggedIn ? form.value.visibility : undefined
     }
 
     const taskResponse = await createTask(taskData)
@@ -330,7 +380,13 @@ async function handleSubmit() {
     handleClose()
   } catch (error) {
     if (error !== false) {
-      ElMessage.error(error.message || 'Failed to submit task')
+      const detail = error.response?.data?.detail || error.message
+      // AC #4: 登录用户配额已满
+      if (detail?.includes('任务数量已达上限')) {
+        ElMessage.error('任务数量已达上限（10个），请删除部分任务后再提交')
+        return
+      }
+      ElMessage.error(detail || 'Failed to submit task')
       console.error('Submission failed:', error)
     }
   } finally {
@@ -423,5 +479,29 @@ defineExpose({
 :deep(.el-button--primary) {
   background-color: #409eff;
   border-color: #409eff;
+}
+
+.visibility-toggle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.visibility-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: #606266;
+}
+
+.visibility-text {
+  font-size: 13px;
+  color: #606266;
+}
+
+.public-hint {
+  font-size: 14px;
+  color: #718096;
+  margin-bottom: 12px;
+  text-align: left;
 }
 </style>

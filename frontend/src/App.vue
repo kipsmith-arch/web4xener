@@ -111,6 +111,7 @@
 
     <TaskSubmitModal
       v-model:visible="showTaskModal"
+      :is-logged-in="isLoggedIn"
       @submit="handleTaskSubmit"
     />
 

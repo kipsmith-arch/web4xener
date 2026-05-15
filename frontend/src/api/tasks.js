@@ -12,12 +12,22 @@ const apiClient = axios.create({
   }
 })
 
+apiClient.interceptors.request.use(config => {
+  const token = localStorage.getItem('xener_token')
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`
+  }
+  return config
+})
+
 apiClient.interceptors.response.use(
   response => response,
   error => {
     if (error.response) {
       const message = error.response.data?.message || error.response.data?.detail || '请求失败'
-      return Promise.reject(new Error(message))
+      const err = new Error(message)
+      err.response = error.response  // preserve original response for downstream error.response checks
+      return Promise.reject(err)
     }
     return Promise.reject(error)
   }
@@ -34,6 +44,10 @@ export async function createTask(taskData) {
     fasta_temp_path: taskData.fastaTempPath,
     h5ad_original_name: taskData.h5adOriginalName,
     fasta_original_name: taskData.fastaOriginalName
+  }
+
+  if (taskData.visibility) {
+    requestData.visibility = taskData.visibility
   }
 
   const response = await apiClient.post('/api/tasks', requestData)

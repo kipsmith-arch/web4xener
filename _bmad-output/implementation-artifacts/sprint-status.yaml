@@ -60,6 +60,7 @@
 
 generated: 2026-04-13T00:00:00.000Z
 last_updated: 2026-05-15
+# 12-11 story implementation: done, 2026-05-15
 # 12-6 story created: ready-for-dev, 2026-05-14
 # 12-4 story created: ready-for-dev, 2026-05-13
 project: web4xener
@@ -174,7 +175,8 @@ development_status:
   last_updated: 2026-05-15
   12-9-前端登录-注册弹窗组件: done
   12-10-前端任务列表区分: done
-  12-11-前端任务提交增强: backlog
+  12-11-前端任务提交增强: done
+  # 12-11 story created: ready-for-dev, 2026-05-15
   12-12-yaml-迁移脚本与队列重建适配: backlog
 
   epic-12-retrospective: optional

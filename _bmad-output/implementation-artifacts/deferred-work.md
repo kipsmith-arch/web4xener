@@ -224,3 +224,10 @@ Epic 10（配置集中化）后将路径解析从环境变量 `USER_DATA_PATH` �
 ## Deferred from: code review of 12-10-前端任务列表区分 (2026-05-15)
 
 - **无乐观 UI（toggle 无即时反馈）** — el-switch 使用 `:model-value` 单向绑定，点击后无视觉反馈直到 API 返回。慢网络下感觉像 toggle 坏了。替代方案：先乐观更新 `task.visibility` 再回滚（增加复杂度），非功能性缺陷，可后续优化。
+
+## Deferred from: code review of story 12.11 (2026-05-15)
+
+- 硬编码中文错误字符串匹配 — 后端更改消息文案时静默失败。`TaskSubmitModal.vue:379` `detail?.includes('任务数量已达上限')` 是本地化依赖字符串匹配。Pre-existing pattern, backend controls the message.
+- localStorage Token 存储（XSS 暴露） — Auth token in localStorage 同源下所有 JS 可访问。Pre-existing project-wide pattern, would require architectural change.
+- App.vue 可见性切换使用全局 axios（无 auth 拦截器） — Story 12.10 遗留问题，非本 story 引入。
+- localStorage 中 `'null'` 字符串字面量为 truthy — 发送 `Bearer null`。Pre-existing pattern in useAuth.js.
