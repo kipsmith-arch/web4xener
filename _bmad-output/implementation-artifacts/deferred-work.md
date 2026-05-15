@@ -169,7 +169,14 @@
 - **YAML-only 孤立 PG 记录** — YAML-only 分支不调用 `delete_task_record`，若并发迁移在清理窗口内写入 PG 记录会产生孤立记录。极窄窗口，实际不可触发。
 - **sys.exit(1) 配置错误** — `settings.get_user_data_dir()` 在相对路径配置时调用 `sys.exit(1)` 终止进程。预存问题。
 
-### Round 4 (2026-05-15)
+## Deferred from: code review of 12-8-管理员配置与后台页面 (2026-05-15)
+
+- **管理后台 API 需要后端鉴权** — 当前管理页面为前端占位 UI 组件，尚无后端 admin 专属 API。未来实现实际管理功能时需在路由层添加角色鉴权中间件。非本次变更范围。
+- **LoginModal currentUser 双重真相源** — `handleLoginSuccess` 使用 event payload 的 `user.is_admin`，AdminPage guard 使用 `currentUser` computed 的 `isAdmin`。当前因 `login()` 在同一个微任务中同步设置 `currentUser.value` 而保持一致，属理论性未来问题。
+- **v-if/v-else 销毁重建任务列表** — `showAdmin` 切换时 `v-else` 块（任务列表 DOM）完全销毁重建。目前任务列表无内部状态，不影响功能，但未来需留意。
+- **useAuth 中 authLoading 未使用** — `authLoading` ref 在 useAuth.js 中定义但从未被设置为 true/false，全局无处消费。预存代码。
+
+## Pre-existing Test Failures (analyzed 2026-05-14, deferred)
 
 - **YAML fallback submit_time 类型歧义** — `yaml.safe_load` 可能将 ISO 8601 字符串解析为 `datetime.datetime` 对象而非 str，`datetime.fromisoformat(datetime_obj)` 会抛出 TypeError。当前数据流中 YAML 由 `model_dump` + `yaml.dump` 写入，`submit_time` 为 ISO 格式字符串，已知数据路径中不会触发。
 - **delete_task_record 使用应用时钟** — `datetime.now(timezone.utc)` 代替 `func.now()`。多服务器时钟偏差导致 purged_at 不精确，仅用于 IS NULL 过滤，不影响正确性。

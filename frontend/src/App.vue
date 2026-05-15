@@ -16,6 +16,11 @@
         </div>
       </el-header>
       <el-main>
+        <AdminPage
+          v-if="showAdmin && isAdmin"
+          @go-home="showAdmin = false"
+        />
+        <template v-else>
         <el-row :gutter="20">
           <el-col :span="24">
             <el-card>
@@ -79,6 +84,7 @@
             </el-card>
           </el-col>
         </el-row>
+        </template>
       </el-main>
     </el-container>
 
@@ -106,6 +112,7 @@ import axios from 'axios'
 import TaskSubmitModal from './components/TaskSubmitModal.vue'
 import ResultDisplayModal from './components/ResultDisplayModal.vue'
 import LoginModal from './components/LoginModal.vue'
+import AdminPage from './components/AdminPage.vue'
 import { websocketService } from './services/websocketService'
 import { useAuth } from './composables/useAuth'
 
@@ -126,7 +133,7 @@ const currentTaskInfo = ref({})
 const loadingTasks = ref(false)
 const showAdmin = ref(false)
 
-const { currentUser, isLoggedIn, checkAuth, logout, clearCachedTasks } = useAuth()
+const { currentUser, isLoggedIn, isAdmin, checkAuth, logout, clearCachedTasks } = useAuth()
 
 // WebSocket状态更新处理
 function handleStatusUpdate(statusData) {
@@ -277,9 +284,10 @@ function handleTaskSubmit() {
 
 function handleLoginSuccess(user) {
   clearCachedTasks()
-  loadTaskList()
   if (user.is_admin) {
     showAdmin.value = true
+  } else {
+    loadTaskList()
   }
 }
 
@@ -291,8 +299,8 @@ async function handleLogout() {
 }
 
 // 页面加载时检查登录状态再获取任务列表
-onMounted(() => {
-  checkAuth()
+onMounted(async () => {
+  await checkAuth()
   loadTaskList()
 })
 

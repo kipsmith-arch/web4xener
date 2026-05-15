@@ -1,5 +1,6 @@
 # generated: 2026-04-13T00:00:00.000Z
-# last_updated: 2026-05-14
+# 12-8 story created: ready-for-dev, 2026-05-15
+# last_updated: 2026-05-15
 # 12-6 story created: ready-for-dev, 2026-05-14
 # 12-5 story updated: review, 2026-05-14
 # 12-5 story created: ready-for-dev, 2026-05-14
@@ -58,7 +59,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 
 generated: 2026-04-13T00:00:00.000Z
-last_updated: 2026-05-14
+last_updated: 2026-05-15
 # 12-6 story created: ready-for-dev, 2026-05-14
 # 12-4 story created: ready-for-dev, 2026-05-13
 project: web4xener
@@ -169,7 +170,8 @@ development_status:
   12-14-get-api-tasks-按用户角色过滤: backlog
 
   # Phase 3: 前端 + 管理员 + 迁移
-  12-8-管理员配置与后台页面: backlog
+  12-8-管理员配置与后台页面: done
+  last_updated: 2026-05-15
   12-9-前端登录-注册弹窗组件: done
   12-10-前端任务列表区分: backlog
   12-11-前端任务提交增强: backlog
