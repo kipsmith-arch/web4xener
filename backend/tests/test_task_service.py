@@ -588,6 +588,269 @@ class TestTaskServiceAsyncMethods:
         mock_session.commit.assert_not_called()
 
 
+class TestQuotaMethods:
+    """Tests for 12.6 quota management methods: count_user_tasks, get_oldest_public_task,
+    delete_task_record"""
+    pytestmark = pytest.mark.asyncio
+
+    # --- count_user_tasks ---
+
+    async def test_count_user_tasks_public(self):
+        """count_user_tasks(None) 返回公共任务数（含 YAML fallback）"""
+        mock_result = MagicMock()
+        mock_result.scalar.return_value = 5
+
+        mock_session = MagicMock()
+        mock_session.execute = AsyncMock(return_value=mock_result)
+
+        with patch('backend.services.task_service.db_module.AsyncSessionLocal') as mock_local:
+            mock_local.return_value.__aenter__.return_value = mock_session
+            # Mock settings.get_user_data_dir to return empty dir to avoid YAML fallback interference
+            with patch('backend.services.task_service.settings.get_user_data_dir') as mock_dir:
+                mock_dir.return_value = MagicMock()
+                mock_dir.return_value.exists.return_value = False
+                result = await task_service.count_user_tasks(None)
+
+        assert result == 5
+
+    async def test_count_user_tasks_public_with_yaml_fallback(self):
+        """count_user_tasks(None) PG=0 但有 YAML 目录 → 取 pg_count + yaml_only_count"""
+        mock_result = MagicMock()
+        mock_result.scalar.return_value = 0
+
+        mock_session = MagicMock()
+        mock_session.execute = AsyncMock(return_value=mock_result)
+
+        import tempfile
+        import os
+        tmpdir = tempfile.mkdtemp()
+        try:
+            # 创建 3 个 YAML 任务目录
+            for i in range(3):
+                task_dir = Path(tmpdir) / f"yaml_task_{i}"
+                task_dir.mkdir()
+                (task_dir / "data_info.yaml").write_text("submit_time: 2026-01-01T00:00:00", encoding='utf-8')
+
+            with patch('backend.services.task_service.db_module.AsyncSessionLocal') as mock_local:
+                mock_local.return_value.__aenter__.return_value = mock_session
+                with patch('backend.services.task_service.settings.get_user_data_dir', return_value=Path(tmpdir)):
+                    result = await task_service.count_user_tasks(None)
+
+            assert result == 3  # 0 + 3 = 3
+        finally:
+            shutil.rmtree(tmpdir, ignore_errors=True)
+
+    async def test_count_user_tasks_personal(self):
+        """count_user_tasks(user.id) 返回个人任务数"""
+        mock_result = MagicMock()
+        mock_result.scalar.return_value = 3
+
+        mock_session = MagicMock()
+        mock_session.execute = AsyncMock(return_value=mock_result)
+
+        with patch('backend.services.task_service.db_module.AsyncSessionLocal') as mock_local:
+            mock_local.return_value.__aenter__.return_value = mock_session
+            result = await task_service.count_user_tasks(42)
+
+        assert result == 3
+
+    async def test_count_user_tasks_filters_purged(self):
+        """count_user_tasks 过滤已 purged 记录（purged_at IS NULL）"""
+        mock_result = MagicMock()
+        mock_result.scalar.return_value = 2
+
+        mock_session = MagicMock()
+        mock_session.execute = AsyncMock(return_value=mock_result)
+
+        with patch('backend.services.task_service.db_module.AsyncSessionLocal') as mock_local:
+            mock_local.return_value.__aenter__.return_value = mock_session
+            result = await task_service.count_user_tasks(1)
+
+        assert result == 2
+        # 验证查询条件包含 purged_at.is_(None)
+        call_args = mock_session.execute.call_args[0][0]
+        whereclause = str(call_args.whereclause)
+        assert 'purged_at' in whereclause
+
+    # --- get_oldest_public_task ---
+
+    async def test_get_oldest_public_task_found(self):
+        """get_oldest_public_task 返回最早提交的 public 任务"""
+        mock_task = MagicMock()
+        mock_task.label = "oldest-task"
+        mock_task.user_id = None
+        mock_task.visibility = "public"
+        mock_task.submit_time = "2026-01-01T00:00:00"
+
+        mock_result = MagicMock()
+        mock_result.scalar_one_or_none.return_value = mock_task
+
+        mock_session = MagicMock()
+        mock_session.execute = AsyncMock(return_value=mock_result)
+
+        with patch('backend.services.task_service.db_module.AsyncSessionLocal') as mock_local:
+            mock_local.return_value.__aenter__.return_value = mock_session
+            with patch('backend.services.task_service.settings.get_user_data_dir') as mock_dir:
+                mock_dir.return_value = MagicMock()
+                mock_dir.return_value.exists.return_value = False
+                result = await task_service.get_oldest_public_task()
+
+        assert result is mock_task
+        assert result.label == "oldest-task"
+
+    async def test_get_oldest_public_task_filters_purged(self):
+        """get_oldest_public_task 过滤已 purged 任务"""
+        mock_result = MagicMock()
+        mock_result.scalar_one_or_none.return_value = None
+
+        mock_session = MagicMock()
+        mock_session.execute = AsyncMock(return_value=mock_result)
+
+        with patch('backend.services.task_service.db_module.AsyncSessionLocal') as mock_local:
+            mock_local.return_value.__aenter__.return_value = mock_session
+            with patch('backend.services.task_service.settings.get_user_data_dir') as mock_dir:
+                mock_dir.return_value = MagicMock()
+                mock_dir.return_value.exists.return_value = False
+                result = await task_service.get_oldest_public_task()
+
+        assert result is None
+
+    async def test_get_oldest_public_task_yaml_fallback(self):
+        """get_oldest_public_task PG 无结果 → YAML fallback 返回最早 label"""
+        mock_result = MagicMock()
+        mock_result.scalar_one_or_none.return_value = None
+
+        mock_session = MagicMock()
+        mock_session.execute = AsyncMock(return_value=mock_result)
+
+        import tempfile
+        tmpdir = tempfile.mkdtemp()
+        try:
+            # 创建 YAML 任务目录，不同时间
+            early_dir = Path(tmpdir) / "early_task"
+            early_dir.mkdir()
+            (early_dir / "data_info.yaml").write_text("submit_time: 2026-01-01T00:00:00", encoding='utf-8')
+
+            late_dir = Path(tmpdir) / "late_task"
+            late_dir.mkdir()
+            (late_dir / "data_info.yaml").write_text("submit_time: 2026-06-01T00:00:00", encoding='utf-8')
+
+            with patch('backend.services.task_service.db_module.AsyncSessionLocal') as mock_local:
+                mock_local.return_value.__aenter__.return_value = mock_session
+                with patch('backend.services.task_service.settings.get_user_data_dir', return_value=Path(tmpdir)):
+                    result = await task_service.get_oldest_public_task()
+
+            assert result == "early_task"
+        finally:
+            shutil.rmtree(tmpdir, ignore_errors=True)
+
+    async def test_get_oldest_public_task_none(self):
+        """get_oldest_public_task 无任务 → None"""
+        mock_result = MagicMock()
+        mock_result.scalar_one_or_none.return_value = None
+
+        mock_session = MagicMock()
+        mock_session.execute = AsyncMock(return_value=mock_result)
+
+        with patch('backend.services.task_service.db_module.AsyncSessionLocal') as mock_local:
+            mock_local.return_value.__aenter__.return_value = mock_session
+            with patch('backend.services.task_service.settings.get_user_data_dir') as mock_dir:
+                mock_dir.return_value = MagicMock()
+                mock_dir.return_value.exists.return_value = False
+                result = await task_service.get_oldest_public_task()
+
+        assert result is None
+
+    # --- delete_task_record ---
+
+    async def test_delete_task_record_success(self):
+        """delete_task_record 存在 → 标记 purged_at，返回 True"""
+        mock_task = MagicMock()
+        mock_task.purged_at = None
+
+        mock_result = MagicMock()
+        mock_result.scalar_one_or_none.return_value = mock_task
+
+        mock_session = MagicMock()
+        mock_session.execute = AsyncMock(return_value=mock_result)
+        mock_session.commit = AsyncMock()
+
+        with patch('backend.services.task_service.db_module.AsyncSessionLocal') as mock_local:
+            mock_local.return_value.__aenter__.return_value = mock_session
+            result = await task_service.delete_task_record("test-label")
+
+        assert result is True
+        assert mock_task.purged_at is not None
+        mock_session.commit.assert_called_once()
+
+    async def test_delete_task_record_not_found(self):
+        """delete_task_record 不存在 → 返回 False"""
+        mock_result = MagicMock()
+        mock_result.scalar_one_or_none.return_value = None
+
+        mock_session = MagicMock()
+        mock_session.execute = AsyncMock(return_value=mock_result)
+        mock_session.commit = AsyncMock()
+
+        with patch('backend.services.task_service.db_module.AsyncSessionLocal') as mock_local:
+            mock_local.return_value.__aenter__.return_value = mock_session
+            result = await task_service.delete_task_record("nonexistent")
+
+        assert result is False
+        mock_session.commit.assert_not_called()
+
+    # --- delete_task_workspace ---
+
+
+class TestQuotaWorkspaceMethods:
+    """Synchronous tests for delete_task_workspace (no asyncio marker needed)"""
+
+    def test_delete_task_workspace_exists(self):
+        """delete_task_workspace 存在 → 删除目录，返回 True"""
+        import tempfile
+        tmpdir = tempfile.mkdtemp()
+        try:
+            task_dir = Path(tmpdir) / "test-task"
+            task_dir.mkdir()
+            (task_dir / "data_info.yaml").write_text("test", encoding='utf-8')
+
+            # 直接构造 service 实例避免路径冲突
+            service = TaskService()
+            with patch('backend.services.task_service.settings.get_user_data_dir', return_value=Path(tmpdir)):
+                result = service.delete_task_workspace("test-task")
+
+            assert result is True
+            assert not task_dir.exists()  # 已删除
+        finally:
+            shutil.rmtree(tmpdir, ignore_errors=True)
+
+    def test_delete_task_workspace_not_exists(self):
+        """delete_task_workspace 不存在 → 返回 False，不抛异常"""
+        import tempfile
+        tmpdir = tempfile.mkdtemp()
+        try:
+            service = TaskService()
+            with patch('backend.services.task_service.settings.get_user_data_dir', return_value=Path(tmpdir)):
+                result = service.delete_task_workspace("nonexistent")
+
+            assert result is False
+        finally:
+            shutil.rmtree(tmpdir, ignore_errors=True)
+
+    def test_delete_task_workspace_path_traversal(self):
+        """delete_task_workspace 路径穿越防护 → 返回 False"""
+        import tempfile
+        tmpdir = tempfile.mkdtemp()
+        try:
+            service = TaskService()
+            with patch('backend.services.task_service.settings.get_user_data_dir', return_value=Path(tmpdir)):
+                result = service.delete_task_workspace("../etc/passwd")
+
+            assert result is False
+        finally:
+            shutil.rmtree(tmpdir, ignore_errors=True)
+
+
 class TestVisibilityRequestModel:
     """Tests for VisibilityRequest model"""
 

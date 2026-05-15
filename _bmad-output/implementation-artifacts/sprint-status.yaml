@@ -1,5 +1,6 @@
 # generated: 2026-04-13T00:00:00.000Z
 # last_updated: 2026-05-14
+# 12-6 story created: ready-for-dev, 2026-05-14
 # 12-5 story updated: review, 2026-05-14
 # 12-5 story created: ready-for-dev, 2026-05-14
 # 12-2 story created: ready-for-dev, 2026-05-12
@@ -58,6 +59,7 @@
 
 generated: 2026-04-13T00:00:00.000Z
 last_updated: 2026-05-14
+# 12-6 story created: ready-for-dev, 2026-05-14
 # 12-4 story created: ready-for-dev, 2026-05-13
 project: web4xener
 project_key: NOKEY
@@ -161,8 +163,8 @@ development_status:
 
   # Phase 2: 业务适配 (任务关联 + 配额 + 清理 + 适配)
   12-5-任务-用户关联与可见性切换: done
-  12-6-任务配额管理: backlog
-  12-7-任务过期清理调度: review
+  12-6-任务配额管理: done
+  12-7-任务过期清理调度: done
   12-13-taskinfo-增加用户和可见性字段: done
   12-14-get-api-tasks-按用户角色过滤: backlog
 

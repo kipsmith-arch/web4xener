@@ -1,11 +1,12 @@
+import os
 import yaml
 import shutil
 import logging
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Optional, Union
 from datetime import datetime, timezone
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from backend.core.config import settings
 from backend.core import database as db_module
@@ -243,6 +244,146 @@ class TaskService:
             task.visibility = visibility
             await db.commit()
             return True
+
+    async def count_user_tasks(self, user_id: Optional[int]) -> int:
+        """统计用户的有效任务数（排除已 purged）。
+        user_id=None=公共账户(user_id IS NULL AND visibility='public')；
+        否则=个人/管理员(user_id == user_id)。含 YAML fallback 冷启动补偿。
+        """
+        async with db_module.AsyncSessionLocal() as db:
+            if user_id is None:
+                result = await db.execute(
+                    select(func.count(Task.id)).where(
+                        Task.user_id.is_(None),
+                        Task.visibility == 'public',
+                        Task.purged_at.is_(None),
+                    )
+                )
+                pg_count = result.scalar() or 0
+
+                # 搜集所有活跃 PG label 以排除出 YAML fallback
+                label_result = await db.execute(
+                    select(Task.label).where(Task.purged_at.is_(None))
+                )
+                pg_labels = {row[0] for row in label_result.fetchall()}
+            else:
+                result = await db.execute(
+                    select(func.count(Task.id)).where(
+                        Task.user_id == user_id,
+                        Task.purged_at.is_(None),
+                    )
+                )
+                pg_count = result.scalar() or 0
+                # 个人用户无需 YAML fallback（pre-12.5 任务无 user_id 字段）
+                return pg_count
+
+        # 冷启动补偿：仅统计无 PG 记录的 YAML-only 目录（pre-12.5 任务）
+        # 避免将已有 PG 记录（含个人任务）重复计入 public 配额
+        user_data_dir = settings.get_user_data_dir()
+        yaml_only_count = 0
+        if user_data_dir.exists():
+            for item in user_data_dir.iterdir():
+                if not item.is_dir():
+                    continue
+                if item.name in pg_labels:
+                    continue  # 已有 PG 记录，不计入
+                config_path = item / "data_info.yaml"
+                if not config_path.exists():
+                    continue
+                yaml_only_count += 1
+        return pg_count + yaml_only_count
+
+    async def get_oldest_public_task(self) -> Optional[Union[Task, str]]:
+        """获取最早提交的未清理 public 任务。
+        返回 Task（PG 命中）、str label（YAML-only）、None（无可删任务）。
+        """
+        async with db_module.AsyncSessionLocal() as db:
+            result = await db.execute(
+                select(Task).where(
+                    Task.user_id.is_(None),
+                    Task.visibility == 'public',
+                    Task.purged_at.is_(None),
+                    Task.status != 'running',
+                ).order_by(Task.submit_time.asc()).limit(1)
+            )
+            task = result.scalar_one_or_none()
+
+        if task is not None:
+            return task
+
+        # YAML-only 冷启动回退：仅考虑无 PG 记录的目录
+        user_data_dir = settings.get_user_data_dir()
+        oldest_label = None
+        oldest_time = None
+        if user_data_dir.exists():
+            # 查询 PG 已有全部 unpurged 标签，避免选中个人任务目录
+            async with db_module.AsyncSessionLocal() as db:
+                pg_result = await db.execute(
+                    select(Task.label).where(Task.purged_at.is_(None))
+                )
+                pg_labels = {row[0] for row in pg_result.fetchall()}
+
+            for item in user_data_dir.iterdir():
+                if not item.is_dir():
+                    continue
+                if item.name in pg_labels:
+                    continue  # 已有 PG 记录，跳过
+                config_path = item / "data_info.yaml"
+                if not config_path.exists():
+                    continue
+                try:
+                    with open(config_path, 'r', encoding='utf-8') as f:
+                        cfg = yaml.safe_load(f)
+                    submit_time_str = cfg.get('submit_time')
+                    if submit_time_str:
+                        try:
+                            submit_time = datetime.fromisoformat(submit_time_str)
+                            if oldest_time is None or submit_time < oldest_time:
+                                oldest_time = submit_time
+                                oldest_label = item.name
+                        except (ValueError, TypeError):
+                            continue
+                except Exception:
+                    continue
+
+        return oldest_label
+
+    async def delete_task_record(self, label: str) -> bool:
+        """软删除 tasks 表记录（设置 purged_at，与 12.7 CleanupService 一致）。"""
+        if not label:
+            return False
+        async with db_module.AsyncSessionLocal() as db:
+            result = await db.execute(select(Task).where(Task.label == label))
+            task = result.scalar_one_or_none()
+            if task is None:
+                return False
+            task.purged_at = datetime.now(timezone.utc)
+            await db.commit()
+            return True
+
+    def delete_task_workspace(self, label: str) -> bool:
+        """删除工作区目录（幂等，含路径穿越防护）。"""
+        if not label:
+            logger.error("Empty label rejected in delete_task_workspace")
+            return False
+        user_data = settings.get_user_data_dir()
+        workspace = user_data / label
+        try:
+            resolved = workspace.resolve()
+            user_data_resolved = user_data.resolve()
+            # 追加 os.sep 防止 sibling 目录名误匹配（Windows 用 normcase 处理大小写）
+            user_data_str = str(user_data_resolved) + os.sep
+            if not os.path.normcase(str(resolved)).startswith(os.path.normcase(user_data_str)):
+                logger.error(f"Path traversal detected for label {label}")
+                return False
+        except (ValueError, OSError) as e:
+            logger.error(f"Path resolution failed for {label}: {e}")
+            return False
+        if not workspace.exists():
+            return False
+        shutil.rmtree(workspace)
+        logger.info(f"Deleted workspace for task {label}")
+        return True
 
 
 task_service = TaskService()

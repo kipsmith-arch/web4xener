@@ -5,6 +5,8 @@ from fastapi.testclient import TestClient
 from unittest.mock import AsyncMock, MagicMock, patch
 from pathlib import Path
 
+from backend.models.task import Task
+
 
 class TestTaskDetailEndpoint:
     """Tests for GET /api/tasks/{task_id} endpoint"""
@@ -225,3 +227,129 @@ class TestUpdateTaskVisibility:
             label="old-task", user_id=None, visibility="public", request=None
         )
 
+
+class TestTaskQuotaCheck:
+    """Tests for 12.6 quota check in POST /api/tasks (AC #1-#4)"""
+    pytestmark = pytest.mark.asyncio
+
+    async def _call_create_task(self, user=None, label="test-task"):
+        """Helper to call create_task handler with mocks"""
+        from backend.api.routes.tasks import create_task
+        from backend.models.task_schemas import TaskSubmitRequest
+        request = TaskSubmitRequest(
+            label=label,
+            organ="leaf",
+            model_species=["arabidopsis"],
+            cluster_key="leiden",
+            h5ad_temp_path="/tmp/test.h5ad",
+            fasta_temp_path="/tmp/test.fasta",
+            h5ad_original_name="test.h5ad",
+            fasta_original_name="test.fasta",
+        )
+        return await create_task(request=request, user=user)
+
+    async def test_public_account_full_pg_hit(self):
+        """公共账户已满（PG 命中）→ 自动删除最旧 + 创建成功"""
+        mock_oldest_task = MagicMock(spec=Task)
+        mock_oldest_task.label = "oldest-task"
+
+        with patch('backend.api.routes.tasks.task_service.count_user_tasks',
+                   new_callable=AsyncMock) as mock_count:
+            # side_effect: first call returns 10 (triggers cleanup), second call returns 9 (cleanup succeeded)
+            mock_count.side_effect = [10, 9]
+            with patch('backend.api.routes.tasks.task_service.get_oldest_public_task',
+                       new_callable=AsyncMock) as mock_get:
+                mock_get.return_value = mock_oldest_task
+                with patch('backend.api.routes.tasks.task_service.delete_task_workspace') as mock_del_ws:
+                    with patch('backend.api.routes.tasks.task_service.delete_task_record',
+                               new_callable=AsyncMock) as mock_del_rec:
+                        with patch('backend.api.routes.tasks.task_service.create_task') as mock_create:
+                            with patch('backend.api.routes.tasks.task_service.create_task_record',
+                                       new_callable=AsyncMock):
+                                mock_create.return_value = {"success": True, "label": "new-task"}
+                                result = await self._call_create_task(user=None)
+
+        assert result.success is True
+        mock_del_ws.assert_called_once_with("oldest-task")
+        mock_del_rec.assert_called_once_with("oldest-task")
+
+    async def test_public_account_full_yaml_only(self):
+        """公共账户已满（YAML-only 冷启动）→ 仅删文件，不操作 PG"""
+        with patch('backend.api.routes.tasks.task_service.count_user_tasks',
+                   new_callable=AsyncMock) as mock_count:
+            # side_effect: first call returns 10 (triggers cleanup), second call returns 9 (cleanup succeeded)
+            mock_count.side_effect = [10, 9]
+            with patch('backend.api.routes.tasks.task_service.get_oldest_public_task',
+                       new_callable=AsyncMock) as mock_get:
+                mock_get.return_value = "yaml-only-task"
+                with patch('backend.api.routes.tasks.task_service.delete_task_workspace') as mock_del_ws:
+                    with patch('backend.api.routes.tasks.task_service.delete_task_record',
+                               new_callable=AsyncMock) as mock_del_rec:
+                        with patch('backend.api.routes.tasks.task_service.create_task') as mock_create:
+                            with patch('backend.api.routes.tasks.task_service.create_task_record',
+                                       new_callable=AsyncMock):
+                                mock_create.return_value = {"success": True, "label": "new-task"}
+                                result = await self._call_create_task(user=None)
+
+        assert result.success is True
+        mock_del_ws.assert_called_once_with("yaml-only-task")
+        mock_del_rec.assert_not_called()
+
+    async def test_public_account_full_no_deletable(self):
+        """公共账户已满但 get_oldest 返回 None → 错误提示"""
+        with patch('backend.api.routes.tasks.task_service.count_user_tasks',
+                   new_callable=AsyncMock) as mock_count:
+            mock_count.return_value = 10
+            with patch('backend.api.routes.tasks.task_service.get_oldest_public_task',
+                       new_callable=AsyncMock) as mock_get:
+                mock_get.return_value = None
+                with patch('backend.api.routes.tasks.task_service.create_task') as mock_create:
+                    result = await self._call_create_task(user=None)
+
+        assert result.success is False
+        assert "无法自动释放配额" in result.message
+        mock_create.assert_not_called()
+
+    async def test_personal_account_full(self):
+        """个人账户已满 → 返回错误提示"""
+        mock_user = MagicMock(id=42, is_admin=False)
+
+        with patch('backend.api.routes.tasks.task_service.count_user_tasks',
+                   new_callable=AsyncMock) as mock_count:
+            mock_count.return_value = 10
+            with patch('backend.api.routes.tasks.task_service.create_task') as mock_create:
+                result = await self._call_create_task(user=mock_user)
+
+        assert result.success is False
+        assert "任务数量已达上限" in result.message
+        mock_create.assert_not_called()
+
+    async def test_personal_account_not_full(self):
+        """个人账户 9 个任务 → 正常创建"""
+        mock_user = MagicMock(id=42, is_admin=False)
+
+        with patch('backend.api.routes.tasks.task_service.count_user_tasks',
+                   new_callable=AsyncMock) as mock_count:
+            mock_count.return_value = 9
+            with patch('backend.api.routes.tasks.task_service.create_task') as mock_create:
+                with patch('backend.api.routes.tasks.task_service.create_task_record',
+                           new_callable=AsyncMock):
+                    mock_create.return_value = {"success": True, "label": "new-task"}
+                    result = await self._call_create_task(user=mock_user)
+
+        assert result.success is True
+        mock_create.assert_called_once()
+
+    async def test_admin_account_full(self):
+        """管理员账户已满 → 返回错误提示（与个人账户相同逻辑）"""
+        mock_admin = MagicMock(id=1, is_admin=True)
+
+        with patch('backend.api.routes.tasks.task_service.count_user_tasks',
+                   new_callable=AsyncMock) as mock_count:
+            mock_count.return_value = 10
+            with patch('backend.api.routes.tasks.task_service.create_task') as mock_create:
+                result = await self._call_create_task(user=mock_admin)
+
+        assert result.success is False
+        assert "任务数量已达上限" in result.message
+        mock_create.assert_not_called()

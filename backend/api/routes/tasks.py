@@ -1,4 +1,5 @@
 import logging
+import asyncio
 from pathlib import Path
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException
@@ -58,6 +59,50 @@ async def create_task(
 ) -> TaskSubmitResponse:
     try:
         logger.info(f"Creating task with label: {request.label}")
+
+        # 配额检查（含 YAML fallback 冷启动补偿）
+        if user is None:
+            public_count = await task_service.count_user_tasks(None)
+            if public_count >= 10:
+                oldest = await task_service.get_oldest_public_task()
+                if oldest is None:
+                    return TaskSubmitResponse(
+                        success=False,
+                        message="无法自动释放配额，请稍后重试"
+                    )
+                if isinstance(oldest, str):
+                    # YAML-only 冷启动分支：仅删文件
+                    if not await asyncio.to_thread(task_service.delete_task_workspace, oldest):
+                        return TaskSubmitResponse(
+                            success=False,
+                            message="无法自动释放配额，请稍后重试"
+                        )
+                    logger.info(f"Purged oldest YAML-only task {oldest} for public user quota")
+                else:
+                    # PG 命中分支：删文件 + 标记 purged_at
+                    if not await asyncio.to_thread(task_service.delete_task_workspace, oldest.label):
+                        return TaskSubmitResponse(
+                            success=False,
+                            message="无法自动释放配额，请稍后重试"
+                        )
+                    if not await task_service.delete_task_record(oldest.label):
+                        logger.warning(f"delete_task_record returned False for {oldest.label}")
+                    logger.info(f"Purged oldest public task {oldest.label} for public user quota")
+                # 二次确认：清理后验证配额已释放
+                public_count = await task_service.count_user_tasks(None)
+                if public_count >= 10:
+                    logger.warning(f"Quota still full after cleanup: {public_count}")
+                    return TaskSubmitResponse(
+                        success=False,
+                        message="无法自动释放配额，请稍后重试"
+                    )
+        else:
+            user_count = await task_service.count_user_tasks(user.id)
+            if user_count >= 10:
+                return TaskSubmitResponse(
+                    success=False,
+                    message="任务数量已达上限（10个），请删除部分任务后再提交"
+                )
 
         result = task_service.create_task(request, user)
 

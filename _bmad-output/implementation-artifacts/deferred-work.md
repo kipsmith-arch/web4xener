@@ -151,6 +151,32 @@
 - **无 aud/iss JWT 声明验证** [backend/middleware/auth.py:38] — 与旧 `_get_current_user_for_me` 行为一致，属既有设计决策，非本 story 引入
 - **task.user_id is None 时非管理员被锁** [backend/middleware/auth.py:104] — YAML 迁移任务 `user_id=None`，此时非管理员一律返回 403。属既有产品设计问题
 
+## Deferred from: code review of 12-6-任务配额管理 (2026-05-14)
+
+- **目录扫描性能** — `count_user_tasks` 和 `get_oldest_public_task` 的 YAML fallback 全量扫描 `user_data.iterdir()`，在数千个遗留任务目录场景下 O(n) 性能下降。12.12 YAML 迁移完成后自然消失。
+- **与 CleanupService 竞争** — 配额清理和后台 CleanupService 可能同时操作同一任务（purged_at 竞争）。pre-existing 问题，非本 story 引入。
+
+## Deferred from: re-review of 12-6-任务配额管理 (2026-05-14)
+
+- **`create_task` 同步文件操作阻塞事件循环** — `task_service.create_task` 中的 `shutil.copy2`、`Path.mkdir`、`yaml.dump` 等在 async route handler 中直接调用（非 `asyncio.to_thread`），阻塞事件循环。预存设计决策（Spec 明确 create_task 保持同步），非本 story 引入。
+- **TOCTOU 竞态条件并发突破配额** — 配额检查→清理→创建三步非原子，两个并发请求可同时通过检查。Spec "潜在的竞态条件" 已书面承认此风险，单用户研究工具中概率极低。
+
+### Round 3 (2026-05-14)
+
+- **YAML fallback 无法过滤 running 任务** — YAML 不含 status 字段（YAML 仅用于算法引擎），pre-12.5 任务无运行时状态追踪，YAML fallback 无法区分 running/queued。12.12 迁移后自然消失。
+- **`create_task` 同步文件操作阻塞事件循环** — 与 Round 1/2 相同，预存设计决策。
+- **非事务性删除** — 文件系统删除和 PG purged_at 标记跨越 DB 会话和文件系统，无整体事务保证。预存架构限制。
+- **YAML-only 孤立 PG 记录** — YAML-only 分支不调用 `delete_task_record`，若并发迁移在清理窗口内写入 PG 记录会产生孤立记录。极窄窗口，实际不可触发。
+- **sys.exit(1) 配置错误** — `settings.get_user_data_dir()` 在相对路径配置时调用 `sys.exit(1)` 终止进程。预存问题。
+
+### Round 4 (2026-05-15)
+
+- **YAML fallback submit_time 类型歧义** — `yaml.safe_load` 可能将 ISO 8601 字符串解析为 `datetime.datetime` 对象而非 str，`datetime.fromisoformat(datetime_obj)` 会抛出 TypeError。当前数据流中 YAML 由 `model_dump` + `yaml.dump` 写入，`submit_time` 为 ISO 格式字符串，已知数据路径中不会触发。
+- **delete_task_record 使用应用时钟** — `datetime.now(timezone.utc)` 代替 `func.now()`。多服务器时钟偏差导致 purged_at 不精确，仅用于 IS NULL 过滤，不影响正确性。
+- **shutil.rmtree 无异常保护** — `delete_task_workspace` 中 `shutil.rmtree` 无 try/except。Windows 文件锁可导致 `PermissionError`，通过 `asyncio.to_thread` 传播为 HTTP 500。预存设计决策。
+- **YAML fallback 目录计数膨胀** — 所有含 `data_info.yaml` 的非任务目录均计入配额。当前低风险，12.12 迁移后自然消失。
+- **同秒 submit_time 排序不稳定** — `ORDER BY submit_time ASC LIMIT 1` 无二级排序。多任务同秒提交时排序不确定。概率极低。
+
 ## Pre-existing Test Failures (analyzed 2026-05-14, deferred)
 
 全量测试套件中 41 failed + 48 errors，**100% 为测试本身的问题，非生产代码 bug**。生产系统已正常运行，体感无问题。
