@@ -6,6 +6,7 @@
 import json
 import logging
 import sys
+from datetime import datetime
 from typing import Optional
 
 import redis.asyncio as redis
@@ -207,6 +208,14 @@ async def migrate_yaml_tasks_to_db():
             if result.scalar_one_or_none() is not None:
                 skipped += 1
                 continue
+
+            submit_time_raw = config.get("submit_time")
+            submit_time = None
+            if isinstance(submit_time_raw, str):
+                try:
+                    submit_time = datetime.fromisoformat(submit_time_raw)
+                except (ValueError, TypeError):
+                    pass
 
             task = Task(
                 label=label,

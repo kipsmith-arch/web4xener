@@ -1,9 +1,11 @@
 import logging
+import yaml
 from pathlib import Path
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy import select
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 
@@ -19,7 +21,8 @@ from backend.api.routes import auth
 from backend.api.routes import public_file
 from backend.core.xener_engine import get_xener_engine
 from backend.core.config import settings
-from backend.core.database import init_db, init_redis, close_db, close_redis, migrate_yaml_tasks_to_db
+from backend.core.database import init_db, init_redis, close_db, close_redis, migrate_yaml_tasks_to_db, AsyncSessionLocal
+from backend.models.task import Task
 from backend.services.scheduler import task_runner
 from backend.services.cleanup_service import cleanup_service
 from backend.middleware.rate_limit import limiter, rate_limit_exceeded_handler, ConcurrencyLimitExceeded, concurrency_limit_exceeded_handler
@@ -49,6 +52,57 @@ async def lifespan(app: FastAPI):
     await init_db()
     await init_redis()
     await migrate_yaml_tasks_to_db()
+
+    # === 队列重建：PG 查询 ===
+    _active_statuses = task_runner._ACTIVE_STATUSES
+    pg_labels = set()
+    yaml_labels = set()
+
+    # Phase 1: PG 查询
+    try:
+        async with AsyncSessionLocal() as db:
+            result = await db.execute(
+                select(Task).where(
+                    Task.status.in_(_active_statuses),
+                    Task.purged_at.is_(None),
+                )
+            )
+            for t in result.scalars().all():
+                label = t.label
+                if t.error_msg:
+                    # 有错误消息的任务不入队（与 YAML Phase 2 行为一致）
+                    continue
+                workspace_dir = USER_DATA_DIR / label
+                if not workspace_dir.is_dir() or not (workspace_dir / "data_info.yaml").exists():
+                    t.status = 'failed'
+                    t.error_msg = '工作区丢失'
+                    logger.warning(f"Task {label} orphaned: workspace or YAML missing")
+                else:
+                    pg_labels.add(label)
+            await db.commit()
+    except Exception as e:
+        logger.warning(f"PG queue reconstruction failed: {e}, falling back to YAML scan")
+
+    # Phase 2: YAML fallback
+    for yaml_path in sorted(USER_DATA_DIR.glob("*/data_info.yaml")):
+        label = yaml_path.parent.name
+        if label in pg_labels:
+            continue
+        try:
+            with open(yaml_path, encoding='utf-8') as f:
+                config = yaml.safe_load(f) or {}
+        except Exception:
+            continue
+        status = config.get('status', '')
+        error_msg = config.get('error_msg', '')
+        if status in ('finished', 'failed', 'timeout', 'cancelled') or error_msg:
+            continue
+        if status in _active_statuses:
+            yaml_labels.add(label)
+
+    all_labels = pg_labels | yaml_labels
+    if all_labels:
+        task_runner.reconstruct_request(all_labels)
 
     xener_engine = get_xener_engine()
     try:

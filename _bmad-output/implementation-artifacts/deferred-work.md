@@ -231,3 +231,11 @@ Epic 10（配置集中化）后将路径解析从环境变量 `USER_DATA_PATH` �
 - localStorage Token 存储（XSS 暴露） — Auth token in localStorage 同源下所有 JS 可访问。Pre-existing project-wide pattern, would require architectural change.
 - App.vue 可见性切换使用全局 axios（无 auth 拦截器） — Story 12.10 遗留问题，非本 story 引入。
 - localStorage 中 `'null'` 字符串字面量为 truthy — 发送 `Bearer null`。Pre-existing pattern in useAuth.js.
+
+## Deferred from: code review of 12-12-yaml-迁移脚本与队列重建适配 (2026-05-18)
+
+- **YAML 超时与子进程状态竞态** — 超时处理器写 timeout 到 YAML 时子进程可能同时写覆盖。预存行为，非本 story 引入。
+- **`asyncio.run()` 阻塞 worker 循环** — `_sync_task_status_to_db` 同步等待 PG，影响下一个任务启动延迟。单次任务完成时执行，影响有限。
+- **崩溃时正在创建的任务被标记 failed** — PG row 存在但 YAML 未写完时标记工作区丢失。预存行为，非本 story 引入。
+- **Redundant YAML re-read in task detail/list API** — task_service.py 读一次 YAML 后又调 get_task_status 再读一次。预存问题。
+- **AC4 task submission PG-only** — task_service.py 修改在先前 story 中完成，不在本 story 范围。

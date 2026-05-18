@@ -201,7 +201,7 @@ async def get_queue_status() -> QueueStatusResponse:
 @router.get("/tasks/{task_id}/status")
 async def get_task_status(task_id: str) -> TaskStatusResponse:
     try:
-        status = task_runner.get_task_status(task_id)
+        status = await task_runner.get_task_status_async(task_id)
         if status is None:
             raise HTTPException(status_code=404, detail="Task not found")
         return TaskStatusResponse(**status)
@@ -243,7 +243,7 @@ async def get_task_detail(task_id: str):
             config = yaml.safe_load(f)
 
         # Get status
-        status_info = task_runner.get_task_status(task_id)
+        status_info = await task_runner.get_task_status_async(task_id)
 
         # Get submit time
         submit_time = config.get('submit_time') or config.get('created_at') or None
@@ -285,7 +285,7 @@ async def list_tasks():
                         try:
                             with open(config_file, 'r', encoding='utf-8') as f:
                                 config = yaml.safe_load(f)
-                                status_info = task_runner.get_task_status(item.name)
+                                status_info = await task_runner.get_task_status_async(item.name)
                                 if status_info:
                                     tasks.append(status_info)
                         except Exception as e:

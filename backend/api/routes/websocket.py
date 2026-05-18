@@ -24,7 +24,7 @@ async def websocket_status(websocket: WebSocket):
                 if task_id:
                     await connection_manager.connect(websocket, task_id)
                     from backend.services.scheduler import task_runner
-                    status = task_runner.get_task_status(task_id)
+                    status = await task_runner.get_task_status_async(task_id)
                     if status:
                         await websocket.send_json(status)
 
