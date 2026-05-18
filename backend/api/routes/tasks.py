@@ -121,6 +121,14 @@ async def create_task(
             request=request,
         )
 
+        # 缓存失效：新任务创建后刷新缓存
+        if user is None:
+            await task_service.invalidate_cache("task_list:public")
+        else:
+            await task_service.invalidate_cache(
+                "task_list:public", f"task_list:user:{user.id}"
+            )
+
         return TaskSubmitResponse(
             success=True,
             task_id=result.get("task_id"),
@@ -172,6 +180,14 @@ async def update_task_visibility(
         updated = await task_service.update_visibility(task_id, body.visibility)
         if not updated:
             raise HTTPException(status_code=404, detail="任务不存在")
+
+        # 缓存失效：可见性切换影响 public + owner 缓存
+        if task and task.user_id:
+            await task_service.invalidate_cache(
+                "task_list:public", f"task_list:user:{task.user_id}"
+            )
+        else:
+            await task_service.invalidate_cache("task_list:public")
 
         return {
             "success": True,
@@ -269,29 +285,18 @@ async def get_task_detail(task_id: str):
 
 
 @router.get("/tasks")
-async def list_tasks():
+async def list_tasks(
+    user: Optional[User] = Depends(get_current_user),
+):
+    """按用户角色返回任务列表 — 含 PG 角色过滤、Redis 缓存、YAML fallback。
+
+    - 公共账户：仅 public 任务（排除 purged）
+    - 登录用户：public + 自己的 private
+    - 管理员：全部任务 + owner_email
+    """
     try:
-        user_data_dir = settings.get_user_data_dir()
-
-        if not user_data_dir.exists():
-            user_data_dir.mkdir(parents=True, exist_ok=True)
-
-        tasks = []
-        if user_data_dir.exists():
-            for item in user_data_dir.iterdir():
-                if item.is_dir():
-                    config_file = item / "data_info.yaml"
-                    if config_file.exists():
-                        try:
-                            with open(config_file, 'r', encoding='utf-8') as f:
-                                config = yaml.safe_load(f)
-                                status_info = await task_runner.get_task_status_async(item.name)
-                                if status_info:
-                                    tasks.append(status_info)
-                        except Exception as e:
-                            logger.warning(f"Failed to read config for {item.name}: {e}")
-
-        return {"tasks": tasks, "total": len(tasks)}
+        result = await task_service.list_tasks(user)
+        return result
     except Exception as e:
         logger.error(f"Failed to list tasks: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="Internal server error")

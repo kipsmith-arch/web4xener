@@ -5,10 +5,9 @@ from typing import Optional
 
 import jwt
 from fastapi import Depends, Header, HTTPException
-from sqlalchemy.ext.asyncio import AsyncSession
 
+from backend.core import database as db_module
 from backend.core.config import settings
-from backend.core.database import get_db, get_redis
 from backend.models.user import User
 from backend.services.user_service import user_service
 
@@ -17,7 +16,6 @@ logger = logging.getLogger(__name__)
 
 async def get_current_user(
     authorization: Optional[str] = Header(None),
-    db: AsyncSession = Depends(get_db),
 ) -> Optional[User]:
     """可选认证 — 从不返回 401。None = 公共账户。
 
@@ -43,7 +41,7 @@ async def get_current_user(
 
     # 2. 检查 Redis 黑名单（带降级）
     token_hash = user_service.hash_token(token)
-    redis_client = get_redis()
+    redis_client = db_module.get_redis()
 
     if redis_client is not None:
         try:
@@ -62,13 +60,14 @@ async def get_current_user(
     else:
         logger.warning("Redis unavailable — skipping blacklist check")
 
-    # 3. 查询 User
+    # 3. 查询 User（按需创建 DB 会话，避免匿名用户浪费连接）
     user_id = payload.get("user_id")
     if user_id is None:
         return None
 
     try:
-        user = await db.get(User, user_id)
+        async with db_module.AsyncSessionLocal() as db:
+            user = await db.get(User, user_id)
     except Exception:
         logger.exception("Database error in get_current_user")
         return None

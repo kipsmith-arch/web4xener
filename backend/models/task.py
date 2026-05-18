@@ -2,13 +2,16 @@
 import json
 from typing import List, Optional
 
-from sqlalchemy import Column, DateTime, ForeignKey, Integer, String, Text, func
+from sqlalchemy import Column, DateTime, ForeignKey, Index, Integer, String, Text, func
 
 from backend.core.database import Base
 
 
 class Task(Base):
     __tablename__ = "tasks"
+    __table_args__ = (
+        Index("ix_tasks_vis_purged_time", "visibility", "purged_at", "submit_time"),
+    )
 
     id = Column(Integer, primary_key=True, autoincrement=True)
     label = Column(String(255), unique=True, nullable=False, index=True)

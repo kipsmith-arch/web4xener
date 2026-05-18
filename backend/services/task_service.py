@@ -1,12 +1,14 @@
+import asyncio
+import json
 import os
 import yaml
 import shutil
 import logging
 from pathlib import Path
-from typing import Any, Dict, Optional, Union
+from typing import Any, Dict, List, Optional, Union
 from datetime import datetime, timezone
 
-from sqlalchemy import func, select
+from sqlalchemy import case, func, or_, select
 
 from backend.core.config import settings
 from backend.core import database as db_module
@@ -20,6 +22,7 @@ logger = logging.getLogger(__name__)
 
 class TaskService:
     def __init__(self):
+        self._migration_task: Optional[asyncio.Task] = None  # YAML 迁移去重
         pass  # 目录初始化移至 create_task 中
 
     def _get_fasta_filename(self, original_name: str, label: str) -> str:
@@ -359,6 +362,13 @@ class TaskService:
                 return False
             task.purged_at = datetime.now(timezone.utc)
             await db.commit()
+
+            # 缓存失效：清除 public 列表和 owner 的个人缓存
+            cache_keys = ["task_list:public"]
+            if task.user_id is not None:
+                cache_keys.append(f"task_list:user:{task.user_id}")
+            await self.invalidate_cache(*cache_keys)
+
             return True
 
     def delete_task_workspace(self, label: str) -> bool:
@@ -384,6 +394,269 @@ class TaskService:
         shutil.rmtree(workspace)
         logger.info(f"Deleted workspace for task {label}")
         return True
+
+
+    # ------------------------------------------------------------------
+    # Story 12.14: list_tasks — 按角色过滤 + Redis 缓存 + YAML fallback
+    # ------------------------------------------------------------------
+
+    async def list_tasks(self, user: Optional[User]) -> dict:
+        """按用户角色查询任务列表。
+
+        1. Redis 缓存（管理员不缓存）→ 命中直接返回
+        2. PostgreSQL 角色过滤查询
+        3. YAML fallback（补充无 PG 记录的历史任务）
+        4. 合并 + 排序（public 在前，submit_time 降序）
+        5. 合并 task_runner 实时状态
+        6. 写回 Redis 缓存
+        """
+        # 1. Redis 缓存（管理员不缓存）
+        cache_key = None
+        if not (user and user.is_admin):
+            cache_key = self._get_cache_key(user)
+            cached = await self._get_cached_tasks(cache_key)
+            if cached is not None:
+                return {"tasks": cached, "total": len(cached)}
+
+        # 2. PostgreSQL 查询（角色过滤）
+        async with db_module.AsyncSessionLocal() as db:
+            stmt = select(Task).where(Task.purged_at.is_(None))
+
+            if user is None:
+                stmt = stmt.where(
+                    or_(Task.visibility == 'public', Task.visibility.is_(None))
+                )
+            elif user.is_admin:
+                stmt = stmt.outerjoin(
+                    User, Task.user_id == User.id
+                ).add_columns(User.email.label('owner_email'))
+            else:
+                stmt = stmt.where(
+                    or_(Task.visibility == 'public', Task.visibility.is_(None), Task.user_id == user.id)
+                )
+
+            stmt = stmt.order_by(
+                case((Task.visibility == 'private', 1), else_=0),
+                Task.submit_time.desc(),
+            )
+
+            result = await db.execute(stmt)
+
+            if user and user.is_admin:
+                # admin 路径使用了 add_columns → Row(Task, email)
+                rows = result.all()
+                pg_tasks = []
+                for row in rows:
+                    d = self._task_to_dict(row.Task)
+                    d['owner_email'] = row.owner_email
+                    pg_tasks.append(d)
+            else:
+                pg_tasks = [self._task_to_dict(t) for t in result.scalars().all()]
+
+        # 3. YAML fallback（仅补充无 PG 记录的历史任务）
+        pg_labels = {t['task_id'] for t in pg_tasks}
+        yaml_tasks = await self._yaml_fallback(pg_labels)
+
+        # 4. 合并 + 排序
+        all_tasks = pg_tasks + yaml_tasks
+        all_tasks.sort(key=self._task_sort_key)
+
+        # 5. 合并 task_runner 实时状态
+        all_tasks = await self._merge_realtime_status(all_tasks)
+
+        # 6. 写回 Redis 缓存
+        if not (user and user.is_admin):
+            await self._set_cache(cache_key, all_tasks)
+
+        return {"tasks": all_tasks, "total": len(all_tasks)}
+
+    # ------------------------------------------------------------------
+    # Task → dict 转换
+    # ------------------------------------------------------------------
+
+    @staticmethod
+    def _task_to_dict(task: Task) -> dict:
+        """将 Task ORM 对象转换为前端兼容的响应 dict（snake_case）。"""
+        submit_time = task.submit_time
+        if isinstance(submit_time, datetime):
+            submit_time = submit_time.isoformat()
+
+        return {
+            'task_id': task.label,
+            'label': task.label,
+            'submitTime': submit_time,
+            'organ': task.organ or '',
+            'model_species': task.model_species if task.model_species else [],
+            'cluster_key': task.cluster_key or 'leiden',
+            'status': task.status or 'unknown',
+            'error_msg': task.error_msg or '',
+            'visibility': task.visibility or 'public',
+            'user_id': task.user_id,
+            'owner_email': None,
+            'progress_percent': 0,
+            'display_text': '',
+            'step_name': '',
+        }
+
+    # ------------------------------------------------------------------
+    # YAML fallback
+    # ------------------------------------------------------------------
+
+    async def _yaml_fallback(self, pg_labels: set) -> List[dict]:
+        """扫描 YAML-only 任务目录（无 PG 记录），构造与 PG 一致的响应 dict。
+
+        对首次命中的 fallback 任务异步触发幂等全量迁移到 PG（安全网）。
+        main.py:54 启动时已执行全量迁移，此路径仅覆盖边缘场景。
+        """
+        user_data_dir = settings.get_user_data_dir()
+        yaml_tasks = []
+        if not user_data_dir.exists():
+            return yaml_tasks
+
+        for item in user_data_dir.iterdir():
+            if not item.is_dir():
+                continue
+            if item.name in pg_labels:
+                continue
+            config_path = item / "data_info.yaml"
+            if not config_path.exists():
+                continue
+            try:
+                with open(config_path, 'r', encoding='utf-8') as f:
+                    config = yaml.safe_load(f) or {}
+            except Exception as e:
+                logger.warning(f"Failed to read YAML config for {item.name}: {e}")
+                continue
+
+            if not isinstance(config, dict):
+                logger.warning("YAML config for %s is not a dict — skipping", item.name)
+                continue
+
+            submit_time = config.get('submit_time')
+            if isinstance(submit_time, datetime):
+                submit_time = submit_time.isoformat()
+
+            species = config.get('model_species', [])
+            if not isinstance(species, list):
+                species = []
+
+            task = {
+                'task_id': item.name,
+                'label': item.name,
+                'submitTime': submit_time if submit_time else None,
+                'organ': config.get('organ', ''),
+                'model_species': species,
+                'cluster_key': config.get('cluster_key', 'leiden'),
+                'status': config.get('status', 'unknown'),
+                'error_msg': config.get('error_msg', ''),
+                'visibility': 'public',
+                'user_id': None,
+                'owner_email': None,
+                'progress_percent': 0,
+                'display_text': '',
+                'step_name': '',
+            }
+            yaml_tasks.append(task)
+
+        # 异步触发迁移（安全网 — 去重保护）
+        if yaml_tasks and (self._migration_task is None or self._migration_task.done()):
+            self._migration_task = asyncio.create_task(
+                db_module.migrate_yaml_tasks_to_db()
+            )
+
+        return yaml_tasks
+
+    # ------------------------------------------------------------------
+    # 排序
+    # ------------------------------------------------------------------
+
+    @staticmethod
+    def _task_sort_key(t: dict) -> tuple:
+        """排序键：public 在前（vis=0），private 在后（vis=1）；同组按 submit_time 降序。"""
+        vis = 1 if t.get('visibility') == 'private' else 0
+        st = t.get('submitTime')
+        ts = 0.0
+        if st:
+            try:
+                ts = datetime.fromisoformat(st.replace('Z', '+00:00')).timestamp()
+            except (ValueError, TypeError):
+                ts = 0.0
+        return (vis, -ts)
+
+    # ------------------------------------------------------------------
+    # task_runner 实时状态合并
+    # ------------------------------------------------------------------
+
+    async def _merge_realtime_status(self, tasks: List[dict]) -> List[dict]:
+        """合并 task_runner 实时状态到任务列表（asyncio.gather 并发）。"""
+        async def _update_one(t: dict) -> dict:
+            task_id = t.get('task_id') or t.get('label')
+            if not task_id:
+                return t
+            try:
+                status_info = await task_runner.get_task_status_async(task_id)
+                if status_info:
+                    t['status'] = status_info.get('status', t.get('status', 'unknown'))
+                    t['progress_percent'] = status_info.get('progress_percent', 0)
+                    t['display_text'] = status_info.get('display_text', '')
+                    t['step_name'] = status_info.get('step_name', '')
+            except Exception as e:
+                logger.debug(f"Failed to get status for task {task_id}: {e}")
+            return t
+
+        return await asyncio.gather(*[_update_one(t) for t in tasks], return_exceptions=True)
+
+    # ------------------------------------------------------------------
+    # Redis 缓存辅助方法
+    # ------------------------------------------------------------------
+
+    @staticmethod
+    def _get_cache_key(user: Optional[User]) -> str:
+        if user is None:
+            return "task_list:public"
+        return f"task_list:user:{user.id}"
+
+    @staticmethod
+    async def _get_cached_tasks(key: str) -> Optional[list]:
+        """读取 Redis 缓存。Redis 不可用时返回 None（静默降级）。"""
+        r = db_module.get_redis()
+        if r is None:
+            return None
+        try:
+            data = await asyncio.wait_for(r.get(key), timeout=1.0)
+            if data:
+                return json.loads(data)
+        except (asyncio.TimeoutError, Exception) as e:
+            logger.debug("Redis _get_cached_tasks(%s) failed: %s", key, e)
+        return None
+
+    @staticmethod
+    async def _set_cache(key: str, tasks: list):
+        """写入 Redis 缓存（TTL 60s）。异常静默降级。"""
+        r = db_module.get_redis()
+        if r is None:
+            return
+        try:
+            await asyncio.wait_for(
+                r.setex(key, 60, json.dumps(tasks, default=str)),
+                timeout=1.0,
+            )
+        except (asyncio.TimeoutError, Exception) as e:
+            logger.debug("Redis _set_cache(%s) failed: %s", key, e)
+
+    @staticmethod
+    async def invalidate_cache(*keys: str):
+        """删除指定缓存键。调用方必须至少传入一个键。"""
+        if not keys:
+            logger.warning("invalidate_cache called with no keys — no-op")
+            return
+        r = db_module.get_redis()
+        if r is None:
+            return
+        try:
+            await asyncio.wait_for(r.delete(*keys), timeout=1.0)
+        except (asyncio.TimeoutError, Exception) as e:
+            logger.debug("Redis invalidate_cache(%s) failed: %s", keys, e)
 
 
 task_service = TaskService()

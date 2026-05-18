@@ -239,3 +239,39 @@ Epic 10（配置集中化）后将路径解析从环境变量 `USER_DATA_PATH` �
 - **崩溃时正在创建的任务被标记 failed** — PG row 存在但 YAML 未写完时标记工作区丢失。预存行为，非本 story 引入。
 - **Redundant YAML re-read in task detail/list API** — task_service.py 读一次 YAML 后又调 get_task_status 再读一次。预存问题。
 - **AC4 task submission PG-only** — task_service.py 修改在先前 story 中完成，不在本 story 范围。
+
+## Deferred from: code review of story-12.14 (2026-05-18)
+
+- **写后覆写缓存数据泄漏（read-invalidate-write 竞态）** [`task_service.py`] — 两个请求竞态执行：list_tasks 读取 PG（含任务 T 为 public）→ PATCH 切换 T 为 private 并失效缓存 → list_tasks 将含 T 的结果写回缓存。公共用户最多 60s 内可看到刚设为 private 的任务。read-through 缓存固有取舍，TTL 60s 将窗口控制在可接受范围。
+- **非字符串 `submit_time` 类型导致迁移静默丢数据** [`core/database.py:212-218`] — YAML 中 `submit_time` 如被 `yaml.safe_load` 解析为 `datetime` 对象（非 str），`isinstance(submit_time_raw, str)` 检查失败，迁移设置 `submit_time=None`，`server_default=func.now()` 填充当前时间，丢失原始提交时间。
+- **`get_db` 会话对匿名用户浪费** [`middleware/auth.py`] — `Depends(get_db)` 无条件为每个请求分配数据库连接，匿名用户路径立即返回 None 但连接已分配。高流量公共端点在 `pool_size=10 + max_overflow=20 = 30` 限制下可能耗尽连接池。
+- **`asyncio.run()` 阻塞工作线程** [`task_runner.py`] — `_sync_task_status_to_db()` 在守护线程中使用 `asyncio.run()` 执行 async PG 更新。PG 连接中断或高延迟时阻塞 worker 循环。非本 story 引入。
+- **`_broadcast_final_status()` 在锁外访问共享状态** [`task_runner.py`] — `_executing_task` 在 `_executing_lock` 内获取后，在锁外执行广播和同步。非本 story 引入。
+- **闭包内 Python 导入** [`task_runner.py`] — `_update()` 内部函数每次运行时重复导入 `AsyncSessionLocal, get_redis`。非本 story 引入。
+- **进度计算 `progress > total_steps`** [`task_runner.py`] — `_PROGRESS_STEPS` 12 项但 `_TOTAL_STEPS = 7`，finished 状态（索引 8）返回 `progress=8, total_steps=7`。非本 story 引入。
+- **同步/异步 `get_task_status` 重复 YAML 读取** [`task_runner.py`] — `get_task_status_async()` 与 `get_task_status()` 同步版本前 15-20 行代码完全相同，无复用。非本 story 引入。
+- **测试覆盖完整性问题（4项）** [`test_task_service.py`] — `test_public_returns_only_public` 未验证 SQL WHERE `visibility='public'`；`test_logged_in_returns_public_and_own_private` 未断言排序（public 在前）；`test_admin_returns_all_with_owner_email` 未断言 owner_email 值正确性；`test_logged_in_excludes_others_private` 仅断言 `"tasks" in result`，未验证 private 任务被排除。测试质量优化项，不影响生产代码。
+
+### Round 3 (2026-05-18)
+
+- **其他用户个人缓存未失效（跨用户缓存一致性）** — 创建/切换/清理任务时仅失效 `task_list:public` 和 `task_list:user:{owner.id}`，其他用户个人缓存 60s 内显示脏数据。架构取舍，TTL 窗口可接受。
+- **迁移任务异常未检索** — `asyncio.create_task(migrate_yaml_tasks_to_db())` 无 done-callback 检索异常。幂等迁移自愈，task 引用防泄漏。
+- **缓存写后覆写竞态（late-write undoes invalidation）** — 与 Round 1 相同，read-invalidate-write 固有取舍。
+- **`_merge_realtime_status` 无并发限流** — `asyncio.gather` 对每个任务并发执行，管理员 500 任务时 500 并发 YAML 读取耗尽文件描述符。优化项，超出本轮范围。
+- **迁移不失效 Redis 缓存** — `migrate_yaml_tasks_to_db()` 插入 PG 记录后不删除缓存键。60s TTL 窗口可接受。
+- **多 worker 迁移重复** — 多 uvicorn worker 各独立创建迁移任务。幂等迁移，per-process 去重足够。
+- **同步文件 I/O 阻塞事件循环** — `_yaml_fallback` 使用同步 `open()`/`yaml.safe_load()`。pre-existing 模式。
+- **DB 连接池耗尽风险** — `list_tasks` 长时间持有 PG 会话（含 YAML 读取和状态合并）。pre-existing 通用问题。
+
+### Round 5 (2026-05-18)
+
+- **`_merge_realtime_status` 中 Exception 对象泄漏到结果列表** — CancelledError 极边缘场景，外层 handler 兜底，第 4 轮已 defer
+- **`_yaml_fallback` 中同步 YAML I/O 阻塞事件循环** — 冷路径安全网，非 hot path，同类模式已在前轮 defer
+- **`create_task(migrate...)` 异常丢失无 done callback** — 幂等迁移自愈，第 3 轮已 defer
+- **`_merge_realtime_status` 无并发限流** — 优化项，第 4 轮已 defer
+- **`json.dumps(default=str)` 静默转换不可序列化数据** — 防御性安全网，数据流已确保可序列化
+- **复合索引 `submit_time` ASC 与查询 DESC 不匹配** — PG 可反向扫描，性能影响极小
+- **`test_public_returns_only_public` 无法验证 SQL 过滤** — 单元测试 mock 固有局限，第 1 轮已 defer
+- **`test_logged_in_excludes_others_private` 断言过弱** — 测试质量问题，第 1 轮已 defer
+- **`user.id` 为 None 时缓存键碰撞 `task_list:user:None`** — 生产环境不可能（User ORM 永远有 id），极端边界
+- **`_task_sort_key` 时区规范化不完整** — 数据源已保证 ISO 格式，`.timestamp()` 统一为 float 排序

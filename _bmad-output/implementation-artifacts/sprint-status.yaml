@@ -1,6 +1,7 @@
 # generated: 2026-04-13T00:00:00.000Z
 # 12-8 story created: ready-for-dev, 2026-05-15
-# last_updated: 2026-05-16
+# 12-14 story created: ready-for-dev, 2026-05-18
+# last_updated: 2026-05-18
 # 12-6 story created: ready-for-dev, 2026-05-14
 # 12-5 story updated: review, 2026-05-14
 # 12-5 story created: ready-for-dev, 2026-05-14
@@ -168,11 +169,12 @@ development_status:
   12-6-任务配额管理: done
   12-7-任务过期清理调度: done
   12-13-taskinfo-增加用户和可见性字段: done
-  12-14-get-api-tasks-按用户角色过滤: backlog
+  12-14-get-api-tasks-按用户角色过滤: done
 
   # Phase 3: 前端 + 管理员 + 迁移
   12-8-管理员配置与后台页面: done
-  last_updated: 2026-05-16
+  last_updated: 2026-05-18
+  # 12-14 story implementation: done, 2026-05-18
   12-9-前端登录-注册弹窗组件: done
   12-10-前端任务列表区分: done
   12-11-前端任务提交增强: done
