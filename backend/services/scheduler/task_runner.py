@@ -5,6 +5,7 @@ import time
 import yaml
 import multiprocessing
 from typing import Optional, Callable, Dict, Any
+from pathlib import Path
 from backend.core.config import settings
 
 logger = logging.getLogger(__name__)
@@ -25,6 +26,20 @@ _STEP_NAMES = {
 }
 _ACTIVE_STATUSES = frozenset({'init', 'get_markers', 'get_gene_weight', 'mapping',
                                'get_topk_gene', 'cell_annotation', 'saving', 'queued'})
+
+
+# -----------------------------------------------------------------------------
+# 原子 YAML 写入（写 tmp 文件 + rename 替换，消除交错写入导致的文件损坏）
+# -----------------------------------------------------------------------------
+
+
+def _atomic_yaml_write(config_path, config: dict):
+    """原子写入 YAML：写 tmp 文件 → replace 原子替换。"""
+    config_path = Path(config_path)  # 兼容 str 入参
+    tmp_path = config_path.parent / (config_path.name + '.tmp')
+    with open(tmp_path, 'w', encoding='utf-8') as f:
+        yaml.dump(config, f, default_flow_style=False, allow_unicode=True)
+    tmp_path.replace(config_path)
 
 
 # =============================================================================
@@ -75,15 +90,13 @@ def _subprocess_entry(task_id: str, config_path: str, cancel_event: multiprocess
                 logger.info(f"Task {task_id} cancelled via event")
                 config['status'] = 'cancelled'
                 config['error_msg'] = '任务已被用户取消'
-                with open(config_path, 'w', encoding='utf-8') as f:
-                    yaml.dump(config, f, default_flow_style=False, allow_unicode=True)
+                _atomic_yaml_write(config_path, config)
                 return
 
             # queued 状态视为新任务，直接跳到 init
             if status == 'queued':
                 config['status'] = 'init'
-                with open(config_path, 'w', encoding='utf-8') as f:
-                    yaml.dump(config, f, default_flow_style=False, allow_unicode=True)
+                _atomic_yaml_write(config_path, config)
                 status = 'init'
                 continue
 
@@ -107,16 +120,14 @@ def _subprocess_entry(task_id: str, config_path: str, cancel_event: multiprocess
                 logger.info(f"Unknown status {status}, marking as finished")
                 config['status'] = 'finished'
                 config['error_msg'] = ''
-                with open(config_path, 'w', encoding='utf-8') as f:
-                    yaml.dump(config, f, default_flow_style=False, allow_unicode=True)
+                _atomic_yaml_write(config_path, config)
                 return
 
             # 检查步骤执行结果
             if not result.get('success', False):
                 config['status'] = 'failed'
                 config['error_msg'] = result.get('error_msg', 'Unknown error')
-                with open(config_path, 'w', encoding='utf-8') as f:
-                    yaml.dump(config, f, default_flow_style=False, allow_unicode=True)
+                _atomic_yaml_write(config_path, config)
                 return
 
             # 读取 annotation_workflow 更新后的状态
@@ -134,8 +145,7 @@ def _subprocess_entry(task_id: str, config_path: str, cancel_event: multiprocess
                 config = yaml.safe_load(f)
             config['status'] = 'failed'
             config['error_msg'] = str(e)
-            with open(config_path, 'w', encoding='utf-8') as f:
-                yaml.dump(config, f, default_flow_style=False, allow_unicode=True)
+            _atomic_yaml_write(config_path, config)
         except Exception:
             pass
 
@@ -270,8 +280,7 @@ class TaskRunner:
                             config = yaml.safe_load(f)
                         config['status'] = 'cancelled'
                         config['error_msg'] = '任务已被系统强制终止'
-                        with open(self._task_config_path, 'w', encoding='utf-8') as f:
-                            yaml.dump(config, f, default_flow_style=False, allow_unicode=True)
+                        _atomic_yaml_write(self._task_config_path, config)
                     except Exception as e:
                         logger.error(f"Failed to update cancelled task status: {e}")
 
@@ -519,8 +528,7 @@ class TaskRunner:
             config['status'] = status
             config['error_msg'] = error_msg
 
-            with open(config_path, 'w', encoding='utf-8') as f:
-                yaml.dump(config, f, default_flow_style=False, allow_unicode=True)
+            _atomic_yaml_write(config_path, config)
 
             logger.info(f"Task {label} status updated to: {status}")
         except Exception as e:

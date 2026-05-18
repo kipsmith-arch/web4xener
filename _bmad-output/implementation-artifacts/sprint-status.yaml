@@ -60,7 +60,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 
 generated: 2026-04-13T00:00:00.000Z
-last_updated: 2026-05-15
+last_updated: 2026-05-19
 # 12-11 story implementation: done, 2026-05-15
 # 12-6 story created: ready-for-dev, 2026-05-14
 # 12-4 story created: ready-for-dev, 2026-05-13
@@ -173,7 +173,7 @@ development_status:
 
   # Phase 3: 前端 + 管理员 + 迁移
   12-8-管理员配置与后台页面: done
-  last_updated: 2026-05-18
+  last_updated: 2026-05-19
   # 12-14 story implementation: done, 2026-05-18
   12-9-前端登录-注册弹窗组件: done
   12-10-前端任务列表区分: done
@@ -182,13 +182,14 @@ development_status:
   # 12-12 story created: ready-for-dev, 2026-05-16
 # 12-12 story implementation: done, 2026-05-17
   12-12-yaml-迁移脚本与队列重建适配: done
+  # 13-2 story created: ready-for-dev, 2026-05-18
 
   epic-12-retrospective: done
 
   # Epic 13: 技术债修复
   epic-13: in-progress
   13-1-修复-pre-existing-test-failures: done
-  13-2-清理-code-review-deferred-items: backlog
+  13-2-清理-code-review-deferred-items: done
   13-3-修复异步模式不一致: backlog
   13-4-补充集成测试: backlog
   epic-13-retrospective: optional

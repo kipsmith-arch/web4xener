@@ -276,6 +276,16 @@ Epic 10（配置集中化）后将路径解析从环境变量 `USER_DATA_PATH` �
 - **`user.id` 为 None 时缓存键碰撞 `task_list:user:None`** — 生产环境不可能（User ORM 永远有 id），极端边界
 - **`_task_sort_key` 时区规范化不完整** — 数据源已保证 ISO 格式，`.timestamp()` 统一为 float 排序
 
+## Deferred from: code review of 13-2-清理-code-review-deferred-items (2026-05-19)
+
+- **IntegrityError 捕获范围过宽** — `except IntegrityError` 捕获所有约束违反（含未来可能的 NOT NULL、外键等），日志固定输出 "already exists"。当前 `tasks` 表仅有 `label` UNIQUE 约束，与 Spec 设计一致。未来添加新约束时需重新评估。
+- **`_atomic_yaml_write` 缺少 fsync** — 写入 .tmp 后无 `flush()` + `os.fsync()`，OS crash 时 rename 后的文件可能含不完整数据。原代码也从未 fsync。
+- **孤儿 .yaml.tmp 文件堆积** — 进程在 write 后、rename 前 crash 时残留 tmp 文件。Spec Dev Notes 已识别并建议启动时清理。
+- **`Path.replace()` 后缺少父目录 fsync** — rename 后目录元数据未 fsync。journaling 文件系统下实际风险极低。
+- **主线程与子进程间 YAML 写入逻辑竞态** — 原子写入仅解决文件损坏，`cancel_event.set() + terminate` 时序已处理逻辑竞态。预存架构特征。
+- **`_subprocess_entry` 内部 `except Exception: pass` 静默吞噬写入失败** — 异常路径中 `_atomic_yaml_write` 若也失败，两个异常均被静默忽略。原始代码已有此模式。
+- **Windows `Path.replace()` 可能因文件被打开而失败** — Python `open()` 默认不请求 `FILE_SHARE_DELETE`。部署环境为 Linux，风险极低。
+
 ## Deferred from: code review of 13-1-修复-pre-existing-test-failures (2026-05-18)
 
 - **Production bug: `cluster_count=int(row.cluster)` 使用错误列** [`backend/api/routes/results.py:165`] — `results.py:165` 中 `cluster_count=int(row.cluster)` 使用了集群 ID 列而非 `cluster_count` 列。测试断言从 100 改为 0 以匹配有 bug 的行为（测试数据中 cluster=0 时 cluster_count=100，`int(row.cluster)` = 0）。修复需修改生产代码，不在 Story 13.1 范围。

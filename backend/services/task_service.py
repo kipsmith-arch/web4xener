@@ -9,6 +9,7 @@ from typing import Any, Dict, List, Optional, Union
 from datetime import datetime, timezone
 
 from sqlalchemy import case, func, or_, select
+from sqlalchemy.exc import IntegrityError
 
 from backend.core.config import settings
 from backend.core import database as db_module
@@ -198,11 +199,6 @@ class TaskService:
     ) -> None:
         """异步写入 PostgreSQL tasks 表（幂等）。"""
         async with db_module.AsyncSessionLocal() as db:
-            result = await db.execute(select(Task).where(Task.label == label))
-            if result.scalar_one_or_none() is not None:
-                logger.info(f"Task record for {label} already exists, skipping")
-                return
-
             if request is not None:
                 fasta_filename = self._get_fasta_filename(request.fasta_original_name, label)
                 task = Task(
@@ -229,7 +225,14 @@ class TaskService:
                 )
 
             db.add(task)
-            await db.commit()
+            try:
+                await db.commit()
+            except IntegrityError:
+                try:
+                    await db.rollback()
+                except Exception:
+                    logger.warning(f"rollback failed after IntegrityError for {label}")
+                logger.info(f"Task record for {label} already exists, skipping")
 
     async def get_task_by_label(self, label: str) -> Optional[Task]:
         """按 label 查询 PostgreSQL tasks 表，未命中返回 None。"""

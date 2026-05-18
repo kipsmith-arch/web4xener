@@ -494,15 +494,13 @@ class TestTaskServiceAsyncMethods:
         assert added_task.visibility == "private"
 
     async def test_create_task_record_idempotent(self):
-        """create_task_record 幂等 → 已存在则跳过"""
-        mock_existing = MagicMock()
-        mock_result = MagicMock()
-        mock_result.scalar_one_or_none.return_value = mock_existing
+        """create_task_record 幂等 → IntegrityError 兜底，不抛未处理异常"""
+        from sqlalchemy.exc import IntegrityError
 
         mock_session = MagicMock()
-        mock_session.execute = AsyncMock(return_value=mock_result)
         mock_session.add = MagicMock()
-        mock_session.commit = AsyncMock()
+        mock_session.commit = AsyncMock(side_effect=IntegrityError("", "", ""))
+        mock_session.rollback = AsyncMock()
 
         with patch('backend.services.task_service.db_module.AsyncSessionLocal') as mock_local:
             mock_local.return_value.__aenter__.return_value = mock_session
@@ -512,8 +510,9 @@ class TestTaskServiceAsyncMethods:
                 visibility="private",
             )
 
-        mock_session.add.assert_not_called()
-        mock_session.commit.assert_not_called()
+        mock_session.add.assert_called_once()
+        mock_session.commit.assert_called_once()
+        mock_session.rollback.assert_called_once()
 
     async def test_create_task_record_with_request(self):
         """create_task_record 带 request → 填充全部字段"""

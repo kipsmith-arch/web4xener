@@ -216,6 +216,8 @@ async def migrate_yaml_tasks_to_db():
                     submit_time = datetime.fromisoformat(submit_time_raw)
                 except (ValueError, TypeError):
                     pass
+            elif isinstance(submit_time_raw, datetime):
+                submit_time = submit_time_raw
 
             task = Task(
                 label=label,
