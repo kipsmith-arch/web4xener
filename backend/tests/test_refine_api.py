@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 import pandas as pd
 
 from backend.main import app
+from backend.core.config import settings
 
 
 @pytest.fixture
@@ -73,7 +74,7 @@ def client_with_temp_workspace(temp_workspace, monkeypatch):
     """设置测试客户端和临时环境"""
     # 设置临时 USER_DATA_PATH
     temp_user_data = temp_workspace.parent
-    monkeypatch.setenv('USER_DATA_PATH', str(temp_user_data))
+    monkeypatch.setattr(settings, 'get_user_data_dir', lambda: temp_user_data)
 
     client = TestClient(app)
     yield client, temp_workspace.name
@@ -97,8 +98,8 @@ class TestRefineAPI:
             f"/api/tasks/../../../etc/refine",
             json={"cluster_id": "0", "celltype1": "a", "celltype2": "b"}
         )
-        # FastAPI返回404因为路由不匹配
-        assert response.status_code == 404
+        # FastAPI返回405因为路径匹配路由但方法不正确
+        assert response.status_code == 405
 
     def test_refine_list_empty(self, client_with_temp_workspace):
         """测试细分结果列表为空"""
@@ -116,7 +117,7 @@ class TestRefineService:
         from backend.services.refine_service import refine_service
 
         temp_user_data = temp_workspace.parent
-        monkeypatch.setenv('USER_DATA_PATH', str(temp_user_data))
+        monkeypatch.setattr(settings, 'get_user_data_dir', lambda: temp_user_data)
 
         result = refine_service.get_refine_results(temp_workspace.name)
         assert 'refine_results' in result

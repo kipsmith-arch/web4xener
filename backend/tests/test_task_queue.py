@@ -1,7 +1,7 @@
 import pytest
 import threading
 import time
-from backend.services.scheduler.task_queue import TaskQueue
+from backend.services.scheduler.task_queue import TaskQueue, TaskItem
 
 
 class TestTaskQueue:
@@ -10,42 +10,42 @@ class TestTaskQueue:
         assert q.is_empty() is True
         assert q.size() == 0
 
-        q.enqueue("task1")
+        assert q.enqueue(TaskItem("task1"))
         assert q.size() == 1
         assert q.is_empty() is False
 
-        q.enqueue("task2")
+        assert q.enqueue(TaskItem("task2"))
         assert q.size() == 2
 
         task = q.dequeue()
-        assert task == "task1"
+        assert task.task_id == "task1"
         assert q.size() == 1
 
         task = q.dequeue()
-        assert task == "task2"
+        assert task.task_id == "task2"
         assert q.is_empty() is True
 
     def test_fifo_order(self):
         q = TaskQueue(max_size=10)
-        q.enqueue("first")
-        q.enqueue("second")
-        q.enqueue("third")
+        q.enqueue(TaskItem("first"))
+        q.enqueue(TaskItem("second"))
+        q.enqueue(TaskItem("third"))
 
-        assert q.dequeue() == "first"
-        assert q.dequeue() == "second"
-        assert q.dequeue() == "third"
+        assert q.dequeue().task_id == "first"
+        assert q.dequeue().task_id == "second"
+        assert q.dequeue().task_id == "third"
 
     def test_queue_full(self):
         q = TaskQueue(max_size=2)
         assert q.is_full() is False
 
-        q.enqueue("task1")
+        assert q.enqueue(TaskItem("task1"))
         assert q.is_full() is False
 
-        q.enqueue("task2")
+        assert q.enqueue(TaskItem("task2"))
         assert q.is_full() is True
 
-        result = q.enqueue("task3")
+        result = q.enqueue(TaskItem("task3"))
         assert result is False
 
     def test_queue_empty(self):
@@ -55,29 +55,29 @@ class TestTaskQueue:
 
     def test_peek(self):
         q = TaskQueue(max_size=5)
-        q.enqueue("task1")
-        q.enqueue("task2")
+        q.enqueue(TaskItem("task1"))
+        q.enqueue(TaskItem("task2"))
 
-        assert q.peek() == "task1"
+        assert q.peek().task_id == "task1"
         assert q.size() == 2
 
         q.dequeue()
-        assert q.peek() == "task2"
+        assert q.peek().task_id == "task2"
 
     def test_get_all_tasks(self):
         q = TaskQueue(max_size=5)
-        q.enqueue("task1")
-        q.enqueue("task2")
-        q.enqueue("task3")
+        q.enqueue(TaskItem("task1"))
+        q.enqueue(TaskItem("task2"))
+        q.enqueue(TaskItem("task3"))
 
         tasks = q.get_all_tasks()
         assert tasks == ["task1", "task2", "task3"]
 
     def test_remove_task(self):
         q = TaskQueue(max_size=5)
-        q.enqueue("task1")
-        q.enqueue("task2")
-        q.enqueue("task3")
+        q.enqueue(TaskItem("task1"))
+        q.enqueue(TaskItem("task2"))
+        q.enqueue(TaskItem("task3"))
 
         result = q.remove("task2")
         assert result is True
@@ -89,22 +89,22 @@ class TestTaskQueue:
 
     def test_clear(self):
         q = TaskQueue(max_size=5)
-        q.enqueue("task1")
-        q.enqueue("task2")
+        q.enqueue(TaskItem("task1"))
+        q.enqueue(TaskItem("task2"))
 
         q.clear()
         assert q.is_empty() is True
         assert q.size() == 0
 
     def test_thread_safety(self):
-        q = TaskQueue(max_size=100)
+        q = TaskQueue(max_size=1000)
         num_threads = 10
         tasks_per_thread = 100
 
         def worker(thread_id):
             for i in range(tasks_per_thread):
                 task_id = f"t{thread_id}_{i}"
-                q.enqueue(task_id)
+                q.enqueue(TaskItem(task_id))
 
         threads = [threading.Thread(target=worker, args=(i,)) for i in range(num_threads)]
         for t in threads:
@@ -119,6 +119,6 @@ class TestTaskQueue:
         for _ in range(expected_size):
             task = q.dequeue()
             if task:
-                tasks.add(task)
+                tasks.add(task.task_id)
 
         assert len(tasks) == expected_size

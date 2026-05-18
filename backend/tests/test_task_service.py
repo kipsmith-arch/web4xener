@@ -36,8 +36,8 @@ class TestTaskService:
 
     @pytest.fixture
     def task_service(self, temp_dirs):
-        with patch('backend.services.task_service.USER_DATA_DIR', temp_dirs["user_data"]):
-            with patch('backend.services.task_service.TEMP_DIR', temp_dirs["temp_uploads"]):
+        with patch('backend.services.task_service.settings.get_user_data_dir', return_value=temp_dirs["user_data"]):
+            with patch('backend.services.task_service.settings.get_temp_upload_path', return_value=temp_dirs["temp_uploads"]):
                 service = TaskService()
                 yield service
 
@@ -731,11 +731,11 @@ class TestQuotaMethods:
             # 创建 YAML 任务目录，不同时间
             early_dir = Path(tmpdir) / "early_task"
             early_dir.mkdir()
-            (early_dir / "data_info.yaml").write_text("submit_time: 2026-01-01T00:00:00", encoding='utf-8')
+            (early_dir / "data_info.yaml").write_text("submit_time: '2026-01-01T00:00:00'", encoding='utf-8')
 
             late_dir = Path(tmpdir) / "late_task"
             late_dir.mkdir()
-            (late_dir / "data_info.yaml").write_text("submit_time: 2026-06-01T00:00:00", encoding='utf-8')
+            (late_dir / "data_info.yaml").write_text("submit_time: '2026-06-01T00:00:00'", encoding='utf-8')
 
             with patch('backend.services.task_service.db_module.AsyncSessionLocal') as mock_local:
                 mock_local.return_value.__aenter__.return_value = mock_session

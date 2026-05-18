@@ -23,14 +23,12 @@ class TestConnectionManager:
         """测试连接和断开"""
         # 创建模拟的WebSocket
         mock_ws = MagicMock()
-        mock_ws.accept = AsyncMock()
         mock_ws.close = AsyncMock()
 
         task_id = "test_task_1"
 
         # 连接 (使用 asyncio.run 同步运行)
         asyncio.run(manager.connect(mock_ws, task_id))
-        mock_ws.accept.assert_called_once()
         assert manager.get_connection_count(task_id) == 1
 
         # 断开
@@ -42,8 +40,6 @@ class TestConnectionManager:
         # 创建两个模拟的WebSocket
         ws1 = MagicMock()
         ws2 = MagicMock()
-        ws1.accept = AsyncMock()
-        ws2.accept = AsyncMock()
         ws1.send_json = AsyncMock()
         ws2.send_json = AsyncMock()
 
@@ -67,7 +63,6 @@ class TestConnectionManager:
         # 创建多个连接
         for i in range(3):
             ws = MagicMock()
-            ws.accept = AsyncMock()
             asyncio.run(manager.connect(ws, task_id))
 
         assert manager.get_connection_count(task_id) == 3
@@ -75,7 +70,6 @@ class TestConnectionManager:
     def test_cleanup_on_disconnect(self, manager):
         """测试断开时清理连接"""
         mock_ws = MagicMock()
-        mock_ws.accept = AsyncMock()
 
         task_id = "test_task_4"
 
@@ -92,7 +86,6 @@ class TestConnectionManager:
     def test_disconnect_nonexistent(self, manager):
         """测试断开不存在的连接不会出错"""
         mock_ws = MagicMock()
-        mock_ws.accept = AsyncMock()
 
         # 这不应该抛出异常
         asyncio.run(manager.disconnect(mock_ws, "nonexistent_task"))
@@ -112,8 +105,6 @@ class TestConnectionManager:
         # 创建一个会抛出异常的websocket
         ws1 = MagicMock()
         ws2 = MagicMock()
-        ws1.accept = AsyncMock()
-        ws2.accept = AsyncMock()
         ws1.send_json = AsyncMock(side_effect=Exception("Connection closed"))
         ws2.send_json = AsyncMock()
 

@@ -156,7 +156,7 @@ development_status:
   epic-11-retrospective: optional
 
   # Epic 12: 用户系统 (Phase 1 → Phase 2 → Phase 3)
-  epic-12: in-progress
+  epic-12: done
 
   # Phase 1: 基础设施 (后端认证基础)
   12-1-postgresql-数据库初始化与数据模型: done
@@ -183,4 +183,12 @@ development_status:
 # 12-12 story implementation: done, 2026-05-17
   12-12-yaml-迁移脚本与队列重建适配: done
 
-  epic-12-retrospective: optional
+  epic-12-retrospective: done
+
+  # Epic 13: 技术债修复
+  epic-13: in-progress
+  13-1-修复-pre-existing-test-failures: done
+  13-2-清理-code-review-deferred-items: backlog
+  13-3-修复异步模式不一致: backlog
+  13-4-补充集成测试: backlog
+  epic-13-retrospective: optional

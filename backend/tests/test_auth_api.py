@@ -471,11 +471,8 @@ class TestMeApi:
         mock_user.created_at = None
         mock_user.last_login_at = None
 
-        mock_db = AsyncMock()
-        mock_db.get.return_value = mock_user
-
-        saved_override = client.app.dependency_overrides.get(get_db)
-        client.app.dependency_overrides[get_db] = lambda: mock_db
+        mock_session = AsyncMock()
+        mock_session.get.return_value = mock_user
 
         import jwt as pyjwt
         from datetime import datetime, timedelta
@@ -486,25 +483,21 @@ class TestMeApi:
             algorithm="HS256",
         )
 
-        try:
-            with (
-                patch("backend.middleware.auth.get_redis", return_value=None),
-                patch("backend.middleware.auth.settings.jwt_secret", "test-secret"),
-            ):
-                response = client.get(
-                    "/api/auth/me",
-                    headers={"Authorization": f"Bearer {token}"},
-                )
+        with (
+            patch("backend.middleware.auth.db_module.get_redis", return_value=None),
+            patch("backend.middleware.auth.settings.jwt_secret", "test-secret"),
+            patch("backend.middleware.auth.db_module.AsyncSessionLocal") as mock_async_session_local,
+        ):
+            mock_async_session_local.return_value.__aenter__.return_value = mock_session
+            response = client.get(
+                "/api/auth/me",
+                headers={"Authorization": f"Bearer {token}"},
+            )
 
-            assert response.status_code == 200
-            data = response.json()
-            assert data["success"] is True
-            assert data["data"]["email"] == "user@example.com"
-        finally:
-            if saved_override is not None:
-                client.app.dependency_overrides[get_db] = saved_override
-            else:
-                client.app.dependency_overrides.pop(get_db, None)
+        assert response.status_code == 200
+        data = response.json()
+        assert data["success"] is True
+        assert data["data"]["email"] == "user@example.com"
 
     def test_unauthenticated(self, client):
         response = client.get("/api/auth/me")
@@ -534,7 +527,7 @@ class TestMeApi:
         mock_redis.exists.return_value = True
 
         with (
-            patch("backend.middleware.auth.get_redis", return_value=mock_redis),
+            patch("backend.middleware.auth.db_module.get_redis", return_value=mock_redis),
             patch("backend.middleware.auth.settings.jwt_secret", "test-secret"),
         ):
             response = client.get(
@@ -565,38 +558,31 @@ class TestMeWithUnifiedMiddleware:
         mock_user.created_at = None
         mock_user.last_login_at = None
 
-        mock_db = AsyncMock()
-        mock_db.get.return_value = mock_user
+        mock_session = AsyncMock()
+        mock_session.get.return_value = mock_user
 
-        saved_override = client.app.dependency_overrides.get(get_db)
-        client.app.dependency_overrides[get_db] = lambda: mock_db
+        with (
+            patch("backend.middleware.auth.db_module.get_redis", return_value=None),
+            patch("backend.middleware.auth.settings.jwt_secret", "test-secret"),
+            patch("backend.middleware.auth.db_module.AsyncSessionLocal") as mock_async_session_local,
+        ):
+            mock_async_session_local.return_value.__aenter__.return_value = mock_session
+            response = client.get(
+                "/api/auth/me",
+                headers={"Authorization": f"Bearer {token}"},
+            )
 
-        try:
-            with (
-                patch("backend.middleware.auth.get_redis", return_value=None),
-                patch("backend.middleware.auth.settings.jwt_secret", "test-secret"),
-            ):
-                response = client.get(
-                    "/api/auth/me",
-                    headers={"Authorization": f"Bearer {token}"},
-                )
-
-            assert response.status_code == 200
-            data = response.json()
-            assert data["success"] is True
-            assert data["data"]["email"] == "user@test.com"
-        finally:
-            if saved_override is not None:
-                client.app.dependency_overrides[get_db] = saved_override
-            else:
-                client.app.dependency_overrides.pop(get_db, None)
+        assert response.status_code == 200
+        data = response.json()
+        assert data["success"] is True
+        assert data["data"]["email"] == "user@test.com"
 
     def test_me_with_expired_token(self, client):
         """过期 token → get_current_user 返回 None, require_auth 抛出 401"""
         expired_token = _make_token(user_id=1, email="test@test.com", expired=True)
 
         with (
-            patch("backend.middleware.auth.get_redis", return_value=None),
+            patch("backend.middleware.auth.db_module.get_redis", return_value=None),
             patch("backend.middleware.auth.settings.jwt_secret", "test-secret"),
         ):
             response = client.get(

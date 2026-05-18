@@ -4,6 +4,8 @@ from fastapi.testclient import TestClient
 from unittest.mock import MagicMock, patch
 import scipy.sparse as sp
 
+import backend.api.routes.kg as kg_module
+
 
 class TestKGAPIEndpoints:
     """Tests for KG API endpoints using mocked xener engine"""
@@ -37,8 +39,6 @@ class TestKGAPIEndpoints:
     @pytest.fixture
     def client(self, mock_engine, mock_kg):
         """创建测试客户端 with mocked xener engine"""
-        # 确保 kg 模块被正确导入
-        import backend.api.routes.kg as kg_module
         with patch.object(kg_module, 'get_xener_engine', return_value=mock_engine):
             from backend.main import app
             client = TestClient(app)

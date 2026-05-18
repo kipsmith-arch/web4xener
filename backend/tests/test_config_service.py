@@ -57,26 +57,32 @@ class TestConfigService:
         assert result['success'] is False
         assert result['valid'] is False
 
-    @patch('backend.services.config_service.USER_DATA_DIR')
-    def test_validate_label_exists(self, mock_user_data_dir):
+    @patch('backend.services.config_service.settings.get_user_data_dir')
+    def test_validate_label_exists(self, mock_get_user_data_dir):
         mock_path = MagicMock()
         mock_path.exists.return_value = True
-        mock_user_data_dir.__truediv__ = MagicMock(return_value=mock_path)
-        
+        mock_path.is_relative_to.return_value = True
+        mock_dir = MagicMock()
+        mock_dir.__truediv__.return_value = mock_path
+        mock_get_user_data_dir.return_value = mock_dir
+
         result = self.service.validate_label("existing_label")
-        
+
         assert result['success'] is True
         assert result['valid'] is False
         assert '已存在' in result['message']
 
-    @patch('backend.services.config_service.USER_DATA_DIR')
-    def test_validate_label_available(self, mock_user_data_dir):
+    @patch('backend.services.config_service.settings.get_user_data_dir')
+    def test_validate_label_available(self, mock_get_user_data_dir):
         mock_path = MagicMock()
         mock_path.exists.return_value = False
-        mock_user_data_dir.__truediv__ = MagicMock(return_value=mock_path)
-        
+        mock_path.is_relative_to.return_value = True
+        mock_dir = MagicMock()
+        mock_dir.__truediv__.return_value = mock_path
+        mock_get_user_data_dir.return_value = mock_dir
+
         result = self.service.validate_label("new_label")
-        
+
         assert result['success'] is True
         assert result['valid'] is True
         assert '可用' in result['message']

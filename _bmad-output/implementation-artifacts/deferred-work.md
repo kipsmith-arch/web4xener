@@ -275,3 +275,10 @@ Epic 10（配置集中化）后将路径解析从环境变量 `USER_DATA_PATH` �
 - **`test_logged_in_excludes_others_private` 断言过弱** — 测试质量问题，第 1 轮已 defer
 - **`user.id` 为 None 时缓存键碰撞 `task_list:user:None`** — 生产环境不可能（User ORM 永远有 id），极端边界
 - **`_task_sort_key` 时区规范化不完整** — 数据源已保证 ISO 格式，`.timestamp()` 统一为 float 排序
+
+## Deferred from: code review of 13-1-修复-pre-existing-test-failures (2026-05-18)
+
+- **Production bug: `cluster_count=int(row.cluster)` 使用错误列** [`backend/api/routes/results.py:165`] — `results.py:165` 中 `cluster_count=int(row.cluster)` 使用了集群 ID 列而非 `cluster_count` 列。测试断言从 100 改为 0 以匹配有 bug 的行为（测试数据中 cluster=0 时 cluster_count=100，`int(row.cluster)` = 0）。修复需修改生产代码，不在 Story 13.1 范围。
+- **Fragile `or` assertion in download error test** [`backend/tests/test_results_api.py:299`] — `assert "xener_result.zip" in detail or "not found" in detail` 接受两种不同错误消息格式，削弱了断言强度。
+- **`is_relative_to` 安全检查拒绝路径从未被测试** [`backend/tests/test_config_service.py:64/79`] — 两个测试方法都无条件设置 `mock_path.is_relative_to.return_value = True`，从未测试路径遍历拒绝守卫。
+- **`test_public_returns_only_public` 验证的是 mock 而非 SQL 过滤** [`backend/tests/test_task_service.py`] — 使用绕过 SQL WHERE 子句过滤的 mock PG 结果，不验证实际的 visibility 过滤逻辑。

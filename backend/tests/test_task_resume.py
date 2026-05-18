@@ -63,7 +63,7 @@ class TestTaskResumeAfterReconstruction:
         Yields:
             Path: 临时目录路径
         """
-        with patch('backend.services.annotation_workflow.USER_DATA_DIR', temp_user_data):
+        with patch('backend.services.annotation_workflow.settings.get_user_data_dir', return_value=temp_user_data):
             yield temp_user_data
 
     def _create_task_config(self, task_folder: Path, status: str = "queued", error_msg: str = ""):
@@ -142,7 +142,7 @@ class TestTaskResumeAfterReconstruction:
         runner._task_queue.dequeue.return_value = expected_item
 
         # 执行重建队列
-        runner._reconstruct_queue()
+        runner.reconstruct_request({"test_task"})
 
         # 验证任务被入队（使用 TaskItem）- 检查调用参数
         assert runner._task_queue.enqueue.call_count == 1
@@ -306,7 +306,7 @@ class TestTaskResumeAfterReconstruction:
         runner._running = False
 
         # 执行重建
-        runner._reconstruct_queue()
+        runner.reconstruct_request({"interrupted_task"})
 
         # 验证任务被入队 - 检查调用参数
         assert runner._task_queue.enqueue.call_count == 1
@@ -371,7 +371,8 @@ class TestTaskResumeAfterReconstruction:
         runner._task_queue = MagicMock()
         runner._running = False
 
-        runner._reconstruct_queue()
+        # 明确传入需要恢复的任务标签集合（外部收集，不过滤内部状态）
+        runner.reconstruct_request({"running_task", "queued_task"})
 
         # 只有 running_task 和 queued_task 应该入队
         assert runner._task_queue.enqueue.call_count == 2
@@ -412,7 +413,7 @@ class TestTaskResumeAfterReconstruction:
         runner._task_queue = MagicMock()
         runner._running = False
 
-        runner._reconstruct_queue()
+        runner.reconstruct_request({"nostatus_task"})
 
         # 无 status 的任务应该入队 - 检查调用参数
         assert runner._task_queue.enqueue.call_count == 1

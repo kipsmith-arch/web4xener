@@ -1,8 +1,8 @@
 ---
-stepsCompleted: [1, 2, 3, 4, 5, 6, 7, 8]
-lastStep: 8
-status: 'complete'
-completedAt: '2026-05-12'
+stepsCompleted: [1, 2, 3, 4, 5, 6, 7, 8, 9]
+lastStep: 9
+status: 'updated'
+updatedAt: '2026-05-18'
 inputDocuments:
   - name: design.md
     path: d:\data\university\BGI\researchgroup\mission\web4xener\design.md
@@ -16,6 +16,10 @@ inputDocuments:
     path: d:\data\university\BGI\researchgroup\mission\web4xener\_bmad-output\planning-artifacts\implementation-readiness-report-2026-04-13.md
   - name: sprint-change-proposal-2026-05-12.md
     path: d:\data\university\BGI\researchgroup\mission\web4xener\_bmad-output\planning-artifacts\sprint-change-proposal-2026-05-12.md
+  - name: deferred-work.md
+    path: d:\data\university\BGI\researchgroup\mission\web4xener\_bmad-output\implementation-artifacts\deferred-work.md
+  - name: epic-12-retro-2026-05-18.md
+    path: d:\data\university\BGI\researchgroup\mission\web4xener\_bmad-output\implementation-artifacts\epic-12-retro-2026-05-18.md
 ---
 
 # Xener生信算法Web应用 - Epic Breakdown
@@ -140,6 +144,33 @@ UX-DR13: 弹窗支持点击X按钮、点击遮罩、按Escape键关闭
 UX-DR14: 弹窗打开时有淡入动画
 UX-DR15: 按钮loading状态显示
 
+### Technical Debt Requirements (Epic 13)
+
+TD-FR1: 修复 Pre-existing Test Failures（~90 项）
+   - 修复 fixture `client_with_temp_workspace` 在 test_results_api.py / test_refine_api.py 中的 `USER_DATA_PATH` → `settings.get_user_data_dir()`
+   - 修复 test_task_service.py 中 patch USER_DATA_DIR 的测试
+   - 修复 test_queue_reconstruction.py / test_task_resume.py 中的旧配置路径依赖
+   - 修复 test_kg_api.py — `NameError: name 'kg_module' is not defined`
+   - 修复 test_task_queue.py — 传字符串而非 TaskItem 对象
+   - 修复 test_results_api.py — 错误消息中文改英文后未同步
+   - 修复 test_websocket_manager.py — accept() 调用位置变化
+
+TD-FR2: 清理 Code Review Deferred Items 中的中高优先级项
+   - 修复 TOCTOU 竞态（配额检查 — create_task_record 先查后插非原子）
+   - 修复非字符串 submit_time 迁移时静默丢数据
+   - 修复 YAML 超时与子进程状态竞态
+
+TD-FR3: 修复异步模式不一致
+   - `_sync_task_status_to_db()` 在守护线程用 `asyncio.run()` 阻塞 worker 循环
+   - `_broadcast_final_status()` 在锁外访问共享状态
+   - `get_task_status` 同步/异步版本代码重复
+
+TD-FR4: 补充集成测试
+   - 添加端到端认证流程集成测试
+   - 添加任务配额与过期清理的集成测试
+   - 添加 Redis 降级场景测试
+   - 添加可见性切换与角色过滤的端到端测试
+
 ### FR Coverage Map
 
 | FR | Epic | Story |
@@ -155,6 +186,7 @@ UX-DR15: 按钮loading状态显示
 | UX-DR2 | Epic 9: 实时状态推送 | Story 9.1 |
 | FR32-FR34 | Epic 10: 配置管理集中化 | Story 10.1-10.5 |
 | FR35-FR41 | Epic 11: 图谱API封装模块 | Story 11.1-11.5 |
+| TD-FR1~TD-FR4 | Epic 13: 技术债修复 | Story 13.1-13.4 |
 
 ## Epic List
 
@@ -169,6 +201,7 @@ UX-DR15: 按钮loading状态显示
 - Epic 9: 实时状态推送
 - Epic 10: 配置管理集中化
 - Epic 11: 图谱API封装模块 (新增)
+- Epic 13: 技术债修复
 
 ---
 
@@ -1681,3 +1714,150 @@ So that 公共账户只看 public 任务，登录用户看 public + 自己的 pr
 
 **Implemented by:** `backend/api/routes/tasks.py`, `backend/services/task_service.py`
 
+---
+
+## Epic 13: 技术债修复
+
+**目标：** 系统性地清理从 Epics 1-12 积累的技术债务——修复 pre-existing test failures、处理 code review 遗留项、修复异步模式不一致、补充集成测试。
+
+**需求来源：** Epic 12 回顾 (epic-12-retro-2026-05-18.md)、deferred-work.md
+
+**故事总数：** 4
+
+---
+
+### Story 13.1: 修复 Pre-existing Test Failures
+
+As a 开发人员,
+I want 修复所有因 Epic 10 重构导致的测试 fixture 过期问题,
+So that 测试套件可以真实反映生产代码的健康状况。
+
+**Acceptance Criteria:**
+
+**Given** Epic 10 重构后将路径解析从 `USER_DATA_PATH` 改为 `settings.get_user_data_dir()`
+**When** 运行测试套件
+**Then** fixture `client_with_temp_workspace` 使用 `settings.get_user_data_dir()` 而非 `setenv('USER_DATA_PATH', ...)`
+**And** `test_task_service.py` 中所有测试 patch 正确的配置路径
+
+**Given** `test_kg_api.py` 存在 `NameError: name 'kg_module' is not defined`
+**When** 修复后运行测试
+**Then** `kg_module` 变量正确定义，测试通过
+
+**Given** `test_task_queue.py` 直接传字符串给 `enqueue()`
+**When** 修复后运行测试
+**Then** 测试使用 `TaskItem` 对象而非字符串
+
+**Given** `test_results_api.py` 错误消息从中文改为英文
+**When** 运行测试
+**Then** 断言匹配英文错误消息
+
+**Given** `test_websocket_manager.py` 中 `accept()` 调用位置变化
+**When** 运行测试
+**Then** 测试适配新的 `accept()` 调用位置
+
+**Given** Xener 环境文件依赖导致测试失败
+**When** 运行测试
+**Then** mock 或 fixture 提供必要的测试文件
+
+**Given** 修复完成后运行完整测试套件
+**When** `pytest backend/tests/ -v`
+**Then** 0 failed, 0 errors（排除已知不相关的失败）
+
+**Implemented by:** `backend/tests/test_results_api.py`, `backend/tests/test_refine_api.py`, `backend/tests/test_task_service.py`, `backend/tests/test_queue_reconstruction.py`, `backend/tests/test_task_resume.py`, `backend/tests/test_kg_api.py`, `backend/tests/test_task_queue.py`, `backend/tests/test_websocket_manager.py`
+
+---
+
+### Story 13.2: 清理 Code Review Deferred Items
+
+As a 开发人员,
+I want 处理中高优先级的 deferred code review 遗留项,
+So that 代码质量和正确性达到生产标准。
+
+**Acceptance Criteria:**
+
+**Given** `create_task_record` 存在 TOCTOU 竞态（先查后插非原子）
+**When** 修复后
+**Then** 使用数据库级的 INSERT ... ON CONFLICT 或唯一约束兜底，消除并发写入竞态
+
+**Given** YAML 中 `submit_time` 被 `yaml.safe_load` 解析为 `datetime` 对象而非 str
+**When** 迁移脚本执行
+**Then** `isinstance(submit_time_raw, str)` 检查失败时尝试 `submit_time_raw.isoformat()` 转换
+**And** 不丢失原始提交时间
+
+**Given** 超时处理器写 timeout 到 YAML 时子进程可能同时写覆盖
+**When** 修复后
+**Then** 通过文件锁或原子写入消除 YAML 状态竞态
+
+**Given** 修复完成后运行相关测试
+**When** `pytest backend/tests/ -v -k "test_task_service"` 等
+**Then** 测试通过
+
+**Implemented by:** `backend/services/task_service.py`, `backend/core/database.py`, `backend/services/scheduler/task_runner.py`
+
+---
+
+### Story 13.3: 修复异步模式不一致
+
+As a 开发人员,
+I want 修复 task_runner.py 中异步模式不一致的问题,
+So that worker 循环不被阻塞，系统运行更稳定。
+
+**Acceptance Criteria:**
+
+**Given** `_sync_task_status_to_db()` 在守护线程中使用 `asyncio.run()`
+**When** 修复后
+**Then** 使用 `asyncio.run_coroutine_threadsafe()` 将异步调用投递到主事件循环
+**And** 或改为纯同步的 PG 写入（使用同步 psycopg2 或 run_sync）
+**And** 不阻塞 worker 循环中下一个任务的启动
+
+**Given** `_broadcast_final_status()` 在 `_executing_lock` 外访问共享状态
+**When** 修复后
+**Then** 在锁保护的临界区内完成 `_executing_task` 的读取和使用
+**And** 消除锁外访问共享状态的潜在竞态
+
+**Given** `get_task_status` 同步/异步版本前 15-20 行代码重复
+**When** 修复后
+**Then** 提取共享逻辑为私有方法，同步和异步版本复用
+**And** 消除代码重复
+
+**Given** 修复完成后运行任务执行相关测试
+**When** 验证
+**Then** 任务队列正常工作，无回归
+
+**Implemented by:** `backend/services/scheduler/task_runner.py`
+
+---
+
+### Story 13.4: 补充集成测试
+
+As a 开发人员,
+I want 为现有功能补充集成测试,
+So that 核心业务逻辑有端到端的测试覆盖。
+
+**Acceptance Criteria:**
+
+**Given** 认证流程已实现
+**When** 编写集成测试
+**Then** 覆盖完整的登录流程：send-code → login → JWT 校验 → logout → token 黑名单
+**And** 覆盖管理员密码登录流程
+**And** 覆盖验证码错误/过期场景
+**And** 覆盖 Redis 不可用时认证降级路径
+
+**Given** 任务配额与过期清理已实现
+**When** 编写集成测试
+**Then** 覆盖公共账户超限自动删除最旧任务
+**And** 覆盖个人账户超限返回错误提示
+**And** 覆盖 CleanupService 定时扫描和删除过期任务
+
+**Given** 可见性切换与角色过滤已实现
+**When** 编写集成测试
+**Then** 覆盖公共账户仅见 public 任务
+**And** 覆盖登录用户见 public + 自己的 private 任务
+**And** 覆盖管理员见全部任务（含 owner_email）
+**And** 覆盖可见性切换后列表刷新
+
+**Given** 集成测试完成后
+**When** 运行测试套件
+**Then** 所有集成测试通过
+
+**Implemented by:** `backend/tests/test_auth_integration.py`, `backend/tests/test_quota_integration.py`, `backend/tests/test_visibility_integration.py`

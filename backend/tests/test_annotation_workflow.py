@@ -384,7 +384,7 @@ class TestGetGeneWeight:
         mock_marker_weight.to_csv = MagicMock()
 
         mock_xener_ann = MagicMock()
-        mock_xener_ann.get_gene_weight.return_value = (mock_marker_weight, MagicMock())
+        mock_xener_ann.get_gene_weight.return_value = (mock_marker_weight, {})
 
         mock_xener_engine = MagicMock()
         mock_xener_engine.get_xener_ann.return_value = mock_xener_ann
@@ -520,7 +520,7 @@ class TestMapping:
         mock_gene_homolo_weight.to_csv = MagicMock()
 
         mock_xener_ann = MagicMock()
-        mock_xener_ann.mapping.return_value = (mock_gene_homolo_weight, MagicMock())
+        mock_xener_ann.mapping.return_value = (mock_gene_homolo_weight, {})
 
         mock_xener_engine = MagicMock()
         mock_xener_engine.get_xener_ann.return_value = mock_xener_ann
@@ -650,7 +650,7 @@ class TestGetTopkGene:
         mock_topk_markers.to_csv = MagicMock()
 
         mock_xener_ann = MagicMock()
-        mock_xener_ann.get_topk_gene.return_value = (mock_topk_markers, MagicMock())
+        mock_xener_ann.get_topk_gene.return_value = (mock_topk_markers, {})
 
         mock_xener_engine = MagicMock()
         mock_xener_engine.get_xener_ann.return_value = mock_xener_ann
