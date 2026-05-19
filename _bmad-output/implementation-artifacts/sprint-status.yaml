@@ -191,9 +191,9 @@ development_status:
   epic-12-retrospective: done
 
   # Epic 13: 技术债修复
-  epic-13: in-progress
+  epic-13: done
   13-1-修复-pre-existing-test-failures: done
   13-2-清理-code-review-deferred-items: done
   13-3-修复异步模式不一致: done
-  13-4-补充集成测试: backlog
+  13-4-补充集成测试: done
   epic-13-retrospective: optional

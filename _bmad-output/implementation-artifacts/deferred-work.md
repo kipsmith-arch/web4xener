@@ -1,5 +1,23 @@
 # Deferred Work
 
+## Deferred from: code review of 13-4-补充集成测试 (2026-05-19)
+
+- **`_MockSession.execute` 基于调用计数的分发逻辑** — 对查询重排序脆弱，但此为 `test_cleanup_service.py` 继承而来的预存模式 [test_quota_integration.py:71-78]
+- **`_MockDBSession` 的 SQL 字符串检测** — `"owner_email" in str(stmt)` 在 ORM 重构时可能静默失效，但属 mock 设计取舍 [test_visibility_integration.py:135-141]
+- **`sys.modules.pop()` 全局状态变异** — 为绕过 `@limiter.limit` 装饰器而强制重导入的必需邪恶，预存模式 [test_auth_integration.py:140, test_visibility_integration.py:192]
+
+### Round 2 (2026-05-19)
+
+- **FakeRedis `_data` 私有属性访问耦合** — 测试直接读取 `r._data` 提取验证码，FakeRedis 重构时会静默破坏 [test_auth_integration.py:236]
+- **Mock `refresh` 副作用硬编码 `obj.id = 1`** — 多用户场景下会掩盖 ID 冲突 bug [test_auth_integration.py:178-182]
+- **`datetime.utcnow()` 已弃用** — 代码库中广泛存在，非本次引入 [test_auth_integration.py:127,139]
+- **`_MockDBSession` 无法模拟 SQL WHERE 过滤** — AC3.4 的 SQL 级 `WHERE visibility='public' OR user_id=:uid` 过滤未被集成测试覆盖 [test_visibility_integration.py:355-358]
+- **Admin 查询字符串检测脆弱** — `"owner_email" in str(stmt)` 在 ORM 重构时可能静默失效 [test_visibility_integration.py:143-148]
+- **`_merge_realtime_status` 被完全 mock** — 依赖 WebSocket 连接，TestClient 无法测试 [test_visibility_integration.py:207-209]
+- **通知 Redis 去重在集成测试中被绕过** — `get_redis` patch 为 None [test_quota_integration.py:332,365]
+- **YAML 冷启动配额回退未测试** — migration-only 路径 [test_quota_integration.py]
+- **Cleanup 重检逻辑（post-commit SELECT）未验证** — `_MockSession` 返回空的限制 [test_quota_integration.py]
+
 ## Deferred from: code review of 12-2-发送验证码接口 (2026-05-13)
 
 - **Gmail 别名机制绕过每邮箱频率限制** — Gmail 忽略本地部分 `.` 且支持 `+` 别名，不同变体生成不同 Redis key。这是 email-based rate limiting 的已知局限，非本次变更特有问题。
