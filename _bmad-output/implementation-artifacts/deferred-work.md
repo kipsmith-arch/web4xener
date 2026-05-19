@@ -292,3 +292,12 @@ Epic 10（配置集中化）后将路径解析从环境变量 `USER_DATA_PATH` �
 - **Fragile `or` assertion in download error test** [`backend/tests/test_results_api.py:299`] — `assert "xener_result.zip" in detail or "not found" in detail` 接受两种不同错误消息格式，削弱了断言强度。
 - **`is_relative_to` 安全检查拒绝路径从未被测试** [`backend/tests/test_config_service.py:64/79`] — 两个测试方法都无条件设置 `mock_path.is_relative_to.return_value = True`，从未测试路径遍历拒绝守卫。
 - **`test_public_returns_only_public` 验证的是 mock 而非 SQL 过滤** [`backend/tests/test_task_service.py`] — 使用绕过 SQL WHERE 子句过滤的 mock PG 结果，不验证实际的 visibility 过滤逻辑。
+
+## Deferred from: code review of story 13.3-修复异步模式不一致 (2026-05-19)
+
+- **`self._main_loop` 属性存在性** — 在 `start()` 中设置，所有线程前已初始化 [task_runner.py] — pre-existing
+- **`is_alive()` 锁外 TOCTOU 竞态** — 旧代码已有此问题 [task_runner.py:354-356] — pre-existing
+- **`_read_task_status_from_yaml` 静默吞异常** — 旧内联代码同样无日志 [task_runner.py:670-680] — pre-existing
+- **`del _executing_tasks[task_id]` 可能 KeyError** — 旧代码已有此问题 — pre-existing
+- **`_main_loop` 线程安全性** — CPython GIL 保证安全，预存模式 — pre-existing
+- **YAML 全量加载无缓存** — 旧代码同样行为 — pre-existing

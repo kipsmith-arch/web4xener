@@ -354,13 +354,13 @@ class TaskRunner:
         if not task_process.is_alive():
             with self._executing_lock:
                 task_id = self._executing_task
-
-            # 在清理执行状态之前，先广播最终状态
-            if task_id:
-                self._broadcast_final_status(task_id)
-                self._sync_task_status_to_db(task_id)
-
-            with self._executing_lock:
+                if task_id:
+                    try:
+                        self._broadcast_final_status(task_id)
+                        self._sync_task_status_to_db(task_id)
+                    except Exception as e:
+                        logger.error("Failed to broadcast/sync final status for "
+                                     f"task {task_id}: {e}")
                 self._executing_task = None
                 self._task_config_path = None
                 if task_id:
@@ -414,14 +414,33 @@ class TaskRunner:
                 except Exception as e:
                     logger.warning(f"Failed to invalidate Redis cache for task {task_id}: {e}")
 
-        try:
-            asyncio.run(_update())
-        except RuntimeError:
-            loop = asyncio.new_event_loop()
+        def _run_fallback():
+            """在非主事件循环场景下的 fallback 执行 _update()。"""
+            logger.warning("Main loop not available, falling back to asyncio.run()")
             try:
-                loop.run_until_complete(_update())
-            finally:
-                loop.close()
+                asyncio.run(_update())
+            except RuntimeError:
+                fallback_loop = asyncio.new_event_loop()
+                try:
+                    fallback_loop.run_until_complete(_update())
+                finally:
+                    fallback_loop.close()
+
+        loop = self._main_loop
+        if loop is not None and loop.is_running():
+            try:
+                fut = asyncio.run_coroutine_threadsafe(_update(), loop)
+            except RuntimeError:
+                logger.warning("Main loop closed before coroutine submission, falling back")
+                _run_fallback()
+            else:
+                fut.add_done_callback(
+                    lambda f: logger.error(
+                        f"Async DB sync failed for task {task_id}: {f.exception()}"
+                    ) if f.exception() else None
+                )
+        else:
+            _run_fallback()
 
     def _build_status_dict(self, label: str, config: dict) -> Dict[str, Any]:
         """从 YAML config 构建状态字典。"""
@@ -673,12 +692,8 @@ class TaskRunner:
                 "queue_tasks": self._task_queue.get_all_tasks()
             }
 
-    def get_task_status(self, label: str) -> Optional[Dict[str, Any]]:
-        """同步查询：YAML 文件 — 子进程实时状态。
-
-        高频调用点（_status_broadcast_loop 每秒触发）。同步、纯本地 I/O。
-        async API handler 需调用 get_task_status_async() 获取 PG 兜底。
-        """
+    def _read_task_status_from_yaml(self, label: str) -> Optional[Dict[str, Any]]:
+        """从 YAML 文件读取任务状态（同步，纯本地 I/O）。"""
         user_data_dir = settings.get_user_data_dir()
         config_path = user_data_dir / label / "data_info.yaml"
         if not config_path.exists():
@@ -690,22 +705,24 @@ class TaskRunner:
         except Exception:
             return None
 
+    def get_task_status(self, label: str) -> Optional[Dict[str, Any]]:
+        """同步查询：YAML 文件 — 子进程实时状态。
+
+        高频调用点（_status_broadcast_loop 每秒触发）。同步、纯本地 I/O。
+        async API handler 需调用 get_task_status_async() 获取 PG 兜底。
+        """
+        return self._read_task_status_from_yaml(label)
+
     async def get_task_status_async(self, label: str) -> Optional[Dict[str, Any]]:
         """async 查询：YAML → PG 两层降级。用于 API handler。
 
         YAML 文件是子进程实时状态（主力路径）。
         PG 兜底仅在 YAML 文件不存在时（冷启动/清理后）。
         """
-        # Phase 1: YAML — 子进程实时状态（同同步版本）
-        user_data_dir = settings.get_user_data_dir()
-        config_path = user_data_dir / label / "data_info.yaml"
-        if config_path.exists():
-            try:
-                with open(config_path, 'r', encoding='utf-8') as f:
-                    config = yaml.safe_load(f)
-                return self._build_status_dict(label, config)
-            except Exception:
-                pass
+        # Phase 1: YAML — 子进程实时状态
+        result = self._read_task_status_from_yaml(label)
+        if result is not None:
+            return result
 
         # Phase 2: PG 兜底 — async 查询，无需 asyncio.run()
         try:
