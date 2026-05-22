@@ -1,0 +1,2 @@
+# Quality gate: require test job approval before merge
+.github/workflows/test.yml @kip
