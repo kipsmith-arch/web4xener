@@ -1,7 +1,7 @@
 ---
 stepsCompleted: ['step-01-preflight-and-context', 'step-02-identify-targets', 'step-03-generate-tests', 'step-04-validate-and-summarize']
 lastStep: 'step-04-validate-and-summarize'
-lastSaved: '2026-05-25'
+lastSaved: '2026-05-26'
 inputDocuments:
   - frontend/src/components/LoginModal.vue
   - frontend/src/components/AdminPage.vue
@@ -103,3 +103,43 @@ sourceAnalyzed: true
 | 12.5-AC2 | 公共用户创建 user_id=NULL | 需要 DB 写入验证 |
 | 12.10-AC8 | 他人 private 不显示 | 需要多用户数据 |
 | 12.13-AC1/2/3 | TaskInfo schema 含 user_id/visibility | ORM schema 验证 |
+
+---
+
+## DEV_MODE 测试覆盖 (2026-05-26)
+
+### 覆盖计划
+
+为 DEV_MODE 开发模式开关提供完整的单元测试覆盖，覆盖三个注入点：验证码生成、邮件发送跳过、并发限制跳过。同时修复因 MagicMock 自动创建 truthy `dev_mode` 属性而受影响的既有测试。
+
+### 新增测试文件 (1 个, 14 个测试)
+
+| 文件 | 测试数 | 覆盖目标 |
+|------|--------|---------|
+| `test_dev_mode.py` | 14 | DEV_MODE=true 时 generate_code→"000000"、SMTP 跳过并日志、concurrency_limit 跳过信号量；DEV_MODE=false 回归保护 |
+
+#### 测试类明细
+
+| 测试类 | 优先级 | 测试数 | 覆盖场景 |
+|--------|--------|--------|---------|
+| `TestGenerateCodeDevMode` | P0 | 3 | DEV_MODE=true 返回 000000、false 返回随机码、随机性验证 |
+| `TestSendVerificationCodeDevMode` | P1 | 3 | SMTP 跳过、日志含 DEV_MODE 标记、邮箱遮蔽 |
+| `TestSendCustomEmailDevMode` | P1 | 3 | SMTP 跳过、日志含主题、邮箱遮蔽 |
+| `TestEmailServiceDevModeFalse` | P1 | 2 | 回归保护：DEV_MODE=false 时 SMTP.send_message 正常调用 |
+| `TestConcurrencyLimitDevMode` | P1 | 3 | 信号量跳过、正常获取、锁定抛 ConcurrencyLimitExceeded |
+
+### 修复既有测试问题 (2 个文件)
+
+| 文件 | 问题 | 修复 |
+|------|------|------|
+| `test_user_service.py` | `TestGenerateCode` 未 mock dev_mode，CI 中 DEV_MODE=true 时 generate_code 永远返回 "000000" | 3 个测试方法添加 `patch.object(settings, 'dev_mode', False)` |
+| `test_email_service.py` | `_make_mock_settings()` 使用 MagicMock 未设置 dev_mode=False，MagicMock 自动创建 truthy 属性导致 SMTP 守卫意外触发 | 添加 `s.dev_mode = False` |
+| `test_cleanup_service.py` | `mock_settings` fixture 同样问题 | 添加 `dev_mode = False` |
+
+### 验证结果
+
+**全部 87 个相关测试通过** (`python -m pytest backend/tests/test_dev_mode.py backend/tests/test_user_service.py backend/tests/test_email_service.py backend/tests/test_rate_limit.py -v`)
+
+```
+87 passed
+```

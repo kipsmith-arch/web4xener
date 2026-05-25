@@ -22,7 +22,7 @@ export class AuthFixture {
     await this.page.waitForResponse('**/api/auth/send-code');
 
     for (let i = 0; i < 6; i++) {
-      await this.page.getByTestId(`code-input-${i}`).fill(String(i + 1));
+      await this.page.getByTestId(`code-input-${i}`).fill('0');
     }
 
     await this.page.getByTestId('login-btn').click();
@@ -48,6 +48,6 @@ export class AuthFixture {
   }
 
   private async _extractToken(): Promise<string> {
-    return this.page.evaluate(() => localStorage.getItem('token') || '');
+    return this.page.evaluate(() => localStorage.getItem('xener_token') || '');
   }
 }

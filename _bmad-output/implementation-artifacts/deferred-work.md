@@ -18,6 +18,10 @@
 - **YAML 冷启动配额回退未测试** — migration-only 路径 [test_quota_integration.py]
 - **Cleanup 重检逻辑（post-commit SELECT）未验证** — `_MockSession` 返回空的限制 [test_quota_integration.py]
 
+## Deferred from: DEV_MODE code review (2026-05-26)
+
+- **Redis 去重键在 DEV_MODE 下写入但不发送邮件** — 若同一 Redis 实例被 DEV_MODE 写入去重键后切回生产，会静默抑制过期通知。持续使用 DEV_MODE 时无影响，仅在同一 Redis 实例混合使用时才有问题 [cleanup_service.py:201-204]
+
 ## Deferred from: code review of 12-2-发送验证码接口 (2026-05-13)
 
 - **Gmail 别名机制绕过每邮箱频率限制** — Gmail 忽略本地部分 `.` 且支持 `+` 别名，不同变体生成不同 Redis key。这是 email-based rate limiting 的已知局限，非本次变更特有问题。

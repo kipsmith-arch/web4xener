@@ -391,6 +391,40 @@ class TestAuthIntegration:
         assert resp.status_code == 401
         assert resp.json()["detail"] == "请先登录"
 
+    # ---- DEV_MODE 验证码固定 000000 ------------------------------------------
+
+    def test_dev_mode_login_with_fixed_code(self, client):
+        """DEV_MODE=true 时 send-code→login直接使用 000000 成功。"""
+        from backend.core.config import settings
+
+        email = "devmode@test.com"
+
+        with patch.object(settings, "dev_mode", True):
+            # send-code — 生成 000000 存入 FakeRedis，SMTP 被跳过
+            resp = client.post("/api/auth/send-code", json={"email": email})
+            assert resp.status_code == 200
+
+            # 直接用 000000 登录（DEV_MODE 固定值）
+            resp = client.post("/api/auth/login",
+                               json={"email": email, "code": "000000"})
+            assert resp.status_code == 200
+            assert resp.json()["data"]["user"]["email"] == email
+
+    def test_dev_mode_wrong_code_still_fails(self, client):
+        """DEV_MODE=true 时非 000000 的验证码仍然失败。"""
+        from backend.core.config import settings
+
+        email = "devmode-wrong@test.com"
+
+        with patch.object(settings, "dev_mode", True):
+            resp = client.post("/api/auth/send-code", json={"email": email})
+            assert resp.status_code == 200
+
+            # 提交非 000000 验证码 → 401
+            resp = client.post("/api/auth/login",
+                               json={"email": email, "code": "123456"})
+            assert resp.status_code == 401
+
     # ---- AC1.7c: 黑名单 token 在公开端点降级 --------------------------------
 
     @pytest.mark.asyncio

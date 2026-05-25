@@ -220,15 +220,16 @@ class TestEmailServiceLowLevelMock:
         code = "123456"
 
         # Mock only the SMTP network layer — everything else runs real
-        with patch("backend.services.email_service.SMTP") as mock_smtp_class:
-            mock_smtp_instance = AsyncMock()
-            mock_smtp_class.return_value = mock_smtp_instance
-            mock_smtp_instance.__aenter__.return_value = mock_smtp_instance
+        with patch.object(settings, "dev_mode", False):
+            with patch("backend.services.email_service.SMTP") as mock_smtp_class:
+                mock_smtp_instance = AsyncMock()
+                mock_smtp_class.return_value = mock_smtp_instance
+                mock_smtp_instance.__aenter__.return_value = mock_smtp_instance
 
-            with patch.object(settings, "smtp_host", "smtp.test.com"):
-                with patch.object(settings, "smtp_user", "test"):
-                    with patch.object(settings, "smtp_password", "pass"):
-                        await email_service.send_verification_code(email, code)
+                with patch.object(settings, "smtp_host", "smtp.test.com"):
+                    with patch.object(settings, "smtp_user", "test"):
+                        with patch.object(settings, "smtp_password", "pass"):
+                            await email_service.send_verification_code(email, code)
 
         # Verify SMTP.send_message was called
         assert mock_smtp_instance.send_message.called, "SMTP.send_message should be called"
@@ -251,14 +252,15 @@ class TestEmailServiceLowLevelMock:
         test_host = "mail.test.com"
         test_port = 587
 
-        with patch("backend.services.email_service.SMTP") as mock_smtp_class:
-            mock_smtp_instance = AsyncMock()
-            mock_smtp_class.return_value = mock_smtp_instance
-            mock_smtp_instance.__aenter__.return_value = mock_smtp_instance
+        with patch.object(settings, "dev_mode", False):
+            with patch("backend.services.email_service.SMTP") as mock_smtp_class:
+                mock_smtp_instance = AsyncMock()
+                mock_smtp_class.return_value = mock_smtp_instance
+                mock_smtp_instance.__aenter__.return_value = mock_smtp_instance
 
-            with patch.object(settings, "smtp_host", test_host):
-                with patch.object(settings, "smtp_port", test_port):
-                    await email_service.send_verification_code("test@xener.dev", "000000")
+                with patch.object(settings, "smtp_host", test_host):
+                    with patch.object(settings, "smtp_port", test_port):
+                        await email_service.send_verification_code("test@xener.dev", "000000")
 
         # Verify SMTP was constructed with correct settings
         mock_smtp_class.assert_called_once_with(
@@ -287,6 +289,9 @@ class TestFullLoginFlowViaAPI:
         from backend.models.user import User
 
         email = "full-flow-test@xener.dev"
+
+        # Pre-cleanup: remove stale rate-limit key
+        await redis_client.delete(f"rate:send_code:{email.lower()}")
 
         # Step 1: send-code (mock only SMTP, keep Redis real)
         with patch.object(email_service, "send_verification_code", AsyncMock()):
@@ -351,6 +356,9 @@ class TestFullLoginFlowViaAPI:
 
         email = "logout-flow-test@xener.dev"
 
+        # Pre-cleanup rate limit key to avoid stale key collision
+        await redis_client.delete(f"rate:send_code:{email.lower()}")
+
         with patch.object(email_service, "send_verification_code", AsyncMock()):
             resp = await client.post(
                 "/api/auth/send-code", json={"email": email}
@@ -394,4 +402,101 @@ class TestFullLoginFlowViaAPI:
             if user:
                 await session.delete(user)
             await session.commit()
+        await redis_client.delete(f"verify:{email}")
+        await redis_client.delete(f"rate:send_code:{email.lower()}")
+
+
+class TestFullLoginFlowDevMode:
+    """DEV_MODE=true 下的完整登录流程。
+
+    不 mock SMTP — DEV_MODE 自动跳过邮件发送。
+    验证码固定为 000000，不依赖从 Redis 读取。
+    """
+
+    @pytest.mark.asyncio
+    async def test_dev_mode_login_flow(self, client, init_backend):
+        """DEV_MODE: send-code(无SMTP mock) → login with 000000 → JWT → /me."""
+        import time
+        from backend.core.config import settings
+        from backend.core.database import redis_client, AsyncSessionLocal
+        from sqlalchemy import select, text
+        from backend.models.user import User
+        from unittest.mock import patch
+
+        suffix = time.time_ns()
+        email = f"dev-mode-flow-{suffix}@xener.dev"
+
+        # 预清理 & 重置序列：防止上次运行残留
+        async with AsyncSessionLocal() as session:
+            result = await session.execute(
+                select(User).where(User.email == email)
+            )
+            user = result.scalar_one_or_none()
+            if user:
+                await session.delete(user)
+            await session.execute(
+                text("SELECT setval('users_id_seq', (SELECT COALESCE(MAX(id), 0) FROM users))")
+            )
+            await session.commit()
+
+        with patch.object(settings, "dev_mode", True):
+            # Step 1: send-code (DEV_MODE 跳过 SMTP，无需 mock)
+            resp = await client.post(
+                "/api/auth/send-code", json={"email": email}
+            )
+            assert resp.status_code == 200, f"send-code failed: {resp.text}"
+
+            # Step 2: Login with 000000 (DEV_MODE 固定验证码)
+            resp = await client.post(
+                "/api/auth/login", json={"email": email, "code": "000000"}
+            )
+            assert resp.status_code == 200, f"login failed: {resp.text}"
+            data = resp.json()
+            assert data["success"] is True
+            assert data["data"]["user"]["email"] == email
+            token = data["data"]["token"]
+            assert token, "JWT token should be returned"
+
+            # Step 3: Verify JWT works — GET /me
+            resp = await client.get(
+                "/api/auth/me",
+                headers={"Authorization": f"Bearer {token}"},
+            )
+            assert resp.status_code == 200, f"/me failed: {resp.text}"
+            assert resp.json()["data"]["email"] == email
+
+        # Cleanup
+        async with AsyncSessionLocal() as session:
+            result = await session.execute(
+                select(User).where(User.email == email)
+            )
+            user = result.scalar_one_or_none()
+            if user:
+                await session.delete(user)
+            await session.commit()
+        await redis_client.delete(f"verify:{email}")
+        await redis_client.delete(f"rate:send_code:{email.lower()}")
+
+    @pytest.mark.asyncio
+    async def test_dev_mode_wrong_code_still_fails(self, client, init_backend):
+        """DEV_MODE=true 时，非 000000 的验证码仍然失败。"""
+        import time
+        from backend.core.config import settings
+        from backend.core.database import redis_client
+        from unittest.mock import patch
+
+        suffix = time.time_ns()
+        email = f"dev-mode-wrong-{suffix}@xener.dev"
+
+        with patch.object(settings, "dev_mode", True):
+            resp = await client.post(
+                "/api/auth/send-code", json={"email": email}
+            )
+            assert resp.status_code == 200
+
+            resp = await client.post(
+                "/api/auth/login", json={"email": email, "code": "123456"}
+            )
+            assert resp.status_code == 401
+
         await redis_client.delete(f"verify:{email}")

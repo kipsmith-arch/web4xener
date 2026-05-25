@@ -7,21 +7,22 @@ test.describe('Task visibility (Epic 12 / Phase 2)', () => {
     createTask({ task_id: 2, label: 'Test Task 2', visibility: 'private', user_id: 1 }),
   ];
 
-  test.beforeEach(async ({ page, auth }) => {
+  test.beforeEach(async ({ page }) => {
     await page.route('**/api/tasks', async (route) => {
       await route.fulfill({ json: { tasks: mockTasks } });
     });
     await page.route('**/api/tasks/*/visibility', async (route) => {
       await route.fulfill({ json: { success: true } });
     });
-    await auth.loginViaEmail('test@xener.dev');
   });
 
-  test('@smoke should display task list after login', async ({ page }) => {
+  test('@smoke should display task list after login', async ({ page, auth }) => {
+    await auth.loginViaEmail('e2e-visibility-1@xener.dev');
     await expect(page.getByTestId('task-cards')).toBeVisible();
   });
 
-  test('@regression should toggle task visibility from public to private', async ({ page }) => {
+  test('@regression should toggle task visibility from public to private', async ({ page, auth }) => {
+    await auth.loginViaEmail('e2e-visibility-2@xener.dev');
     await expect(page.getByTestId('visibility-tag').first()).toHaveText('公开');
     await page.getByTestId('visibility-switch').first().click();
     await page.waitForResponse('**/api/tasks/*/visibility');
@@ -30,7 +31,8 @@ test.describe('Task visibility (Epic 12 / Phase 2)', () => {
     await expect(page.getByTestId('visibility-tag').first()).toHaveText('私有');
   });
 
-  test('should toggle task visibility from private to public', async ({ page }) => {
+  test('should toggle task visibility from private to public', async ({ page, auth }) => {
+    await auth.loginViaEmail('e2e-visibility-3@xener.dev');
     // Start with private task, toggle to public
     const privateMockTasks = [
       createTask({ task_id: 1, label: 'Test Task 1', visibility: 'private', user_id: 1 }),
@@ -49,14 +51,16 @@ test.describe('Task visibility (Epic 12 / Phase 2)', () => {
     await expect(page.getByTestId('visibility-tag').first()).toHaveText('公开');
   });
 
-  test('should display visibility tags on task cards', async ({ page }) => {
+  test('should display visibility tags on task cards', async ({ page, auth }) => {
+    await auth.loginViaEmail('e2e-visibility-4@xener.dev');
     await expect(page.getByTestId('visibility-tag').first()).toBeVisible();
     // Verify tag text content
     const tagText = await page.getByTestId('visibility-tag').first().textContent();
     expect(['公开', '私有']).toContain(tagText?.trim());
   });
 
-  test('should show public/private tag on each task card', async ({ page }) => {
+  test('should show public/private tag on each task card', async ({ page, auth }) => {
+    await auth.loginViaEmail('e2e-visibility-5@xener.dev');
     // Verify all task cards have a visibility tag
     const tags = page.getByTestId('visibility-tag');
     await expect(tags).toHaveCount(mockTasks.length);
@@ -68,17 +72,20 @@ test.describe('Task visibility (Epic 12 / Phase 2)', () => {
     }
   });
 
-  test('should apply public CSS class on public task cards (12.10-AC2)', async ({ page }) => {
+  test('should apply public CSS class on public task cards (12.10-AC2)', async ({ page, auth }) => {
+    await auth.loginViaEmail('e2e-visibility-6@xener.dev');
     // Public task card should have task-card--public class
     await expect(page.getByTestId('task-card').first()).toHaveClass(/task-card--public/);
   });
 
-  test('should apply private CSS class on private task cards (12.10-AC3)', async ({ page }) => {
+  test('should apply private CSS class on private task cards (12.10-AC3)', async ({ page, auth }) => {
+    await auth.loginViaEmail('e2e-visibility-7@xener.dev');
     // Private task card should have task-card--private class (second card)
     await expect(page.getByTestId('task-card').nth(1)).toHaveClass(/task-card--private/);
   });
 
-  test('should update card CSS class after visibility toggle (12.10-AC6)', async ({ page }) => {
+  test('should update card CSS class after visibility toggle (12.10-AC6)', async ({ page, auth }) => {
+    await auth.loginViaEmail('e2e-visibility-8@xener.dev');
     // First card starts as public
     await expect(page.getByTestId('task-card').first()).toHaveClass(/task-card--public/);
     await expect(page.getByTestId('visibility-tag').first()).toHaveText('公开');

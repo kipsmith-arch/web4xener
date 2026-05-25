@@ -17,8 +17,17 @@ from backend.core.config import settings
 
 logger = logging.getLogger(__name__)
 
+class _DevModeAwareLimiter(Limiter):
+    """DEV_MODE 下自动跳过 @limiter.limit() 装饰器"""
+
+    def limit(self, *args, **kwargs):
+        if settings.dev_mode:
+            return lambda f: f
+        return super().limit(*args, **kwargs)
+
+
 # 创建 Limiter 实例，使用客户端 IP 作为限流 key
-limiter = Limiter(key_func=get_remote_address)
+limiter = _DevModeAwareLimiter(key_func=get_remote_address)
 
 # Per-IP semaphores for concurrency control
 _ip_semaphores: dict[str, asyncio.Semaphore] = defaultdict(

@@ -7,23 +7,25 @@ test.describe('Task management', () => {
     createTask({ task_id: 2, label: 'Private Task', visibility: 'private', user_id: 1 }),
   ];
 
-  test.beforeEach(async ({ auth, page }) => {
+  test.beforeEach(async ({ page }) => {
     await page.route('**/api/tasks', async (route) => {
       await route.fulfill({ json: { tasks: mockTasks } });
     });
-    await auth.loginViaEmail('test@xener.dev');
   });
 
-  test('@smoke should display task list on main page after login', async ({ page }) => {
+  test('@smoke should display task list on main page after login', async ({ page, auth }) => {
+    await auth.loginViaEmail('e2e-tasks-1@xener.dev');
     await expect(page.getByTestId('task-cards')).toBeVisible();
   });
 
-  test('should open submit task modal when submit button clicked', async ({ page }) => {
+  test('should open submit task modal when submit button clicked', async ({ page, auth }) => {
+    await auth.loginViaEmail('e2e-tasks-2@xener.dev');
     await page.getByTestId('submit-task-btn').click();
     await expect(page.getByText('Submit New Task')).toBeVisible();
   });
 
-  test('should show visibility toggle for logged-in user in submit form', async ({ page }) => {
+  test('should show visibility toggle for logged-in user in submit form', async ({ page, auth }) => {
+    await auth.loginViaEmail('e2e-tasks-3@xener.dev');
     await page.getByTestId('submit-task-btn').click();
     await expect(page.getByText('Submit New Task')).toBeVisible();
 
@@ -31,7 +33,8 @@ test.describe('Task management', () => {
     await expect(page.getByTestId('visibility-switch')).toBeVisible();
   });
 
-  test('should show public tasks sorted before private tasks', async ({ page }) => {
+  test('should show public tasks sorted before private tasks', async ({ page, auth }) => {
+    await auth.loginViaEmail('e2e-tasks-4@xener.dev');
     // Task cards should render public tasks first
     const firstCard = page.getByTestId('task-card').first();
     await expect(firstCard).toBeVisible();
@@ -50,14 +53,16 @@ test.describe('Task management', () => {
     await expect(page.getByTestId('submit-visibility-section')).not.toBeVisible();
   });
 
-  test('should show visibility toggle for logged-in user in submit form (12.11-AC3)', async ({ page }) => {
+  test('should show visibility toggle for logged-in user in submit form (12.11-AC3)', async ({ page, auth }) => {
+    await auth.loginViaEmail('e2e-tasks-5@xener.dev');
     await page.getByTestId('submit-task-btn').click();
     await expect(page.getByTestId('submit-visibility-section')).toBeVisible();
     await expect(page.getByTestId('submit-visibility-switch')).toBeVisible();
   });
 
   // --- 12.11-AC4: private→public 确认弹窗 ---
-  test('should show confirmation dialog when toggling visibility to public in submit form (12.11-AC4)', async ({ page }) => {
+  test('should show confirmation dialog when toggling visibility to public in submit form (12.11-AC4)', async ({ page, auth }) => {
+    await auth.loginViaEmail('e2e-tasks-6@xener.dev');
     await page.getByTestId('submit-task-btn').click();
     await expect(page.getByTestId('submit-visibility-section')).toBeVisible();
 

@@ -81,11 +81,14 @@ class UserService:
 
     async def check_and_set_rate_limit(self, email: str) -> bool:
         """原子检查并获取发送锁（SET NX，10s 短锁）。
+        DEV_MODE=true 时直接返回 True。
 
         Returns True 表示获取锁成功（允许发送），False 表示已被限制。
         若当前锁不存在则设为 10s TTL；SMTP 成功后由 set_rate_limit 扩展至 60s。
         SMTP 失败时锁在 10s 后自动过期，允许用户重试。
         """
+        if settings.dev_mode:
+            return True
         r = get_redis()
         if r is None:
             raise RuntimeError("Redis unavailable")
@@ -170,7 +173,10 @@ class UserService:
             logger.warning("Attempt to blacklist invalid/expired token")
 
     async def verify_admin_password(self, password: str) -> bool:
-        """bcrypt 比对管理员密码（异步执行避免阻塞事件循环）。"""
+        """bcrypt 比对管理员密码（异步执行避免阻塞事件循环）。
+        DEV_MODE=true 时直接比对固定值 "000000"。"""
+        if settings.dev_mode:
+            return password == "000000"
         if not settings.admin_password_hash:
             return False
         try:
@@ -183,7 +189,9 @@ class UserService:
             return False
 
     async def check_and_increment_login_attempt(self, email: str) -> bool:
-        """原子检查并递增登录尝试次数（60s TTL）。返回 True = 允许。"""
+        """原子检查并递增登录尝试次数（60s TTL）。DEV_MODE=true 时直接返回 True。"""
+        if settings.dev_mode:
+            return True
         redis_client = get_redis()
         if redis_client is None:
             return True

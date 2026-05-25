@@ -1,14 +1,14 @@
 import { test, expect } from './support/fixtures';
 
-test.describe('Admin page (Epic 12 / Phase 3)', () => {
+test.describe.serial('Admin page (Epic 12 / Phase 3)', () => {
   test('@smoke admin user should see admin page after login', async ({ page, auth }) => {
-    await auth.loginViaEmail('admin@xener.dev');
+    await auth.loginViaEmail('1718600332@qq.com');
 
     await expect(page.getByTestId('admin-page')).toBeVisible();
   });
 
   test('@regression admin page should show management cards', async ({ page, auth }) => {
-    await auth.loginViaEmail('admin@xener.dev');
+    await auth.loginViaEmail('1718600332@qq.com');
 
     await expect(page.getByTestId('admin-page')).toBeVisible();
     await expect(page.getByTestId('admin-card-status')).toBeVisible();

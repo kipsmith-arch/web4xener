@@ -88,20 +88,23 @@ class TestIsAdminEmail:
 class TestGenerateCode:
     def test_code_is_6_digits(self):
         svc = UserService()
-        code = svc.generate_code()
+        with patch.object(settings, "dev_mode", False):
+            code = svc.generate_code()
         assert len(code) == 6
         assert code.isdigit()
 
     def test_code_in_range(self):
         svc = UserService()
-        for _ in range(100):
-            code = svc.generate_code()
-            assert 100000 <= int(code) <= 999999
+        with patch.object(settings, "dev_mode", False):
+            for _ in range(100):
+                code = svc.generate_code()
+                assert 100000 <= int(code) <= 999999
 
     def test_generate_code_randomness(self):
         """连续调用产生的验证码应不同"""
         svc = UserService()
-        codes = [svc.generate_code() for _ in range(100)]
+        with patch.object(settings, "dev_mode", False):
+            codes = [svc.generate_code() for _ in range(100)]
         # 100 次调用中至少应有 50 个不同的值
         assert len(set(codes)) >= 50
 
@@ -113,7 +116,10 @@ class TestCheckAndSetRateLimit:
         mock_redis = AsyncMock()
         mock_redis.set.return_value = True  # SET NX 成功
 
-        with patch("backend.services.user_service.get_redis", return_value=mock_redis):
+        with (
+            patch("backend.services.user_service.get_redis", return_value=mock_redis),
+            patch.object(settings, "dev_mode", False),
+        ):
             result = await svc.check_and_set_rate_limit("test@example.com")
             assert result is True
             mock_redis.set.assert_called_once_with(
@@ -126,14 +132,20 @@ class TestCheckAndSetRateLimit:
         mock_redis = AsyncMock()
         mock_redis.set.return_value = None  # SET NX 失败（key 已存在）
 
-        with patch("backend.services.user_service.get_redis", return_value=mock_redis):
+        with (
+            patch("backend.services.user_service.get_redis", return_value=mock_redis),
+            patch.object(settings, "dev_mode", False),
+        ):
             result = await svc.check_and_set_rate_limit("test@example.com")
             assert result is False
 
     @pytest.mark.asyncio
     async def test_redis_unavailable_raises(self):
         svc = UserService()
-        with patch("backend.services.user_service.get_redis", return_value=None):
+        with (
+            patch("backend.services.user_service.get_redis", return_value=None),
+            patch.object(settings, "dev_mode", False),
+        ):
             with pytest.raises(RuntimeError, match="Redis unavailable"):
                 await svc.check_and_set_rate_limit("test@example.com")
 
@@ -317,7 +329,10 @@ class TestVerifyAdminPassword:
         password = "admin123"
         hashed = bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
 
-        with patch.object(settings, "admin_password_hash", hashed):
+        with (
+            patch.object(settings, "admin_password_hash", hashed),
+            patch.object(settings, "dev_mode", False),
+        ):
             assert await svc.verify_admin_password(password) is True
 
     @pytest.mark.asyncio
