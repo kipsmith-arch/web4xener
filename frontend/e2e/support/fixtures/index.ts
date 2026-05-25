@@ -1,6 +1,6 @@
 import { test as base } from '@playwright/test';
-import { AuthFixture } from '../support/helpers/auth';
-import { ApiClient } from '../support/helpers/api-client';
+import { AuthFixture } from '../helpers/auth';
+import { ApiClient } from '../helpers/api-client';
 
 /**
  * Extended fixtures for Xener E2E tests.

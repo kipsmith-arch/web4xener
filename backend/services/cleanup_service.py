@@ -8,7 +8,7 @@ from datetime import datetime, timedelta
 from sqlalchemy import select
 
 from backend.core.config import settings
-from backend.core.database import AsyncSessionLocal, get_redis
+from backend.core.database import _get_async_session_local, get_redis
 from backend.models.task import Task
 from backend.models.user import User
 from backend.services.email_service import email_service
@@ -47,7 +47,7 @@ class CleanupService:
     async def _run_once(self):
         """单次清理扫描：清理过期 + 发送通知（分批处理防 OOM）"""
         expired = []
-        async with AsyncSessionLocal() as db:
+        async with _get_async_session_local()() as db:
             cutoff = datetime.utcnow() - timedelta(days=self._EXPIRY_DAYS)
 
             offset = 0
@@ -79,7 +79,7 @@ class CleanupService:
         # 清理工作区文件（commit 之后，数据库已标记，文件残留不影响）
         if expired:
             # 批量重查状态：防止 SELECT→commit 期间状态变更
-            async with AsyncSessionLocal() as check_db:
+            async with _get_async_session_local()() as check_db:
                 current_result = await check_db.execute(
                     select(Task).where(Task.id.in_([t.id for t in expired]))
                 )
@@ -125,7 +125,7 @@ class CleanupService:
         notify_tasks = []
         owner_ids = set()
 
-        async with AsyncSessionLocal() as db:
+        async with _get_async_session_local()() as db:
             offset = 0
             while True:
                 result = await db.execute(
@@ -155,7 +155,7 @@ class CleanupService:
         # 批量预取用户
         users_map = {}
         if owner_ids:
-            async with AsyncSessionLocal() as db:
+            async with _get_async_session_local()() as db:
                 users_result = await db.execute(
                     select(User).where(User.id.in_(owner_ids))
                 )

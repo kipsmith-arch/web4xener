@@ -250,6 +250,7 @@ async function handleLogin() {
     emit('login-success', user)
     emit('update:visible', false)
   } catch (err) {
+    console.error('Login failed:', err)
     error.value = getErrorMessage(err)
   } finally {
     loading.value = false

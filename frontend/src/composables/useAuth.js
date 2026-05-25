@@ -14,7 +14,7 @@ export function useAuth() {
 
   async function login(email, code) {
     const response = await authApi.login(email, code)
-    const { token, user } = response.data.data
+    const { token, user } = response.data
     localStorage.setItem('xener_token', token)
     currentUser.value = user
     return user

@@ -21,9 +21,10 @@ from backend.api.routes import auth
 from backend.api.routes import public_file
 from backend.core.xener_engine import get_xener_engine
 from backend.core.config import settings
-from backend.core.database import init_db, init_redis, close_db, close_redis, migrate_yaml_tasks_to_db, AsyncSessionLocal
+from backend.core.database import init_db, init_redis, close_db, close_redis, migrate_yaml_tasks_to_db, _get_async_session_local
 from backend.models.task import Task
 from backend.services.scheduler import task_runner
+from backend.services.scheduler.task_runner import _ACTIVE_STATUSES
 from backend.services.cleanup_service import cleanup_service
 from backend.middleware.rate_limit import limiter, rate_limit_exceeded_handler, ConcurrencyLimitExceeded, concurrency_limit_exceeded_handler
 from backend.middleware.timeout import TimeoutMiddleware
@@ -60,13 +61,13 @@ async def lifespan(app: FastAPI):
     await migrate_yaml_tasks_to_db()
 
     # === 队列重建：PG 查询 ===
-    _active_statuses = task_runner._ACTIVE_STATUSES
+    _active_statuses = _ACTIVE_STATUSES
     pg_labels = set()
     yaml_labels = set()
 
     # Phase 1: PG 查询
     try:
-        async with AsyncSessionLocal() as db:
+        async with _get_async_session_local()() as db:
             result = await db.execute(
                 select(Task).where(
                     Task.status.in_(_active_statuses),
