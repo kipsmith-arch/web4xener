@@ -6,6 +6,7 @@ from backend.services.email_service import EmailService
 
 def _make_mock_settings():
     s = MagicMock()
+    s.dev_mode = False
     s.smtp_host = "smtp.test.com"
     s.smtp_port = 587
     s.smtp_user = ""

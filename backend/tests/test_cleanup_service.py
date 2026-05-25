@@ -487,6 +487,7 @@ class TestSendCustomEmail:
     @pytest.fixture
     def mock_settings(self):
         s = MagicMock()
+        s.dev_mode = False
         s.smtp_host = "smtp.test.com"
         s.smtp_port = 587
         s.smtp_user = ""

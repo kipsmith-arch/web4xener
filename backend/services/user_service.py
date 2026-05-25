@@ -65,6 +65,8 @@ class UserService:
 
     def generate_code(self) -> str:
         """生成 6 位密码学安全随机数字验证码"""
+        if settings.dev_mode:
+            return "000000"
         return str(secrets.randbelow(900000) + 100000)
 
     async def store_code(self, email: str, code: str) -> None:

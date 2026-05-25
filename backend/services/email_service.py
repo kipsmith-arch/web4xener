@@ -48,6 +48,9 @@ class EmailService:
 
     async def send_verification_code(self, to_email: str, code: str) -> None:
         """发送 6 位验证码 HTML 邮件"""
+        if settings.dev_mode:
+            logger.info("DEV_MODE: skip sending code %s to %s", code, _mask_email(to_email))
+            return
         html = (
             "<html><body>"
             "<p>您的验证码是：</p>"
@@ -60,6 +63,9 @@ class EmailService:
 
     async def send_custom_email(self, to_email: str, subject: str, html: str) -> None:
         """发送自定义内容的 HTML 邮件（用于过期通知等）"""
+        if settings.dev_mode:
+            logger.info("DEV_MODE: skip sending custom email '%s' to %s", subject, _mask_email(to_email))
+            return
         await self._send_email(to_email, subject, html)
         logger.info("Custom email sent to %s: %s", _mask_email(to_email), subject)
 

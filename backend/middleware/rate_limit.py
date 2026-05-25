@@ -47,6 +47,10 @@ async def concurrency_limit(request: Request):
                 # your logic here
                 pass
     """
+    if settings.dev_mode:
+        yield
+        return
+
     ip = get_remote_address(request)
     semaphore = _ip_semaphores[ip]
 

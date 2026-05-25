@@ -76,6 +76,9 @@ class Settings(BaseSettings):
     admin_emails: str = ""               # 逗号分隔的管理员邮箱列表
     admin_password_hash: str = ""        # bcrypt 哈希的管理员密码
 
+    # 开发模式配置
+    dev_mode: bool = False
+
     # 邮件配置
     smtp_host: str = ""
     smtp_port: int = 587
