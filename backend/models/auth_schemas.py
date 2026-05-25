@@ -5,7 +5,7 @@ from typing import Optional
 
 from pydantic import BaseModel, Field, field_validator
 
-_EMAIL_RE = re.compile(
+EMAIL_RE = re.compile(
     r"^[a-zA-Z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-zA-Z0-9!#$%&'*+/=?^_`{|}~-]+)*"
     r"@[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?)+$"
 )
@@ -23,7 +23,7 @@ class SendCodeRequest(BaseModel):
             raise ValueError("邮箱不能为空")
         if len(v) > 254:
             raise ValueError("邮箱长度不能超过 254 字符")
-        if not _EMAIL_RE.match(v):
+        if not EMAIL_RE.match(v):
             raise ValueError("邮箱格式无效")
         return v.lower()
 
@@ -48,7 +48,7 @@ class LoginRequest(BaseModel):
             raise ValueError("邮箱不能为空")
         if len(v) > 254:
             raise ValueError("邮箱长度不能超过 254 字符")
-        if not _EMAIL_RE.match(v):
+        if not EMAIL_RE.match(v):
             raise ValueError("邮箱格式无效")
         return v.lower()
 

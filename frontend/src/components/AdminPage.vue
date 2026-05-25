@@ -8,9 +8,9 @@ const emit = defineEmits(['go-home'])
 const { isAdmin } = useAuth()
 
 const adminCards = [
-  { icon: Monitor, title: '系统状态' },
-  { icon: User, title: '用户管理' },
-  { icon: Setting, title: '任务管理' },
+  { icon: Monitor, title: '系统状态', testid: 'admin-card-status' },
+  { icon: User, title: '用户管理', testid: 'admin-card-users' },
+  { icon: Setting, title: '任务管理', testid: 'admin-card-tasks' },
 ]
 
 watch(isAdmin, (val) => {
@@ -19,10 +19,10 @@ watch(isAdmin, (val) => {
 </script>
 
 <template>
-  <div class="admin-page">
+  <div class="admin-page" data-testid="admin-page">
     <h2 class="admin-title">管理后台</h2>
     <div class="admin-cards">
-      <el-card v-for="card in adminCards" :key="card.title" class="admin-card">
+      <el-card v-for="card in adminCards" :key="card.title" class="admin-card" :data-testid="card.testid">
         <template #header>
           <div class="admin-card-header">
             <el-icon :size="24"><component :is="card.icon" /></el-icon>

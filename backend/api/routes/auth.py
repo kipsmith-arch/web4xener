@@ -72,20 +72,21 @@ async def send_code(request: Request, body: SendCodeRequest):
             logger.exception("Failed to extend rate limit for admin %s", _mask_email(email))
         return SendCodeResponse(success=True, message="验证码已发送")
 
-    # 4. 普通用户 — 生成验证码 → 发邮件 → 存 Redis → 延长锁至 60s
+    # 4. 普通用户 — 生成验证码 → 存 Redis → 发邮件 → 延长锁至 60s
+    # 先存 Redis 再发邮件：若 SMTP 失败，Redis 中的验证码会在 10min 后自动过期，用户重试即可
     code = user_service.generate_code()
-
-    try:
-        await email_service.send_verification_code(email, code)
-    except Exception:
-        logger.exception("SMTP send failed for %s", _mask_email(email))
-        raise HTTPException(status_code=500, detail="邮件发送失败，请稍后重试")
 
     try:
         await user_service.store_code(email, code)
     except Exception:
         logger.exception("Redis store failed for %s", _mask_email(email))
         raise HTTPException(status_code=500, detail="服务暂不可用")
+
+    try:
+        await email_service.send_verification_code(email, code)
+    except Exception:
+        logger.exception("SMTP send failed for %s", _mask_email(email))
+        raise HTTPException(status_code=500, detail="邮件发送失败，请稍后重试")
 
     try:
         await user_service.set_rate_limit(email)

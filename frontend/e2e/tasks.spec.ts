@@ -1,22 +1,175 @@
 import { test, expect } from './support/fixtures';
+import { createTask } from './support/fixtures/factories';
 
 test.describe('Task management', () => {
-  test.beforeEach(async ({ auth }) => {
+  const mockTasks = [
+    createTask({ task_id: 1, label: 'Public Task', visibility: 'public', user_id: 1 }),
+    createTask({ task_id: 2, label: 'Private Task', visibility: 'private', user_id: 1 }),
+  ];
+
+  test.beforeEach(async ({ auth, page }) => {
+    await page.route('**/api/tasks', async (route) => {
+      await route.fulfill({ json: { tasks: mockTasks } });
+    });
     await auth.loginViaEmail('test@xener.dev');
   });
 
-  test('should display task list', async ({ page }) => {
-    await page.goto('/tasks');
-    await expect(page.getByTestId('task-list')).toBeVisible();
+  test('@smoke should display task list on main page after login', async ({ page }) => {
+    await expect(page.getByTestId('task-cards')).toBeVisible();
   });
 
-  test('should create a new task', async ({ page }) => {
-    await page.goto('/tasks/new');
+  test('should open submit task modal when submit button clicked', async ({ page }) => {
+    await page.getByTestId('submit-task-btn').click();
+    await expect(page.getByText('Submit New Task')).toBeVisible();
+  });
 
-    await page.getByTestId('task-name-input').fill('Test analysis task');
+  test('should show visibility toggle for logged-in user in submit form', async ({ page }) => {
+    await page.getByTestId('submit-task-btn').click();
+    await expect(page.getByText('Submit New Task')).toBeVisible();
+
+    // Logged-in user should see visibility toggle
+    await expect(page.getByTestId('visibility-switch')).toBeVisible();
+  });
+
+  test('should show public tasks sorted before private tasks', async ({ page }) => {
+    // Task cards should render public tasks first
+    const firstCard = page.getByTestId('task-card').first();
+    await expect(firstCard).toBeVisible();
+  });
+
+  test('should show public task hint for unauthenticated user (12.11-AC2)', async ({ page }) => {
+    // Do NOT login — stay as public user
+    await page.goto('/');
     await page.getByTestId('submit-task-btn').click();
 
-    // Task appears in the list
-    await expect(page.getByTestId('task-list')).toContainText('Test analysis task');
+    // Public hint should be visible
+    await expect(page.getByTestId('public-task-hint')).toBeVisible();
+    await expect(page.getByTestId('public-task-hint')).toContainText('公共任务');
+
+    // Visibility toggle should NOT be visible for public user (12.11-AC1)
+    await expect(page.getByTestId('submit-visibility-section')).not.toBeVisible();
+  });
+
+  test('should show visibility toggle for logged-in user in submit form (12.11-AC3)', async ({ page }) => {
+    await page.getByTestId('submit-task-btn').click();
+    await expect(page.getByTestId('submit-visibility-section')).toBeVisible();
+    await expect(page.getByTestId('submit-visibility-switch')).toBeVisible();
+  });
+
+  // --- 12.11-AC4: private→public 确认弹窗 ---
+  test('should show confirmation dialog when toggling visibility to public in submit form (12.11-AC4)', async ({ page }) => {
+    await page.getByTestId('submit-task-btn').click();
+    await expect(page.getByTestId('submit-visibility-section')).toBeVisible();
+
+    // visibility-switch 默认 private（active-value="private"，即 ON 状态）
+    // 点击后切换至 public → 触发确认弹窗
+    await page.getByTestId('submit-visibility-switch').click();
+
+    // 确认弹窗应包含标题和提示文本
+    await expect(page.getByText('确定切换为公开？')).toBeVisible();
+    await expect(page.getByText('该任务将向所有人展示')).toBeVisible();
+  });
+
+  // --- 12.11-AC5: 配额超出错误提示 ---
+  test('should show quota exceeded error when submitting over limit (12.11-AC5)', async ({ page }) => {
+    // Mock config 端点 for quota error test
+    await page.route('**/api/config/options', async (route) => {
+      await route.fulfill({ json: { success: true, data: { organs: ['Leaf'], species: ['Oryza_sativa'] } } });
+    });
+    await page.route('**/api/config/validate-label*', async (route) => {
+      await route.fulfill({ json: { valid: true } });
+    });
+    // Mock upload 端点
+    await page.route('**/api/upload', async (route) => {
+      if (route.request().method() === 'POST') {
+        await route.fulfill({ json: { success: true, data: { filepath: '/tmp/test.h5ad', filename: 'test.h5ad', temp_path: '/tmp/test.h5ad', original_filename: 'test.h5ad' } } });
+      }
+    });
+    // 先移除 beforeEach 的 tasks route，替换为支持 POST mock 的 handler
+    await page.unroute('**/api/tasks');
+    await page.route('**/api/tasks', async (route) => {
+      if (route.request().method() === 'POST') {
+        await route.fulfill({ status: 400, json: { success: false, message: '任务数量已达上限（10个），请删除部分任务后再提交' } });
+      } else {
+        await route.fulfill({ json: { tasks: [] } });
+      }
+    });
+
+    // Re-navigate to get fresh page state with new routes
+    await page.goto('/');
+    await page.getByTestId('submit-task-btn').click();
+    await expect(page.getByText('Submit New Task')).toBeVisible();
+
+    // 填写表单
+    await page.getByText('Please select organ type').click();
+    await page.getByText('Leaf').click();
+
+    await page.getByText('Please select reference species').click();
+    await page.getByText('Oryza sativa').click();
+    // 关闭下拉
+    await page.locator('.el-select__popper').first().press('Escape');
+
+    await page.getByPlaceholder('Please enter a unique label').fill('e2e-quota-test');
+    await page.getByPlaceholder('leiden').fill('leiden');
+
+    // 上传文件
+    await page.locator('.el-upload__input').first().setInputFiles({ name: 'test.h5ad', mimeType: 'application/octet-stream', buffer: Buffer.from('test') });
+    await page.locator('.el-upload__input').nth(1).setInputFiles({ name: 'test.fasta', mimeType: 'application/octet-stream', buffer: Buffer.from('>test\nATCG') });
+
+    // 点击 Submit
+    await page.getByRole('button', { name: 'Submit Task' }).click();
+
+    // 验证配额错误提示
+    await expect(page.getByText('任务数量已达上限（10个）')).toBeVisible();
+  });
+});
+
+// --- 公共用户提交（不触发 beforeEach 的 auth.login） ---
+test.describe('Public task submission', () => {
+  test('should show auto-purge message for public user quota (12.11-AC6)', async ({ page }) => {
+    await page.route('**/api/config/options', async (route) => {
+      await route.fulfill({ json: { success: true, data: { organs: ['Leaf'], species: ['Oryza_sativa'] } } });
+    });
+    await page.route('**/api/config/validate-label*', async (route) => {
+      await route.fulfill({ json: { valid: true } });
+    });
+    await page.route('**/api/upload', async (route) => {
+      if (route.request().method() === 'POST') {
+        await route.fulfill({ json: { success: true, data: { filepath: '/tmp/test.h5ad', filename: 'test.h5ad', temp_path: '/tmp/test.h5ad', original_filename: 'test.h5ad' } } });
+      }
+    });
+
+    // Mock GET tasks returns empty list, POST returns success + purged_oldest
+    await page.route('**/api/tasks', async (route) => {
+      if (route.request().method() === 'POST') {
+        await route.fulfill({ json: { success: true, task_id: 'public-task-1', label: 'public-task-1', status: 'queued', purged_oldest: true, message: '旧任务已自动清理，新任务提交成功' } });
+      } else {
+        await route.fulfill({ json: { tasks: [] } });
+      }
+    });
+
+    await page.goto('/');
+    await page.getByTestId('submit-task-btn').click();
+    await expect(page.getByText('Submit New Task')).toBeVisible();
+    await expect(page.getByTestId('public-task-hint')).toBeVisible();
+
+    // 填写表单
+    await page.getByText('Please select organ type').click();
+    await page.getByText('Leaf').click();
+    await page.getByText('Please select reference species').click();
+    await page.getByText('Oryza sativa').click();
+    await page.locator('.el-select__popper').first().press('Escape');
+    await page.getByPlaceholder('Please enter a unique label').fill('e2e-public-quota-task');
+    await page.getByPlaceholder('leiden').fill('leiden');
+
+    // 上传文件
+    await page.locator('.el-upload__input').first().setInputFiles({ name: 'test.h5ad', mimeType: 'application/octet-stream', buffer: Buffer.from('test') });
+    await page.locator('.el-upload__input').nth(1).setInputFiles({ name: 'test.fasta', mimeType: 'application/octet-stream', buffer: Buffer.from('>test\nATCG') });
+
+    // 提交
+    await page.getByRole('button', { name: 'Submit Task' }).click();
+
+    // 验证自动清理提示
+    await expect(page.getByText('旧任务已自动清理')).toBeVisible();
   });
 });

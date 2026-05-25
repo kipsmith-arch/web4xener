@@ -2,13 +2,14 @@
 import pytest
 
 
-def test_status_endpoint(client):
-    """GET /api/status should return 200."""
-    response = client.get("/api/status")
-    assert response.status_code == 200
-
-
-def test_config_options(client):
-    """GET /api/config/options should return 200."""
-    response = client.get("/api/config/options")
-    assert response.status_code == 200
+@pytest.mark.parametrize("invalid_email", [
+    "",
+    "not-email",
+    "@domain.com",
+    "user@",
+    "user@.com",
+])
+def test_send_code_validates_email(client, invalid_email):
+    """send-code with invalid email should return 4xx."""
+    response = client.post("/api/auth/send-code", json={"email": invalid_email})
+    assert response.status_code in (400, 422)

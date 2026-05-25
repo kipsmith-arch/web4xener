@@ -66,7 +66,7 @@ class TaskService:
             logger.error(f"验证标签失败: {e}")
             return False, "验证失败"
 
-    def create_task(
+    async def create_task(
         self,
         request: TaskSubmitRequest,
         user: Optional[User] = None,
@@ -103,10 +103,10 @@ class TaskService:
 
             user_data_dir = settings.get_user_data_dir()
             workspace_path = user_data_dir / label
-            workspace_path.mkdir(parents=True, exist_ok=True)
+            await asyncio.to_thread(workspace_path.mkdir, parents=True, exist_ok=True)
 
             output_dir = workspace_path / "output"
-            output_dir.mkdir(parents=True, exist_ok=True)
+            await asyncio.to_thread(output_dir.mkdir, parents=True, exist_ok=True)
 
             h5ad_filename = f"{label}.h5ad"
             h5ad_dest = workspace_path / h5ad_filename
@@ -117,23 +117,23 @@ class TaskService:
             h5ad_temp = Path(request.h5ad_temp_path).resolve()
             fasta_temp = Path(request.fasta_temp_path).resolve()
 
-            shutil.copy2(h5ad_temp, h5ad_dest)
+            await asyncio.to_thread(shutil.copy2, h5ad_temp, h5ad_dest)
             logger.info(f"Copied h5ad from {h5ad_temp} to {h5ad_dest}")
 
             # 备份原始h5ad文件为 {task_id}_raw.h5ad
             raw_h5ad_dest = workspace_path / f"{label}_raw.h5ad"
-            shutil.copy2(h5ad_dest, raw_h5ad_dest)
+            await asyncio.to_thread(shutil.copy2, h5ad_dest, raw_h5ad_dest)
             logger.info(f"Backed up raw h5ad to {raw_h5ad_dest}")
 
-            shutil.copy2(fasta_temp, fasta_dest)
+            await asyncio.to_thread(shutil.copy2, fasta_temp, fasta_dest)
             logger.info(f"Copied fasta from {fasta_temp} to {fasta_dest}")
 
             try:
                 if h5ad_temp.exists():
-                    h5ad_temp.unlink()
+                    await asyncio.to_thread(h5ad_temp.unlink)
                     logger.info(f"Cleaned up temp file: {h5ad_temp}")
                 if fasta_temp.exists():
-                    fasta_temp.unlink()
+                    await asyncio.to_thread(fasta_temp.unlink)
                     logger.info(f"Cleaned up temp file: {fasta_temp}")
             except Exception as e:
                 logger.warning(f"Failed to cleanup temp files: {e}")
@@ -154,13 +154,14 @@ class TaskService:
             )
 
             config_path = workspace_path / "data_info.yaml"
-            with open(config_path, 'w', encoding='utf-8') as f:
-                yaml.dump(
+            await asyncio.to_thread(
+                lambda: yaml.dump(
                     task_info.model_dump(exclude={'user_id', 'visibility'}),
-                    f,
+                    open(config_path, 'w', encoding='utf-8'),
                     default_flow_style=False,
                     allow_unicode=True
                 )
+            )
             logger.info(f"Created config file: {config_path}")
 
             success, queue_msg = task_runner.enqueue(label)
@@ -209,7 +210,7 @@ class TaskService:
                     model_species=request.model_species,
                     cluster_key=request.cluster_key,
                     status="queued",
-                    submit_time=datetime.now(timezone.utc),
+                    submit_time=datetime.now(timezone.utc).replace(tzinfo=None),
                     outdir=f"{label}/output",
                     non_model_fasta=f"{label}/{fasta_filename}",
                     non_model_h5ad=f"{label}/{label}.h5ad",
@@ -221,7 +222,7 @@ class TaskService:
                     user_id=user_id,
                     visibility=visibility,
                     status="queued",
-                    submit_time=datetime.now(timezone.utc),
+                    submit_time=datetime.now(timezone.utc).replace(tzinfo=None),
                 )
 
             db.add(task)
@@ -233,6 +234,10 @@ class TaskService:
                 except Exception:
                     logger.warning(f"rollback failed after IntegrityError for {label}")
                 logger.info(f"Task record for {label} already exists, skipping")
+            except Exception:
+                await db.rollback()
+                logger.error(f"Unexpected DB error creating task record for {label}")
+                raise
 
     async def get_task_by_label(self, label: str) -> Optional[Task]:
         """按 label 查询 PostgreSQL tasks 表，未命中返回 None。"""

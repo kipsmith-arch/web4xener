@@ -10,27 +10,41 @@ export class AuthFixture {
   ) {}
 
   /**
-   * Log in via the email verification flow.
+   * Log in via the email verification flow using the app's modal.
    * Asserts success and returns the obtained token.
    */
   async loginViaEmail(email: string): Promise<string> {
-    await this.page.goto('/login');
+    await this.page.goto('/');
+    await this.page.getByTestId('login-trigger').click();
+    await this.page.getByTestId('email-input').waitFor({ state: 'visible' });
     await this.page.getByTestId('email-input').fill(email);
     await this.page.getByTestId('send-code-btn').click();
+    await this.page.waitForResponse('**/api/auth/send-code');
 
-    // Wait for code input to appear (real flow: extract from email/console)
-    await this.page.getByTestId('code-input').waitFor({ state: 'visible' });
-    await this.page.getByTestId('code-input').fill('123456');
-    await this.page.getByTestId('verify-code-btn').click();
+    for (let i = 0; i < 6; i++) {
+      await this.page.getByTestId(`code-input-${i}`).fill(String(i + 1));
+    }
 
-    // Wait for redirect after successful login
-    await this.page.waitForURL(/\/dashboard|\/tasks/);
+    await this.page.getByTestId('login-btn').click();
+    await this.page.waitForResponse('**/api/auth/login');
+
+    // Wait for modal to close — user-email visible confirms login
+    await this.page.getByTestId('user-email').waitFor({ state: 'visible' });
     return this._extractToken();
   }
 
+  /**
+   * Log in as admin using the email verification flow.
+   * Uses admin-specific email for backend role detection.
+   */
+  async loginAsAdmin(email = 'admin@xener.dev'): Promise<string> {
+    return this.loginViaEmail(email);
+  }
+
   async logout(): Promise<void> {
-    await this.page.goto('/logout');
-    await this.page.waitForURL('/login');
+    await this.page.getByTestId('logout-btn').click();
+    await this.page.waitForResponse('**/api/auth/logout');
+    await this.page.getByTestId('login-trigger').waitFor({ state: 'visible' });
   }
 
   private async _extractToken(): Promise<string> {

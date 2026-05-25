@@ -28,6 +28,7 @@ class TaskSubmitResponse(BaseModel):
     status: Optional[str] = None
     message: str
     data: Optional[dict] = None
+    purged_oldest: bool = Field(default=False, description="是否因公共配额超限自动清理了最旧任务")
 
 
 class TaskInfo(BaseModel):

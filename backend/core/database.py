@@ -5,7 +5,6 @@
 """
 import json
 import logging
-import sys
 from datetime import datetime
 from typing import Optional
 
@@ -80,8 +79,7 @@ async def init_db():
     global _engine, _AsyncSessionLocal, engine, AsyncSessionLocal
 
     if not settings.database_url:
-        logger.error("DATABASE_URL not configured, exiting")
-        sys.exit(1)
+        raise RuntimeError("DATABASE_URL not configured")
 
     _engine = create_async_engine(
         settings.database_url,
@@ -102,8 +100,7 @@ async def init_db():
         async with _engine.begin() as conn:
             await conn.execute(text("SELECT 1"))
     except Exception as e:
-        logger.error(f"Database connection failed: {e}")
-        sys.exit(1)
+        raise RuntimeError(f"Database connection failed: {e}") from e
 
     # 导入所有模型，确保 create_all 发现它们
     import backend.models.user  # noqa: F401

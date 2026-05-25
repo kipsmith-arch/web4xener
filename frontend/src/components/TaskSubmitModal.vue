@@ -96,7 +96,7 @@
       </div>
 
       <!-- 可见性 toggle：仅登录用户可见 -->
-      <div v-if="isLoggedIn" class="form-section">
+      <div v-if="isLoggedIn" class="form-section" data-testid="submit-visibility-section">
         <div class="section-title">Visibility</div>
         <div class="visibility-toggle">
           <span class="visibility-label">可见性:</span>
@@ -106,6 +106,7 @@
             inactive-value="public"
             active-color="#1E3A5F"
             inactive-color="#CBD5E0"
+            data-testid="submit-visibility-switch"
             @change="handleVisibilityChange"
           />
           <span class="visibility-text">
@@ -117,7 +118,7 @@
 
     <template #footer>
       <span class="dialog-footer">
-        <div v-if="!isLoggedIn" class="public-hint">
+        <div v-if="!isLoggedIn" class="public-hint" data-testid="public-task-hint">
           未登录状态下提交的任务为公共任务，无需登录即可提交
         </div>
         <el-button @click="handleClose">Cancel</el-button>
@@ -194,15 +195,6 @@ const loadingOptions = ref(false)
 const validatingLabel = ref(false)
 let labelValidateTimer = null
 
-const ALLOWED_SPECIES = [
-  'arabidopsis_thaliana', 'zea_mays', 'glycine_max', 'oryza_sativa',
-  'solanum_lycopersicum', 'nicotiana_tabacum', 'triticum_aestivum',
-  'populus_alba_var_pyramidalis', 'gossypium_bickii', 'medicago_truncatula',
-  'manihot_esculenta', 'catharanthus_roseus', 'fragaria_vesca', 'brassica_rapa',
-  'populus_alba_x_populus_glandulosa', 'nicotiana_attenuata', 'gossypium_hirsutum',
-  'bombax_ceiba'
-]
-
 async function loadConfigOptions() {
   loadingOptions.value = true
   try {
@@ -212,11 +204,7 @@ async function loadConfigOptions() {
       organOptions.value = (response.data.organs || []).filter(
         organ => organ.toLowerCase() !== 'unknown'
       )
-      // Filter species to allowed list (case-insensitive)
-      const allowedLower = ALLOWED_SPECIES.map(s => s.toLowerCase())
-      speciesOptions.value = (response.data.species || []).filter(
-        species => allowedLower.includes(species.toLowerCase())
-      )
+      speciesOptions.value = response.data.species || []
     }
   } catch (error) {
     console.error('Failed to load config options:', error)
@@ -375,7 +363,12 @@ async function handleSubmit() {
       })
     }
 
-    ElMessage.success('Task submitted successfully')
+    // AC6: 公共用户超限时自动清理了最旧任务
+    if (taskResponse.purged_oldest) {
+      ElMessage.success('旧任务已自动清理，新任务提交成功')
+    } else {
+      ElMessage.success('Task submitted successfully')
+    }
     emit('submit')
     handleClose()
   } catch (error) {

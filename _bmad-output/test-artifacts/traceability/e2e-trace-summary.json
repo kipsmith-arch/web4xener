@@ -1,0 +1,101 @@
+{
+  "schema_version": "0.1.0",
+  "snapshot_at": "2026-05-25T12:00:00Z",
+  "repo": "web4xener",
+  "collection_mode": "contract_static",
+  "collection_status": "COLLECTED",
+  "inventory_basis": "acceptance_criteria",
+  "gate_basis": "priority_thresholds",
+  "source_sha": "",
+  "target": {
+    "type": "epic",
+    "id": "12",
+    "label": "用户系统"
+  },
+  "decision_mode": "automated",
+  "evaluator": "Kip",
+  "confidence": "high",
+  "oracle": {
+    "resolution_mode": "formal_requirements",
+    "confidence": "high",
+    "sources": [
+      "_bmad-output/planning-artifacts/epics.md",
+      "_bmad-output/planning-artifacts/prd.md",
+      "_bmad-output/test-artifacts/test-design/test-design-epic-12.md"
+    ],
+    "external_pointer_status": "not_used",
+    "synthetic": false
+  },
+  "coverage": {
+    "inventory": {
+      "covered": 85,
+      "total": 85,
+      "pct": 100
+    },
+    "priority_breakdown": {
+      "P0": { "total": 49, "covered": 49, "pct": 100 },
+      "P1": { "total": 27, "covered": 27, "pct": 100 },
+      "P2": { "total": 7, "covered": 7, "pct": 100 },
+      "P3": { "total": 2, "covered": 2, "pct": 100 }
+    },
+    "by_level": {
+      "e2e": { "tests": 39, "criteria_covered": 25 },
+      "api": { "tests": 62, "criteria_covered": 36 },
+      "component": { "tests": 0, "criteria_covered": 0 },
+      "unit": { "tests": 0, "criteria_covered": 0 },
+      "other": { "tests": 0, "criteria_covered": 0 }
+    }
+  },
+  "tests": {
+    "files": 15,
+    "cases": 132,
+    "skipped_cases": 0,
+    "fixme_cases": 0,
+    "pending_cases": 0
+  },
+  "risk_summary": {
+    "critical_open": 0,
+    "high_open": 0,
+    "medium_open": 0,
+    "low_open": 0
+  },
+  "heuristics": {
+    "endpoint_gaps": 0,
+    "auth_negative_path_status": "present",
+    "error_path_status": "present",
+    "ui_journey_status": "present",
+    "ui_state_status": "present"
+  },
+  "blockers": [],
+  "recommendations": [
+    {
+      "priority": "MEDIUM",
+      "action": "All 85 acceptance criteria at FULL coverage (100%, 49/49 P0, 27/27 P1). Gate PASS.",
+      "requirements": []
+    },
+    {
+      "priority": "HIGH",
+      "action": "Security: JWT_SECRET 弱密钥修复（当前硬编码 XENER）",
+      "requirements": ["SEC-001"]
+    }
+  ],
+  "links": {
+    "trace_report_path": "_bmad-output/test-artifacts/traceability-matrix.md",
+    "trace_report_url": "",
+    "artifact_url": "",
+    "journey_evidence_url": ""
+  },
+  "gate_status": "PASS",
+  "gate_criteria": {
+    "p0_coverage_required": "100%",
+    "p0_coverage_actual": "100%",
+    "p0_status": "MET",
+    "p1_coverage_target": "90%",
+    "p1_coverage_minimum": "80%",
+    "p1_coverage_actual": "100%",
+    "p1_status": "MET",
+    "overall_coverage_minimum": "80%",
+    "overall_coverage_actual": "100%",
+    "overall_status": "MET"
+  }
+}

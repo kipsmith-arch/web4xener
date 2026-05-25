@@ -381,6 +381,39 @@ class TestGetOrCreateUser:
         assert result.email == "new@example.com"
         assert result.is_admin is False
 
+    @pytest.mark.asyncio
+    async def test_concurrent_create_integrity_error(self):
+        """并发创建时 IntegrityError → 回滚后重查，返回并发插入的用户"""
+        from sqlalchemy.exc import IntegrityError
+
+        svc = UserService()
+        mock_db = MagicMock()
+        mock_db.add = MagicMock()
+        mock_db.refresh = AsyncMock()
+
+        existing_user = MagicMock(spec=User)
+        existing_user.email = "race@example.com"
+
+        # 第一次 execute 返回 None（用户不存在），第二次返回并发插入的用户
+        first_result = MagicMock()
+        first_result.scalar_one_or_none.return_value = None
+        second_result = MagicMock()
+        second_result.scalar_one_or_none.return_value = existing_user
+        mock_db.execute = AsyncMock(side_effect=[first_result, second_result])
+
+        # commit 第一次抛 IntegrityError（并发插入），第二次成功
+        mock_db.commit = AsyncMock(
+            side_effect=[IntegrityError("", "", ""), None]
+        )
+        mock_db.rollback = AsyncMock()
+
+        result = await svc.get_or_create_user(mock_db, "race@example.com")
+
+        assert result is existing_user
+        assert mock_db.execute.call_count == 2
+        assert mock_db.commit.call_count == 2
+        mock_db.rollback.assert_called_once()
+
 
 class TestCheckLoginRateLimit:
     @pytest.mark.asyncio

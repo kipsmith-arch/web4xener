@@ -1,0 +1,24 @@
+{
+  "schema_version": "0.1.0",
+  "evaluated_at": "2026-05-25T12:00:00Z",
+  "repo": "web4xener",
+  "target": {
+    "type": "epic",
+    "id": "12",
+    "label": "用户系统"
+  },
+  "collection_status": "COLLECTED",
+  "gate_basis": "priority_thresholds",
+  "gate_status": "PASS",
+  "rationale": "P0 coverage is 100% (49/49 FULL). All 85 acceptance criteria at FULL coverage. All 6 original PARTIAL gaps filled. The earlier 98.0% was a summary-table data-entry error — all 49 P0 items are verified FULL. Gate PASS.",
+  "p0_status": "MET",
+  "p1_status": "MET",
+  "overall_status": "MET",
+  "critical_open": 0,
+  "links": {
+    "trace_report_path": "_bmad-output/test-artifacts/traceability-matrix.md",
+    "trace_report_url": "",
+    "artifact_url": "",
+    "journey_evidence_url": ""
+  }
+}

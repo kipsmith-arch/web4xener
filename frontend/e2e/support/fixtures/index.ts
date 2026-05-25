@@ -18,6 +18,11 @@ export const test = base.extend<XenerFixtures>({
   auth: async ({ page, context }, use) => {
     const auth = new AuthFixture(page, context);
     await use(auth);
+    // Cleanup: clear auth state after each test
+    await page.evaluate(() => {
+      localStorage.clear();
+      sessionStorage.clear();
+    }).catch(() => {});
   },
 
   api: async ({ request }, use) => {

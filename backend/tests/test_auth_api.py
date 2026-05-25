@@ -185,8 +185,8 @@ class TestSendCodeApi:
 
         assert response.status_code == 500
         assert response.json()["detail"] == "邮件发送失败，请稍后重试"
-        # SMTP 失败后不应存储验证码，不应设置频率限制
-        mock_store.assert_not_called()
+        # SMTP 失败时验证码已存储（store_code 先于 send_email），但不应延长频率限制
+        mock_store.assert_called_once()
         mock_set_rate.assert_not_called()
 
     def test_redis_unavailable(self, client):

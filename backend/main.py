@@ -49,7 +49,13 @@ async def lifespan(app: FastAPI):
     USER_DATA_DIR.mkdir(exist_ok=True)
     logger.info(f"Application started, user_data directory: {USER_DATA_DIR}")
 
-    await init_db()
+    try:
+        await init_db()
+    except RuntimeError as e:
+        logger.critical(f"Database initialization failed: {e}")
+        import sys
+        sys.exit(1)
+
     await init_redis()
     await migrate_yaml_tasks_to_db()
 

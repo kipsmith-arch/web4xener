@@ -2,7 +2,6 @@
 import asyncio
 import hashlib
 import logging
-import re
 import secrets
 from datetime import datetime, timedelta
 
@@ -16,11 +15,7 @@ from backend.models.user import User
 
 logger = logging.getLogger(__name__)
 
-# 邮箱本地部分：不能以点开头/结尾，不能有连续点
-_EMAIL_RE = re.compile(
-    r"^[a-zA-Z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-zA-Z0-9!#$%&'*+/=?^_`{|}~-]+)*"
-    r"@[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?)+$"
-)
+from backend.models.auth_schemas import EMAIL_RE
 
 # 缓存管理员邮箱列表（模块加载时解析一次）
 _ADMIN_EMAILS_CACHE: set[str] | None = None
@@ -57,7 +52,7 @@ class UserService:
         """基本邮箱格式校验"""
         if not email or len(email) > 254:
             return False
-        return bool(_EMAIL_RE.match(email))
+        return bool(EMAIL_RE.match(email))
 
     def is_admin_email(self, email: str) -> bool:
         """检查邮箱是否属于管理员配置。大小写不敏感。"""

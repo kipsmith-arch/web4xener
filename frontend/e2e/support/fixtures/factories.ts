@@ -6,8 +6,14 @@ export interface UserData {
 }
 
 export interface TaskData {
-  name: string;
-  description: string;
+  task_id: number;
+  label: string;
+  status: string;
+  visibility: string;
+  user_id: number;
+  submitTime: string;
+  organ: string;
+  model_species: string[];
 }
 
 /**
@@ -25,9 +31,19 @@ export function createUser(overrides?: Partial<UserData>): UserData {
  * Create realistic task data for tests.
  */
 export function createTask(overrides?: Partial<TaskData>): TaskData {
+  const now = new Date();
   return {
-    name: `Test task ${faker.lorem.words(3)}`,
-    description: faker.lorem.sentence(),
+    task_id: faker.number.int({ min: 100, max: 99999 }),
+    label: `Test task ${faker.lorem.words(2)}`,
+    status: 'finished',
+    visibility: 'public',
+    user_id: 1,
+    submitTime: now.toISOString(),
+    organ: faker.helpers.arrayElement(['leaf', 'root', 'stem', 'flower']),
+    model_species: faker.helpers.arrayElements(
+      ['arabidopsis_thaliana', 'zea_mays', 'glycine_max', 'oryza_sativa'],
+      { min: 1, max: 2 },
+    ),
     ...overrides,
   };
 }

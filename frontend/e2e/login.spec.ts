@@ -1,16 +1,228 @@
 import { test, expect } from './support/fixtures';
+import { createUser } from './support/fixtures/factories';
 
-test.describe('Login flow', () => {
-  test('should show login page and send verification code', async ({ page }) => {
-    await page.goto('/login');
-
-    // Page renders with key elements
-    await expect(page.getByTestId('email-input')).toBeVisible();
-    await expect(page.getByTestId('send-code-btn')).toBeVisible();
+test.describe('Login flow (Epic 12)', () => {
+  // @smoke
+  test('should show login trigger when unauthenticated', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByTestId('login-trigger')).toBeVisible();
+    await expect(page.getByTestId('login-trigger')).toHaveText('登录');
   });
 
-  test('should navigate to tasks after successful login', async ({ auth }) => {
-    await auth.loginViaEmail('test@xener.dev');
-    await expect(page).toHaveURL(/\/tasks/);
+  // @smoke
+  test('should open login modal when trigger clicked', async ({ page }) => {
+    await page.getByTestId('login-trigger').click();
+    await expect(page.getByTestId('email-input')).toBeVisible();
+    await expect(page.getByTestId('send-code-btn')).toBeVisible();
+    await expect(page.getByTestId('send-code-btn')).toHaveText('发送验证码');
+  });
+
+  test('should accept email and show verification step', async ({ page }) => {
+    await page.getByTestId('login-trigger').click();
+    await page.getByTestId('email-input').fill('test@xener.dev');
+    await page.getByTestId('send-code-btn').click();
+    await page.waitForResponse('**/api/auth/send-code');
+
+    await expect(page.getByTestId('code-input-0')).toBeVisible();
+    await expect(page.getByTestId('login-btn')).toBeVisible();
+  });
+
+  test('should fill all 6 code digits and enable login button', async ({ page }) => {
+    await page.getByTestId('login-trigger').click();
+    await page.getByTestId('email-input').fill('test@xener.dev');
+    await page.getByTestId('send-code-btn').click();
+    await page.waitForResponse('**/api/auth/send-code');
+
+    await page.getByTestId('code-input-0').fill('1');
+    await page.getByTestId('code-input-1').fill('2');
+    await page.getByTestId('code-input-2').fill('3');
+    await page.getByTestId('code-input-3').fill('4');
+    await page.getByTestId('code-input-4').fill('5');
+    await page.getByTestId('code-input-5').fill('6');
+
+    await expect(page.getByTestId('login-btn')).not.toBeDisabled();
+  });
+
+  test('should validate email format before sending code', async ({ page }) => {
+    await page.getByTestId('login-trigger').click();
+    await page.getByTestId('email-input').fill('invalid-email');
+    await page.getByTestId('send-code-btn').click();
+
+    // Front-end validation, no API call made
+    await expect(page.getByTestId('email-error')).toHaveText('邮箱格式无效');
+  });
+
+  test('should show error for empty email', async ({ page }) => {
+    await page.getByTestId('login-trigger').click();
+    await page.getByTestId('email-input').fill('');
+    // send-code-btn should be disabled when email is empty
+    await expect(page.getByTestId('send-code-btn')).toBeDisabled();
+  });
+
+  test('should close modal on overlay click', async ({ page }) => {
+    await page.getByTestId('login-trigger').click();
+    await expect(page.getByTestId('email-input')).toBeVisible();
+
+    await page.getByTestId('login-overlay').click({ position: { x: 10, y: 10 } });
+    await expect(page.getByTestId('email-input')).not.toBeVisible();
+  });
+
+  test('should show error message when verification code is wrong', async ({ page }) => {
+    await page.getByTestId('login-trigger').click();
+    await page.getByTestId('email-input').fill('test@xener.dev');
+
+    // Mock send-code to return success
+    await page.route('**/api/auth/send-code', async (route) => {
+      await route.fulfill({ json: { success: true, message: '验证码已发送' } });
+    });
+    await page.getByTestId('send-code-btn').click();
+    await page.waitForResponse('**/api/auth/send-code');
+
+    // Fill 6-digit code
+    for (let i = 0; i < 6; i++) {
+      await page.getByTestId(`code-input-${i}`).fill(String(i + 1));
+    }
+
+    // Mock login to return 401 with error message
+    await page.route('**/api/auth/login', async (route) => {
+      await route.fulfill({
+        status: 401,
+        json: { success: false, message: '验证码错误或已过期' },
+      });
+    });
+    await page.getByTestId('login-btn').click();
+    await page.waitForResponse('**/api/auth/login');
+
+    await expect(page.getByTestId('login-error')).toHaveText('验证码错误或已过期');
+  });
+
+  test('should complete full login flow end-to-end', async ({ page }) => {
+    await page.getByTestId('login-trigger').click();
+    await page.getByTestId('email-input').fill('test@xener.dev');
+
+    // Mock send-code
+    await page.route('**/api/auth/send-code', async (route) => {
+      await route.fulfill({ json: { success: true, message: '验证码已发送' } });
+    });
+    await page.getByTestId('send-code-btn').click();
+    await page.waitForResponse('**/api/auth/send-code');
+
+    // Fill code
+    for (let i = 0; i < 6; i++) {
+      await page.getByTestId(`code-input-${i}`).fill(String(i + 1));
+    }
+
+    // Mock login to return token + user data
+    const mockToken = 'mock-jwt-token-for-test';
+    await page.route('**/api/auth/login', async (route) => {
+      await route.fulfill({
+        json: {
+          success: true,
+          data: {
+            token: mockToken,
+            user: { email: 'test@xener.dev', is_admin: false },
+          },
+        },
+      });
+    });
+    await page.getByTestId('login-btn').click();
+    await page.waitForResponse('**/api/auth/login');
+
+    // Modal should close, user should see logged-in state
+    await expect(page.getByTestId('user-email')).toBeVisible();
+    await expect(page.getByTestId('user-email')).toHaveText('test@xener.dev');
+
+    // Token should be stored
+    const token = await page.evaluate(() => localStorage.getItem('token'));
+    expect(token).toBe(mockToken);
+  });
+
+  test('should show rate limit error on too many send-code attempts', async ({ page }) => {
+    await page.getByTestId('login-trigger').click();
+    await page.getByTestId('email-input').fill('test@xener.dev');
+
+    // Mock send-code to return 400 rate limit
+    await page.route('**/api/auth/send-code', async (route) => {
+      await route.fulfill({
+        status: 400,
+        json: { detail: '请稍后再试' },
+      });
+    });
+    await page.getByTestId('send-code-btn').click();
+    await page.waitForResponse('**/api/auth/send-code');
+
+    await expect(page.getByTestId('email-error')).toHaveText('请稍后再试');
+  });
+
+  test('should show send-code server error below email input (12.9-AC8)', async ({ page }) => {
+    await page.getByTestId('login-trigger').click();
+    await page.getByTestId('email-input').fill('test@xener.dev');
+
+    // Mock send-code to return 500 with error detail
+    await page.route('**/api/auth/send-code', async (route) => {
+      await route.fulfill({
+        status: 500,
+        json: { detail: '邮件发送失败，请稍后重试' },
+      });
+    });
+    await page.getByTestId('send-code-btn').click();
+    await page.waitForResponse('**/api/auth/send-code');
+
+    await expect(page.getByTestId('email-error')).toHaveText('邮件发送失败，请稍后重试');
+  });
+
+  test('should show network error when send-code has no response (12.9-AC8)', async ({ page }) => {
+    await page.getByTestId('login-trigger').click();
+    await page.getByTestId('email-input').fill('test@xener.dev');
+
+    // Abort send-code requests to simulate network failure
+    await page.route('**/api/auth/send-code', async (route) => {
+      await route.abort('connectionrefused');
+    });
+
+    // Suppress the unhandled rejection from the aborted request
+    page.on('pageerror', () => {});
+
+    await page.getByTestId('send-code-btn').click();
+
+    // Should show generic network error
+    await expect(page.getByTestId('email-error')).toHaveText('网络异常，请稍后重试');
+  });
+
+  test('should show countdown after send-code succeeds', async ({ page }) => {
+    await page.getByTestId('login-trigger').click();
+    await page.getByTestId('email-input').fill('test@xener.dev');
+
+    // Mock send-code to return success
+    await page.route('**/api/auth/send-code', async (route) => {
+      await route.fulfill({ json: { success: true, message: '验证码已发送' } });
+    });
+    await page.getByTestId('send-code-btn').click();
+    await page.waitForResponse('**/api/auth/send-code');
+
+    // Should show verification step
+    await expect(page.getByTestId('code-input-0')).toBeVisible();
+
+    // Resend area should show disabled button with countdown (12.9-AC2)
+    const resendDisabled = page.getByTestId('resend-btn-disabled');
+    await expect(resendDisabled).toBeVisible();
+    await expect(resendDisabled).toContainText(/重新发送 \(\d+s\)/);
+  });
+
+  test('should close modal on ESC key press', async ({ page }) => {
+    await page.getByTestId('login-trigger').click();
+    await expect(page.getByTestId('email-input')).toBeVisible();
+
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('email-input')).not.toBeVisible();
+  });
+
+  test('should close modal on X button click', async ({ page }) => {
+    await page.getByTestId('login-trigger').click();
+    await expect(page.getByTestId('email-input')).toBeVisible();
+
+    // X button has aria-label "关闭"
+    await page.getByRole('button', { name: '关闭' }).click();
+    await expect(page.getByTestId('email-input')).not.toBeVisible();
   });
 });

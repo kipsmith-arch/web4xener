@@ -199,6 +199,55 @@ jobs:
           retention-days: 30
 
   # ──────────────────────────────────────────────
+  # NFR: k6 Load Test (scheduled)
+  # ──────────────────────────────────────────────
+  nfr-k6:
+    name: k6 Load Test
+    runs-on: ubuntu-latest
+    if: github.event_name == 'schedule'
+
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_USER: xener
+          POSTGRES_PASSWORD: xener
+          POSTGRES_DB: xener
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Start backend
+        run: |
+          cp .env.test .env
+          pip install -r backend/requirements.txt
+          uvicorn backend.main:app --host 0.0.0.0 --port 8000 &
+          sleep 5
+          curl --retry 10 --retry-delay 2 --retry-connrefused http://localhost:8000/health
+
+      - name: Run k6 load test
+        uses: grafana/k6-action@v0.3.1
+        env:
+          BASE_URL: http://localhost:8000
+        with:
+          filename: backend/tests/nfr/performance.k6.js
+          flags: --out json=/tmp/k6-results.json
+
+      - name: Upload k6 results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: k6-results
+          path: /tmp/k6-results.json
+
+  # ──────────────────────────────────────────────
   # Report: Aggregate summaries
   # ──────────────────────────────────────────────
   report:

@@ -6,11 +6,11 @@
           <h1>Xenologous Evidence-based Network Resolver</h1>
           <div class="user-area">
             <template v-if="isLoggedIn">
-              <span class="user-email">{{ currentUser.email }}</span>
-              <button class="logout-btn" @click="handleLogout">登出</button>
+              <span class="user-email" data-testid="user-email">{{ currentUser.email }}</span>
+              <button class="logout-btn" data-testid="logout-btn" @click="handleLogout">登出</button>
             </template>
             <template v-else>
-              <button class="login-btn" @click="showLoginModal = true">登录</button>
+              <button class="login-btn" data-testid="login-trigger" @click="showLoginModal = true">登录</button>
             </template>
           </div>
         </div>
@@ -27,17 +27,18 @@
               <template #header>
                 <div class="card-header">
                   <span>Task List</span>
-                  <el-button type="primary" size="small" @click="showTaskModal = true">+ Submit Task</el-button>
+                  <el-button type="primary" size="small" data-testid="submit-task-btn" @click="showTaskModal = true">+ Submit Task</el-button>
                 </div>
               </template>
               <div v-if="!loadingTasks && taskList.length === 0" class="empty-placeholder">
                 <el-empty description="暂无任务" />
               </div>
-              <div v-else class="task-cards" v-loading="loadingTasks">
+              <div v-else class="task-cards" data-testid="task-cards" v-loading="loadingTasks">
                 <el-card
                   v-for="task in taskList"
                   :key="task.task_id || task.label"
                   class="task-card"
+                  data-testid="task-card"
                   :class="{
                     'task-card--running': isRunningStatus(task.status),
                     'task-card--public': task.visibility !== 'private',
@@ -48,7 +49,7 @@
                     <div class="task-card__header-left">
                       <span class="task-card__time">{{ formatTime(task.submitTime) }}</span>
                       <el-tag v-if="task.visibility != null"
-                        :type="task.visibility === 'private' ? 'primary' : 'info'" size="small" class="visibility-tag">
+                        :type="task.visibility === 'private' ? 'primary' : 'info'" size="small" class="visibility-tag" data-testid="visibility-tag">
                         {{ task.visibility === 'private' ? '私有' : '公开' }}
                       </el-tag>
                     </div>
@@ -56,6 +57,7 @@
                       <el-switch
                         v-if="isTaskOwner(task)"
                         :model-value="task.visibility === 'private'"
+                        data-testid="visibility-switch"
                         @change="handleVisibilityChange(task, $event)"
                         active-color="#1E3A5F"
                         inactive-color="#CBD5E0"

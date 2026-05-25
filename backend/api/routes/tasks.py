@@ -61,6 +61,7 @@ async def create_task(
         logger.info(f"Creating task with label: {request.label}")
 
         # 配额检查（含 YAML fallback 冷启动补偿）
+        purged_oldest = False
         if user is None:
             public_count = await task_service.count_user_tasks(None)
             if public_count >= 10:
@@ -89,6 +90,7 @@ async def create_task(
                         logger.warning(f"delete_task_record returned False for {oldest.label}")
                     logger.info(f"Purged oldest public task {oldest.label} for public user quota")
                 # 二次确认：清理后验证配额已释放
+                purged_oldest = True
                 public_count = await task_service.count_user_tasks(None)
                 if public_count >= 10:
                     logger.warning(f"Quota still full after cleanup: {public_count}")
@@ -104,7 +106,7 @@ async def create_task(
                     message="任务数量已达上限（10个），请删除部分任务后再提交"
                 )
 
-        result = task_service.create_task(request, user)
+        result = await task_service.create_task(request, user)
 
         if not result.get("success"):
             return TaskSubmitResponse(
@@ -134,8 +136,9 @@ async def create_task(
             task_id=result.get("task_id"),
             label=result.get("label"),
             status=result.get("status"),
-            message=result.get("message", "Task created successfully"),
-            data=result.get("data")
+            message="旧任务已自动清理，新任务提交成功" if purged_oldest else result.get("message", "Task created successfully"),
+            data=result.get("data"),
+            purged_oldest=purged_oldest
         )
 
     except HTTPException:

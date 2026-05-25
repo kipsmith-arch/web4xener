@@ -104,13 +104,14 @@ class TestTaskService:
         valid, error_msg = task_service._validate_label("../etc/passwd")
         assert valid == False
 
-    def test_create_task_success(self, task_service, temp_dirs):
+    @pytest.mark.asyncio
+    async def test_create_task_success(self, task_service, temp_dirs):
         h5ad_temp = temp_dirs["temp_uploads"] / "test123.h5ad"
         h5ad_temp.write_text("mock h5ad content")
-        
+
         fasta_temp = temp_dirs["temp_uploads"] / "test456.fasta"
         fasta_temp.write_text("mock fasta content")
-        
+
         request = TaskSubmitRequest(
             label="test-task",
             organ="leaf",
@@ -121,8 +122,8 @@ class TestTaskService:
             h5ad_original_name="test.h5ad",
             fasta_original_name="test.fasta"
         )
-        
-        result = task_service.create_task(request)
+
+        result = await task_service.create_task(request)
         
         assert result["success"] == True
         assert result["label"] == "test-task"
@@ -150,7 +151,8 @@ class TestTaskService:
         assert "user_id" not in config
         assert "visibility" not in config
 
-    def test_create_task_invalid_label(self, task_service):
+    @pytest.mark.asyncio
+    async def test_create_task_invalid_label(self, task_service):
         request = TaskSubmitRequest(
             label="",
             organ="leaf",
@@ -161,12 +163,13 @@ class TestTaskService:
             h5ad_original_name="test.h5ad",
             fasta_original_name="test.fasta"
         )
-        
-        result = task_service.create_task(request)
-        
+
+        result = await task_service.create_task(request)
+
         assert result["success"] == False
 
-    def test_create_task_label_exists(self, task_service, temp_dirs):
+    @pytest.mark.asyncio
+    async def test_create_task_label_exists(self, task_service, temp_dirs):
         existing = temp_dirs["user_data"] / "existing"
         existing.mkdir()
         
@@ -187,12 +190,13 @@ class TestTaskService:
             fasta_original_name="test.fasta"
         )
         
-        result = task_service.create_task(request)
-        
+        result = await task_service.create_task(request)
+
         assert result["success"] == False
         assert "已存在" in result["message"]
 
-    def test_create_task_invalid_temp_path(self, task_service):
+    @pytest.mark.asyncio
+    async def test_create_task_invalid_temp_path(self, task_service):
         request = TaskSubmitRequest(
             label="new-task",
             organ="leaf",
@@ -204,8 +208,8 @@ class TestTaskService:
             fasta_original_name="test.fasta"
         )
         
-        result = task_service.create_task(request)
-        
+        result = await task_service.create_task(request)
+
         assert result["success"] == False
 
 
@@ -348,7 +352,8 @@ class TestCreateTaskWithUser:
         fasta_temp.write_text("mock fasta")
         return h5ad_temp, fasta_temp
 
-    def test_create_task_with_user_default_private(self, temp_dirs):
+    @pytest.mark.asyncio
+    async def test_create_task_with_user_default_private(self, temp_dirs):
         """登录用户创建任务，visibility 未指定 → 默认 private"""
         h5ad_temp, fasta_temp = self._setup_temp_files(temp_dirs)
         service = TaskService()
@@ -362,7 +367,7 @@ class TestCreateTaskWithUser:
                     h5ad_temp_path=str(h5ad_temp),
                     fasta_temp_path=str(fasta_temp),
                 )
-                result = service.create_task(request, user)
+                result = await service.create_task(request, user)
 
         assert result["success"] is True
         config_path = temp_dirs["user_data"] / "test-task" / "data_info.yaml"
@@ -372,7 +377,8 @@ class TestCreateTaskWithUser:
         assert "user_id" not in config
         assert "visibility" not in config
 
-    def test_create_task_with_user_visibility_private(self, temp_dirs):
+    @pytest.mark.asyncio
+    async def test_create_task_with_user_visibility_private(self, temp_dirs):
         """登录用户创建任务，visibility=private"""
         h5ad_temp, fasta_temp = self._setup_temp_files(temp_dirs)
         service = TaskService()
@@ -387,11 +393,12 @@ class TestCreateTaskWithUser:
                     h5ad_temp_path=str(h5ad_temp),
                     fasta_temp_path=str(fasta_temp),
                 )
-                result = service.create_task(request, user)
+                result = await service.create_task(request, user)
 
         assert result["success"] is True
 
-    def test_create_task_with_user_visibility_public(self, temp_dirs):
+    @pytest.mark.asyncio
+    async def test_create_task_with_user_visibility_public(self, temp_dirs):
         """登录用户创建任务，visibility=public"""
         h5ad_temp, fasta_temp = self._setup_temp_files(temp_dirs)
         service = TaskService()
@@ -406,11 +413,12 @@ class TestCreateTaskWithUser:
                     h5ad_temp_path=str(h5ad_temp),
                     fasta_temp_path=str(fasta_temp),
                 )
-                result = service.create_task(request, user)
+                result = await service.create_task(request, user)
 
         assert result["success"] is True
 
-    def test_create_task_no_user_public(self, temp_dirs):
+    @pytest.mark.asyncio
+    async def test_create_task_no_user_public(self, temp_dirs):
         """公共账户创建任务 → user_id=NULL, visibility='public'（默认）"""
         h5ad_temp, fasta_temp = self._setup_temp_files(temp_dirs)
         service = TaskService()
@@ -423,7 +431,7 @@ class TestCreateTaskWithUser:
                     h5ad_temp_path=str(h5ad_temp),
                     fasta_temp_path=str(fasta_temp),
                 )
-                result = service.create_task(request, user=None)
+                result = await service.create_task(request, user=None)
 
         assert result["success"] is True
 

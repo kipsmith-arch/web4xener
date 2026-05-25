@@ -1,7 +1,7 @@
 <template>
   <Teleport to="body">
     <Transition name="modal">
-      <div v-if="visible" ref="overlayRef" class="login-overlay" tabindex="-1" @click.self="handleClose" @keydown.escape="handleClose">
+      <div v-if="visible" ref="overlayRef" class="login-overlay" data-testid="login-overlay" tabindex="-1" @click.self="handleClose" @keydown.escape="handleClose">
         <div class="login-modal" role="dialog" aria-modal="true">
           <button class="modal-close" @click="handleClose" aria-label="关闭">&times;</button>
 
@@ -18,14 +18,16 @@
                 type="email"
                 class="email-input"
                 placeholder="user@example.com"
+                data-testid="email-input"
                 :disabled="loading"
                 @keydown.enter="handleSendCode"
               />
-              <p v-if="error" class="error-text">{{ error }}</p>
+              <p v-if="error" class="error-text" data-testid="email-error">{{ error }}</p>
             </div>
 
             <button
               class="btn-primary"
+              data-testid="send-code-btn"
               :disabled="loading || !email.trim()"
               @click="handleSendCode"
             >
@@ -55,6 +57,7 @@
                 inputmode="numeric"
                 maxlength="1"
                 class="code-input"
+                :data-testid="`code-input-${i}`"
                 :class="{ 'code-input--error': error && !successMessage }"
                 :disabled="loading"
                 @input="onCodeInput(i, $event)"
@@ -63,10 +66,11 @@
                 @focus="onCodeFocus(i)"
               />
             </div>
-            <p v-if="error" class="error-text">{{ error }}</p>
+            <p v-if="error" class="error-text" data-testid="code-error">{{ error }}</p>
 
             <button
               class="btn-primary"
+              data-testid="login-btn"
               :disabled="loading || codeFields.some(d => !d)"
               @click="handleLogin"
             >
@@ -74,10 +78,11 @@
               {{ loading ? '登录中...' : '登录' }}
             </button>
 
-            <div class="resend-area">
+            <div class="resend-area" data-testid="resend-area">
               <button
                 v-if="countdown > 0"
                 class="resend-btn resend-btn--disabled"
+                data-testid="resend-btn-disabled"
                 disabled
               >
                 重新发送 ({{ countdown }}s)
@@ -85,6 +90,7 @@
               <button
                 v-else
                 class="resend-btn"
+                data-testid="resend-btn"
                 @click="handleResend"
               >
                 重新发送
