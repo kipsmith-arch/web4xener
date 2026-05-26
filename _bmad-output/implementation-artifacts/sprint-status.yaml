@@ -60,7 +60,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 
 generated: 2026-04-13T00:00:00.000Z
-last_updated: 2026-05-19
+last_updated: 2026-05-26
 # 12-11 story implementation: done, 2026-05-15
 # 12-6 story created: ready-for-dev, 2026-05-14
 # 12-4 story created: ready-for-dev, 2026-05-13
@@ -173,7 +173,7 @@ development_status:
 
   # Phase 3: 前端 + 管理员 + 迁移
   12-8-管理员配置与后台页面: done
-  last_updated: 2026-05-19
+  last_updated: 2026-05-26
   # 12-14 story implementation: done, 2026-05-18
   12-9-前端登录-注册弹窗组件: done
   12-10-前端任务列表区分: done
@@ -197,3 +197,17 @@ development_status:
   13-3-修复异步模式不一致: done
   13-4-补充集成测试: done
   epic-13-retrospective: done
+
+  # Epic 14: UI v2 全面重构
+  epic-14: backlog
+  14-1-引入-vue-router-与页面框架: backlog
+  14-2-主页面三栏布局: backlog
+  14-3-右侧边栏-任务提交-任务详情: backlog
+  14-4-中间区域-lab-装配线-整体-umap: backlog
+  14-5-结果展示页-独立页面-视图切换: backlog
+  14-6-d3-js-umap-迁移: backlog
+  14-7-evidence-table-模式: backlog
+  14-8-可隐藏侧边悬浮窗: backlog
+  14-9-迁移并清理旧组件: backlog
+  14-10-e2e-测试适配: backlog
+  epic-14-retrospective: optional

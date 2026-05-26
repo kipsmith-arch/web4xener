@@ -1861,3 +1861,128 @@ So that 核心业务逻辑有端到端的测试覆盖。
 **Then** 所有集成测试通过
 
 **Implemented by:** `backend/tests/test_auth_integration.py`, `backend/tests/test_quota_integration.py`, `backend/tests/test_visibility_integration.py`
+
+
+## Epic 14: UI v2 全面重构
+
+**状态:** 待开始
+**目标:** 将弹窗式UI重构为三栏专业布局，打造面向用户的完整产品体验
+
+### Story 14.1: 引入 vue-router 与页面框架
+
+**验收标准:**
+- [ ] 安装 vue-router 依赖
+- [ ] 配置路由: `/` → LabDashboard, `/result/:taskId` → ResultPage, `/admin` → AdminPage
+- [ ] App.vue 拆分为路由视图 + NavHeader
+- [ ] 所有现有功能在新路由下正常工作
+
+**Implemented by:** `frontend/src/router/index.js`, `frontend/src/App.vue`, `frontend/src/views/LabDashboard.vue`, `frontend/src/views/ResultPage.vue`
+
+### Story 14.2: 主页面三栏布局
+
+**验收标准:**
+- [ ] LeftSidebar: 240px 宽，顶部 [+提交任务] 按钮
+- [ ] 任务列表仅展示 label + 提交日期 + 状态点
+- [ ] 点击任务 → 右栏展示任务详情，中栏加载进度
+- [ ] 刷新页面 / 点击 [+提交] → 中栏空状态，右栏提交表单
+- [ ] 登录弹窗保持不变
+
+**Implemented by:** `frontend/src/components/layout/LeftSidebar.vue`, `frontend/src/components/layout/RightSidebar.vue`
+
+### Story 14.3: 右侧边栏 — 任务提交 & 任务详情
+
+**验收标准:**
+- [ ] 提交表单从 TaskSubmitModal 迁移到 RightSidebar（无选中任务时展示）
+- [ ] 所有字段、验证规则、可见性 toggle 保持原逻辑
+- [ ] 任务详情面板展示参数、进度、状态（选中任务时展示）
+- [ ] 详情面板含 [+浏览] 按钮 → 跳转 /result/{taskId}
+- [ ] 下载按钮、可见性切换功能正常
+- [ ] 公共账户提示文字正常显示
+
+**Implemented by:** `frontend/src/components/task/TaskForm.vue`, `frontend/src/components/task/TaskDetail.vue`
+
+### Story 14.4: 中间区域 — Lab 装配线 & 整体 UMAP
+
+**验收标准:**
+- [ ] AssemblyLine.vue 展示 7 个工位（Init → Markers → Weight → Mapping → TopK → Annotation → Saving）
+- [ ] 运行中任务: NPC 在当前工位高亮
+- [ ] 已完工任务: NPC 在 Done 工位
+- [ ] 无选中任务: 显示闲置状态提示
+- [ ] 悬浮按钮切换 Lab/UMAP 模式
+- [ ] UMAP 模式: D3.js 渲染该任务的所有细胞点（Canvas）
+- [ ] 整体UMAP 交互: 缩放、平移、悬停显示信息
+
+**Implemented by:** `frontend/src/components/common/AssemblyLine.vue`, `frontend/src/components/result/UmapCanvas.vue`
+
+### Story 14.5: 结果展示页 — 独立页面 + 视图切换
+
+**验收标准:**
+- [ ] /result/{taskId} 路由加载结果展示页
+- [ ] 顶部导航栏: [← 返回] + 任务名 + Cluster 选择器 + 下载按钮
+- [ ] 悬浮按钮组: UMAP / Graph / Table 同级切换
+- [ ] Cluster 选择联动所有三个视图的数据更新
+- [ ] 默认选中第一个 cluster，UMAP 仅展示该 cluster 的点
+- [ ] 交互逻辑与原有 ResultDisplayModal 一致
+
+**Implemented by:** `frontend/src/views/ResultPage.vue`, `frontend/src/components/common/ViewSwitcher.vue`
+
+### Story 14.6: D3.js UMAP 迁移 (替换 Plotly)
+
+**验收标准:**
+- [ ] 移除 Plotly 依赖（UmapViewer.vue → UmapCanvas.vue）
+- [ ] 全部用 D3.js Canvas 渲染 UMAP 散点图
+- [ ] 支持缩放、平移（d3-zoom）
+- [ ] 悬停显示 Cluster ID + Cell Type（节流处理）
+- [ ] 图例点击高亮细胞类型
+- [ ] PNG 导出功能
+
+**Implemented by:** `frontend/src/components/result/UmapCanvas.vue`
+
+### Story 14.7: Evidence Table 模式 (EvidenceTable.vue)
+
+**验收标准:**
+- [ ] D3.js 三列分层布局: Gene | Homolo | Celltype
+- [ ] 同列节点垂直排列，边用箭头从左到右
+- [ ] 不显示 celltype↔celltype 的边
+- [ ] 悬停 Gene → 高亮路径到 Homolo → Celltype
+- [ ] 点击 Celltype → 展开侧边悬浮窗显示权重
+- [ ] 支持纵向滚动
+- [ ] 数据源复用 getGeneGraph API
+
+**Implemented by:** `frontend/src/components/result/EvidenceTable.vue`
+
+### Story 14.8: 可隐藏侧边悬浮窗
+
+**验收标准:**
+- [ ] 四个面板: 图例、参数、权重、细分
+- [ ] 默认折叠，点击标题展开/收缩
+- [ ] 权重面板展示 el-table（Celltype / Init_weight / Cluster_count）
+- [ ] 细分面板: 候选细胞类型选择 + 生成 + 细分结果UMAP
+- [ ] 可拖拽移动位置
+- [ ] 在所有三个视图下正常工作
+
+**Implemented by:** `frontend/src/components/common/FloatingPanel.vue`
+
+### Story 14.9: 迁移并清理旧组件
+
+**验收标准:**
+- [ ] TaskSubmitModal.vue → 迁移逻辑到 TaskForm.vue，删除原文件
+- [ ] ResultDisplayModal.vue → 逻辑分散到 ResultPage + 子组件，删除原文件
+- [ ] UmapViewer.vue → 替换为 UmapCanvas.vue，删除原文件
+- [ ] App.vue → 简化为路由容器，删除内联任务列表逻辑
+- [ ] E2E 测试更新为新选择器
+- [ ] 无后端 API 变更
+
+### Story 14.10: E2E 测试适配
+
+**验收标准:**
+- [ ] 更新所有 Playwright 测试的选择器
+- [ ] 任务提交流程 E2E 通过
+- [ ] 结果查看流程 E2E 通过
+- [ ] 登录/登出流程 E2E 通过
+- [ ] 可见性切换 E2E 通过
+- [ ] 管理员页面 E2E 通过
+
+---
+
+*Epic 14 创建日期: 2026-05-26*

@@ -107,8 +107,8 @@ _本文档通过逐步发现过程协作构建。当我们一起完成每个架�
 │  - Element Plus (UI组件库)                  │
 │  - Axios (HTTP客户端)                       │
 │  - Pinia (状态管理)                         │
-│  - umap-js (UMAP可视化)                     │
-│  - D3.js (细胞类型关系图)               │
+│  - vue-router (页面路由)                    │
+│  - D3.js (UMAP/Graph/Evidence可视化)        │
 └────────────────────┬────────────────────────┘
                      │ REST API + WebSocket
 ┌────────────────────▼────────────────────────┐
@@ -139,10 +139,11 @@ _本文档通过逐步发现过程协作构建。当我们一起完成每个架�
 ```
 ┌──────────────────────────────────────────────────────────────┐
 │                        前端层 (Vue.js)                       │
-│  ┌─────────────┐  ┌─────────────┐  ┌─────────────────────┐  │
-│  │   主页面    │  │ 任务提交窗口│  │   结果展示窗口      │  │
-│  │ (任务列表)  │  │  (Modal)   │  │    (Modal)          │  │
-│  └──────┬──────┘  └──────┬──────┘  └──────────┬──────────┘  │
+│  ┌─────────────┐  ┌─────────────────────┐  ┌─────────────┐  │
+│  │  主页面     │  │  结果展示页          │  │  管理员后台  │  │
+│  │  /          │  │  /result/{taskId}   │  │  /admin     │  │
+│  │ 三栏布局    │  │  D3可视化+悬浮窗    │  │  (预留)     │  │
+│  └──────┬──────┘  └──────────┬──────────┘  └─────────────┘  │
 └─────────┼────────────────┼────────────────────┼──────────────┘
           │                │                    │
           └────────────────┼────────────────────┘
@@ -185,9 +186,11 @@ _本文档通过逐步发现过程协作构建。当我们一起完成每个架�
 | `services/websocket` | WebSocket实时推送 | `StatusPublisher` |
 | `core/algorithm` | 算法封装 | `XenerWrapper` (单例) |
 | `core/config` | 配置管理 | `load_config`, `save_task_config` |
-| `frontend/components/UmapViewer` | UMAP可视化组件 | UMAP 2D投影渲染 |
-| `frontend/components/CelltypeCelltypeGraph` | 细胞类型关系图 | D3.js网络图 |
-| `frontend/components/TaskProgress` | 任务进度组件 | 实时状态显示 |
+| `frontend/components/result/UmapCanvas` | D3.js UMAP画布 | 2D散点图渲染 (取代Plotly) |
+| `frontend/components/result/GeneCelltypeGraph` | 细胞类型关系图 | D3.js力导向图 |
+| `frontend/components/result/EvidenceTable` | Evidence三列表格 | D3.js分层布局 |
+| `frontend/components/common/AssemblyLine` | Lab装配线 | NPC+工位进度指示 |
+| `frontend/components/common/ViewSwitcher` | 视图切换按钮 | 悬浮按钮组 |
 
 ### 4.3 任务状态机
 
@@ -746,15 +749,20 @@ email_from: str = ""
 - 连接信息通过 `.env` 注入，不新增 Docker 容器
 - SMTP 依赖外部邮件服务
 
-#### 管理员后台路由
+#### 前端路由
 
-管理员后台页面（UX §5.5 `/admin`）采用 **SPA 条件渲染**，不引入 Vue Router：
+UI v2 重构后引入 **vue-router** 支持多页面导航：
 
-- `App.vue` 中维护 `showAdmin: boolean` 状态
-- `is_admin === true` 的用户登录后，`showAdmin = true`，渲染 `AdminPage` 内联组件
-- 点击"返回主页" → `showAdmin = false`，恢复任务列表视图
-- 非管理员无法触发 `showAdmin = true`（前端守卫）
-- 理由：项目为单页面应用，单一路由的 Vue Router 引入不增加价值
+| 路由 | 页面 | 说明 |
+|------|------|------|
+| `/` | 主页面 (Lab Dashboard) | 三栏布局 |
+| `/result/:taskId` | 结果展示页 | D3.js 可视化 |
+| `/admin` | 管理员后台 | 条件渲染 |
+
+管理员后台（UX §5.5 `/admin`）继续采用 **SPA 条件渲染**：
+- `is_admin === true` 的用户登录后跳转 `/admin`
+- 点击"返回主页" → 回到 `/`
+- 非管理员无法访问（前端守卫 + 后端验证）
 
 ### 12.9 架构影响范围
 
@@ -1270,14 +1278,35 @@ web4xener/
 ├── frontend/                         # Vue 3 前端
 │   └── src/
 │       ├── App.vue                   # [改] 用户状态，任务列表区分
+│       ├── router/
+│       │   └── index.js              # ★ 新增 — 路由配置 (/ /result/:taskId /admin)
+│       ├── views/
+│       │   ├── LabDashboard.vue      # ★ 新增 — 主页面三栏布局
+│       │   └── ResultPage.vue        # ★ 新增 — 结果展示独立页面
 │       ├── api/
 │       │   ├── auth.js               # ★ 新增 — 认证 API 客户端
 │       │   └── tasks.js              # [改] 携带 token
 │       ├── components/
-│       │   ├── LoginModal.vue        # ★ 新增 — 登录弹窗（含验证码双步骤流程）
-│       │   └── TaskSubmitModal.vue   # [改] 可见性开关
+│       │   ├── layout/
+│       │   │   ├── LeftSidebar.vue   # ★ 新增 — 任务列表侧边栏
+│       │   │   ├── RightSidebar.vue  # ★ 新增 — 提交/详情侧边栏
+│       │   │   └── NavHeader.vue     # ★ 新增 — 导航头
+│       │   ├── task/
+│       │   │   ├── TaskForm.vue      # ★ 新增 — 提交表单(从TaskSubmitModal提取)
+│       │   │   └── TaskDetail.vue    # ★ 新增 — 任务详情面板
+│       │   ├── result/
+│       │   │   ├── UmapCanvas.vue    # ★ 新增 — D3.js UMAP (替代Plotly)
+│       │   │   ├── GeneCelltypeGraph.vue  # [改] 已有D3组件，迁移
+│       │   │   └── EvidenceTable.vue # ★ 新增 — D3.js 三列表格
+│       │   ├── common/
+│       │   │   ├── FloatingPanel.vue # ★ 新增 — 可隐藏悬浮窗
+│       │   │   ├── ViewSwitcher.vue  # ★ 新增 — 视图切换悬浮按钮
+│       │   │   └── AssemblyLine.vue  # ★ 新增 — Lab流水线工位
+│       │   ├── LoginModal.vue        # [保留] 登录弹窗
+│       │   ├── AdminPage.vue         # [改] 保留，适配新布局
+│       │   └── FileUpload.vue        # [保留] 文件上传
 │       └── composables/
-│           └── useAuth.js            # ★ 新增 — 认证状态
+│           └── useAuth.js            # [保留] 认证状态
 │
 ├── data/                             # PostgreSQL 数据卷挂载点
 ├── user_data/                        # 任务工作区（gitignored）
