@@ -1,11 +1,12 @@
 <script setup>
+import { ref, watch, onMounted } from 'vue'
 import { Monitor, User, Setting } from '@element-plus/icons-vue'
-import { watch } from 'vue'
+import { useRouter } from 'vue-router'
 import { useAuth } from '../composables/useAuth'
 
-const emit = defineEmits(['go-home'])
-
-const { isAdmin } = useAuth()
+const router = useRouter()
+const authReady = ref(false)
+const { isAdmin, checkAuth } = useAuth()
 
 const adminCards = [
   { icon: Monitor, title: '系统状态', testid: 'admin-card-status' },
@@ -13,9 +14,17 @@ const adminCards = [
   { icon: Setting, title: '任务管理', testid: 'admin-card-tasks' },
 ]
 
+onMounted(async () => {
+  await checkAuth()
+  authReady.value = true
+  if (!isAdmin.value) {
+    router.push('/')
+  }
+})
+
 watch(isAdmin, (val) => {
-  if (!val) emit('go-home')
-}, { immediate: true })
+  if (authReady.value && !val) router.push('/')
+})
 </script>
 
 <template>
@@ -32,7 +41,7 @@ watch(isAdmin, (val) => {
         <p class="admin-card-placeholder">具体管理功能将在后续迭代中实现</p>
       </el-card>
     </div>
-    <el-button class="back-btn" text @click="emit('go-home')">← 返回主页</el-button>
+    <el-button class="back-btn" text data-testid="back-btn" @click="router.push('/')">← 返回主页</el-button>
   </div>
 </template>
 

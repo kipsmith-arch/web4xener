@@ -113,49 +113,40 @@ test.describe('Login flow (Epic 12)', () => {
   });
 
   test('should complete full login flow end-to-end', async ({ page }) => {
+    const email = `e2e-full-login-${Date.now()}@xener.dev`;
     await page.goto('/');
     await page.getByTestId('login-trigger').click();
-    await page.getByTestId('email-input').fill('test@xener.dev');
+    await page.getByTestId('email-input').fill(email);
 
-    // Mock send-code
-    await page.route('**/api/auth/send-code', async (route) => {
-      await route.fulfill({ json: { success: true, message: '验证码已发送' } });
-    });
+    // Use real send-code API (DEV_MODE skips email sending)
     await Promise.all([
       page.waitForResponse('**/api/auth/send-code'),
       page.getByTestId('send-code-btn').click(),
     ]);
 
-    // Fill code
+    // Wait for code step to appear (send-code response triggers UI transition)
+    await page.getByTestId('code-input-0').waitFor({ state: 'visible', timeout: 15000 });
+
+    // Fill 000000 (DEV_MODE fixed code)
     for (let i = 0; i < 6; i++) {
-      await page.getByTestId(`code-input-${i}`).fill(String(i + 1));
+      await page.getByTestId(`code-input-${i}`).fill('0');
     }
 
-    // Mock login to return token + user data
-    const mockToken = 'mock-jwt-token-for-test';
-    await page.route('**/api/auth/login', async (route) => {
-      await route.fulfill({
-        json: {
-          success: true,
-          data: {
-            token: mockToken,
-            user: { email: 'test@xener.dev', is_admin: false },
-          },
-        },
-      });
-    });
+    // Use real login API
     await Promise.all([
       page.waitForResponse('**/api/auth/login'),
       page.getByTestId('login-btn').click(),
     ]);
 
     // Modal should close, user should see logged-in state
-    await expect(page.getByTestId('user-email')).toBeVisible();
-    await expect(page.getByTestId('user-email')).toHaveText('test@xener.dev');
+    await expect(page.getByTestId('user-email')).toBeVisible({ timeout: 10000 });
+    await expect(page.getByTestId('user-email')).toHaveText(email);
 
     // Token should be stored
     const token = await page.evaluate(() => localStorage.getItem('xener_token'));
-    expect(token).toBe(mockToken);
+    expect(token).toBeTruthy();
+    // Verify it's a valid JWT (3 dot-separated base64 segments)
+    expect(token.split('.')).toHaveLength(3);
   });
 
   test('should show rate limit error on too many send-code attempts', async ({ page }) => {

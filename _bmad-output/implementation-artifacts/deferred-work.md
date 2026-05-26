@@ -323,3 +323,13 @@ Epic 10（配置集中化）后将路径解析从环境变量 `USER_DATA_PATH` �
 - **`del _executing_tasks[task_id]` 可能 KeyError** — 旧代码已有此问题 — pre-existing
 - **`_main_loop` 线程安全性** — CPython GIL 保证安全，预存模式 — pre-existing
 - **YAML 全量加载无缓存** — 旧代码同样行为 — pre-existing
+
+## Deferred from: code review of 14-1-引入-vue-router-与页面框架 (2026-05-27)
+
+- routerViewKey 递增强制所有路由组件重新挂载 — 已知设计取舍，当前场景不影响功能
+- 并发多任务 WebSocket 仅跟踪一个任务 — 预存限制，非本变更引入
+- createWebHistory 需 Nginx SPA 回退配置 — 已在 Dev Notes / nginx.conf 记录
+- AdminPage 组件路径在 @/components/ 而非 @/views/ — 预存位置不一致
+- 直接 axios 调用未携带认证 token — 缺少拦截器，预存模式
+- el-main 缺少 el-container 包裹 — 预存模板模式
+- task_id 松散比较 == 与 === 混用 — WebSocket 回调预存模式

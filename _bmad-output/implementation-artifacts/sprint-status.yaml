@@ -1,7 +1,7 @@
 # generated: 2026-04-13T00:00:00.000Z
 # 12-8 story created: ready-for-dev, 2026-05-15
 # 12-14 story created: ready-for-dev, 2026-05-18
-# last_updated: 2026-05-18
+# last_updated: 2026-05-27
 # 12-6 story created: ready-for-dev, 2026-05-14
 # 12-5 story updated: review, 2026-05-14
 # 12-5 story created: ready-for-dev, 2026-05-14
@@ -199,8 +199,8 @@ development_status:
   epic-13-retrospective: done
 
   # Epic 14: UI v2 全面重构
-  epic-14: backlog
-  14-1-引入-vue-router-与页面框架: backlog
+  epic-14: in-progress
+  14-1-引入-vue-router-与页面框架: done
   14-2-主页面三栏布局: backlog
   14-3-右侧边栏-任务提交-任务详情: backlog
   14-4-中间区域-lab-装配线-整体-umap: backlog

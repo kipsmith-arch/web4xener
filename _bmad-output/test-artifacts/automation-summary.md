@@ -143,3 +143,75 @@ sourceAnalyzed: true
 ```
 87 passed
 ```
+
+---
+
+## Story 14.1 组件级单元测试补充 (2026-05-26)
+
+### 覆盖计划
+
+为 Story 14.1 (引入 vue-router 与页面框架) 新创建的组件补充单元测试覆盖：
+
+| 目标组件 | 测试级别 | 优先级 | 覆盖内容 |
+|---------|---------|--------|---------|
+| NavHeader.vue | 组件 | P1 | back button 可见性（路由判断）、登录/登出渲染、事件发射 |
+| ResultPage.vue | 组件 | P1 | loading/error/success 状态渲染、API 调用、taskId prop/param 回退、默认值 |
+| LabDashboard.vue (纯函数) | 单元 | P1 | formatTime、getStatusType、getStatusText、isRunningStatus、formatSpecies、formatOrgan、sortTaskList、isTaskOwner |
+| App.vue (组合逻辑) | 单元 | P2 | handleTaskSubmit、handleLoginSuccess 管理员路由、handleLogout |
+
+### 新增测试文件 (4 个, 79 个测试)
+
+| 文件 | 测试数 | 测试类 |
+|------|--------|--------|
+| `tests/unit/NavHeader.test.js` | 8 | back button (3)、login/logout (5) |
+| `tests/unit/ResultPage.test.js` | 12 | loading/error/success (8)、API 交互 (2)、默认值 (2) |
+| `tests/unit/LabDashboard.test.js` | 52 | formatTime (3)、getStatusType (6)、getStatusText (7)、isRunningStatus (9)、getProgressStatus (4)、formatSpecies (6)、formatOrgan (6)、sortTaskList (6)、isTaskOwner (6) |
+| `tests/unit/App.test.js` | 7 | handleTaskSubmit (2)、handleLoginSuccess (3)、handleLogout (3) |
+
+### 验证结果
+
+**全部 131 个前端测试通过** (`npx vitest run` in `frontend/`)
+
+```
+Test Files  6 passed (6)
+     Tests  131 passed (131)
+```
+
+### 覆盖率提升 (前端)
+
+| 指标 | 之前 | 之后 | 提升 |
+|------|------|------|------|
+| 测试文件 | 2 | 6 | +4 (200%) |
+| 测试数 | 52 | 131 | +79 (152%) |
+
+---
+
+## Story 14.1 E2E 测试激活 (2026-05-26)
+
+### 覆盖计划
+
+为 Story 14.1 (vue-router 与页面框架) 激活已有的 9 个 Playwright E2E 测试（原为 RED 阶段 `test.skip` scaffolds），并修复实现后的匹配问题。
+
+### 修改文件 (3 个)
+
+| 文件 | 修改 | 原因 |
+|------|------|------|
+| `frontend/e2e/router-convergence.spec.ts` | 移除全部 `test.skip()` + 修复 admin 邮箱为实际配置 | 9 个测试激活；`admin@xener.dev` 非配置的管理员邮箱，改为 `1718600332@qq.com` |
+| `frontend/src/components/AdminPage.vue` | 添加 `data-testid="back-btn"` | 按钮缺少测试标识，router-convergence 测试需要 |
+| `frontend/e2e/login.spec.ts` | 修复 end-to-end 测试使用真实后端 | Playwright `route.fulfill({ json })` 对 axios POST 200 响应有兼容性问题 |
+
+### 验证结果
+
+**全部 50 个 E2E 测试通过** (`npx playwright test --project=chromium`)
+
+```
+50 passed (32.7s)
+```
+
+### 覆盖率提升 (E2E)
+
+| 指标 | 之前 | 之后 | 提升 |
+|------|------|------|------|
+| 有效的 E2E 测试 | 41 | 50 | +9 (22%) |
+| Story 14.1 AC 覆盖 | 0 | 9 | +9 |
+| 路由收敛测试 | 0 (skipped) | 9 (active) | ✅ 全部激活 |
