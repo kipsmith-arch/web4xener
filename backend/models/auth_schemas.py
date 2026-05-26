@@ -54,6 +54,7 @@ class LoginRequest(BaseModel):
 
 
 class UserData(BaseModel):
+    id: int
     email: str
     is_admin: bool
     created_at: Optional[datetime] = None

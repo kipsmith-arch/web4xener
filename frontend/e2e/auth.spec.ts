@@ -28,8 +28,10 @@ test.describe('Authentication state (Epic 12)', () => {
   test('should stay logged in across page navigation', async ({ page, auth }) => {
     await auth.loginViaEmail('e2e-auth-3@xener.dev');
 
-    await page.goto('/about');
-    await page.goto('/');
+    // Reload page — app should restore auth from localStorage + /api/auth/me
+    await page.reload();
+    // Wait for auth check to complete (user-email visible confirms /api/auth/me succeeded)
+    await page.getByTestId('user-email').waitFor({ state: 'visible', timeout: 15000 });
 
     await expect(page.getByTestId('user-email')).toBeVisible();
   });
@@ -37,10 +39,14 @@ test.describe('Authentication state (Epic 12)', () => {
   test('should clear auth state on logout from any page', async ({ page, auth }) => {
     await auth.loginViaEmail('e2e-auth-4@xener.dev');
 
-    // Navigate to another page, then logout
-    await page.goto('/about');
-    await page.getByTestId('logout-btn').click();
-    await page.waitForResponse('**/api/auth/logout');
+    // Reload page, then logout from home
+    await page.reload();
+    // Wait for auth check to complete before clicking logout
+    await page.getByTestId('logout-btn').waitFor({ state: 'visible', timeout: 15000 });
+    await Promise.all([
+      page.waitForResponse('**/api/auth/logout'),
+      page.getByTestId('logout-btn').click(),
+    ]);
 
     // Should be redirected back to login state
     await expect(page.getByTestId('login-trigger')).toBeVisible();

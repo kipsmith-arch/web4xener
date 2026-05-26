@@ -12,12 +12,18 @@ export async function login(email, code) {
   return response.data
 }
 
-export async function logout() {
-  const response = await axios.post(`${BASE_URL}/auth/logout`)
+export async function getMe() {
+  const token = localStorage.getItem('xener_token')
+  const response = await axios.get(`${BASE_URL}/auth/me`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  })
   return response.data
 }
 
-export async function getMe() {
-  const response = await axios.get(`${BASE_URL}/auth/me`)
+export async function logout() {
+  const token = localStorage.getItem('xener_token')
+  const response = await axios.post(`${BASE_URL}/auth/logout`, {}, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  })
   return response.data
 }

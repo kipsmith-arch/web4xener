@@ -22,8 +22,10 @@ test.describe('Login flow (Epic 12)', () => {
     await page.goto('/');
     await page.getByTestId('login-trigger').click();
     await page.getByTestId('email-input').fill('test@xener.dev');
-    await page.getByTestId('send-code-btn').click();
-    await page.waitForResponse('**/api/auth/send-code');
+    await Promise.all([
+      page.waitForResponse('**/api/auth/send-code'),
+      page.getByTestId('send-code-btn').click(),
+    ]);
 
     await expect(page.getByTestId('code-input-0')).toBeVisible();
     await expect(page.getByTestId('login-btn')).toBeVisible();
@@ -33,8 +35,10 @@ test.describe('Login flow (Epic 12)', () => {
     await page.goto('/');
     await page.getByTestId('login-trigger').click();
     await page.getByTestId('email-input').fill('test@xener.dev');
-    await page.getByTestId('send-code-btn').click();
-    await page.waitForResponse('**/api/auth/send-code');
+    await Promise.all([
+      page.waitForResponse('**/api/auth/send-code'),
+      page.getByTestId('send-code-btn').click(),
+    ]);
 
     await page.getByTestId('code-input-0').fill('1');
     await page.getByTestId('code-input-1').fill('2');
@@ -78,12 +82,15 @@ test.describe('Login flow (Epic 12)', () => {
     await page.getByTestId('login-trigger').click();
     await page.getByTestId('email-input').fill('test@xener.dev');
 
-    // Mock send-code to return success
+    // Mock send-code to return success (use Promise.all to avoid race: route.fulfill
+    // is synchronous, so waitForResponse must register BEFORE click)
     await page.route('**/api/auth/send-code', async (route) => {
       await route.fulfill({ json: { success: true, message: '验证码已发送' } });
     });
-    await page.getByTestId('send-code-btn').click();
-    await page.waitForResponse('**/api/auth/send-code');
+    await Promise.all([
+      page.waitForResponse('**/api/auth/send-code'),
+      page.getByTestId('send-code-btn').click(),
+    ]);
 
     // Fill 6-digit code
     for (let i = 0; i < 6; i++) {
@@ -94,13 +101,15 @@ test.describe('Login flow (Epic 12)', () => {
     await page.route('**/api/auth/login', async (route) => {
       await route.fulfill({
         status: 401,
-        json: { success: false, message: '验证码错误或已过期' },
+        json: { detail: '验证码错误或已过期' },
       });
     });
-    await page.getByTestId('login-btn').click();
-    await page.waitForResponse('**/api/auth/login');
+    await Promise.all([
+      page.waitForResponse('**/api/auth/login'),
+      page.getByTestId('login-btn').click(),
+    ]);
 
-    await expect(page.getByTestId('login-error')).toHaveText('验证码错误或已过期');
+    await expect(page.getByTestId('code-error')).toHaveText('验证码错误或已过期');
   });
 
   test('should complete full login flow end-to-end', async ({ page }) => {
@@ -112,8 +121,10 @@ test.describe('Login flow (Epic 12)', () => {
     await page.route('**/api/auth/send-code', async (route) => {
       await route.fulfill({ json: { success: true, message: '验证码已发送' } });
     });
-    await page.getByTestId('send-code-btn').click();
-    await page.waitForResponse('**/api/auth/send-code');
+    await Promise.all([
+      page.waitForResponse('**/api/auth/send-code'),
+      page.getByTestId('send-code-btn').click(),
+    ]);
 
     // Fill code
     for (let i = 0; i < 6; i++) {
@@ -133,8 +144,10 @@ test.describe('Login flow (Epic 12)', () => {
         },
       });
     });
-    await page.getByTestId('login-btn').click();
-    await page.waitForResponse('**/api/auth/login');
+    await Promise.all([
+      page.waitForResponse('**/api/auth/login'),
+      page.getByTestId('login-btn').click(),
+    ]);
 
     // Modal should close, user should see logged-in state
     await expect(page.getByTestId('user-email')).toBeVisible();
@@ -157,8 +170,10 @@ test.describe('Login flow (Epic 12)', () => {
         json: { detail: '请稍后再试' },
       });
     });
-    await page.getByTestId('send-code-btn').click();
-    await page.waitForResponse('**/api/auth/send-code');
+    await Promise.all([
+      page.waitForResponse('**/api/auth/send-code'),
+      page.getByTestId('send-code-btn').click(),
+    ]);
 
     await expect(page.getByTestId('email-error')).toHaveText('请稍后再试');
   });
@@ -175,8 +190,10 @@ test.describe('Login flow (Epic 12)', () => {
         json: { detail: '邮件发送失败，请稍后重试' },
       });
     });
-    await page.getByTestId('send-code-btn').click();
-    await page.waitForResponse('**/api/auth/send-code');
+    await Promise.all([
+      page.waitForResponse('**/api/auth/send-code'),
+      page.getByTestId('send-code-btn').click(),
+    ]);
 
     await expect(page.getByTestId('email-error')).toHaveText('邮件发送失败，请稍后重试');
   });
@@ -209,8 +226,10 @@ test.describe('Login flow (Epic 12)', () => {
     await page.route('**/api/auth/send-code', async (route) => {
       await route.fulfill({ json: { success: true, message: '验证码已发送' } });
     });
-    await page.getByTestId('send-code-btn').click();
-    await page.waitForResponse('**/api/auth/send-code');
+    await Promise.all([
+      page.waitForResponse('**/api/auth/send-code'),
+      page.getByTestId('send-code-btn').click(),
+    ]);
 
     // Should show verification step
     await expect(page.getByTestId('code-input-0')).toBeVisible();

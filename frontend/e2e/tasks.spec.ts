@@ -29,8 +29,8 @@ test.describe('Task management', () => {
     await page.getByTestId('submit-task-btn').click();
     await expect(page.getByText('Submit New Task')).toBeVisible();
 
-    // Logged-in user should see visibility toggle
-    await expect(page.getByTestId('visibility-switch')).toBeVisible();
+    // Logged-in user should see visibility toggle in submit form
+    await expect(page.getByTestId('submit-visibility-switch')).toBeVisible();
   });
 
   test('should show public tasks sorted before private tasks', async ({ page, auth }) => {
@@ -121,8 +121,8 @@ test.describe('Task management', () => {
     await page.locator('.el-upload__input').first().setInputFiles({ name: 'test.h5ad', mimeType: 'application/octet-stream', buffer: Buffer.from('test') });
     await page.locator('.el-upload__input').nth(1).setInputFiles({ name: 'test.fasta', mimeType: 'application/octet-stream', buffer: Buffer.from('>test\nATCG') });
 
-    // 点击 Submit
-    await page.getByRole('button', { name: 'Submit Task' }).click();
+    // 点击 Submit（使用 .last() 避免与页面的 submit-task-btn 冲突）
+    await page.getByRole('button', { name: 'Submit Task' }).last().click();
 
     // 验证配额错误提示
     await expect(page.getByText('任务数量已达上限（10个）')).toBeVisible();
@@ -171,8 +171,8 @@ test.describe('Public task submission', () => {
     await page.locator('.el-upload__input').first().setInputFiles({ name: 'test.h5ad', mimeType: 'application/octet-stream', buffer: Buffer.from('test') });
     await page.locator('.el-upload__input').nth(1).setInputFiles({ name: 'test.fasta', mimeType: 'application/octet-stream', buffer: Buffer.from('>test\nATCG') });
 
-    // 提交
-    await page.getByRole('button', { name: 'Submit Task' }).click();
+    // 提交（使用 .last() 避免与页面的 submit-task-btn 冲突）
+    await page.getByRole('button', { name: 'Submit Task' }).last().click();
 
     // 验证自动清理提示
     await expect(page.getByText('旧任务已自动清理')).toBeVisible();

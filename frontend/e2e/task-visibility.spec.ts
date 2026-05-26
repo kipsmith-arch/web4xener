@@ -23,9 +23,43 @@ test.describe('Task visibility (Epic 12 / Phase 2)', () => {
 
   test('@regression should toggle task visibility from public to private', async ({ page, auth }) => {
     await auth.loginViaEmail('e2e-visibility-2@xener.dev');
+    await page.waitForLoadState('networkidle');
+
+    // Get real user_id from JWT so ownership check in UI passes
+    const userId = await page.evaluate(() => {
+      const t = localStorage.getItem('xener_token');
+      return JSON.parse(atob(t.split('.')[1])).user_id;
+    });
+
+    // Re-mock tasks with correct ownership and reload
+    await page.unroute('**/api/tasks');
+    await page.route('**/api/tasks', async (route) => {
+      await route.fulfill({ json: { tasks: [
+        createTask({ task_id: 1, label: 'Test Task 1', visibility: 'public', user_id: userId }),
+        createTask({ task_id: 2, label: 'Test Task 2', visibility: 'private', user_id: userId }),
+      ]}});
+    });
+    // Re-register visibility route after reload to prevent stale handler (Playwright
+    // issue with page.route() + page.reload() for non-GET requests)
+    await page.unroute('**/api/tasks/*/visibility');
+    await page.route('**/api/tasks/*/visibility', async (route) => {
+      await route.fulfill({ json: { success: true } });
+    });
+    const taskRes = page.waitForResponse('**/api/tasks');
+    // Use reload() instead of goto('/') to bypass bfcache (Firefox/WebKit preserve
+    // the old page state and mock data when returning to the same URL from bfcache)
+    await page.reload();
+    await page.getByTestId('user-email').waitFor({ state: 'visible' });
+    await taskRes;
+
     await expect(page.getByTestId('visibility-tag').first()).toHaveText('公开');
-    await page.getByTestId('visibility-switch').first().click();
-    await page.waitForResponse('**/api/tasks/*/visibility');
+    // Use Promise.all to register waitForResponse before click — prevents race where
+    // the route handler fulfills the PATCH instantly (local CDP) before the listener
+    // is set up on the next line
+    await Promise.all([
+      page.waitForResponse('**/api/tasks/*/visibility'),
+      page.getByTestId('visibility-switch').first().click(),
+    ]);
 
     // After toggle, tag should update to 私有
     await expect(page.getByTestId('visibility-tag').first()).toHaveText('私有');
@@ -33,22 +67,45 @@ test.describe('Task visibility (Epic 12 / Phase 2)', () => {
 
   test('should toggle task visibility from private to public', async ({ page, auth }) => {
     await auth.loginViaEmail('e2e-visibility-3@xener.dev');
-    // Start with private task, toggle to public
-    const privateMockTasks = [
-      createTask({ task_id: 1, label: 'Test Task 1', visibility: 'private', user_id: 1 }),
-      createTask({ task_id: 2, label: 'Test Task 2', visibility: 'public', user_id: 1 }),
-    ];
-    await page.route('**/api/tasks', async (route) => {
-      await route.fulfill({ json: { tasks: privateMockTasks } });
-    });
-    await page.goto('/');
+    await page.waitForLoadState('networkidle');
 
-    await expect(page.getByTestId('visibility-tag').first()).toHaveText('私有');
-    await page.getByTestId('visibility-switch').first().click();
-    await page.waitForResponse('**/api/tasks/*/visibility');
+    // Get real user_id from JWT
+    const userId = await page.evaluate(() => {
+      const t = localStorage.getItem('xener_token');
+      return JSON.parse(atob(t.split('.')[1])).user_id;
+    });
+
+    // Must unroute before re-registering — Playwright does NOT override existing routes
+    await page.unroute('**/api/tasks');
+    await page.route('**/api/tasks', async (route) => {
+      // sortTaskList puts public tasks first, so the private task will be second
+      await route.fulfill({ json: { tasks: [
+        createTask({ task_id: 1, label: 'Test Task 1', visibility: 'public', user_id: userId }),
+        createTask({ task_id: 2, label: 'Test Task 2', visibility: 'private', user_id: userId }),
+      ]}});
+    });
+    // Re-register visibility route after reload
+    await page.unroute('**/api/tasks/*/visibility');
+    await page.route('**/api/tasks/*/visibility', async (route) => {
+      await route.fulfill({ json: { success: true } });
+    });
+    const taskRes = page.waitForResponse('**/api/tasks');
+    // Use reload() instead of goto('/') to bypass bfcache (Firefox/WebKit preserve
+    // the old page state and mock data when returning to the same URL from bfcache)
+    await page.reload();
+    await page.getByTestId('user-email').waitFor({ state: 'visible' });
+    await taskRes;
+
+    // After sorting: first card is public (Task 1), second card is private (Task 2)
+    await expect(page.getByTestId('visibility-tag').nth(1)).toHaveText('私有');
+    // Use Promise.all to register waitForResponse before click
+    await Promise.all([
+      page.waitForResponse('**/api/tasks/*/visibility'),
+      page.getByTestId('visibility-switch').nth(1).click(),
+    ]);
 
     // Tag should now show 公开
-    await expect(page.getByTestId('visibility-tag').first()).toHaveText('公开');
+    await expect(page.getByTestId('visibility-tag').nth(1)).toHaveText('公开');
   });
 
   test('should display visibility tags on task cards', async ({ page, auth }) => {
@@ -86,13 +143,42 @@ test.describe('Task visibility (Epic 12 / Phase 2)', () => {
 
   test('should update card CSS class after visibility toggle (12.10-AC6)', async ({ page, auth }) => {
     await auth.loginViaEmail('e2e-visibility-8@xener.dev');
+    await page.waitForLoadState('networkidle');
+
+    // Get real user_id from JWT
+    const userId = await page.evaluate(() => {
+      const t = localStorage.getItem('xener_token');
+      return JSON.parse(atob(t.split('.')[1])).user_id;
+    });
+
+    // Re-mock tasks with correct ownership
+    await page.unroute('**/api/tasks');
+    await page.route('**/api/tasks', async (route) => {
+      await route.fulfill({ json: { tasks: [
+        createTask({ task_id: 1, label: 'Test Task 1', visibility: 'public', user_id: userId }),
+        createTask({ task_id: 2, label: 'Test Task 2', visibility: 'private', user_id: userId }),
+      ]}});
+    });
+    // Re-register visibility route after reload
+    await page.unroute('**/api/tasks/*/visibility');
+    await page.route('**/api/tasks/*/visibility', async (route) => {
+      await route.fulfill({ json: { success: true } });
+    });
+    const taskRes = page.waitForResponse('**/api/tasks');
+    // Use reload() instead of goto('/') to bypass bfcache
+    await page.reload();
+    await page.getByTestId('user-email').waitFor({ state: 'visible' });
+    await taskRes;
+
     // First card starts as public
     await expect(page.getByTestId('task-card').first()).toHaveClass(/task-card--public/);
     await expect(page.getByTestId('visibility-tag').first()).toHaveText('公开');
 
     // Toggle to private
-    await page.getByTestId('visibility-switch').first().click();
-    await page.waitForResponse('**/api/tasks/*/visibility');
+    await Promise.all([
+      page.waitForResponse('**/api/tasks/*/visibility'),
+      page.getByTestId('visibility-switch').first().click(),
+    ]);
 
     // After toggle, tag should update (color tone is visual-only, tag change is the proxy)
     await expect(page.getByTestId('visibility-tag').first()).toHaveText('私有');

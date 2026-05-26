@@ -131,6 +131,7 @@ async def login(request: Request, body: LoginRequest, db: AsyncSession = Depends
         data=LoginData(
             token=token,
             user=UserData(
+                id=user.id,
                 email=user.email,
                 is_admin=user.is_admin,
                 created_at=user.created_at,
@@ -155,6 +156,7 @@ async def get_me(current_user: Optional[User] = Depends(get_current_user)):
     return MeResponse(
         success=True,
         data=UserData(
+            id=current_user.id,
             email=current_user.email,
             is_admin=current_user.is_admin,
             created_at=current_user.created_at,

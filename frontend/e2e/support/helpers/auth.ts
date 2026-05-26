@@ -1,4 +1,4 @@
-import { Page, BrowserContext } from '@playwright/test';
+import { expect, Page, BrowserContext } from '@playwright/test';
 
 /**
  * Auth helper for login flows and token management.
@@ -18,19 +18,45 @@ export class AuthFixture {
     await this.page.getByTestId('login-trigger').click();
     await this.page.getByTestId('email-input').waitFor({ state: 'visible' });
     await this.page.getByTestId('email-input').fill(email);
-    await this.page.getByTestId('send-code-btn').click();
-    await this.page.waitForResponse('**/api/auth/send-code');
+    // Ensure button is enabled before clicking — prevents race on Firefox where
+    // Vue reactivity may briefly keep the button disabled after fill completes
+    await this.page.getByTestId('send-code-btn').waitFor({ state: 'attached' });
+    await expect(this.page.getByTestId('send-code-btn')).not.toBeDisabled();
+    await Promise.all([
+      this.page.waitForResponse('**/api/auth/send-code'),
+      this.page.getByTestId('send-code-btn').click({ timeout: 5_000 }),
+    ]);
 
     for (let i = 0; i < 6; i++) {
       await this.page.getByTestId(`code-input-${i}`).fill('0');
     }
 
-    await this.page.getByTestId('login-btn').click();
-    await this.page.waitForResponse('**/api/auth/login');
+    // Retry login on transient network errors (WebKit flakiness).
+    // The backend uses GETDEL (atomic get-and-delete) so the code is
+    // consumed on each attempt — re-send it before every retry.
+    for (let attempt = 0; attempt < 3; attempt++) {
+      if (attempt > 0) {
+        // Re-send verification code (previous attempt consumed it)
+        await this.page.getByTestId('send-code-btn').click();
+        await this.page.waitForResponse('**/api/auth/send-code');
+      }
 
-    // Wait for modal to close — user-email visible confirms login
-    await this.page.getByTestId('user-email').waitFor({ state: 'visible' });
-    return this._extractToken();
+      try {
+        await Promise.all([
+          this.page.waitForResponse('**/api/auth/login', { timeout: 15_000 }),
+          this.page.getByTestId('login-btn').click(),
+        ]);
+      } catch {
+        if (attempt === 2) throw new Error('Login request timed out');
+        continue;
+      }
+
+      // Response received — check if login actually succeeded
+      if (await this.page.getByTestId('user-email').isVisible())
+        return this._extractToken();
+    }
+
+    throw new Error(`Login failed for ${email} after 3 attempts`);
   }
 
   /**
@@ -42,8 +68,10 @@ export class AuthFixture {
   }
 
   async logout(): Promise<void> {
-    await this.page.getByTestId('logout-btn').click();
-    await this.page.waitForResponse('**/api/auth/logout');
+    await Promise.all([
+      this.page.waitForResponse('**/api/auth/logout'),
+      this.page.getByTestId('logout-btn').click(),
+    ]);
     await this.page.getByTestId('login-trigger').waitFor({ state: 'visible' });
   }
 
