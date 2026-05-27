@@ -24,7 +24,11 @@
     </div>
     <RightSidebar
       :selected-task="selectedTask"
-      @view-result="viewResult"
+      :is-logged-in="isLoggedIn"
+      :toggle-loading="toggleLoading"
+      :is-task-owner="isTaskOwner"
+      @submit-success="handleSubmitSuccess"
+      @visibility-change="(payload) => handleVisibilityChange(payload.task, payload.newVal)"
     />
   </div>
 </template>
@@ -37,8 +41,6 @@ import { websocketService } from '@/services/websocketService'
 import { useAuth } from '@/composables/useAuth'
 import LeftSidebar from '@/components/layout/LeftSidebar.vue'
 import RightSidebar from '@/components/layout/RightSidebar.vue'
-
-const emit = defineEmits(['submit-task'])
 
 const ALLOWED_SPECIES = [
   'arabidopsis_thaliana', 'zea_mays', 'glycine_max', 'oryza_sativa',
@@ -61,8 +63,13 @@ const sortedTaskList = computed(() => sortTaskList(taskList.value))
 
 const selectedTask = computed(() => {
   if (selectedTaskId.value == null) return null
+  // Prefer exact task_id match; fall back to label match only if no task_id matches
+  const byId = taskList.value.find(
+    t => String(t.task_id) === String(selectedTaskId.value)
+  )
+  if (byId) return byId
   return taskList.value.find(
-    t => String(t.task_id) === String(selectedTaskId.value) || t.label === selectedTaskId.value
+    t => t.label === selectedTaskId.value
   ) || null
 })
 
@@ -72,7 +79,10 @@ function handleTaskSelect(task) {
 
 function handleSubmitClick() {
   selectedTaskId.value = null
-  emit('submit-task')
+}
+
+function handleSubmitSuccess() {
+  loadTaskList()
 }
 
 // WebSocket状态更新处理
@@ -96,7 +106,7 @@ function handleStatusUpdate(statusData) {
 
 function isRunningStatus(status) {
   return ['init', 'get_markers', 'get_gene_weight', 'mapping',
-    'get_topk_gene', 'cell_annotation', 'saving', 'queued'].includes(status)
+    'get_topk_gene', 'cell_annotation', 'saving', 'queued', 'running'].includes(status)
 }
 
 function getProgressStatus(status) {
@@ -222,7 +232,7 @@ function isTaskOwner(task) {
 async function handleVisibilityChange(task, newVal) {
   if (task.task_id == null) return
   if (toggleLoading.value[task.task_id]) return
-  const newVisibility = newVal ? 'private' : 'public'
+  const newVisibility = newVal ? 'public' : 'private'
   toggleLoading.value[task.task_id] = true
 
   try {

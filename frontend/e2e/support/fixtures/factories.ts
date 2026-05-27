@@ -14,6 +14,10 @@ export interface TaskData {
   submitTime: string;
   organ: string;
   model_species: string[];
+  progress_percent?: number;
+  step_name?: string;
+  cluster_key?: string;
+  error_msg?: string;
 }
 
 /**

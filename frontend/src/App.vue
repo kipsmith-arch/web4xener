@@ -1,7 +1,7 @@
 <template>
   <div id="app">
     <NavHeader @login-click="showLoginModal = true" @logout="handleLogout" />
-    <router-view :key="routerViewKey" @submit-task="showTaskModal = true" />
+    <router-view :key="routerViewKey" />
 
     <TaskSubmitModal
       v-model:visible="showTaskModal"

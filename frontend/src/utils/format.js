@@ -1,0 +1,88 @@
+export function formatTime(timeStr) {
+  if (!timeStr) return '-'
+  try {
+    const date = new Date(timeStr)
+    return date.toLocaleString('zh-CN', {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+    })
+  } catch {
+    return '-'
+  }
+}
+
+const ALLOWED_SPECIES = [
+  'arabidopsis_thaliana', 'zea_mays', 'glycine_max', 'oryza_sativa',
+  'solanum_lycopersicum', 'nicotiana_tabacum', 'triticum_aestivum',
+  'populus_alba_var_pyramidalis', 'gossypium_bickii', 'medicago_truncatula',
+  'manihot_esculenta', 'catharanthus_roseus', 'fragaria_vesca', 'brassica_rapa',
+  'populus_alba_x_populus_glandulosa', 'nicotiana_attenuata', 'gossypium_hirsutum',
+  'bombax_ceiba',
+]
+
+export function formatSpecies(speciesList) {
+  if (!speciesList?.length) return '-'
+  const allowedLower = ALLOWED_SPECIES.map(s => s.toLowerCase())
+  return speciesList
+    .filter(s => allowedLower.includes(s.toLowerCase()))
+    .map(s => s.replace(/_/g, ' '))
+    .join(', ')
+}
+
+export function formatOrgan(organ) {
+  if (!organ) return '-'
+  if (organ.toLowerCase() === 'unknown') return '-'
+  return organ
+}
+
+const STATUS_TEXT_MAP = {
+  finished: 'Success',
+  failed: 'Failed',
+  running: 'Running',
+  queued: 'Queued',
+  timeout: 'Timeout',
+}
+
+export function getStatusText(status) {
+  return STATUS_TEXT_MAP[status] || status
+}
+
+export function getStatusDotColor(status) {
+  const map = {
+    finished: '#67C23A',
+    failed: '#F56C6C',
+    running: '#409EFF',
+    init: '#909399',
+    queued: '#909399',
+    timeout: '#E6A23C',
+  }
+  return map[status] || '#909399'
+}
+
+export function getProgressStatus(status) {
+  if (status === 'failed') return 'exception'
+  if (status === 'timeout') return 'warning'
+  return null
+}
+
+const RUNNING_STATUSES = ['init', 'get_markers', 'get_gene_weight', 'mapping',
+  'get_topk_gene', 'cell_annotation', 'saving', 'queued', 'running']
+
+export function isRunningStatus(status) {
+  return RUNNING_STATUSES.includes(status)
+}
+
+const STATUS_TYPE_MAP = {
+  finished: 'success',
+  failed: 'danger',
+  running: 'warning',
+  queued: 'info',
+  timeout: 'warning',
+}
+
+export function getStatusType(status) {
+  return STATUS_TYPE_MAP[status] || 'info'
+}

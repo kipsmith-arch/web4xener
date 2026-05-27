@@ -137,8 +137,8 @@ test.describe('Three-column layout (Story 14.2)', () => {
 
     // Selection should be cleared
     await expect(page.getByTestId('task-item-1')).not.toHaveClass(/task-item--selected/);
-    // Right sidebar should show empty state
-    await expect(page.getByText('选择任务以查看详情')).toBeVisible();
+    // Right sidebar should show TaskForm instead of empty state
+    await expect(page.getByTestId('task-form')).toBeVisible();
   });
 
   // ============================================================
@@ -161,9 +161,9 @@ test.describe('Three-column layout (Story 14.2)', () => {
   });
 
   // ============================================================
-  // [P0] AC5: Regression — submit button opens TaskSubmitModal
+  // [P0] AC5: Regression — submit button shows TaskForm
   // ============================================================
-  test('[P0] [+提交新任务] button opens TaskSubmitModal', async ({ page, auth }) => {
+  test('[P0] [+提交新任务] button opens TaskForm in sidebar', async ({ page, auth }) => {
     await page.route('**/api/tasks', async (route) => {
       await route.fulfill({ json: { tasks: [] } });
     });
@@ -173,8 +173,8 @@ test.describe('Three-column layout (Story 14.2)', () => {
 
     // Click the sidebar submit button
     await page.getByTestId('sidebar-submit-btn').click();
-    // TaskSubmitModal must appear (no regression)
-    await expect(page.getByText('Submit New Task')).toBeVisible();
+    // TaskForm must appear in sidebar instead of TaskSubmitModal
+    await expect(page.getByTestId('task-form')).toBeVisible();
   });
 
   // ============================================================

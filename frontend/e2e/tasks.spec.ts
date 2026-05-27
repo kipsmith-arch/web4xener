@@ -18,18 +18,20 @@ test.describe('Task management', () => {
     await expect(page.getByTestId('task-cards')).toBeVisible();
   });
 
-  test('should open submit task modal when submit button clicked', async ({ page, auth }) => {
+  test('should show inline TaskForm when submit button clicked', async ({ page, auth }) => {
     await auth.loginViaEmail('e2e-tasks-2@xener.dev');
-    await page.getByTestId('submit-task-btn').click();
-    await expect(page.getByText('Submit New Task')).toBeVisible();
+    await page.getByTestId('sidebar-submit-btn').click();
+    // TaskForm appears inline in sidebar instead of modal
+    await expect(page.getByTestId('task-form')).toBeVisible();
+    await expect(page.getByTestId('task-form').getByText('提交新任务')).toBeVisible();
   });
 
-  test('should show visibility toggle for logged-in user in submit form', async ({ page, auth }) => {
+  test('should show visibility toggle for logged-in user in TaskForm', async ({ page, auth }) => {
     await auth.loginViaEmail('e2e-tasks-3@xener.dev');
-    await page.getByTestId('submit-task-btn').click();
-    await expect(page.getByText('Submit New Task')).toBeVisible();
+    // TaskForm is visible directly in sidebar (no modal)
+    await expect(page.getByTestId('task-form')).toBeVisible();
 
-    // Logged-in user should see visibility toggle in submit form
+    // Logged-in user should see visibility toggle in TaskForm
     await expect(page.getByTestId('submit-visibility-switch')).toBeVisible();
   });
 
@@ -40,10 +42,11 @@ test.describe('Task management', () => {
     await expect(firstCard).toBeVisible();
   });
 
-  test('should show public task hint for unauthenticated user (12.11-AC2)', async ({ page }) => {
+  test('should show public task hint for unauthenticated user in TaskForm (12.11-AC2)', async ({ page }) => {
     // Do NOT login — stay as public user
     await page.goto('/');
-    await page.getByTestId('submit-task-btn').click();
+    // TaskForm is visible directly in sidebar for unauthenticated users
+    await expect(page.getByTestId('task-form')).toBeVisible();
 
     // Public hint should be visible
     await expect(page.getByTestId('public-task-hint')).toBeVisible();
@@ -53,17 +56,18 @@ test.describe('Task management', () => {
     await expect(page.getByTestId('submit-visibility-section')).not.toBeVisible();
   });
 
-  test('should show visibility toggle for logged-in user in submit form (12.11-AC3)', async ({ page, auth }) => {
+  test('should show visibility toggle in TaskForm for logged-in user (12.11-AC3)', async ({ page, auth }) => {
     await auth.loginViaEmail('e2e-tasks-5@xener.dev');
-    await page.getByTestId('submit-task-btn').click();
+    // TaskForm is visible directly in sidebar
+    await expect(page.getByTestId('task-form')).toBeVisible();
     await expect(page.getByTestId('submit-visibility-section')).toBeVisible();
     await expect(page.getByTestId('submit-visibility-switch')).toBeVisible();
   });
 
   // --- 12.11-AC4: private→public 确认弹窗 ---
-  test('should show confirmation dialog when toggling visibility to public in submit form (12.11-AC4)', async ({ page, auth }) => {
+  test('should show confirmation dialog when toggling visibility to public in TaskForm (12.11-AC4)', async ({ page, auth }) => {
     await auth.loginViaEmail('e2e-tasks-6@xener.dev');
-    await page.getByTestId('submit-task-btn').click();
+    await expect(page.getByTestId('task-form')).toBeVisible();
     await expect(page.getByTestId('submit-visibility-section')).toBeVisible();
 
     // visibility-switch 默认 private（active-value="private"，即 ON 状态）
@@ -76,7 +80,7 @@ test.describe('Task management', () => {
   });
 
   // --- 12.11-AC5: 配额超出错误提示 ---
-  test('should show quota exceeded error when submitting over limit (12.11-AC5)', async ({ page }) => {
+  test('should show quota exceeded error when submitting over limit in TaskForm (12.11-AC5)', async ({ page }) => {
     // Mock config 端点 for quota error test
     await page.route('**/api/config/options', async (route) => {
       await route.fulfill({ json: { success: true, data: { organs: ['Leaf'], species: ['Oryza_sativa'] } } });
@@ -102,8 +106,8 @@ test.describe('Task management', () => {
 
     // Re-navigate to get fresh page state with new routes
     await page.goto('/');
-    await page.getByTestId('submit-task-btn').click();
-    await expect(page.getByText('Submit New Task')).toBeVisible();
+    // TaskForm is visible directly in sidebar (no modal to open)
+    await expect(page.getByTestId('task-form')).toBeVisible();
 
     // 填写表单
     await page.getByText('Please select organ type').click();
@@ -121,8 +125,8 @@ test.describe('Task management', () => {
     await page.locator('.el-upload__input').first().setInputFiles({ name: 'test.h5ad', mimeType: 'application/octet-stream', buffer: Buffer.from('test') });
     await page.locator('.el-upload__input').nth(1).setInputFiles({ name: 'test.fasta', mimeType: 'application/octet-stream', buffer: Buffer.from('>test\nATCG') });
 
-    // 点击 Submit（使用 .last() 避免与页面的 submit-task-btn 冲突）
-    await page.getByRole('button', { name: 'Submit Task' }).last().click();
+    // 点击提交任务按钮
+    await page.getByRole('button', { name: '提交任务' }).click();
 
     // 验证配额错误提示
     await expect(page.getByText('任务数量已达上限（10个）')).toBeVisible();
@@ -154,8 +158,8 @@ test.describe('Public task submission', () => {
     });
 
     await page.goto('/');
-    await page.getByTestId('submit-task-btn').click();
-    await expect(page.getByText('Submit New Task')).toBeVisible();
+    // TaskForm is visible directly in sidebar (no modal)
+    await expect(page.getByTestId('task-form')).toBeVisible();
     await expect(page.getByTestId('public-task-hint')).toBeVisible();
 
     // 填写表单
@@ -171,8 +175,8 @@ test.describe('Public task submission', () => {
     await page.locator('.el-upload__input').first().setInputFiles({ name: 'test.h5ad', mimeType: 'application/octet-stream', buffer: Buffer.from('test') });
     await page.locator('.el-upload__input').nth(1).setInputFiles({ name: 'test.fasta', mimeType: 'application/octet-stream', buffer: Buffer.from('>test\nATCG') });
 
-    // 提交（使用 .last() 避免与页面的 submit-task-btn 冲突）
-    await page.getByRole('button', { name: 'Submit Task' }).last().click();
+    // 提交
+    await page.getByRole('button', { name: '提交任务' }).click();
 
     // 验证自动清理提示
     await expect(page.getByText('旧任务已自动清理')).toBeVisible();

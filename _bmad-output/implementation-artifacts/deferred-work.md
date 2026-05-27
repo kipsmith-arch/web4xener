@@ -349,3 +349,14 @@ Epic 10（配置集中化）后将路径解析从环境变量 `USER_DATA_PATH` �
 - 直接 axios 调用未携带认证 token — 缺少拦截器，预存模式
 - el-main 缺少 el-container 包裹 — 预存模板模式
 - task_id 松散比较 == 与 === 混用 — WebSocket 回调预存模式
+
+## Deferred from: code review of 14-3-右侧边栏-任务提交-任务详情 (2026-05-27)
+
+- WebSocket subscription leaks — `subscribe()` 不先 `disconnect()` 旧连接，`handleSubmitSuccess`→`loadTaskList` 触发重复订阅
+- WebSocket singleton only tracks one running task at a time — `.find()` 只取第一个 running 任务
+- `viewResult` stale data on API failure — 函数已废弃（14.3 改用 router.push），死代码
+- Duplicated `ALLOWED_SPECIES` arrays across components — 维护分歧风险
+- Status dot color inconsistency between `format.js` (JS colors) and `LeftSidebar.vue` (CSS colors)
+- LabDashboard duplicates format functions instead of importing from `format.js` — `formatTime`, `getStatusText`, `formatSpecies`, `formatOrgan` 均本地重复定义
+- `handleVisibilityChange` re-sorts `taskList` even when task not found (`findIndex` returns -1)
+- `websocketService.subscribe()` no `taskId` parameter validation — 空/undefined taskId 导致悬空连接

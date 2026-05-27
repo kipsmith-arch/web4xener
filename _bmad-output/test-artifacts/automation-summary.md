@@ -1,7 +1,7 @@
 ---
 stepsCompleted: ['step-01-preflight-and-context', 'step-02-identify-targets', 'step-03-generate-tests', 'step-04-validate-and-summarize']
 lastStep: 'step-04-validate-and-summarize'
-lastSaved: '2026-05-26'
+lastSaved: '2026-05-27'
 inputDocuments:
   - frontend/src/components/LoginModal.vue
   - frontend/src/components/AdminPage.vue
@@ -215,3 +215,48 @@ Test Files  6 passed (6)
 | 有效的 E2E 测试 | 41 | 50 | +9 (22%) |
 | Story 14.1 AC 覆盖 | 0 | 9 | +9 |
 | 路由收敛测试 | 0 (skipped) | 9 (active) | ✅ 全部激活 |
+
+
+## Story 14.3 测试补充 (2026-05-27)
+
+### 覆盖计划
+
+为 Story 14.3 (右侧边栏 — 任务提交 & 任务详情) 补充测试覆盖，基于 ATDD 阶段识别而未覆盖的缺口：
+
+| 测试级别 | 优先级 | 新增测试数 | 覆盖缺口 |
+|---------|--------|-----------|---------|
+| 单元 (format.js) | P0-P2 | 60 | formatTime、formatSpecies、formatOrgan、getStatusText、getStatusDotColor、getProgressStatus、isRunningStatus、getStatusType 全函数覆盖 |
+| E2E (form-detail.spec.ts) | P1-P2 | 13 | 表单验证错误 (AC1)、FASTA 缺失 (AC1)、标签唯一性校验 (AC1)、Cluster Key 默认值 (AC1)、Organ 过滤 unknown (AC1)、timeout 状态展示 (AC2)、queued 详情展示 (AC2)、非所有者可见性隐藏 (AC2)、未登录用户可见性隐藏 (AC2-2.6)、visibility PATCH API 验证 (AC4-4.3)、下载 API URL 验证 (AC6-6.6)、init 状态进度条展示、完整字段展示验证 |
+
+### 新增/修改文件
+
+| 文件 | 类型 | 测试数 | 覆盖内容 |
+|------|------|--------|---------|
+| `frontend/tests/unit/format.test.js` | ★ NEW — Unit | 60 | format.js 全部 8 个导出函数：formatTime (6)、formatSpecies (6)、formatOrgan (6)、getStatusText (6)、getStatusDotColor (6)、getProgressStatus (6)、isRunningStatus (12)、getStatusType (6) |
+| `frontend/e2e/form-detail.spec.ts` | [MOD] — E2E | +13 (to 29) | 13 个新 E2E 测试覆盖识别缺口 |
+| `frontend/src/views/LabDashboard.vue` | [FIX] — Bug fix | — | 修复可见性 toggle 反转 bug（`newVal ? 'public' : 'private'`） |
+
+### 验证结果
+
+**全部 unit tests 通过** (`npm run test`):
+
+```
+Test Files  10 passed (10)
+     Tests  241 passed (241)
+```
+
+**全部 E2E 新增测试通过** (`npx playwright test e2e/form-detail.spec.ts --project=chromium`):
+
+```
+29 passed (23.5s)
+```
+
+### 覆盖率提升 (Story 14.3)
+
+| 指标 | 之前 | 之后 | 提升 |
+|------|------|------|------|
+| format.js 单元测试 | 0 | 60 | ✅ 新覆盖 |
+| Story 14.3 E2E 测试 | 16 | 29 | +13 (81%) |
+| form-detail UI 测试 | P0: 5, P1: 7, P2: 4 | P0: 5, P1: 9, P2: 8 | P1 +2, P2 +4 |
+| ATDD 场景覆盖率 | 24/31 (77%) | 29/31 (94%) | +17pp |
+| 回归测试 | 15 pre-existing failures | 15 pre-existing failures | 无新增回归 |

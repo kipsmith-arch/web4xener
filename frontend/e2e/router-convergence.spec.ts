@@ -137,9 +137,9 @@ test.describe('Router convergence (Epic 14)', () => {
   });
 
   // ============================================================
-  // [P0] Regression: task submission via modal still works
+  // [P0] Regression: task submission via inline TaskForm works
   // ============================================================
-  test('[P0] task submission still works after routing', async ({ page, auth }) => {
+  test('[P0] task submission via inline TaskForm works after routing', async ({ page, auth }) => {
     // Mock empty task list to avoid loading issues
     await page.route('**/api/tasks', async (route) => {
       await route.fulfill({ json: { tasks: [] } });
@@ -147,9 +147,9 @@ test.describe('Router convergence (Epic 14)', () => {
 
     await auth.loginViaEmail('e2e-router-submit@xener.dev');
     // / must still render LabDashboard with submit button
-    await expect(page.getByTestId('submit-task-btn')).toBeVisible();
-    await page.getByTestId('submit-task-btn').click();
-    // Submit modal must appear (no regression)
-    await expect(page.getByText('Submit New Task')).toBeVisible();
+    await expect(page.getByTestId('sidebar-submit-btn')).toBeVisible();
+    await page.getByTestId('sidebar-submit-btn').click();
+    // TaskForm must appear in sidebar (no regression)
+    await expect(page.getByTestId('task-form')).toBeVisible();
   });
 });
