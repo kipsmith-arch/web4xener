@@ -1,0 +1,80 @@
+{
+  "schema_version": "0.1.0",
+  "snapshot_at": "2026-05-28T12:00:00Z",
+  "repo": "web4xener",
+  "collection_mode": "contract_static",
+  "collection_status": "COLLECTED",
+  "inventory_basis": "acceptance_criteria",
+  "source_sha": "",
+  "target": {
+    "type": "story",
+    "id": "14.4",
+    "label": "中间区域 Lab 装配线 & 整体 UMAP"
+  },
+  "decision_mode": "automated",
+  "evaluator": "Kip",
+  "confidence": "high",
+  "oracle": {
+    "resolution_mode": "formal_requirements",
+    "confidence": "high",
+    "sources": [
+      "_bmad-output/implementation-artifacts/14-4-中间区域-lab-装配线-整体-umap.md"
+    ],
+    "external_pointer_status": "not_used",
+    "synthetic": false
+  },
+  "coverage": {
+    "inventory": {
+      "covered": 37,
+      "total": 37,
+      "pct": 100
+    },
+    "priority_breakdown": {
+      "P0": { "total": 27, "covered": 27, "pct": 100 },
+      "P1": { "total": 6, "covered": 6, "pct": 100 },
+      "P2": { "total": 4, "covered": 4, "pct": 100 },
+      "P3": { "total": 0, "covered": 0, "pct": 100 }
+    },
+    "by_level": {
+      "e2e": { "tests": 14, "criteria_covered": 17 },
+      "unit": { "tests": 78, "criteria_covered": 37 },
+      "api": { "tests": 0, "criteria_covered": 0 },
+      "component": { "tests": 0, "criteria_covered": 0 },
+      "other": { "tests": 0, "criteria_covered": 0 }
+    }
+  },
+  "tests": {
+    "files": 4,
+    "cases": 92,
+    "skipped_cases": 0,
+    "fixme_cases": 0,
+    "pending_cases": 0
+  },
+  "risk_summary": {
+    "critical_open": 0,
+    "high_open": 0,
+    "medium_open": 0,
+    "low_open": 0
+  },
+  "heuristics": {
+    "endpoint_gaps": 0,
+    "auth_negative_path_status": "not_applicable",
+    "error_path_status": "present",
+    "ui_journey_status": "present",
+    "ui_state_status": "present"
+  },
+  "blockers": [],
+  "recommendations": [
+    {
+      "priority": "LOW",
+      "action": "All 37 acceptance criteria sub-items at FULL coverage (100%, 27/27 P0, 6/6 P1, 4/4 P2). Gate PASS.",
+      "requirements": []
+    }
+  ],
+  "links": {
+    "trace_report_path": "_bmad-output/test-artifacts/traceability-matrix.md",
+    "trace_report_url": "",
+    "artifact_url": "",
+    "journey_evidence_url": ""
+  }
+}

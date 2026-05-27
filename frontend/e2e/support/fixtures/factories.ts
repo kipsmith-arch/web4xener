@@ -31,6 +31,20 @@ export function createUser(overrides?: Partial<UserData>): UserData {
   };
 }
 
+export interface UmapApiResponse {
+  umap: { UMAP_1: number[]; UMAP_2: number[] };
+  clusters: string[];
+  celltypes: string[];
+  cluster_key: string;
+}
+
+export interface UmapPoint {
+  UMAP_1: number;
+  UMAP_2: number;
+  cluster: number;
+  celltype: string;
+}
+
 /**
  * Create realistic task data for tests.
  */
@@ -50,4 +64,48 @@ export function createTask(overrides?: Partial<TaskData>): TaskData {
     ),
     ...overrides,
   };
+}
+
+/**
+ * Create UMAP API response data for tests.
+ *
+ * Returns the column-oriented format that GET /api/tasks/{id}/result/umap returns.
+ * The component zips these columns into point objects internally.
+ */
+export function createUmapData(
+  count: number,
+  clusterCount: number,
+  overrides?: Partial<UmapApiResponse>,
+): UmapApiResponse {
+  const cellTypes = Array.from({ length: clusterCount }, (_, i) => `CellType_${i}`);
+  const clusters: string[] = [];
+  const celltypes: string[] = [];
+
+  for (let i = 0; i < count; i++) {
+    clusters.push(String(i % clusterCount));
+    celltypes.push(cellTypes[i % clusterCount]);
+  }
+
+  return {
+    umap: {
+      UMAP_1: Array.from({ length: count }, () => Math.random() * 1000 - 500),
+      UMAP_2: Array.from({ length: count }, () => Math.random() * 1000 - 500),
+    },
+    clusters,
+    celltypes,
+    cluster_key: 'leiden',
+    ...overrides,
+  };
+}
+
+/**
+ * Create an array of pre-zipped UMAP point objects for direct component testing.
+ */
+export function createUmapPoints(count: number, clusterCount: number): UmapPoint[] {
+  return Array.from({ length: count }, (_, i) => ({
+    UMAP_1: Math.random() * 1000 - 500,
+    UMAP_2: Math.random() * 1000 - 500,
+    cluster: i % clusterCount,
+    celltype: `CellType_${i % clusterCount}`,
+  }));
 }

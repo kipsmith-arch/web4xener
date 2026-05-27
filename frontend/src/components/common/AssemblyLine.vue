@@ -1,0 +1,189 @@
+<template>
+  <div class="assembly-line" data-testid="assembly-line">
+    <div v-if="taskStatus === null" class="assembly-empty">
+      <el-empty description="提交任务开始分析" />
+    </div>
+    <div v-else class="assembly-track">
+      <div
+        v-for="(station, index) in STATIONS"
+        :key="station.key"
+        class="station"
+        :class="getStationClass(index)"
+        :data-testid="`station-${station.key}`"
+        :style="{ transition: 'background-color 300ms, transform 300ms' }"
+      >
+        <div class="station-icon">{{ getStationIcon(index) }}</div>
+        <div class="station-name">{{ station.label }}</div>
+        <div v-if="getStationClass(index) === 'station--running'" class="station-arrow" data-testid="npc-indicator">▼</div>
+        <div v-if="isStationFinished(index)" class="station-check">✓</div>
+      </div>
+      <div v-if="taskStatus === 'finished'" class="station station--finished station--done" data-testid="station-done">
+        <div class="station-icon">🏁</div>
+        <div class="station-name">Done</div>
+        <div class="station-check">✓</div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup>
+const props = defineProps({
+  taskStatus: {
+    type: String,
+    default: null,
+  },
+  stepName: {
+    type: String,
+    default: null,
+  },
+})
+
+const STATIONS = [
+  { key: 'init', label: 'Init' },
+  { key: 'get_markers', label: 'Markers' },
+  { key: 'get_gene_weight', label: 'Weight' },
+  { key: 'mapping', label: 'Mapping' },
+  { key: 'get_topk_gene', label: 'TopK' },
+  { key: 'cell_annotation', label: 'Annotation' },
+  { key: 'saving', label: 'Saving' },
+]
+
+const STATION_KEYS = STATIONS.map(s => s.key)
+const STATION_ICONS = ['🔬', '🧬', '⚖️', '🔄', '🎯', '📝', '💾']
+
+function getCurrentStep() {
+  if (props.taskStatus === 'running' && !props.stepName) return 0
+  const statusToCheck = props.taskStatus === 'running' ? props.stepName : props.taskStatus
+  return STATION_KEYS.indexOf(statusToCheck)
+}
+
+function getStationClass(index) {
+  const step = getCurrentStep()
+  if (props.taskStatus === 'finished') return 'station--finished'
+  if (step === -1) return 'station--pending'
+  if (index < step) return 'station--finished'
+  if (index === step) return 'station--running'
+  return 'station--pending'
+}
+
+function isStationFinished(index) {
+  const cls = getStationClass(index)
+  return cls === 'station--finished'
+}
+
+function getStationIcon(index) {
+  return STATION_ICONS[index] || '●'
+}
+</script>
+
+<style scoped>
+.assembly-line {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 200px;
+}
+
+.assembly-empty {
+  padding: 60px 0;
+}
+
+.assembly-track {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 32px 24px;
+  overflow-x: auto;
+  width: 100%;
+  justify-content: center;
+  flex-wrap: nowrap;
+}
+
+.station {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 80px;
+  padding: 16px 12px;
+  border-radius: 12px;
+  border: 2px solid #CBD5E0;
+  background: #fff;
+  text-align: center;
+  transition: background-color 300ms, transform 300ms, border-color 300ms;
+}
+
+.station--running {
+  background: #1E3A5F;
+  color: #fff;
+  border-color: #1E3A5F;
+  transform: scale(1.1);
+  box-shadow: 0 4px 12px rgba(30, 58, 95, 0.3);
+}
+
+.station--finished {
+  background: #F0FFF4;
+  border-color: #38A169;
+  color: #2D3748;
+}
+
+.station--finished .station-check {
+  color: #38A169;
+}
+
+.station--pending {
+  background: #fff;
+  border-color: #CBD5E0;
+  color: #A0AEC0;
+}
+
+.station-icon {
+  font-size: 22px;
+  margin-bottom: 6px;
+  line-height: 1;
+}
+
+.station-name {
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.station-arrow {
+  position: absolute;
+  bottom: -22px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 14px;
+  color: #1E3A5F;
+  animation: bounce-arrow 1s ease-in-out infinite;
+}
+
+.station-check {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: bold;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.station--done {
+  border-color: #38A169;
+  background: #F0FFF4;
+}
+
+@keyframes bounce-arrow {
+  0%, 100% { transform: translateX(-50%) translateY(0); }
+  50% { transform: translateX(-50%) translateY(4px); }
+}
+</style>

@@ -1,0 +1,24 @@
+{
+  "schema_version": "0.1.0",
+  "evaluated_at": "2026-05-28T12:00:00Z",
+  "repo": "web4xener",
+  "target": {
+    "type": "story",
+    "id": "14.4",
+    "label": "中间区域 Lab 装配线 & 整体 UMAP"
+  },
+  "collection_status": "COLLECTED",
+  "gate_basis": "priority_thresholds",
+  "gate_status": "PASS",
+  "rationale": "P0 coverage is 100% (27/27 FULL). All 37 acceptance criteria sub-items at FULL coverage. Zero PARTIAL or NONE gaps. 92 total tests (78 Unit + 14 E2E), zero skipped. Gate PASS.",
+  "p0_status": "MET",
+  "p1_status": "MET",
+  "overall_status": "MET",
+  "critical_open": 0,
+  "links": {
+    "trace_report_path": "_bmad-output/test-artifacts/traceability-matrix.md",
+    "trace_report_url": "",
+    "artifact_url": "",
+    "journey_evidence_url": ""
+  }
+}

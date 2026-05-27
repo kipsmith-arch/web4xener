@@ -8,19 +8,27 @@
       @submit-click="handleSubmitClick"
     />
     <div class="center-area" data-testid="center-area">
-      <div v-if="selectedTask" class="task-progress">
-        <p>任务: {{ selectedTask.label ?? '-' }}</p>
-        <p>状态: {{ getStatusText(selectedTask.status) ?? '-' }}</p>
-        <el-progress
-          v-if="isRunningStatus(selectedTask.status)"
-          :percentage="selectedTask.progress_percent || 0"
-          :status="getProgressStatus(selectedTask.status)"
-          :stroke-width="6"
-        />
-      </div>
-      <div v-else class="center-empty">
+      <div v-if="!selectedTask" class="center-empty">
         <el-empty description="提交任务开始分析" />
       </div>
+      <template v-else>
+        <el-button
+          v-if="selectedTask?.status === 'finished'"
+          class="view-toggle-btn"
+          data-testid="view-toggle-btn"
+          size="small"
+          round
+          @click="toggleViewMode"
+        >
+          {{ viewMode === 'lab' ? '📊 UMAP' : '🏭 Lab' }}
+        </el-button>
+        <div v-if="viewMode === 'lab'" class="assembly-line-wrapper">
+          <AssemblyLine :task-status="selectedTask?.status ?? null" :step-name="selectedTask?.step_name ?? null" />
+        </div>
+        <div v-else class="umap-wrapper">
+          <UmapCanvas :task-id="selectedTask?.task_id || selectedTask?.label" />
+        </div>
+      </template>
     </div>
     <RightSidebar
       :selected-task="selectedTask"
@@ -34,13 +42,15 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted, inject } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted, inject } from 'vue'
 import { ElMessage } from 'element-plus'
 import axios from 'axios'
 import { websocketService } from '@/services/websocketService'
 import { useAuth } from '@/composables/useAuth'
 import LeftSidebar from '@/components/layout/LeftSidebar.vue'
 import RightSidebar from '@/components/layout/RightSidebar.vue'
+import AssemblyLine from '@/components/common/AssemblyLine.vue'
+import UmapCanvas from '@/components/result/UmapCanvas.vue'
 
 const ALLOWED_SPECIES = [
   'arabidopsis_thaliana', 'zea_mays', 'glycine_max', 'oryza_sativa',
@@ -55,6 +65,12 @@ const taskList = ref([])
 const loadingTasks = ref(false)
 const toggleLoading = ref({})
 const selectedTaskId = ref(null)
+const viewMode = ref('lab')
+let currentWsSubId = null
+
+function toggleViewMode() {
+  viewMode.value = viewMode.value === 'lab' ? 'umap' : 'lab'
+}
 
 const { currentUser, isLoggedIn, checkAuth } = useAuth()
 const { showResultModal, currentTaskInfo } = inject('resultDisplay', { showResultModal: { value: false }, currentTaskInfo: { value: {} } })
@@ -73,8 +89,16 @@ const selectedTask = computed(() => {
   ) || null
 })
 
+// Reset viewMode when selected task is no longer finished
+watch(() => selectedTask.value?.status, (newStatus) => {
+  if (newStatus && newStatus !== 'finished') {
+    viewMode.value = 'lab'
+  }
+})
+
 function handleTaskSelect(task) {
   selectedTaskId.value = task ? (task.task_id != null ? task.task_id : task.label) : null
+  viewMode.value = 'lab'
 }
 
 function handleSubmitClick() {
@@ -132,11 +156,12 @@ async function loadTaskList() {
 
     const runningTask = taskList.value.find(t => isRunningStatus(t.status))
     if (runningTask) {
-      websocketService.subscribe(
-        runningTask.task_id || runningTask.label,
-        null,
-        handleStatusUpdate,
-      )
+      const taskId = runningTask.task_id || runningTask.label
+      if (currentWsSubId) {
+        websocketService.unsubscribe(currentWsSubId)
+      }
+      currentWsSubId = taskId
+      websocketService.subscribe(taskId, null, handleStatusUpdate)
     }
   } catch (error) {
     console.error('Failed to load task list:', error)
@@ -284,24 +309,36 @@ onUnmounted(() => {
   flex: 1;
   overflow-y: auto;
   background: #F7FAFC;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.view-toggle-btn {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 10;
+}
+
+.assembly-line-wrapper {
+  flex: 1;
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 24px;
 }
 
-.task-progress {
-  width: 100%;
-  max-width: 600px;
-  padding: 40px;
-}
-
-.task-progress p {
-  font-size: 14px;
-  color: #606266;
-  margin: 0 0 12px;
+.umap-wrapper {
+  flex: 1;
+  display: flex;
+  padding: 16px;
 }
 
 .center-empty {
-  padding: 60px 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
 }
 </style>
