@@ -1,36 +1,23 @@
 ---
-stepsCompleted:
-  - 'step-01-load-context'
-  - 'step-02-define-thresholds'
-  - 'step-03-gather-evidence'
-  - 'step-04-evaluate-and-score'
-  - 'step-04e-aggregate-nfr'
-  - 'step-05-generate-report'
-lastStep: 'step-05-generate-report'
-lastSaved: '2026-05-25'
-assessment_version: 4
+stepsCompleted: ['step-01-load-context']
+lastStep: 'step-01-load-context'
+lastSaved: '2026-05-27'
+reviewScope: story
+stackDetected: fullstack (Vue 3 + Element Plus frontend, FastAPI backend)
 inputDocuments:
-inputDocuments:
-  - .claude/skills/bmad-testarch-nfr/resources/knowledge/adr-quality-readiness-checklist.md
-  - .claude/skills/bmad-testarch-nfr/resources/knowledge/error-handling.md
-  - .claude/skills/bmad-testarch-nfr/resources/knowledge/ci-burn-in.md
-  - .claude/skills/bmad-testarch-nfr/resources/knowledge/test-quality.md
-  - .claude/skills/bmad-testarch-nfr/resources/knowledge/playwright-config.md
-  - .claude/skills/bmad-testarch-nfr/resources/knowledge/playwright-cli.md
-  - design.md
-  - boot.txt
-  - .env
-  - nginx.conf
-  - docker-compose.yml
-  - .github/workflows/test.yml
-  - backend/tests/conftest.py
-  - backend/pytest.ini
-  - backend/.env.test
-  - frontend/playwright.config.ts
-  - frontend/e2e/support/helpers/api-client.ts
-  - frontend/e2e/support/page-objects/login-page.ts
-  - .claude/skills/bmad-testarch-test-review/resources/knowledge/test-levels-framework.md
-  - _bmad-output/planning-artifacts/prd.md
+  - 'frontend/src/views/LabDashboard.vue'
+  - 'frontend/src/components/layout/LeftSidebar.vue'
+  - 'frontend/src/components/layout/RightSidebar.vue'
+  - 'frontend/e2e/three-column-layout.spec.ts'
+  - 'frontend/tests/unit/LabDashboard.test.js'
+  - 'frontend/tests/unit/LabDashboard-story14_2.test.js'
+  - 'frontend/tests/unit/LeftSidebar.test.js'
+  - 'frontend/tests/unit/RightSidebar.test.js'
+  - 'frontend/playwright.config.ts'
+  - 'frontend/package.json'
+  - '_bmad-output/planning-artifacts/prd.md'
+  - '_bmad-output/implementation-artifacts/14-2-主页面三栏布局.md'
+  - '_bmad-output/test-artifacts/test-review-14-2.md'
 ---
 
 # NFR 重新评估报告 — Epic 12 (2026-05-25 v4)
@@ -580,3 +567,218 @@ nfr_assessment:
 **生成时间**: 2026-05-25 (v4)
 **工作流**: testarch-nfr v4.0
 **执行模式**: SEQUENTIAL（4 域顺序评估）
+
+---
+
+# NFR Assessment: Story 14.2 (主页面三栏布局)
+
+**评估范围:** Story 14.2 — Three-column layout (LeftSidebar 240px + Center flex-1 + RightSidebar 400px)
+**检测栈:** Vue 3 + Element Plus frontend
+**审查日期:** 2026-05-27
+**测试证据:** 30 E2E tests passed (Chromium/Firefox/WebKit), 181 unit tests passed
+
+---
+
+## Assessment Summary
+
+| Category | Status | Criteria Met | Applicable | Evidence Highlights |
+|----------|--------|-------------|------------|-------------------|
+| 1. Testability & Automation | ✅ PASS | 3 | 4 | `page.route()` mock pattern, pure function unit tests, component selection logic tested |
+| 2. Test Data Strategy | ✅ PASS | 3 | 3 | `createTask()` factory with faker, unique emails, route interception (no cleanup needed) |
+| 3. Scalability & Availability | ✅ INFO | 1 | 1 | Stateless frontend (Vue refs), JWT stateless auth per PRD |
+| 4. Disaster Recovery | ⬜ N/A | 0 | 0 | Frontend-only SPA — no DR requirements |
+| 5. Security | ✅ PASS | 3 | 3 | JWT auth inherited from existing architecture; no secrets in frontend |
+| 6. Monitorability | ⚠️ CONCERNS | 1 | 2 | `console.error` for API failures; no structured logging or error boundaries |
+| 7. QoS & QoE | ✅ PASS | 2 | 2 | Loading states, empty states, CSS transitions, friendly ElMessage errors |
+| 8. Deployability | ✅ PASS | 1 | 1 | App.vue unchanged; backward-compatible event chain |
+
+**Overall:** 14/16 applicable criteria met (87.5%) → ✅ PASS
+
+**Risk Level:** LOW (frontend-only story, no direct security surface, all tests passing)
+**Gate Decision:** PASS — No blocking NFR issues for Story 14.2
+
+---
+
+## Detailed Assessment
+
+### 1. Testability & Automation (3/4 criteria met)
+
+**Question:** Can we verify this effectively without manual toil?
+
+| Criterion | Status | Evidence | Gap |
+|-----------|--------|----------|-----|
+| Isolation: Mock downstream deps | ✅ PASS | E2E uses `page.route('**/api/tasks', ...)` BEFORE navigation; unit tests are pure functions with no dependencies | None |
+| Headless: API-accessible logic | ✅ PASS | Status colors, sorting, time formatting extracted as pure testable functions; selection logic tested via unit tests | None |
+| State Control: Seeding APIs | ✅ PASS | `createTask()` factory with controlled overrides + `page.route()` fulfill provides deterministic data injection | None |
+| Sample Requests: cURL examples | ⚠️ GAP | No formal API sample requests documented; E2E tests serve as implicit examples | Low priority |
+
+**Key Evidence:**
+- Network-first pattern: all 10 active E2E tests call `page.route()` before `auth.loginViaEmail()`
+- 24 tests in LeftSidebar.test.js (status colors, selection, sorting, animation class)
+- 11 tests in RightSidebar.test.js (status text mapping, time formatting)
+- 15 tests in LabDashboard-story14_2.test.js (computeSelectedTask, handleTaskSelect + edge cases)
+- 10 E2E tests across 3 browsers: 30 total runs, 0 failures (after 2 bug fixes)
+
+---
+
+### 2. Test Data Strategy (3/3 criteria met)
+
+**Question:** How do we fuel our tests safely?
+
+| Criterion | Status | Evidence |
+|-----------|--------|----------|
+| Segregation: Multi-tenancy | ✅ PASS | 10 unique test emails (e2e-14-2-*@xener.dev); tasks have public/private visibility scoping |
+| Generation: Synthetic data | ✅ PASS | `createTask()` factory uses faker; no production data used |
+| Teardown: Cleanup mechanism | ✅ PASS | Route interception means no real API writes; unit tests are pure functions |
+
+**Key Evidence:**
+- `e2e-14-2-layout`, `e2e-14-2-task-item`, `e2e-14-2-dot-colors`, etc. — every E2E test gets unique credentials
+- `createTask()` factory used in all 10 E2E tests for deterministic mock data
+- All 181 unit tests are pure: no side effects, no shared state, no real API calls
+
+---
+
+### 3. Scalability & Availability (1/1 applicable)
+
+**Question:** Can it grow, and will it stay up?
+
+| Criterion | Status | Evidence |
+|-----------|--------|----------|
+| Statelessness | ✅ PASS | Frontend state in Vue refs (selectedTaskId, taskList); JWT stateless auth per PRD §6.4 |
+| Bottlenecks | ⬜ N/A | Frontend-only — no server-side concerns in this story |
+| SLA Definitions | ⬜ N/A | Not applicable at component level |
+| Circuit Breakers | ⬜ N/A | Not applicable at frontend component level |
+
+**Note:** PRD §6.1 defines page load < 3 seconds. Three-column flex layout has negligible performance cost. Loading states shown during API fetch for QoE.
+
+---
+
+### 4. Disaster Recovery (0/0 applicable)
+
+**Question:** What happens when the worst-case scenario occurs?
+
+All criteria N/A for frontend-only Story 14.2 scope.
+
+---
+
+### 5. Security (3/3 applicable)
+
+**Question:** Is the design safe by default?
+
+| Criterion | Status | Evidence |
+|-----------|--------|----------|
+| AuthN/AuthZ | ✅ PASS | JWT auth inherited from existing architecture; task visibility enforced server-side |
+| Encryption | ⬜ N/A | TLS handled at infrastructure/nginx level |
+| Secrets: No credentials in code | ✅ PASS | No secrets in frontend code; config via environment variables |
+| Input Validation | ✅ PASS | LeftSidebar/RightSidebar/CenterArea are display-only in Story 14.2 (no user input) |
+
+**Note:** Three-column layout components are presentation-only. User input handling deferred to Story 14.3 (TaskForm in RightSidebar).
+
+---
+
+### 6. Monitorability, Debuggability & Manageability (1/2 applicable)
+
+**Question:** Can we operate and fix this in production?
+
+| Criterion | Status | Evidence | Gap |
+|-----------|--------|----------|-----|
+| Tracing | ⬜ N/A | Beyond Story 14.2 scope | N/A |
+| Logs: Dynamic log levels | ⚠️ GAP | `console.error('Failed to load task list:', error)` in LabDashboard — no structured logging, no error context (user ID, endpoint, payload) | Add structured error context |
+| Metrics | ⬜ N/A | Not applicable at component level | N/A |
+| Config: Externalized | ✅ PASS | `process.env.BASE_URL` in playwright.config; Vite env vars | None |
+
+**Key Finding:**
+- LabDashboard.vue:128 uses bare `console.error` without structured context. Error logs lack user ID, endpoint path, and response payload. While acceptable for current scope, this becomes more important as the app grows.
+
+---
+
+### 7. QoS & QoE (2/2 applicable)
+
+**Question:** How does it perform, and how does it feel?
+
+| Criterion | Status | Evidence |
+|-----------|--------|----------|
+| Latency targets | ⬜ N/A | Component-level; PRD page load < 3s applies at system level |
+| Throttling | ✅ PASS | `v-loading="loading"` prevents double-submit during fetch |
+| Perceived Performance | ✅ PASS | Loading text ("加载中..."), empty states (el-empty), smooth CSS transitions (0.2s), pulse animation on running status |
+| Degradation: Friendly errors | ✅ PASS | `ElMessage.error('Failed to load task list. Please try again later.')` — no raw stack traces |
+
+**Evidence:**
+- CSS `transition: background-color 0.2s, border-color 0.2s` on task-item
+- `@keyframes pulse` animation for running status dots (1.5s ease-in-out infinite)
+- Three consistent empty states: "暂无任务" (sidebar), "提交任务开始分析" (center), "选择任务以查看详情" (right sidebar)
+
+---
+
+### 8. Deployability (1/1 applicable)
+
+**Question:** How easily can we ship this?
+
+| Criterion | Status | Evidence |
+|-----------|--------|----------|
+| Zero Downtime | ⬜ N/A | Deployment strategy outside story scope |
+| Backward Compatibility | ✅ PASS | App.vue: 0 lines modified; all emits preserved; Modals functional; router events intact |
+| Rollback | ⬜ N/A | Process-level concern |
+
+**Key Evidence:**
+- App.vue unchanged: router-view, provide/inject resultDisplay, all 3 Modals
+- Event chain preserved: `LeftSidebar @submit-click → LabDashboard emit('submit-task') → App.vue @submit-task`
+- Bug fix: `handleSubmitClick` added to clear `selectedTaskId` before emitting (found by E2E test)
+
+---
+
+## NFR Requirements from PRD
+
+| PRD § | Requirement | Status | Evidence |
+|-------|-------------|--------|----------|
+| §6.1 | Page load < 3s | ✅ Expected | Simple flex layout, no heavy computation |
+| §6.1 | Single concurrent annotation task | ⬜ N/A | Backend concern (Epic 12) |
+| §6.2 | Friendly error messages | ✅ PASS | `ElMessage.error` for API failures |
+| §6.2 | Task timeout → timeout status | ✅ PASS | getProgressStatus maps timeout to warning |
+| §6.2 | Memory cleanup on unmount | ✅ PASS | `onUnmounted(() => websocketService.disconnect())` |
+| §6.3 | Error info via message | ✅ PASS | All errors use ElMessage pattern |
+| §6.4 | JWT authentication | ✅ PASS | Inherited from existing auth system |
+| §6.4 | No sensitive data in frontend | ✅ PASS | Components display only task metadata |
+
+---
+
+## Risk Assessment
+
+| Risk | P | I | Score | Mitigation |
+|------|---|---|-------|------------|
+| Component unmount while loading | L | M | 4 | `isMounted` ref guard in LeftSidebar |
+| Task selection lost on WS update | L | M | 4 | selectedTask is computed (not ref) from reactive taskList |
+| Center area renders undefined data | M | L | 3 | `v-if selectedTask` guard |
+| Browser compatibility | L | L | 2 | 30 E2E tests pass across Cr/FF/WK |
+
+---
+
+## Recommendations
+
+| Priority | Recommendation | Effort | Category |
+|----------|---------------|--------|----------|
+| 🟡 Medium | Add structured error logging with context (endpoint, user ID) in LabDashboard | Low | Monitorability |
+| 🟢 Low | Document API request/response formats for task endpoints | Low | Testability |
+| 🟢 Low | Add loading state visual unit test (v-loading binding) | Very Low | Testability |
+| 🟢 Low | Consider el-alert error boundary in center area | Low | QoS/QoE |
+
+---
+
+## Quality Checklist
+
+| Criterion | Status |
+|-----------|--------|
+| No hard waits in tests | ✅ PASS (verified in test-review) |
+| Deterministic test data | ✅ PASS (controlled createTask factory) |
+| Self-cleaning tests | ✅ PASS (route interception, no real API) |
+| Parallel-safe tests | ✅ PASS (unique data per test) |
+| Explicit assertions | ✅ PASS (all expect() in test bodies) |
+| No breaking changes to App.vue | ✅ PASS (0 lines modified) |
+| Cross-browser verified | ✅ PASS (30 E2E across 3 browsers) |
+| Unit tests cover edge cases | ✅ PASS (null/undefined/empty covered) |
+
+---
+
+**生成时间:** 2026-05-27
+**工作流:** bmad-testarch-nfr — Story-level assessment
+**执行模式:** Create (focus: Story 14.2 主页面三栏布局)

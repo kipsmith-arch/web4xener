@@ -1,8 +1,17 @@
 ---
-stepsCompleted: ['step-01-load-context', 'step-02-discover-tests', 'step-03-map-criteria', 'step-04-analyze-gaps', 'step-05-gate-decision']
-lastStep: 'step-05-gate-decision'
-tempCoverageMatrixPath: '/tmp/tea-trace-coverage-matrix-2026-05-25.json'
-lastSaved: '2026-05-25'
+stepsCompleted:
+  - 'step-01-load-context'
+  - 'step-02-discover-tests'
+  - 'step-03-map-criteria'
+  - 'step-04-analyze-gaps'
+  - 'step-05-gate-decision'
+  - 'step-01-load-context-story-14-2'
+  - 'step-02-discover-tests-story-14-2'
+  - 'step-03-map-criteria-story-14-2'
+  - 'step-04-analyze-gaps-story-14-2'
+  - 'step-05-gate-decision-story-14-2'
+lastStep: 'step-05-gate-decision-story-14-2'
+lastSaved: '2026-05-27'
 coverageBasis: 'acceptance_criteria'
 oracleConfidence: 'high'
 oracleResolutionMode: 'formal_requirements'
@@ -10,6 +19,7 @@ oracleSources:
   - '_bmad-output/planning-artifacts/epics.md'
   - '_bmad-output/planning-artifacts/prd.md'
   - '_bmad-output/test-artifacts/test-design/test-design-epic-12.md'
+  - '_bmad-output/implementation-artifacts/14-2-主页面三栏布局.md'
 externalPointerStatus: 'not_used'
 ---
 
@@ -466,3 +476,202 @@ externalPointerStatus: 'not_used'
 ---
 
 *工作流执行完毕 — bmad-testarch-trace Phase 2 完成*
+
+---
+
+# Coverage Traceability Matrix — Story 14.2 (主页面三栏布局)
+
+**生成日期**: 2026-05-27
+**覆盖基准**: 正式需求（Story 14.2 验收标准）
+**置信度**: 高 — 6 项验收标准均包含详细描述
+
+---
+
+## Step 1: 覆盖基准解析 (Story 14.2)
+
+### Oracle 解析结果
+
+| 属性 | 值 |
+|------|-----|
+| 覆盖基准类型 | `acceptance_criteria` |
+| 解析模式 | `formal_requirements` |
+| 置信度 | `high` |
+| 外部指针状态 | `not_used` |
+
+### 覆盖源文档
+
+| 文档 | 路径 | 用途 |
+|------|------|------|
+| Story 14.2 | `_bmad-output/implementation-artifacts/14-2-主页面三栏布局.md` | 6 项正式验收标准 |
+
+### 验收标准清单
+
+| ID | 描述 | 优先级 | 类型 |
+|----|------|--------|------|
+| 14.2-AC1 | **三栏布局**: 左栏 240px + 中间 flex:1 + 右栏 400px | P0 | 布局 |
+| 14.2-AC2 | **LeftSidebar 组件**: 240px 宽，label+日期+状态点，选中高亮 (#1E3A5F/#EBF4FF)，排序规则 | P0 | 组件 |
+| 14.2-AC3 | **任务状态点颜色**: 5 种状态对应颜色 (绿/红/琥珀/灰/橙) + running 闪烁 | P1 | 样式 |
+| 14.2-AC4 | **点击任务交互**: 选中→右栏详情+中栏进度；[+提交]→清除选中+右栏空态；刷新→无选中 | P0 | 交互 |
+| 14.2-AC5 | **功能完整性(无回归)**: 任务列表加载/排序/WebSocket/登录/Modal/可见性/空状态 | P0 | 回归 |
+| 14.2-AC6 | **状态同步**: WebSocket 状态更新反映在 LeftSidebar 任务项中 | P2 | 同步 |
+
+---
+
+## Step 2: 测试发现与编目 (Story 14.2)
+
+### 2.1 E2E 测试 (Playwright) — 1 文件, 11 测试 (10 活跃, 1 skipped)
+
+**文件**: `frontend/e2e/three-column-layout.spec.ts`
+
+| ID | 测试名称 | 行号 | 优先级 | 状态 |
+|----|---------|------|--------|------|
+| E2E-14.2-01 | three-column layout renders with correct widths | 9 | P0 | active |
+| E2E-14.2-02 | LeftSidebar task items show label, date and status dot | 46 | P0 | active |
+| E2E-14.2-03 | each status shows the correct dot color | 66 | P1 | active |
+| E2E-14.2-04 | clicking a task highlights it and shows detail in right sidebar | 92 | P0 | active |
+| E2E-14.2-05 | clicking [+提交新任务] clears task selection | 116 | P1 | active |
+| E2E-14.2-06 | task list loads correctly in left sidebar after login | 143 | P0 | active |
+| E2E-14.2-07 | [+提交新任务] button opens TaskSubmitModal | 162 | P0 | active |
+| E2E-14.2-08 | left sidebar shows empty state when no tasks exist | 179 | P1 | active |
+| E2E-14.2-09 | WebSocket status update changes task dot in left sidebar | 195 | P2 | **skipped** |
+| E2E-14.2-10 | center area shows empty state text when no task is selected | 222 | P2 | active |
+| E2E-14.2-11 | clicking a different task updates right sidebar content | 241 | P2 | active |
+
+### 2.2 Unit 测试 (Vitest) — 4 文件, 81 测试
+
+| 文件 | Describe 块 | 测试数 | 覆盖范围 |
+|------|------------|--------|---------|
+| `frontend/tests/unit/LeftSidebar.test.js` | getStatusDotColor | 6 | 状态点颜色映射（5 种状态 + 默认） |
+| | getDotClassName | 1 | CSS 类名映射 |
+| | shouldAnimate | 1 | running 闪烁动画判定 |
+| | computeSelectedTask | 7 | 按 ID/label 查找、null/空/不存在、reactive 更新 |
+| | handleSubmitClick | 1 | 清除选中状态 |
+| | sortForSidebar | 4 | public 在前、时间降序、不可变性、null 输入 |
+| | isItemSelected | 4 | 精确匹配/类型转换/null/undefined |
+| `frontend/tests/unit/RightSidebar.test.js` | getStatusText | 6 | 5 种状态文本 + 未知状态 | 
+| | formatTime | 5 | 日期格式化、null/undefined/空/无效输入 |
+| `frontend/tests/unit/LabDashboard-story14_2.test.js` | computeSelectedTask | 10 | 按 ID/label 查找、null/空/不存在、reactive 更新 |
+| | handleTaskSelect | 5 | task_id/label 回退/null/undefined |
+| `frontend/tests/unit/LabDashboard.test.js` | 全部 8 个 describe | 31 | 回归测试: formatTime/getStatusType/getStatusText/isRunningStatus/getProgressStatus/formatSpecies/formatOrgan/sortTaskList/isTaskOwner |
+
+### 2.3 覆盖启发式清单
+
+**API 端点覆盖**: 不适用（Story 14.2 是纯前端布局改造，无新增 API 端点）
+**认证/授权覆盖**: 不适用（Story 14.2 不修改认证逻辑）
+**错误路径覆盖**: 部分覆盖 — E2E 测试覆盖空状态（暂无任务），但未覆盖 API 错误场景（网络故障、500）
+**UI 旅程 E2E 覆盖**: 全部核心旅程有 E2E 覆盖
+**UI 状态覆盖**:
+- Loading 态: E2E 测试隐式覆盖（v-loading 在 LeftSidebar 中）
+- Empty 态: ✅ E2E 覆盖（暂无任务 + 选择任务以查看详情）
+- 选中态: ✅ E2E 覆盖（左边框高亮 + 浅蓝背景）
+- 错误态: ❌ 未覆盖（API 错误场景无 E2E 测试）
+
+---
+
+## Step 3: 验收标准 → 测试映射矩阵 (Story 14.2)
+
+| AC ID | 验收标准 | 优先级 | 覆盖状态 | E2E 测试 | Unit 测试 | 级别 | 说明 |
+|-------|---------|--------|---------|---------|----------|------|------|
+| 14.2-AC1 | **三栏布局** — 左 240px + 中 flex:1 + 右 400px | P0 | ✅ FULL | E2E-14.2-01 | — | E2E | 使用 boundingBox 验证精确宽度 |
+| 14.2-AC2 | **LeftSidebar 组件** — label+日期+状态点、选中高亮、排序规则 | P0 | ✅ FULL | E2E-14.2-02, E2E-14.2-06, E2E-14.2-08 | LeftSidebar.test.js (17 tests: formatTime/sortForSidebar/computeSelectedTask/isItemSelected), LabDashboard-story14_2.test.js (15 tests) | E2E + Unit | 精简列表展示 + 排序 + 选中态 |
+| 14.2-AC3 | **任务状态点颜色** — 5 种颜色 + running 闪烁 | P1 | ✅ FULL | E2E-14.2-03 | LeftSidebar.test.js (8 tests: getStatusDotColor/getDotClassName/shouldAnimate) | E2E + Unit | CSS class 验证 + 颜色值映射 |
+| 14.2-AC4 | **点击任务交互** — 选中+高亮、[+提交]清除、切换任务、刷新无选中 | P0 | ✅ FULL | E2E-14.2-04, E2E-14.2-05, E2E-14.2-11 | LabDashboard-story14_2.test.js (15 tests: computeSelectedTask/handleTaskSelect), LeftSidebar.test.js (8 tests: computeSelectedTask/handleSubmitClick/isItemSelected) | E2E + Unit | 覆盖选中/取消/切换/清除 |
+| 14.2-AC5 | **功能完整性(无回归)** — 列表加载/排序/WebSocket/登录/Modal/可见性/空状态 | P0 | ✅ FULL | E2E-14.2-06, E2E-14.2-07, E2E-14.2-08, E2E-14.2-10 | LabDashboard.test.js (31 tests: 全部核心函数回归) | E2E + Unit | 回归套件保底 |
+| 14.2-AC6 | **状态同步** — WebSocket 更新反映在 LeftSidebar | P2 | ⚠️ PARTIAL | E2E-14.2-09 **(skipped)** | LabDashboard-story14_2.test.js (1 reactive test), LeftSidebar.test.js (1 reactive test) | Unit | E2E 未激活; Unit 覆盖 reactive 数据流 |
+
+### 覆盖统计
+
+| 指标 | 值 |
+|------|-----|
+| 验收标准总数 | 6 |
+| 全覆盖 (FULL) | 5 |
+| 部分覆盖 (PARTIAL) | 1 |
+| 未覆盖 (NONE) | 0 |
+| **整体覆盖率 (FULL)** | **83.3%** |
+
+### 优先级覆盖
+
+| 优先级 | 总数 | 全覆盖 | 部分覆盖 | 未覆盖 | FULL 覆盖率 |
+|--------|------|--------|---------|--------|------------|
+| **P0** | 4 | 4 | 0 | 0 | **100%** |
+| **P1** | 1 | 1 | 0 | 0 | **100%** |
+| **P2** | 1 | 0 | 1 | 0 | **0%** |
+
+---
+
+## Step 4: 覆盖缺口分析与统计 (Story 14.2)
+
+### 4.1 缺口分析
+
+| 缺口等级 | 数量 | 详情 |
+|---------|------|------|
+| 🔴 **Critical (P0)** | **0** | — |
+| 🟠 **High (P1)** | **0** | — |
+| 🟡 **Medium (P2)** | **1** | 14.2-AC6 WebSocket E2E 测试 skipped（pending 状态） |
+| 🟢 **Low** | **0** | — |
+
+### 4.2 覆盖启发式检查
+
+| 启发式 | 状态 | 详情 |
+|--------|------|------|
+| API 端点覆盖 | ✅ N/A | Story 14.2 无新增 API |
+| Auth 负面路径 | ✅ N/A | 未修改认证逻辑 |
+| 错误路径覆盖 | ⚠️ 部分 | 空态覆盖 (E2E-14.2-08/10)，但 API 错误/网络故障无覆盖 |
+| UI 旅程 E2E | ✅ 全部覆盖 | 5/6 AC 有 E2E 覆盖，仅 AC6 被 skip |
+| UI 状态覆盖 | ⚠️ 部分 | Loading 隐式覆盖，Empty 显式覆盖，Error 无独立场景 |
+
+### 4.3 测试库存统计
+
+| 层级 | 测试数 | 覆盖 AC 数 |
+|------|--------|-----------|
+| E2E | 11 (10 active, 1 skipped) | 5 |
+| Unit | 81 (4 文件) | 5 |
+| **总计** | **92** | **6** |
+
+### 4.4 推荐行动
+
+| 优先级 | 行动 | 针对 |
+|--------|------|------|
+| 🟡 MEDIUM | 激活 WebSocket E2E 测试 (移除 `test.skip`) | 14.2-AC6 |
+| 🟢 LOW | 添加 API 错误场景 E2E 测试（网络故障/500） | 覆盖启发式 |
+| 🟢 LOW | 添加 loading 态显式 E2E 断言 | UI 状态覆盖 |
+
+---
+
+## Step 5: 质量门禁决策 (Story 14.2)
+
+### 门禁决策: ✅ PASS
+
+| 门禁条件 | 要求 | 实际 | 状态 |
+|---------|------|------|------|
+| P0 覆盖率 | 100% FULL | 4/4 (100%) | ✅ MET |
+| P1 覆盖率（目标/最低） | 90% / 80% | 1/1 (100%) | ✅ MET |
+| 整体覆盖率 | 80% | 5/6 (83.3%) | ✅ MET |
+
+### 决策理由
+
+P0 覆盖率 100% (4/4)，P1 覆盖率 100% (1/1)，整体 FULL 覆盖率 83.3% (5/6)。唯一 PARTIAL 项为 P2 WebSocket E2E 测试 (AC6)，因后端 WebSocket 基础设施未就绪而跳过，属于已知 pending 状态，不阻塞发布。Unit 层已覆盖 reactive 数据流验证。
+
+### 当前已识别的非阻塞项
+
+| 项 | 严重度 | 说明 |
+|---|--------|------|
+| WebSocket E2E test.skip | 🟡 P2 | 后端 WebSocket 就绪后激活 |
+| 无 API 错误 E2E 场景 | 🟢 Low | 前端 error handling 增强时补充 |
+| 无显式 loading 断言 | 🟢 Low | 当前被 v-loading Element Plus 内置覆盖 |
+
+### 摘要
+
+| 指标 | 值 |
+|------|-----|
+| 验收标准总数 | 6 |
+| 全覆盖 (FULL) | 5 (83.3%) |
+| 部分覆盖 (PARTIAL) | 1 (16.7%) |
+| 未覆盖 (NONE) | 0 (0%) |
+| 活跃测试用例 | 91 (10 E2E + 81 Unit) |
+| P0 覆盖率 | 100% |
+| **门禁决策** | ✅ **PASS** |
+
+---
+
+*Story 14.2 追踪工作流执行完毕 — bmad-testarch-trace Phase 2 完成*

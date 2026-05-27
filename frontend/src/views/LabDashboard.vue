@@ -1,102 +1,44 @@
 <template>
-  <el-main>
-    <el-row :gutter="20">
-      <el-col :span="24">
-        <el-card>
-          <template #header>
-            <div class="card-header">
-              <span>Task List</span>
-              <el-button type="primary" size="small" data-testid="submit-task-btn" @click="$emit('submit-task')">+ Submit Task</el-button>
-            </div>
-          </template>
-          <div v-if="!loadingTasks && taskList.length === 0" class="empty-placeholder">
-            <el-empty description="暂无任务" />
-          </div>
-          <div v-else class="task-cards" data-testid="task-cards" v-loading="loadingTasks">
-            <el-card
-              v-for="task in taskList"
-              :key="task.task_id || task.label"
-              class="task-card"
-              data-testid="task-card"
-              :class="{
-                'task-card--running': isRunningStatus(task.status),
-                'task-card--public': task.visibility !== 'private',
-                'task-card--private': task.visibility === 'private'
-              }"
-            >
-              <div class="task-card__header">
-                <div class="task-card__header-left">
-                  <span class="task-card__time">{{ formatTime(task.submitTime) }}</span>
-                  <el-tag v-if="task.visibility != null"
-                    :type="task.visibility === 'private' ? 'primary' : 'info'" size="small" class="visibility-tag" data-testid="visibility-tag">
-                    {{ task.visibility === 'private' ? '私有' : '公开' }}
-                  </el-tag>
-                </div>
-                <div class="task-card__header-right">
-                  <el-switch
-                    v-if="isTaskOwner(task)"
-                    :model-value="task.visibility === 'private'"
-                    data-testid="visibility-switch"
-                    @change="handleVisibilityChange(task, $event)"
-                    active-color="#1E3A5F"
-                    inactive-color="#CBD5E0"
-                    :disabled="toggleLoading[task.task_id]"
-                    size="small"
-                  />
-                  <el-tag :type="getStatusType(task.status)" size="small">
-                    {{ getStatusText(task.status) }}
-                  </el-tag>
-                </div>
-              </div>
-              <div class="task-card__body">
-                <div class="task-card__row">
-                  <span class="task-card__label">Label:</span>
-                  <span class="task-card__value">{{ task.label }}</span>
-                </div>
-                <div class="task-card__row">
-                  <span class="task-card__label">Organ:</span>
-                  <span class="task-card__value">{{ formatOrgan(task.organ) }}</span>
-                </div>
-                <div class="task-card__row">
-                  <span class="task-card__label">Reference Species:</span>
-                  <span class="task-card__value">{{ formatSpecies(task.model_species) }}</span>
-                </div>
-                <div v-if="isRunningStatus(task.status)" class="task-card__progress">
-                  <el-progress
-                    :percentage="task.progress_percent || 0"
-                    :status="getProgressStatus(task.status)"
-                    :show-text="false"
-                    :stroke-width="6"
-                  />
-                  <span class="progress-text">{{ task.display_text || task.step_name }}</span>
-                </div>
-              </div>
-              <div class="task-card__footer">
-                <el-button
-                  v-if="task.status === 'finished'"
-                  type="primary"
-                  size="small"
-                  @click="viewResult(task)"
-                >
-                  View Results
-                </el-button>
-              </div>
-            </el-card>
-          </div>
-        </el-card>
-      </el-col>
-    </el-row>
-  </el-main>
+  <div class="lab-dashboard">
+    <LeftSidebar
+      :tasks="sortedTaskList"
+      :selected-task-id="selectedTaskId"
+      :loading="loadingTasks"
+      @task-select="handleTaskSelect"
+      @submit-click="handleSubmitClick"
+    />
+    <div class="center-area" data-testid="center-area">
+      <div v-if="selectedTask" class="task-progress">
+        <p>任务: {{ selectedTask.label ?? '-' }}</p>
+        <p>状态: {{ getStatusText(selectedTask.status) ?? '-' }}</p>
+        <el-progress
+          v-if="isRunningStatus(selectedTask.status)"
+          :percentage="selectedTask.progress_percent || 0"
+          :status="getProgressStatus(selectedTask.status)"
+          :stroke-width="6"
+        />
+      </div>
+      <div v-else class="center-empty">
+        <el-empty description="提交任务开始分析" />
+      </div>
+    </div>
+    <RightSidebar
+      :selected-task="selectedTask"
+      @view-result="viewResult"
+    />
+  </div>
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted, inject } from 'vue'
+import { ref, computed, onMounted, onUnmounted, inject } from 'vue'
 import { ElMessage } from 'element-plus'
 import axios from 'axios'
 import { websocketService } from '@/services/websocketService'
 import { useAuth } from '@/composables/useAuth'
+import LeftSidebar from '@/components/layout/LeftSidebar.vue'
+import RightSidebar from '@/components/layout/RightSidebar.vue'
 
-defineEmits(['submit-task'])
+const emit = defineEmits(['submit-task'])
 
 const ALLOWED_SPECIES = [
   'arabidopsis_thaliana', 'zea_mays', 'glycine_max', 'oryza_sativa',
@@ -110,9 +52,28 @@ const ALLOWED_SPECIES = [
 const taskList = ref([])
 const loadingTasks = ref(false)
 const toggleLoading = ref({})
+const selectedTaskId = ref(null)
 
 const { currentUser, isLoggedIn, checkAuth } = useAuth()
 const { showResultModal, currentTaskInfo } = inject('resultDisplay', { showResultModal: { value: false }, currentTaskInfo: { value: {} } })
+
+const sortedTaskList = computed(() => sortTaskList(taskList.value))
+
+const selectedTask = computed(() => {
+  if (selectedTaskId.value == null) return null
+  return taskList.value.find(
+    t => String(t.task_id) === String(selectedTaskId.value) || t.label === selectedTaskId.value
+  ) || null
+})
+
+function handleTaskSelect(task) {
+  selectedTaskId.value = task ? (task.task_id != null ? task.task_id : task.label) : null
+}
+
+function handleSubmitClick() {
+  selectedTaskId.value = null
+  emit('submit-task')
+}
 
 // WebSocket状态更新处理
 function handleStatusUpdate(statusData) {
@@ -188,7 +149,7 @@ function formatTime(timeStr) {
       minute: '2-digit',
     })
   } catch {
-    return timeStr
+    return '-'
   }
 }
 
@@ -302,121 +263,35 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-.card-header {
+.lab-dashboard {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
+  height: calc(100vh - 60px);
+  min-width: 1024px;
+  overflow-x: auto;
 }
 
-.task-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
-  gap: 16px;
-}
-
-.task-card {
-  height: fit-content;
-}
-
-.task-card--public {
-  border-left: 3px solid #CBD5E0;
-}
-
-.task-card--private {
-  border-left: 3px solid #1E3A5F;
-  background-color: #EBF4FF;
-}
-
-.task-card--running {
-  border-left: 3px solid #D69E2E;
-}
-
-.task-card__header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 12px;
-}
-
-.task-card__time {
-  font-size: 12px;
-  color: #909399;
-}
-
-.task-card__header-left {
+.center-area {
+  flex: 1;
+  overflow-y: auto;
+  background: #F7FAFC;
   display: flex;
   align-items: center;
-  gap: 8px;
-  overflow: hidden;
-}
-
-.task-card__header-right {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
-}
-
-.visibility-tag {
-  flex-shrink: 0;
-}
-
-.visibility-tag.el-tag--info {
-  --el-tag-text-color: #718096;
-  color: #718096;
-}
-
-.visibility-tag.el-tag--primary {
-  --el-tag-text-color: #1E3A5F;
-  color: #1E3A5F;
-}
-
-.task-card__body {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.task-card__row {
-  display: flex;
-  gap: 8px;
-  font-size: 13px;
-}
-
-.task-card__label {
-  color: #606266;
-  flex-shrink: 0;
-}
-
-.task-card__value {
-  color: #303133;
-}
-
-.task-card__progress {
-  margin-top: 8px;
-}
-
-.task-card__footer {
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid #f0f0f0;
-}
-
-.empty-placeholder {
-  padding: 40px 0;
+  justify-content: center;
 }
 
 .task-progress {
-  margin-top: 4px;
+  width: 100%;
+  max-width: 600px;
+  padding: 40px;
 }
 
-.progress-text {
-  font-size: 11px;
-  color: #909399;
-  margin-top: 2px;
+.task-progress p {
+  font-size: 14px;
+  color: #606266;
+  margin: 0 0 12px;
 }
 
-.el-main {
-  padding: 20px;
+.center-empty {
+  padding: 60px 0;
 }
 </style>

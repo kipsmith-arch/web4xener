@@ -1,5 +1,21 @@
 # Deferred Work
 
+## Deferred from: code review of 14-2-主页面三栏布局 (2026-05-27)
+
+- **`isMounted` ref 声明但未使用** [LeftSidebar.vue:946-953] — 计划用于防竞态但未接入。预留给后续故事或清理。
+- **`formatTime`/`getStatusText` 跨组件重复** [LeftSidebar.vue, RightSidebar.vue, LabDashboard.vue] — 三处定义相同函数。提取到共享 utils。
+- **RightSidebar 使用内联样式而非 CSS class** [RightSidebar.vue:1090-1091] — `style="background-color:#1E3A5F;border-color:#1E3A5F"` 影响主题切换。
+- **E2E WebSocket 测试存在竞态条件** [three-column-layout.spec.ts] — setTimeout(10ms) 模拟 open + 立即 evaluate 可能导致消息丢失。测试已 skip (P2)。
+- **Center area flex 居中导致滚动异常** [LabDashboard.vue:790-795] — `align-items: center` 在内容超长时上下双向溢出。14.4 填充时会重构。
+- **WebSocket 重连定时器未清理 (zombie connection)** [websocketService.js] — `handleDisconnect` 的 `setTimeout` 在 `disconnect()` 中未清除。预存问题。
+- **`loadTaskList()` 在 `onMounted` 中未 await** [LabDashboard.vue] — 异步 API 可能在组件卸载后完成，导致状态泄漏。预存问题。
+- **`isRunningStatus` 缺少 `'running'` 状态** [LabDashboard.vue] — 列表中无 `'running'`，进度条对 status='running' 的任务不显示。预存 bug。
+- **`delete` on reactive `ref({})` 的 Vue 3 响应式边缘情况** [LabDashboard.vue] — `delete toggleLoading.value[task.task_id]` 在 Vue 3 Proxy 下工作但非常规模式。预存模式。
+- **任务项快速双击触发重复 emit** [LeftSidebar.vue:923] — 连续点击同一任务触发两次 `handleTaskSelect`（当前幂等）。低风险。
+- **`viewResult` API 错误回退含 undefined 字段** [LabDashboard.vue] — 错误时 `task.organ/model_species/cluster_key` 可能不存在。预存回退逻辑。
+- **死代码残留 (`ALLOWED_SPECIES`, `formatSpecies`, `formatOrgan`, `getStatusType`)** [LabDashboard.vue] — 新模板不再使用但代码保留。预留给后续故事。
+- **[+提交新任务] 未切换右栏提交表单视图 (AC4 偏差)** — 已知偏离，Dev Notes 已说明延迟到 14.3。
+
 ## Deferred from: code review of 13-4-补充集成测试 (2026-05-19)
 
 - **`_MockSession.execute` 基于调用计数的分发逻辑** — 对查询重排序脆弱，但此为 `test_cleanup_service.py` 继承而来的预存模式 [test_quota_integration.py:71-78]

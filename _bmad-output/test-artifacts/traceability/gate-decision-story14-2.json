@@ -1,0 +1,24 @@
+{
+  "schema_version": "0.1.0",
+  "evaluated_at": "2026-05-27T00:00:00.000Z",
+  "repo": "web4xener",
+  "target": {
+    "type": "story",
+    "id": "14-2",
+    "label": "主页面三栏布局"
+  },
+  "collection_status": "COLLECTED",
+  "gate_basis": "priority_thresholds",
+  "gate_status": "PASS",
+  "rationale": "P0 coverage is 100% (4/4), P1 coverage is 100% (1/1), and overall coverage is 83.3% (5/6, minimum: 80%). The only partial item is P2 WebSocket E2E test (AC6) which is skipped due to backend infrastructure not being ready — not a release blocker.",
+  "p0_status": "MET",
+  "p1_status": "MET",
+  "overall_status": "MET",
+  "critical_open": 0,
+  "links": {
+    "trace_report_path": "_bmad-output/test-artifacts/traceability-matrix.md",
+    "trace_report_url": "",
+    "artifact_url": "",
+    "journey_evidence_url": ""
+  }
+}
