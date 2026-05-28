@@ -208,6 +208,18 @@ frontend/src/
 - [Source: frontend/src/components/ResultDisplayModal.vue] Reference interaction patterns
 - [Source: story 14-4] UmapCanvas.vue implementation
 
+### ATDD Artifacts
+
+- Checklist: `_bmad-output/test-artifacts/atdd-checklist-14-5-result-page-view-switcher.md`
+- Component tests (RED):
+  - `frontend/tests/unit/ViewSwitcher.test.js`
+  - `frontend/tests/unit/ResultPage-story14_5.test.js`
+  - `frontend/tests/unit/UmapCanvas-story14_5.test.js`
+  - `frontend/tests/unit/App-story14_5.test.js`
+  - `frontend/tests/unit/LabDashboard-story14_5.test.js`
+- E2E tests (RED): `frontend/e2e/result-page-view-switcher.spec.ts`
+- All tests are RED phase (test.skip()) — remove .skip() during task activation
+
 ### Testing Requirements
 
 - ResultPage: NavHeader 在 /result/{taskId} 下隐藏
