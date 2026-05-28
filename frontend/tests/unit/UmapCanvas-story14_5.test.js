@@ -106,13 +106,6 @@ describe('UmapCanvas filterCluster - Story 14.5', () => {
     expect(apiCallsAfter).toBe(apiCallsBefore)
   })
 
-  // ============== data-testid ==============
-
-  test('[P2] empty filter state has data-testid="umap-empty-filter"', () => {
-    const testId = 'umap-empty-filter'
-    expect(testId).toBe('umap-empty-filter')
-  })
-
   // ============== Supplementary Edge Case Tests ==============
 
   test('[P1] filterPointsByCluster returns empty array for empty points input', () => {

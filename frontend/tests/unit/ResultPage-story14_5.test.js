@@ -244,12 +244,6 @@ describe('ResultPage - Story 14.5 NavBar & Cluster', () => {
     expect(getDefaultCluster(['c0', 'c1', 'c2'])).toBe('c0')
   })
 
-  test('[P0] currentView defaults to "umap"', () => {
-    // currentView ref in ResultPage initializes to 'umap'
-    const defaultView = 'umap'
-    expect(defaultView).toBe('umap')
-  })
-
   test('[P1] selectedCluster updates when handleClusterChange is called', () => {
     // Simulates the behavior of handleClusterChange(val)
     let selectedCluster = 'c0'
