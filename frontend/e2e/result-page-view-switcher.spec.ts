@@ -134,14 +134,19 @@ test.describe('Result Page & View Switcher (Story 14.5)', () => {
     await page.goto('/result/4');
     await page.waitForURL('/result/4');
 
-    // Cluster selector should exist and have options
+    // Cluster selector should exist and be enabled
     const selector = page.getByTestId('cluster-selector');
     await expect(selector).toBeVisible();
-    await expect(selector).not.toBeDisabled();
+    await expect(selector.locator('.el-select__wrapper')).not.toHaveClass(/is-disabled/);
 
     // Default should be first cluster
     await expect(selector).toContainText('cluster_A');
   });
+
+  /** Click an Element Plus el-select option by its visible label text. */
+  async function selectElOption(page, optionLabel) {
+    await page.locator('.el-select-dropdown__item').filter({ hasText: optionLabel }).first().click();
+  }
 
   test('[P1] switching cluster updates UMAP display', async ({ page, auth }) => {
     const task = createTask({ task_id: 5, label: 'Cluster Switch Test' });
@@ -151,14 +156,15 @@ test.describe('Result Page & View Switcher (Story 14.5)', () => {
     await page.goto('/result/5');
     await page.waitForURL('/result/5');
 
-    // Switch cluster and verify selector updates
+    // Open the el-select dropdown and pick c1
     const selector = page.getByTestId('cluster-selector');
-    await selector.selectOption('c1');
-    // After switching, the selector should show c1 as selected
+    await selector.click();
+    await page.locator('.el-select-dropdown__item').filter({ hasText: 'c1' }).first().click();
     await expect(selector).toContainText('c1');
 
-    // Switch to another cluster
-    await selector.selectOption('c2');
+    // Switch to c2
+    await selector.click();
+    await page.locator('.el-select-dropdown__item').filter({ hasText: 'c2' }).first().click();
     await expect(selector).toContainText('c2');
   });
 
@@ -204,16 +210,17 @@ test.describe('Result Page & View Switcher (Story 14.5)', () => {
     await page.goto('/result/8');
     await page.waitForURL('/result/8');
 
-    // Select cluster c1
+    // Select cluster c1 via el-select
     const selector = page.getByTestId('cluster-selector');
-    await selector.selectOption('c1');
+    await selector.click();
+    await page.locator('.el-select-dropdown__item').filter({ hasText: 'c1' }).first().click();
 
     // Switch to graph view
     await page.getByTestId('view-btn-graph').click();
 
     // Switch back to umap — cluster should still be c1
     await page.getByTestId('view-btn-umap').click();
-    await expect(selector).toHaveValue('c1');
+    await expect(selector).toContainText('c1');
   });
 
   // ============================================================
@@ -283,9 +290,9 @@ test.describe('Result Page & View Switcher (Story 14.5)', () => {
   // ============================================================
   // [P0] AC3: Cluster selector loading/error/empty states
   // ============================================================
-  test('[P1] cluster selector shows loading state initially', async ({ page, auth }) => {
+  test('[P1] loading state shows while page loads', async ({ page, auth }) => {
     const task = createTask({ task_id: 13, label: 'Loading Test' });
-    // Delay clusters response to catch loading state
+    // Delay clusters response to catch page loading state
     let resolveClusterRoute;
     const clusterPromise = new Promise(r => { resolveClusterRoute = r; });
     await page.route(
@@ -300,16 +307,15 @@ test.describe('Result Page & View Switcher (Story 14.5)', () => {
     await auth.loginViaEmail('e2e-14-5-loading@xener.dev');
     await page.goto('/result/13');
 
-    // Cluster selector should be visible but disabled during loading
-    const selector = page.getByTestId('cluster-selector');
-    await expect(selector).toBeVisible();
-    await expect(selector).toBeDisabled();
+    // Page-level loading should show (entire page loads until both task detail and clusters resolve)
+    await expect(page.getByText('加载中...')).toBeVisible();
 
     // Release the cluster response
     resolveClusterRoute();
     await page.waitForTimeout(500);
-    // After loading, selector should be enabled
-    await expect(selector).not.toBeDisabled();
+
+    // After loading, result page content should appear
+    await expect(page.getByTestId('cluster-selector')).toBeVisible();
   });
 
   // ============================================================
@@ -330,9 +336,9 @@ test.describe('Result Page & View Switcher (Story 14.5)', () => {
     await page.goto('/result/16');
     await page.waitForURL('/result/16');
 
-    // After error, cluster selector should be disabled
+    // After error, cluster selector should have aria-disabled
     const selector = page.getByTestId('cluster-selector');
-    await expect(selector).toBeDisabled();
+    await expect(selector.locator('.el-select__wrapper')).toHaveClass(/is-disabled/);
   });
 
   // ============================================================
@@ -370,27 +376,116 @@ test.describe('Result Page & View Switcher (Story 14.5)', () => {
     const task = createTask({ task_id: 14, label: 'Download Test' });
     await mockResultPageApi(page, 14, task, ['cluster_0']);
 
-    // Intercept the download URL
-    let downloadRequested = false;
-    await page.route(
-      url => url.pathname === `/api/tasks/14/download/xener-result`,
-      async (route) => {
-        downloadRequested = true;
-        await route.fulfill({ status: 200 });
-      },
-    );
-
     await auth.loginViaEmail('e2e-14-5-download@xener.dev');
     await page.goto('/result/14');
     await page.waitForURL('/result/14');
 
     // Download button should be visible
     await expect(page.getByTestId('download-btn')).toBeVisible();
+
+    // Mock window.open to intercept the download URL
+    let downloadUrl = '';
+    await page.evaluate(() => {
+      window.open = (url) => { window.__downloadUrl = url; return null; };
+    });
+
     // Click the download button
     await page.getByTestId('download-btn').click();
-    // Allow time for the window.open call
     await page.waitForTimeout(300);
-    expect(downloadRequested).toBe(true);
+
+    downloadUrl = await page.evaluate(() => window.__downloadUrl || '');
+    expect(downloadUrl).toContain('/api/tasks/14/download/xener-result');
+  });
+
+  // ============================================================
+  // [P1] UMAP fetch failure shows error state
+  // ============================================================
+  test('[P1] UMAP fetch failure shows error message', async ({ page, auth }) => {
+    const task = createTask({ task_id: 17, label: 'UMAP Error Test' });
+    await mockTaskDetail(page, 17, task);
+    await page.route(
+      url => url.pathname === `/api/tasks/17/result/clusters`,
+      async (route) => { await route.fulfill({ json: { clusters: ['c0'] } }); },
+    );
+    // Mock UMAP API to fail
+    await page.route(
+      url => url.pathname === `/api/tasks/17/result/umap`,
+      async (route) => { await route.fulfill({ status: 500 }); },
+    );
+
+    await auth.loginViaEmail('e2e-14-5-umap-error@xener.dev');
+    await page.goto('/result/17');
+    await page.waitForURL('/result/17');
+
+    // UMAP error message should be shown
+    await expect(page.getByTestId('umap-canvas')).toBeVisible();
+    await expect(page.getByText('获取UMAP数据失败')).toBeVisible();
+  });
+
+  // ============================================================
+  // [P2] Empty cluster list shows disabled selector with placeholder
+  // ============================================================
+  test('[P2] empty cluster list disables selector with placeholder text', async ({ page, auth }) => {
+    const task = createTask({ task_id: 18, label: 'Empty Cluster Test' });
+    await mockTaskDetail(page, 18, task);
+    // Return empty cluster list
+    await page.route(
+      url => url.pathname === `/api/tasks/18/result/clusters`,
+      async (route) => { await route.fulfill({ json: { clusters: [] } }); },
+    );
+
+    await auth.loginViaEmail('e2e-14-5-empty-cluster@xener.dev');
+    await page.goto('/result/18');
+    await page.waitForURL('/result/18');
+
+    // Cluster selector should be disabled with placeholder
+    const selector = page.getByTestId('cluster-selector');
+    await expect(selector).toBeVisible();
+    await expect(selector.locator('.el-select__wrapper')).toHaveClass(/is-disabled/);
+    await expect(selector).toContainText('暂无簇数据');
+  });
+
+  // ============================================================
+  // [P2] UMAP empty filter state when no data matches cluster
+  // ============================================================
+  test('[P2] UMAP shows empty-filter message when cluster has no data points', async ({ page, auth }) => {
+    const task = createTask({ task_id: 19, label: 'Empty Filter Test' });
+    await mockTaskDetail(page, 19, task);
+    await page.route(
+      url => url.pathname === `/api/tasks/19/result/clusters`,
+      async (route) => { await route.fulfill({ json: { clusters: ['c0', 'c1'] } }); },
+    );
+    // Return UMAP data where only c0 has points, c1 has none
+    await page.route(
+      url => url.pathname === `/api/tasks/19/result/umap`,
+      async (route) => {
+        await route.fulfill({
+          json: {
+            umap: { UMAP_1: [1, 2, 3], UMAP_2: [4, 5, 6] },
+            clusters: ['c0', 'c0', 'c0'],
+            celltypes: ['A', 'A', 'A'],
+            cluster_key: 'leiden',
+          },
+        });
+      },
+    );
+
+    await auth.loginViaEmail('e2e-14-5-empty-filter@xener.dev');
+    await page.goto('/result/19');
+    await page.waitForURL('/result/19');
+
+    // Default cluster c0 should have data — the empty state should NOT appear
+    await expect(page.getByTestId('umap-canvas')).toBeVisible();
+    await expect(page.getByTestId('umap-empty-filter')).not.toBeVisible();
+
+    // Switch to cluster c1 which has no data points
+    const selector = page.getByTestId('cluster-selector');
+    await selector.click();
+    await page.locator('.el-select-dropdown__item').filter({ hasText: 'c1' }).first().click();
+
+    // Should show empty filter message
+    await expect(page.getByTestId('umap-empty-filter')).toBeVisible();
+    await expect(page.getByText('该 cluster 无 UMAP 数据')).toBeVisible();
   });
 
   // ============================================================
