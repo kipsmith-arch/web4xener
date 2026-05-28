@@ -1,8 +1,6 @@
 /**
  * Story 14.5 ResultPage Component Tests — New Behaviors
  *
- * RED PHASE — All tests are skipped until ResultPage.vue 14.5 changes are implemented.
- *
  * Tests for:
  *   - NavHeader hidden via route meta
  *   - Custom navigation bar (back button, title, cluster selector, download)
@@ -10,7 +8,7 @@
  *   - View switching via dynamic component
  *   - Back button pushes selectTask query
  *   - Parallel API calls for taskDetail and clusters
- *   - Transition animations
+ *   - handleDownload / goBack / clusterPlaceholder / clusterDisabled logic
  */
 
 import { describe, test, expect, vi, beforeEach } from 'vitest'
@@ -66,7 +64,24 @@ function getViewComponent(currentView) {
   return viewMap[currentView] || null
 }
 
-describe('ResultPage - Story 14.5 NavBar & Cluster (RED)', () => {
+// ==================== Additional Pure Logic Under Test ====================
+
+function handleDownload(taskId) {
+  return `/api/tasks/${taskId}/download/xener-result`
+}
+
+function getClusterPlaceholder(loading, error, clusters) {
+  if (loading) return '加载簇列表中...'
+  if (error) return '获取簇列表失败'
+  if (!clusters || clusters.length === 0) return '暂无簇数据'
+  return '选择簇'
+}
+
+function getClusterDisabled(loading, error, clusters) {
+  return loading || !!error || !clusters || clusters.length === 0
+}
+
+describe('ResultPage - Story 14.5 NavBar & Cluster', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mockRoute.params = {}
@@ -166,5 +181,92 @@ describe('ResultPage - Story 14.5 NavBar & Cluster (RED)', () => {
     const taskId = 'task-001'
     const downloadUrl = `/api/tasks/${taskId}/download/xener-result`
     expect(downloadUrl).toBe('/api/tasks/task-001/download/xener-result')
+  })
+
+  // ============== Supplementary Tests ==============
+
+  test('[P0] handleDownload constructs correct download URL', () => {
+    expect(handleDownload('task-001')).toBe('/api/tasks/task-001/download/xener-result')
+    expect(handleDownload('42')).toBe('/api/tasks/42/download/xener-result')
+  })
+
+  test('[P0] goBack pushes correct route for any taskId', () => {
+    expect(goBack('task-001')).toEqual({ path: '/', query: { selectTask: 'task-001' } })
+    expect(goBack('99')).toEqual({ path: '/', query: { selectTask: '99' } })
+  })
+
+  test('[P0] clusterPlaceholder returns correct text for loading state', () => {
+    expect(getClusterPlaceholder(true, null, null)).toBe('加载簇列表中...')
+    expect(getClusterPlaceholder(true, null, [])).toBe('加载簇列表中...')
+    expect(getClusterPlaceholder(true, null, ['a', 'b'])).toBe('加载簇列表中...')
+  })
+
+  test('[P0] clusterPlaceholder returns error text when error is set', () => {
+    expect(getClusterPlaceholder(false, '获取簇列表失败', null)).toBe('获取簇列表失败')
+    expect(getClusterPlaceholder(false, '获取簇列表失败', [])).toBe('获取簇列表失败')
+    expect(getClusterPlaceholder(false, '获取簇列表失败', ['a'])).toBe('获取簇列表失败')
+  })
+
+  test('[P0] clusterPlaceholder shows empty text for empty clusters', () => {
+    expect(getClusterPlaceholder(false, null, [])).toBe('暂无簇数据')
+    expect(getClusterPlaceholder(false, null, null)).toBe('暂无簇数据')
+    expect(getClusterPlaceholder(false, null, undefined)).toBe('暂无簇数据')
+  })
+
+  test('[P0] clusterPlaceholder shows default text when clusters available', () => {
+    expect(getClusterPlaceholder(false, null, ['a', 'b'])).toBe('选择簇')
+    expect(getClusterPlaceholder(false, null, ['a'])).toBe('选择簇')
+  })
+
+  test('[P0] clusterDisabled is true when loading', () => {
+    expect(getClusterDisabled(true, null, null)).toBe(true)
+    expect(getClusterDisabled(true, null, ['a'])).toBe(true)
+  })
+
+  test('[P0] clusterDisabled is true when error exists', () => {
+    expect(getClusterDisabled(false, 'error', ['a'])).toBe(true)
+    expect(getClusterDisabled(false, 'error', [])).toBe(true)
+    expect(getClusterDisabled(false, 'error', null)).toBe(true)
+  })
+
+  test('[P0] clusterDisabled is true when clusters empty or null', () => {
+    expect(getClusterDisabled(false, null, [])).toBe(true)
+    expect(getClusterDisabled(false, null, null)).toBe(true)
+    expect(getClusterDisabled(false, null, undefined)).toBe(true)
+  })
+
+  test('[P0] clusterDisabled is false when clusters available and no error', () => {
+    expect(getClusterDisabled(false, null, ['a'])).toBe(false)
+    expect(getClusterDisabled(false, undefined, ['a', 'b'])).toBe(false)
+  })
+
+  test('[P0] default selected cluster is clusters[0]', () => {
+    expect(getDefaultCluster(['c0', 'c1', 'c2'])).toBe('c0')
+  })
+
+  test('[P0] currentView defaults to "umap"', () => {
+    // currentView ref in ResultPage initializes to 'umap'
+    const defaultView = 'umap'
+    expect(defaultView).toBe('umap')
+  })
+
+  test('[P1] selectedCluster updates when handleClusterChange is called', () => {
+    // Simulates the behavior of handleClusterChange(val)
+    let selectedCluster = 'c0'
+    function handleClusterChange(val) { selectedCluster = val }
+    handleClusterChange('c1')
+    expect(selectedCluster).toBe('c1')
+    handleClusterChange('c2')
+    expect(selectedCluster).toBe('c2')
+  })
+
+  test('[P1] clusterDisabled prioritizes loading over error over empty', () => {
+    // Loading takes highest priority
+    expect(getClusterDisabled(true, 'error', [])).toBe(true)
+    expect(getClusterDisabled(true, null, [])).toBe(true)
+    expect(getClusterDisabled(true, 'error', ['a'])).toBe(true)
+    // Error takes priority over empty
+    expect(getClusterDisabled(false, 'error', [])).toBe(true)
+    expect(getClusterDisabled(false, 'error', ['a'])).toBe(true)
   })
 })

@@ -151,11 +151,15 @@ test.describe('Result Page & View Switcher (Story 14.5)', () => {
     await page.goto('/result/5');
     await page.waitForURL('/result/5');
 
-    // Switch cluster and verify UMAP re-renders
+    // Switch cluster and verify selector updates
     const selector = page.getByTestId('cluster-selector');
     await selector.selectOption('c1');
-    // UMAP should reflect the new cluster
-    // Further verification depends on UmapCanvas implementation
+    // After switching, the selector should show c1 as selected
+    await expect(selector).toContainText('c1');
+
+    // Switch to another cluster
+    await selector.selectOption('c2');
+    await expect(selector).toContainText('c2');
   });
 
   // ============================================================
@@ -224,7 +228,8 @@ test.describe('Result Page & View Switcher (Story 14.5)', () => {
     await page.waitForURL('/result/9');
 
     await page.getByTestId('view-btn-graph').click();
-    // Graph placeholder should be shown (el-empty or similar)
+    // Graph placeholder should be shown with correct description text
+    await expect(page.getByText('关系图视图将在后续迭代中实现')).toBeVisible();
   });
 
   test('[P1] Table mode shows placeholder', async ({ page, auth }) => {
@@ -236,7 +241,8 @@ test.describe('Result Page & View Switcher (Story 14.5)', () => {
     await page.waitForURL('/result/10');
 
     await page.getByTestId('view-btn-table').click();
-    // Table placeholder should be shown (el-empty or similar)
+    // Table placeholder should be shown with correct description text
+    await expect(page.getByText('证据表视图将在后续迭代中实现')).toBeVisible();
   });
 
   // ============================================================
@@ -280,10 +286,12 @@ test.describe('Result Page & View Switcher (Story 14.5)', () => {
   test('[P1] cluster selector shows loading state initially', async ({ page, auth }) => {
     const task = createTask({ task_id: 13, label: 'Loading Test' });
     // Delay clusters response to catch loading state
+    let resolveClusterRoute;
+    const clusterPromise = new Promise(r => { resolveClusterRoute = r; });
     await page.route(
       url => url.pathname === `/api/tasks/13/result/clusters`,
       async (route) => {
-        await new Promise(r => setTimeout(r, 2000));
+        await clusterPromise;
         await route.fulfill({ json: { clusters: ['c0'] } });
       },
     );
@@ -292,8 +300,67 @@ test.describe('Result Page & View Switcher (Story 14.5)', () => {
     await auth.loginViaEmail('e2e-14-5-loading@xener.dev');
     await page.goto('/result/13');
 
-    // Should show loading state
-    // The cluster selector should be disabled during loading
+    // Cluster selector should be visible but disabled during loading
+    const selector = page.getByTestId('cluster-selector');
+    await expect(selector).toBeVisible();
+    await expect(selector).toBeDisabled();
+
+    // Release the cluster response
+    resolveClusterRoute();
+    await page.waitForTimeout(500);
+    // After loading, selector should be enabled
+    await expect(selector).not.toBeDisabled();
+  });
+
+  // ============================================================
+  // [P1] Error state: cluster fetch failure
+  // ============================================================
+  test('[P1] cluster fetch failure shows error state in selector', async ({ page, auth }) => {
+    const task = createTask({ task_id: 16, label: 'Cluster Error Test' });
+    await mockTaskDetail(page, 16, task);
+    // Mock clusters API to fail
+    await page.route(
+      url => url.pathname === `/api/tasks/16/result/clusters`,
+      async (route) => {
+        await route.fulfill({ status: 500 });
+      },
+    );
+
+    await auth.loginViaEmail('e2e-14-5-cluster-error@xener.dev');
+    await page.goto('/result/16');
+    await page.waitForURL('/result/16');
+
+    // After error, cluster selector should be disabled
+    const selector = page.getByTestId('cluster-selector');
+    await expect(selector).toBeDisabled();
+  });
+
+  // ============================================================
+  // [P1] 404 task not found redirects
+  // ============================================================
+  test('[P1] non-existent task shows error state', async ({ page, auth }) => {
+    // Mock task detail to return 404
+    await page.route(
+      url => url.pathname === '/api/tasks/999',
+      async (route) => {
+        await route.fulfill({ status: 404 });
+      },
+    );
+    await page.route(
+      url => url.pathname === '/api/tasks/999/result/clusters',
+      async (route) => {
+        await route.fulfill({ status: 404 });
+      },
+    );
+
+    await auth.loginViaEmail('e2e-14-5-not-found@xener.dev');
+    await page.goto('/result/999');
+    await page.waitForURL('/result/999');
+
+    // Should show error state with "任务未找到" message
+    await expect(page.getByText('任务未找到')).toBeVisible();
+    // Should have a back-to-home button
+    await expect(page.getByText('返回主页')).toBeVisible();
   });
 
   // ============================================================
@@ -303,13 +370,27 @@ test.describe('Result Page & View Switcher (Story 14.5)', () => {
     const task = createTask({ task_id: 14, label: 'Download Test' });
     await mockResultPageApi(page, 14, task, ['cluster_0']);
 
+    // Intercept the download URL
+    let downloadRequested = false;
+    await page.route(
+      url => url.pathname === `/api/tasks/14/download/xener-result`,
+      async (route) => {
+        downloadRequested = true;
+        await route.fulfill({ status: 200 });
+      },
+    );
+
     await auth.loginViaEmail('e2e-14-5-download@xener.dev');
     await page.goto('/result/14');
     await page.waitForURL('/result/14');
 
     // Download button should be visible
     await expect(page.getByTestId('download-btn')).toBeVisible();
-    // Clicking should trigger download (window.open or direct download)
+    // Click the download button
+    await page.getByTestId('download-btn').click();
+    // Allow time for the window.open call
+    await page.waitForTimeout(300);
+    expect(downloadRequested).toBe(true);
   });
 
   // ============================================================

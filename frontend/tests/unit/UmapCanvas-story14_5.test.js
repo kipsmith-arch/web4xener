@@ -1,14 +1,13 @@
 /**
  * Story 14.5 UmapCanvas filterCluster Tests
  *
- * RED PHASE — All tests are skipped until UmapCanvas filterCluster prop is implemented.
- *
  * Tests for:
  *   - displayPoints computed property filters by cluster
  *   - null filterCluster returns all points (backward compat)
  *   - Empty filter result displays "该 cluster 无 UMAP 数据"
  *   - Legend shows only filtered cell types
  *   - filterCluster change rebuilds quadtree (no new API call)
+ *   - Edge cases: empty data, type coercion, null/undefined clusters
  *   - data-testid="umap-empty-filter" for empty state
  */
 
@@ -33,7 +32,7 @@ const samplePoints = [
   { UMAP_1: 0.5, UMAP_2: 0.8, cluster: '2', celltype: 'Monocyte' },
 ]
 
-describe('UmapCanvas filterCluster - Story 14.5 (RED)', () => {
+describe('UmapCanvas filterCluster - Story 14.5', () => {
   // ============== displayPoints: Filter Logic ==============
 
   test('[P0] returns all points when filterCluster is null', () => {
@@ -112,5 +111,76 @@ describe('UmapCanvas filterCluster - Story 14.5 (RED)', () => {
   test('[P2] empty filter state has data-testid="umap-empty-filter"', () => {
     const testId = 'umap-empty-filter'
     expect(testId).toBe('umap-empty-filter')
+  })
+
+  // ============== Supplementary Edge Case Tests ==============
+
+  test('[P1] filterPointsByCluster returns empty array for empty points input', () => {
+    expect(filterPointsByCluster([], '0')).toEqual([])
+    expect(filterPointsByCluster([], null)).toEqual([])
+  })
+
+  test('[P1] filterPointsByCluster with string vs numeric cluster comparison', () => {
+    const mixedClusterPoints = [
+      { cluster: 0, celltype: 'A' },
+      { cluster: '0', celltype: 'B' },
+      { cluster: 1, celltype: 'C' },
+    ]
+    // String '0' matches both String('0') and Number(0) due to String() coercion
+    const result = filterPointsByCluster(mixedClusterPoints, '0')
+    expect(result).toHaveLength(2) // matches cluster=0 and cluster='0'
+  })
+
+  test('[P1] filterPointsByCluster with numeric filter on string clusters', () => {
+    const stringClusters = [
+      { cluster: '1', celltype: 'X' },
+      { cluster: '2', celltype: 'Y' },
+    ]
+    // Numeric 1 coerces to '1', matches String('1')
+    const result = filterPointsByCluster(stringClusters, 1)
+    expect(result).toHaveLength(1)
+    expect(result[0].celltype).toBe('X')
+  })
+
+  test('[P2] points with null or undefined cluster are handled', () => {
+    const pointsWithNull = [
+      { cluster: null, celltype: 'Null-type' },
+      { cluster: undefined, celltype: 'Undefined-type' },
+      { cluster: '0', celltype: 'Normal' },
+    ]
+    // Filtering by '0' should only match the point with cluster '0'
+    const result = filterPointsByCluster(pointsWithNull, '0')
+    expect(result).toHaveLength(1)
+    expect(result[0].celltype).toBe('Normal')
+
+    // Filtering by null (no filter) returns all
+    const allPoints = filterPointsByCluster(pointsWithNull, null)
+    expect(allPoints).toHaveLength(3)
+  })
+
+  test('[P2] getUniqueCelltypes with empty input returns empty array', () => {
+    expect(getUniqueCelltypes([])).toEqual([])
+  })
+
+  test('[P2] getUniqueCelltypes deduplicates cell types', () => {
+    const duplicateTypes = [
+      { cluster: '0', celltype: 'T-cell' },
+      { cluster: '1', celltype: 'T-cell' },
+      { cluster: '2', celltype: 'B-cell' },
+    ]
+    expect(getUniqueCelltypes(duplicateTypes)).toEqual(['T-cell', 'B-cell'])
+  })
+
+  test('[P2] getUniqueCelltypes handles non-string celltypes', () => {
+    const mixedTypes = [
+      { cluster: '0', celltype: 'T-cell' },
+      { cluster: '1', celltype: '' },
+      { cluster: '2', celltype: null },
+      { cluster: '3', celltype: 'T-cell' }, // duplicate
+    ]
+    // Set deduplicates: 'T-cell', '', null → 3 unique values
+    const types = getUniqueCelltypes(mixedTypes)
+    expect(types).toHaveLength(3)
+    expect(types).toEqual(expect.arrayContaining(['T-cell', '', null]))
   })
 })

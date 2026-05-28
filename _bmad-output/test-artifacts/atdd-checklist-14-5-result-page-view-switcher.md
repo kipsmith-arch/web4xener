@@ -74,10 +74,10 @@ inputDocuments:
 - [P1] Unit: Legend shows filtered cell types
 
 ### AC5: Graph 模式
-- [P1] E2E: Graph mode shows placeholder
+- [P1] E2E: Graph mode shows placeholder with correct description text
 
 ### AC6: Table 模式
-- [P1] E2E: Table mode shows placeholder
+- [P1] E2E: Table mode shows placeholder with correct description text
 
 ### AC7: ViewSwitcher 悬浮按钮组
 - [P0] Unit: Renders 3 buttons (UMAP, Graph, Table)
@@ -101,22 +101,22 @@ inputDocuments:
 
 | # | File | Level | Tests | Status |
 |---|------|-------|-------|--------|
-| 1 | `frontend/tests/unit/ViewSwitcher.test.js` | Component | 8 | 🔴 RED (all skipped) |
-| 2 | `frontend/tests/unit/ResultPage-story14_5.test.js` | Component | 13 | 🔴 RED (all skipped) |
-| 3 | `frontend/tests/unit/UmapCanvas-story14_5.test.js` | Component | 12 | 🔴 RED (all skipped) |
-| 4 | `frontend/tests/unit/App-story14_5.test.js` | Component | 7 | 🔴 RED (all skipped) |
-| 5 | `frontend/tests/unit/LabDashboard-story14_5.test.js` | Component | 10 | 🔴 RED (all skipped) |
-| 6 | `frontend/e2e/result-page-view-switcher.spec.ts` | E2E | 15 | 🔴 RED (all skipped) |
+| 1 | `frontend/tests/unit/ViewSwitcher.test.js` | Component | 11 | ✅ GREEN (all passing) |
+| 2 | `frontend/tests/unit/ResultPage-story14_5.test.js` | Component | 29 | ✅ GREEN (all passing) |
+| 3 | `frontend/tests/unit/UmapCanvas-story14_5.test.js` | Component | 18 | ✅ GREEN (all passing) |
+| 4 | `frontend/tests/unit/App-story14_5.test.js` | Component | 11 | ✅ GREEN (all passing) |
+| 5 | `frontend/tests/unit/LabDashboard-story14_5.test.js` | Component | 14 | ✅ GREEN (all passing) |
+| 6 | `frontend/e2e/result-page-view-switcher.spec.ts` | E2E | 19 | 🟡 ENABLED (needs backend) |
 
-**Total: 6 files, ~65 tests (all with test.skip())**
+**Total: 6 files, 102 tests (all enabled, 426 total across 18 test files)**
 
 ## Priority Coverage
 
 | Priority | Count |
 |----------|-------|
-| P0       | ~25   |
-| P1       | ~28   |
-| P2       | ~12   |
+| P0       | ~35   |
+| P1       | ~38   |
+| P2       | ~29   |
 
 ## Next Steps (Task-by-Task Activation)
 

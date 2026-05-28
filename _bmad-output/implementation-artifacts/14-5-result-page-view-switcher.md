@@ -211,14 +211,14 @@ frontend/src/
 ### ATDD Artifacts
 
 - Checklist: `_bmad-output/test-artifacts/atdd-checklist-14-5-result-page-view-switcher.md`
-- Component tests (GREEN — all 394 unit tests passing):
+- Component tests (GREEN — all 426 unit tests passing):
   - `frontend/tests/unit/ViewSwitcher.test.js`
   - `frontend/tests/unit/ResultPage-story14_5.test.js`
   - `frontend/tests/unit/UmapCanvas-story14_5.test.js`
   - `frontend/tests/unit/App-story14_5.test.js`
   - `frontend/tests/unit/LabDashboard-story14_5.test.js`
 - E2E tests (ENABLED): `frontend/e2e/result-page-view-switcher.spec.ts`
-- All tests enabled and passing (394/394, 18 test files)
+- All tests enabled and passing (426/426, 18 test files)
 
 ## Dev Agent Record
 
