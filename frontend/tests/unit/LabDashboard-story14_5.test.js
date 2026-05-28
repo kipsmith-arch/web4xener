@@ -33,48 +33,48 @@ const sampleTasks = [
 ]
 
 describe('LabDashboard selectTask - Story 14.5 (RED)', () => {
-  test.skip('[P0] selects task from selectTask query param', () => {
+  test('[P0] selects task from selectTask query param', () => {
     const result = handleSelectTaskQuery({ selectTask: '2' }, sampleTasks, null)
     expect(result).toBe('2')
   })
 
-  test.skip('[P0] returns null when no selectTask in query', () => {
+  test('[P0] returns null when no selectTask in query', () => {
     const result = handleSelectTaskQuery({}, sampleTasks, null)
     expect(result).toBeNull()
   })
 
-  test.skip('[P0] returns null when selectTask is empty string', () => {
+  test('[P0] returns null when selectTask is empty string', () => {
     const result = handleSelectTaskQuery({ selectTask: '' }, sampleTasks, null)
     expect(result).toBeNull()
   })
 
-  test.skip('[P1] preserves current selection when no selectTask query', () => {
+  test('[P1] preserves current selection when no selectTask query', () => {
     const result = handleSelectTaskQuery({}, sampleTasks, 'current-id')
     expect(result).toBe('current-id')
   })
 
-  test.skip('[P1] selects task by string task_id', () => {
+  test('[P1] selects task by string task_id', () => {
     const result = handleSelectTaskQuery({ selectTask: '3' }, sampleTasks, null)
     expect(result).toBe('3')
   })
 
-  test.skip('[P1] handles selectTask with ID not yet in taskList', () => {
+  test('[P1] handles selectTask with ID not yet in taskList', () => {
     // Task might not be loaded yet; keep the raw selectTask value
     const result = handleSelectTaskQuery({ selectTask: '99' }, sampleTasks, null)
     expect(result).toBe('99')
   })
 
-  test.skip('[P2] works with empty task list', () => {
+  test('[P2] works with empty task list', () => {
     const result = handleSelectTaskQuery({ selectTask: '1' }, [], null)
     expect(result).toBe('1')
   })
 
-  test.skip('[P2] handles selectTask with null query', () => {
+  test('[P2] handles selectTask with null query', () => {
     const result = handleSelectTaskQuery(null, sampleTasks, 'existing')
     expect(result).toBe('existing')
   })
 
-  test.skip('[P2] returns selected task from ResultPage back navigation', () => {
+  test('[P2] returns selected task from ResultPage back navigation', () => {
     // Simulated: ResultPage.goBack() pushes /?selectTask=1
     const query = { selectTask: '1' }
     const result = handleSelectTaskQuery(query, sampleTasks, null)

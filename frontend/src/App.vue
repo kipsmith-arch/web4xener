@@ -1,6 +1,6 @@
 <template>
   <div id="app">
-    <NavHeader @login-click="showLoginModal = true" @logout="handleLogout" />
+    <NavHeader v-if="!$route.meta.hideNavHeader" @login-click="showLoginModal = true" @logout="handleLogout" />
     <router-view :key="routerViewKey" />
 
     <TaskSubmitModal

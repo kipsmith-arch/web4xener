@@ -11,6 +11,7 @@ const routes = [
     name: 'ResultPage',
     component: () => import('@/views/ResultPage.vue'),
     props: true,
+    meta: { hideNavHeader: true },
   },
   {
     path: '/admin',

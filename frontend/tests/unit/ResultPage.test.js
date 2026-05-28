@@ -1,12 +1,12 @@
 /**
- * Story 14.1 ResultPage Component Tests
+ * Story 14.1 ResultPage Component Tests — Updated for Story 14.5
  *
  * Tests for the result detail page component:
  *   - Loading state rendering
  *   - Error state with fallback navigation
- *   - Success state with task details
- *   - API call on mount
- *   - taskId from props and route param fallback
+ *   - Success state with navigation bar, cluster selector, view switching
+ *   - Parallel API calls on mount
+ *   - taskId from props
  */
 
 import { describe, test, expect, vi, beforeEach } from 'vitest'
@@ -51,12 +51,15 @@ async function mountWithTaskId(taskId, overrides = {}) {
     props: { taskId },
     global: {
       stubs: {
-        'el-main': { template: '<main><slot /></main>' },
-        'el-button': { template: '<button class="el-button"><slot /></button>' },
-        'el-card': {
-          template: '<div class="el-card"><div class="el-card__header"><slot name="header" /></div><slot /></div>',
+        'el-button': { template: '<button class="el-button" :data-testid="$attrs[\'data-testid\']"><slot /></button>' },
+        'el-select': {
+          template: '<div class="el-select" data-testid="cluster-selector"><slot /></div>',
+          props: ['modelValue', 'loading', 'disabled', 'placeholder'],
         },
+        'el-option': { template: '<div class="el-option"><slot /></div>' },
         'el-empty': { template: '<div class="el-empty">{{ $attrs.description }}<slot /></div>' },
+        UmapCanvas: { template: '<div class="umap-canvas-stub" />' },
+        ViewSwitcher: { template: '<div class="view-switcher-stub" />' },
       },
       directives: {
         loading: vi.fn(),
@@ -72,116 +75,98 @@ async function mountWithTaskId(taskId, overrides = {}) {
 
 // ==================== Tests ====================
 
-describe('ResultPage - Story 14.1', () => {
+describe('ResultPage - Story 14.1/14.5', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mockRoute.params = {}
   })
 
   describe('loading state', () => {
-    test('should show loading indicator while fetching task detail', () => {
+    test('should show loading indicator while fetching', () => {
       // Keep the promise pending so loading stays true
-      mockGet.mockReturnValueOnce(new Promise(() => {}))
+      mockGet.mockReturnValue(new Promise(() => {}))
       const wrapper = mount(ResultPage, {
         props: { taskId: 'task-001' },
         global: {
           stubs: {
-            'el-main': { template: '<main><slot /></main>' },
-            'el-button': { template: '<button class="el-button"><slot /></button>' },
-            'el-card': { template: '<div class="el-card"><slot /></div>' },
-            'el-empty': { template: '<div class="el-empty">{{ $attrs.description }}<slot /></div>' },
+            'el-button': true,
+            'el-select': true,
+            'el-option': true,
+            'el-empty': true,
+            UmapCanvas: true,
+            ViewSwitcher: true,
           },
           directives: {
             loading: vi.fn(),
           },
         },
       })
-      // Loading should be displayed while API is pending
       expect(wrapper.text()).toContain('加载中')
     })
   })
 
   describe('error state', () => {
     test('should show error state when API call fails', async () => {
-      mockGet.mockRejectedValueOnce(new Error('Network error'))
+      mockGet.mockRejectedValue(new Error('Network error'))
       const wrapper = await mountWithTaskId('task-001')
-      expect(wrapper.find('[data-testid="result-page"]').exists()).toBe(false)
       expect(wrapper.text()).toContain('任务未找到')
     })
 
     test('should show back-to-home button on error', async () => {
-      mockGet.mockRejectedValueOnce(new Error('Network error'))
+      mockGet.mockRejectedValue(new Error('Network error'))
       const wrapper = await mountWithTaskId('task-001')
-      expect(wrapper.find('.result-error').exists()).toBe(true)
+      expect(wrapper.find('.result-page-error').exists()).toBe(true)
     })
   })
 
   describe('success state', () => {
-    test('should render task label on successful load', async () => {
+    test('should render result page on successful load', async () => {
       const taskDetail = createMockTaskDetail({ label: 'RNA-seq Analysis' })
-      mockGet.mockResolvedValueOnce({ data: taskDetail })
+      mockGet.mockResolvedValue({ data: taskDetail })
       const wrapper = await mountWithTaskId('task-001')
       expect(wrapper.find('[data-testid="result-page"]').exists()).toBe(true)
+    })
+
+    test('should render task label in navbar title', async () => {
+      const taskDetail = createMockTaskDetail({ label: 'RNA-seq Analysis' })
+      mockGet.mockResolvedValue({ data: taskDetail })
+      const wrapper = await mountWithTaskId('task-001')
       expect(wrapper.text()).toContain('RNA-seq Analysis')
     })
 
-    test('should render task ID in info section', async () => {
+    test('should render navbar with back button', async () => {
       const taskDetail = createMockTaskDetail()
-      mockGet.mockResolvedValueOnce({ data: taskDetail })
+      mockGet.mockResolvedValue({ data: taskDetail })
       const wrapper = await mountWithTaskId('task-001')
-      expect(wrapper.text()).toContain('task-001')
+      expect(wrapper.text()).toContain('← 返回任务列表')
     })
 
-    test('should render organ in info section', async () => {
-      const taskDetail = createMockTaskDetail({ organ: 'root' })
-      mockGet.mockResolvedValueOnce({ data: taskDetail })
-      const wrapper = await mountWithTaskId('task-001')
-      expect(wrapper.text()).toContain('root')
-    })
-
-    test('should render status in info section', async () => {
-      const taskDetail = createMockTaskDetail({ status: 'running' })
-      mockGet.mockResolvedValueOnce({ data: taskDetail })
-      const wrapper = await mountWithTaskId('task-001')
-      expect(wrapper.text()).toContain('running')
-    })
-
-    test('should show placeholder for visualizations', async () => {
+    test('should render download button', async () => {
       const taskDetail = createMockTaskDetail()
-      mockGet.mockResolvedValueOnce({ data: taskDetail })
+      mockGet.mockResolvedValue({ data: taskDetail })
       const wrapper = await mountWithTaskId('task-001')
-      expect(wrapper.text()).toContain('UMAP')
+      expect(wrapper.text()).toContain('下载结果.zip')
     })
   })
 
   describe('API interaction', () => {
     test('should call GET /api/tasks/{taskId} on mount', async () => {
-      mockGet.mockResolvedValueOnce({ data: createMockTaskDetail() })
+      mockGet.mockResolvedValue({ data: createMockTaskDetail() })
       await mountWithTaskId('task-123')
       expect(mockGet).toHaveBeenCalledWith('/api/tasks/task-123')
     })
 
-    test('should use taskId from prop (passed by route params via props:true)', async () => {
+    test('should call GET /api/tasks/{taskId}/result/clusters on mount', async () => {
+      mockGet.mockResolvedValue({ data: createMockTaskDetail() })
+      await mountWithTaskId('task-123')
+      expect(mockGet).toHaveBeenCalledWith('/api/tasks/task-123/result/clusters')
+    })
+
+    test('should use taskId from prop', async () => {
       mockRoute.params = { taskId: 'route-task-456' }
-      mockGet.mockResolvedValueOnce({ data: createMockTaskDetail() })
+      mockGet.mockResolvedValue({ data: createMockTaskDetail() })
       await mountWithTaskId('route-task-456')
       expect(mockGet).toHaveBeenCalledWith('/api/tasks/route-task-456')
-    })
-  })
-
-  describe('default values', () => {
-    test('should show "-" for missing organ', async () => {
-      const taskDetail = createMockTaskDetail({ organ: undefined })
-      mockGet.mockResolvedValueOnce({ data: taskDetail })
-      const wrapper = await mountWithTaskId('task-001')
-      expect(wrapper.text()).toContain('-')
-    })
-
-    test('should show "-" for missing status', async () => {
-      const taskDetail = createMockTaskDetail({ status: undefined })
-      mockGet.mockResolvedValueOnce({ data: taskDetail })
-      const wrapper = await mountWithTaskId('task-001')
-      expect(wrapper.text()).toContain('-')
     })
   })
 })

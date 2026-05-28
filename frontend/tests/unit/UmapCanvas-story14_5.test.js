@@ -36,35 +36,35 @@ const samplePoints = [
 describe('UmapCanvas filterCluster - Story 14.5 (RED)', () => {
   // ============== displayPoints: Filter Logic ==============
 
-  test.skip('[P0] returns all points when filterCluster is null', () => {
+  test('[P0] returns all points when filterCluster is null', () => {
     const result = filterPointsByCluster(samplePoints, null)
     expect(result).toHaveLength(5)
     expect(result).toEqual(samplePoints)
   })
 
-  test.skip('[P0] returns all points when filterCluster is undefined', () => {
+  test('[P0] returns all points when filterCluster is undefined', () => {
     const result = filterPointsByCluster(samplePoints, undefined)
     expect(result).toHaveLength(5)
   })
 
-  test.skip('[P0] filters points matching string cluster value', () => {
+  test('[P0] filters points matching string cluster value', () => {
     const result = filterPointsByCluster(samplePoints, '0')
     expect(result).toHaveLength(2)
     expect(result.every(p => p.cluster === '0')).toBe(true)
   })
 
-  test.skip('[P0] filters points matching numeric cluster value (coerced)', () => {
+  test('[P0] filters points matching numeric cluster value (coerced)', () => {
     const result = filterPointsByCluster(samplePoints, 1)
     expect(result).toHaveLength(2)
     expect(result.every(p => p.cluster === '1')).toBe(true)
   })
 
-  test.skip('[P1] returns empty array when cluster has no matching points', () => {
+  test('[P1] returns empty array when cluster has no matching points', () => {
     const result = filterPointsByCluster(samplePoints, 'nonexistent')
     expect(result).toHaveLength(0)
   })
 
-  test.skip('[P1] filters for cluster 2 returns single point', () => {
+  test('[P1] filters for cluster 2 returns single point', () => {
     const result = filterPointsByCluster(samplePoints, '2')
     expect(result).toHaveLength(1)
     expect(result[0].celltype).toBe('Monocyte')
@@ -72,13 +72,13 @@ describe('UmapCanvas filterCluster - Story 14.5 (RED)', () => {
 
   // ============== Legend: Unique Cell Types ==============
 
-  test.skip('[P1] legend shows unique cell types from filtered points', () => {
+  test('[P1] legend shows unique cell types from filtered points', () => {
     const filtered = filterPointsByCluster(samplePoints, '1')
     const celltypes = getUniqueCelltypes(filtered)
     expect(celltypes).toEqual(['B-cell', 'NK-cell'])
   })
 
-  test.skip('[P1] legend updates when filterCluster changes', () => {
+  test('[P1] legend updates when filterCluster changes', () => {
     const cluster0Types = getUniqueCelltypes(filterPointsByCluster(samplePoints, '0'))
     const cluster1Types = getUniqueCelltypes(filterPointsByCluster(samplePoints, '1'))
 
@@ -88,7 +88,7 @@ describe('UmapCanvas filterCluster - Story 14.5 (RED)', () => {
 
   // ============== Empty Filter State ==============
 
-  test.skip('[P1] shows "该 cluster 无 UMAP 数据" when filter produces empty result', () => {
+  test('[P1] shows "该 cluster 无 UMAP 数据" when filter produces empty result', () => {
     const emptyMessage = '该 cluster 无 UMAP 数据'
     const result = filterPointsByCluster(samplePoints, 'no-such-cluster')
     expect(result).toHaveLength(0)
@@ -98,7 +98,7 @@ describe('UmapCanvas filterCluster - Story 14.5 (RED)', () => {
 
   // ============== Re-render Optimization ==============
 
-  test.skip('[P2] does not re-fetch API when filterCluster changes', () => {
+  test('[P2] does not re-fetch API when filterCluster changes', () => {
     // filterCluster change should only trigger quadtree rebuild + re-render
     // No new GET /api/tasks/{taskId}/result/umap call
     const apiCallsBefore = 0
@@ -109,7 +109,7 @@ describe('UmapCanvas filterCluster - Story 14.5 (RED)', () => {
 
   // ============== data-testid ==============
 
-  test.skip('[P2] empty filter state has data-testid="umap-empty-filter"', () => {
+  test('[P2] empty filter state has data-testid="umap-empty-filter"', () => {
     const testId = 'umap-empty-filter'
     expect(testId).toBe('umap-empty-filter')
   })

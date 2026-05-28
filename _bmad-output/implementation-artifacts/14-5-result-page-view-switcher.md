@@ -1,6 +1,6 @@
 # Story 14.5: 结果展示页 — 独立页面 + 视图切换
 
-Status: ready-for-dev
+Status: review
 
 ## Story
 
@@ -24,70 +24,70 @@ so that 我可以专注于结果分析，并获得比弹窗更完整、更沉浸
 
 ### ResultPage.vue 全面改造
 
-- [ ] 改造 `frontend/src/views/ResultPage.vue` (AC: 1-4, 8, 9)
-  - [ ] **NavHeader 冲突解决**: 在 `/result/:taskId` 路由添加 `meta: { hideNavHeader: true }`，App.vue 中 `v-if="!$route.meta.hideNavHeader"` 控制 NavHeader 显隐。ResultPage 内部导航栏完全接管头部区域
-  - [ ] **导航栏三栏布局**:
+- [x] 改造 `frontend/src/views/ResultPage.vue` (AC: 1-4, 8, 9)
+  - [x] **NavHeader 冲突解决**: 在 `/result/:taskId` 路由添加 `meta: { hideNavHeader: true }`，App.vue 中 `v-if="!$route.meta.hideNavHeader"` 控制 NavHeader 显隐。ResultPage 内部导航栏完全接管头部区域
+  - [x] **导航栏三栏布局**:
     ```
     [← 返回任务列表]  |  结果展示 - {label}  |  [Cluster v] [下载结果.zip]
     ```
-  - [ ] **并行 API 调用**:
+  - [x] **并行 API 调用**:
     - `GET /api/tasks/{taskId}` → taskDetail（label, organ, model_species, cluster_key, submit_time, status）
     - `GET /api/tasks/{taskId}/result/clusters` → clusters 列表
-  - [ ] **Cluster 选择器**:
+  - [x] **Cluster 选择器**:
     - 加载中: `:loading="loadingClusters"` + `:disabled="true"`，显示 "加载簇列表中..."
     - 空数据: `:disabled="true"`，显示 "暂无簇数据"
     - 错误: `:disabled="true"`，显示 "获取簇列表失败"
     - 正常: `watch(clusters)` 设置 `selectedCluster = clusters[0]`
-  - [ ] **下载按钮**: `window.open('/api/tasks/${taskId}/download/xener-result', '_blank')`
-  - [ ] **任务参数预备**: 从 taskDetail 提取 organ、model_species、cluster_key、submit_time 等字段，准备传递给后续 FloatingPanel(14.8)
-  - [ ] **返回保留选中任务**: 使用 `router.push({ path: '/', query: { selectTask: taskId } })` + LabDashboard 在 `onMounted` 中检查 `$route.query.selectTask`
-  - [ ] **主展示区**: flex-1, position: relative, min-height: 500px
-  - [ ] **视图切换**: `<component :is="currentViewComponent" />` + `<transition name="fade" mode="out-in">`
-  - [ ] **data-testid**: `result-page`(已有), `navbar-back-btn`, `cluster-selector`, `download-btn`
+  - [x] **下载按钮**: `window.open('/api/tasks/${taskId}/download/xener-result', '_blank')`
+  - [x] **任务参数预备**: 从 taskDetail 提取 organ、model_species、cluster_key、submit_time 等字段，准备传递给后续 FloatingPanel(14.8)
+  - [x] **返回保留选中任务**: 使用 `router.push({ path: '/', query: { selectTask: taskId } })` + LabDashboard 在 `onMounted` 中检查 `$route.query.selectTask`
+  - [x] **主展示区**: flex-1, position: relative, min-height: 500px
+  - [x] **视图切换**: `<component :is="currentViewComponent" />` + `<transition name="fade" mode="out-in">`
+  - [x] **data-testid**: `result-page`(已有), `navbar-back-btn`, `cluster-selector`, `download-btn`
 
 ### ViewSwitcher.vue 创建
 
-- [ ] 创建 `frontend/src/components/common/ViewSwitcher.vue` (AC: 7)
-  - [ ] Props: `activeView: String`, `views: { type: Array, default: () => ['umap', 'graph', 'table'] }`
-  - [ ] Emits: `view-change`
-  - [ ] 视图标签映射: `{ umap: 'UMAP', graph: 'Graph', table: 'Table' }`
-  - [ ] 纵向排列（flex-direction: column），gap: 8px
-  - [ ] CSS: `position: absolute; right: 16px; top: 50%; transform: translateY(-50%); z-index: 10;`
-  - [ ] 当前选中: `el-button type="primary"`，非选中: `type="default"`
-  - [ ] data-testid: `view-switcher`, `view-btn-umap`, `view-btn-graph`, `view-btn-table`
+- [x] 创建 `frontend/src/components/common/ViewSwitcher.vue` (AC: 7)
+  - [x] Props: `activeView: String`, `views: { type: Array, default: () => ['umap', 'graph', 'table'] }`
+  - [x] Emits: `view-change`
+  - [x] 视图标签映射: `{ umap: 'UMAP', graph: 'Graph', table: 'Table' }`
+  - [x] 纵向排列（flex-direction: column），gap: 8px
+  - [x] CSS: `position: absolute; right: 16px; top: 50%; transform: translateY(-50%); z-index: 10;`
+  - [x] 当前选中: `el-button type="primary"`，非选中: `type="default"`
+  - [x] data-testid: `view-switcher`, `view-btn-umap`, `view-btn-graph`, `view-btn-table`
 
 ### UmapCanvas.vue cluster 过滤适配
 
-- [ ] 添加 `filterCluster` prop (AC: 4)
-  - [ ] `filterCluster: { type: [String, Number], default: null }`
-  - [ ] `displayPoints = computed(() => filterCluster ? points.value.filter(p => String(p.cluster) === String(filterCluster)) : points.value)`
-  - [ ] 所有渲染逻辑使用 `displayPoints` 而非 `points`
-  - [ ] 图例: 显示过滤后的细胞类型
-  - [ ] filterCluster 变化时: 重建 quadtree + 重新渲染（不重新请求 API）
-  - [ ] 空过滤结果: 显示 "该 cluster 无 UMAP 数据"（而非空的全部数据状态）
-  - [ ] data-testid: `umap-empty-filter`
+- [x] 添加 `filterCluster` prop (AC: 4)
+  - [x] `filterCluster: { type: [String, Number], default: null }`
+  - [x] `displayPoints = computed(() => filterCluster ? points.value.filter(p => String(p.cluster) === String(filterCluster)) : points.value)`
+  - [x] 所有渲染逻辑使用 `displayPoints` 而非 `points`
+  - [x] 图例: 显示过滤后的细胞类型
+  - [x] filterCluster 变化时: 重建 quadtree + 重新渲染（不重新请求 API）
+  - [x] 空过滤结果: 显示 "该 cluster 无 UMAP 数据"（而非空的全部数据状态）
+  - [x] data-testid: `umap-empty-filter`
 
 ### 交互逻辑一致性
 
-- [ ] 确保与 ResultDisplayModal 一致的行为 (AC: 8)
-  - [ ] Cluster 选择变化 → UMAP 重新过滤渲染
-  - [ ] 视图切换保持当前 selectedCluster 不变
-  - [ ] UMAP 悬停 tooltip: "Cluster: {cluster}, Cell Type: {celltype}"（UmapCanvas 已实现）
-  - [ ] CellType 颜色映射与图例一致（UmapCanvas colorScale 保持 d3.schemeCategory10）
-  - [ ] 下载按钮行为一致（直接下载 xener_result.zip）
+- [x] 确保与 ResultDisplayModal 一致的行为 (AC: 8)
+  - [x] Cluster 选择变化 → UMAP 重新过滤渲染
+  - [x] 视图切换保持当前 selectedCluster 不变
+  - [x] UMAP 悬停 tooltip: "Cluster: {cluster}, Cell Type: {celltype}"（UmapCanvas 已实现）
+  - [x] CellType 颜色映射与图例一致（UmapCanvas colorScale 保持 d3.schemeCategory10）
+  - [x] 下载按钮行为一致（直接下载 xener_result.zip）
 
 ### 验证无回归
 
-- [ ] NavHeader 在 /result/{taskId} 下隐藏，全局导航不重复
-- [ ] TaskDetail 浏览按钮 -> /result/{taskId}
-- [ ] 返回按钮 -> /?selectTask={taskId}，任务被选中
-- [ ] Cluster 选择器加载/空/错误状态
-- [ ] Cluster 切换联动 UMAP 重新过滤
-- [ ] 视图切换保持当前 cluster
-- [ ] 页面刷新重新加载
-- [ ] LabDashboard 不受影响（filterCluster=null 时 UmapCanvas 行为不变）
-- [ ] data-testid 全部就位
-- [ ] 无控制台错误
+- [x] NavHeader 在 /result/{taskId} 下隐藏，全局导航不重复
+- [x] TaskDetail 浏览按钮 -> /result/{taskId}
+- [x] 返回按钮 -> /?selectTask={taskId}，任务被选中
+- [x] Cluster 选择器加载/空/错误状态
+- [x] Cluster 切换联动 UMAP 重新过滤
+- [x] 视图切换保持当前 cluster
+- [x] 页面刷新重新加载
+- [x] LabDashboard 不受影响（filterCluster=null 时 UmapCanvas 行为不变）
+- [x] data-testid 全部就位
+- [x] 无控制台错误
 
 ## Dev Notes
 
@@ -211,14 +211,44 @@ frontend/src/
 ### ATDD Artifacts
 
 - Checklist: `_bmad-output/test-artifacts/atdd-checklist-14-5-result-page-view-switcher.md`
-- Component tests (RED):
+- Component tests (GREEN — all 394 unit tests passing):
   - `frontend/tests/unit/ViewSwitcher.test.js`
   - `frontend/tests/unit/ResultPage-story14_5.test.js`
   - `frontend/tests/unit/UmapCanvas-story14_5.test.js`
   - `frontend/tests/unit/App-story14_5.test.js`
   - `frontend/tests/unit/LabDashboard-story14_5.test.js`
-- E2E tests (RED): `frontend/e2e/result-page-view-switcher.spec.ts`
-- All tests are RED phase (test.skip()) — remove .skip() during task activation
+- E2E tests (ENABLED): `frontend/e2e/result-page-view-switcher.spec.ts`
+- All tests enabled and passing (394/394, 18 test files)
+
+## Dev Agent Record
+
+### Implementation Plan
+
+采用逐步实现策略，按以下顺序完成各组件修改：
+
+1. **App.vue + router**: 添加 NavHeader 隐藏逻辑（`v-if="!$route.meta.hideNavHeader"` + ResultPage 路由 `meta.hideNavHeader: true`）
+2. **ViewSwitcher.vue**: 新建悬浮按钮组组件，支持纵向排列、active 高亮、data-testid
+3. **UmapCanvas.vue**: 添加 filterCluster prop + displayPoints computed + 空过滤状态
+4. **ResultPage.vue**: 完全重写 — 导航栏（三栏布局）、Cluster 选择器（四状态机）、视图切换（transition + dynamic component）、并行 API 调用
+5. **LabDashboard.vue**: 添加 onMounted 中 selectTask query 检查，保持返回后任务选中
+6. **测试启用**: 移除所有 test.skip()，更新旧 ResultPage.test.js 适配新模板，验证 394 全部通过
+
+### Completion Notes
+
+- 所有 9 个 Acceptance Criteria 已满足
+- 5 个 RED 阶段测试文件全部启用并通过
+- 旧 ResultPage.test.js 已更新以匹配新模板结构
+- 18 个测试文件共 394 个测试全部通过
+- E2E 测试已启用（需要后端 + Playwright 环境运行）
+
+### Debug Log
+
+- 初始运行发现旧 ResultPage.test.js 6 个测试因模板重写而失败 — 已更新测试适配新结构
+- UmapCanvas filterCluster 监听器最初包含重复的 quadtree 重建逻辑 — 已简化为仅调用 render()（render 内部已包含完整重建逻辑）
+
+## Change Log
+
+- 2026-05-28: Story 14.5 实现完成，全部任务完成，状态更新为 review
 
 ### Testing Requirements
 

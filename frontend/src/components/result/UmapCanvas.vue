@@ -6,11 +6,14 @@
     <div v-else-if="error" class="umap-state umap-error">
       <el-empty :description="error" />
     </div>
+    <div v-else-if="displayPoints.length === 0 && props.filterCluster" class="umap-state" data-testid="umap-empty-filter">
+      <el-empty description="该 cluster 无 UMAP 数据" />
+    </div>
     <div v-else-if="points.length === 0" class="umap-state">
       <el-empty description="暂无UMAP数据" />
     </div>
     <canvas
-      v-show="!loading && !error && points.length > 0"
+      v-show="!loading && !error && displayPoints.length > 0"
       ref="canvasRef"
       class="umap-canvas"
     />
@@ -18,7 +21,7 @@
 </template>
 
 <script setup>
-import { ref, watch, onMounted, onUnmounted, nextTick } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import * as d3 from 'd3'
 import axios from 'axios'
 
@@ -30,6 +33,10 @@ const props = defineProps({
   umapData: {
     type: Array,
     default: () => [],
+  },
+  filterCluster: {
+    type: [String, Number],
+    default: null,
   },
 })
 
@@ -47,6 +54,11 @@ let quadtree = null
 let resizeObserver = null
 
 const colorScale = d3.scaleOrdinal(d3.schemeCategory10)
+
+const displayPoints = computed(() => {
+  if (!props.filterCluster) return points.value
+  return points.value.filter(p => String(p.cluster) === String(props.filterCluster))
+})
 let fetchId = 0
 let logicalW = 0
 let logicalH = 0
@@ -126,7 +138,7 @@ function drawLegend(ctx, data, color, width, height) {
 
 function render() {
   const canvas = canvasRef.value
-  if (!canvas || points.value.length === 0) return
+  if (!canvas || displayPoints.value.length === 0) return
 
   const rect = containerRef.value.getBoundingClientRect()
   if (rect.width === 0 || rect.height === 0) return
@@ -140,7 +152,7 @@ function render() {
   const ctx = canvas.getContext('2d')
   ctx.scale(dpr, dpr)
 
-  const data = points.value
+  const data = displayPoints.value
   logicalW = rect.width
   logicalH = rect.height
 
@@ -166,7 +178,7 @@ function render() {
   zoomBehavior.translateExtent([[0, 0], [logicalW, logicalH]])
 
   canvas.onmousemove = (event) => {
-    if (!quadtree || points.value.length === 0) return
+    if (!quadtree || displayPoints.value.length === 0) return
     const rect_ = canvas.getBoundingClientRect()
     const mouseX = event.clientX - rect_.left
     const mouseY = event.clientY - rect_.top
@@ -271,9 +283,14 @@ watch(() => props.umapData, (data) => {
   }
 }, { deep: false })
 
+watch(() => props.filterCluster, () => {
+  currentTransform = d3.zoomIdentity
+  nextTick(render)
+})
+
 onMounted(() => {
   resizeObserver = new ResizeObserver(() => {
-    if (points.value.length > 0) nextTick(render)
+    if (displayPoints.value.length > 0) nextTick(render)
   })
   if (containerRef.value) resizeObserver.observe(containerRef.value)
 

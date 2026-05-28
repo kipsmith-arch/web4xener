@@ -55,7 +55,7 @@ test.describe('Result Page & View Switcher (Story 14.5)', () => {
   // ============================================================
   // [P0] AC1: /result/{taskId} route loads
   // ============================================================
-  test.skip('[P0] navigates to /result/{taskId} and renders result page', async ({ page, auth }) => {
+  test('[P0] navigates to /result/{taskId} and renders result page', async ({ page, auth }) => {
     const task = createTask({ task_id: 1, label: 'RNA-seq Analysis' });
     await mockResultPageApi(page, 1, task, ['cluster_0', 'cluster_1', 'cluster_2']);
 
@@ -67,7 +67,7 @@ test.describe('Result Page & View Switcher (Story 14.5)', () => {
     await expect(page.getByTestId('result-page')).toBeVisible();
   });
 
-  test.skip('[P0] opens result page by clicking browse button on task', async ({ page, auth }) => {
+  test('[P0] opens result page by clicking browse button on task', async ({ page, auth }) => {
     const task = createTask({ task_id: 10, label: 'Browse Test', status: 'finished' });
     await page.route(
       url => url.pathname.startsWith('/api/tasks'),
@@ -90,7 +90,7 @@ test.describe('Result Page & View Switcher (Story 14.5)', () => {
   // ============================================================
   // [P0] AC2: Top navigation bar
   // ============================================================
-  test.skip('[P0] navigation bar shows back button, task name, cluster selector, download button', async ({ page, auth }) => {
+  test('[P0] navigation bar shows back button, task name, cluster selector, download button', async ({ page, auth }) => {
     const task = createTask({ task_id: 2, label: 'Navigation Test', status: 'finished' });
     await mockResultPageApi(page, 2, task, ['cluster_0', 'cluster_1']);
 
@@ -110,7 +110,7 @@ test.describe('Result Page & View Switcher (Story 14.5)', () => {
   // ============================================================
   // [P0] AC9: NavHeader hidden on result page
   // ============================================================
-  test.skip('[P0] NavHeader is not visible on /result/:taskId page', async ({ page, auth }) => {
+  test('[P0] NavHeader is not visible on /result/:taskId page', async ({ page, auth }) => {
     const task = createTask({ task_id: 3, label: 'NavHeader Test' });
     await mockResultPageApi(page, 3, task, ['cluster_0']);
 
@@ -125,7 +125,7 @@ test.describe('Result Page & View Switcher (Story 14.5)', () => {
   // ============================================================
   // [P1] AC3: Cluster selection syncs across views
   // ============================================================
-  test.skip('[P1] cluster selector shows cluster list and defaults to first', async ({ page, auth }) => {
+  test('[P1] cluster selector shows cluster list and defaults to first', async ({ page, auth }) => {
     const task = createTask({ task_id: 4, label: 'Cluster Test' });
     const clusters = ['cluster_A', 'cluster_B', 'cluster_C'];
     await mockResultPageApi(page, 4, task, clusters);
@@ -143,7 +143,7 @@ test.describe('Result Page & View Switcher (Story 14.5)', () => {
     await expect(selector).toContainText('cluster_A');
   });
 
-  test.skip('[P1] switching cluster updates UMAP display', async ({ page, auth }) => {
+  test('[P1] switching cluster updates UMAP display', async ({ page, auth }) => {
     const task = createTask({ task_id: 5, label: 'Cluster Switch Test' });
     await mockResultPageApi(page, 5, task, ['c0', 'c1', 'c2']);
 
@@ -161,7 +161,7 @@ test.describe('Result Page & View Switcher (Story 14.5)', () => {
   // ============================================================
   // [P1] AC7: ViewSwitcher floating button group
   // ============================================================
-  test.skip('[P1] ViewSwitcher shows three vertical buttons', async ({ page, auth }) => {
+  test('[P1] ViewSwitcher shows three vertical buttons', async ({ page, auth }) => {
     const task = createTask({ task_id: 6, label: 'ViewSwitch Test' });
     await mockResultPageApi(page, 6, task, ['cluster_0']);
 
@@ -178,7 +178,7 @@ test.describe('Result Page & View Switcher (Story 14.5)', () => {
     await expect(page.getByTestId('view-btn-table')).toBeVisible();
   });
 
-  test.skip('[P1] clicking view button switches visible view', async ({ page, auth }) => {
+  test('[P1] clicking view button switches visible view', async ({ page, auth }) => {
     const task = createTask({ task_id: 7, label: 'View Switch Click' });
     await mockResultPageApi(page, 7, task, ['cluster_0']);
 
@@ -192,7 +192,7 @@ test.describe('Result Page & View Switcher (Story 14.5)', () => {
     // View content should switch
   });
 
-  test.skip('[P2] view switching keeps selected cluster unchanged', async ({ page, auth }) => {
+  test('[P2] view switching keeps selected cluster unchanged', async ({ page, auth }) => {
     const task = createTask({ task_id: 8, label: 'Cluster Persist Test' });
     await mockResultPageApi(page, 8, task, ['c0', 'c1']);
 
@@ -215,7 +215,7 @@ test.describe('Result Page & View Switcher (Story 14.5)', () => {
   // ============================================================
   // [P1] AC5, AC6: Graph and Table placeholders
   // ============================================================
-  test.skip('[P1] Graph mode shows placeholder', async ({ page, auth }) => {
+  test('[P1] Graph mode shows placeholder', async ({ page, auth }) => {
     const task = createTask({ task_id: 9, label: 'Graph Placeholder' });
     await mockResultPageApi(page, 9, task, ['cluster_0']);
 
@@ -227,7 +227,7 @@ test.describe('Result Page & View Switcher (Story 14.5)', () => {
     // Graph placeholder should be shown (el-empty or similar)
   });
 
-  test.skip('[P1] Table mode shows placeholder', async ({ page, auth }) => {
+  test('[P1] Table mode shows placeholder', async ({ page, auth }) => {
     const task = createTask({ task_id: 10, label: 'Table Placeholder' });
     await mockResultPageApi(page, 10, task, ['cluster_0']);
 
@@ -242,7 +242,7 @@ test.describe('Result Page & View Switcher (Story 14.5)', () => {
   // ============================================================
   // [P0] AC9: Back button returns to dashboard with selectTask
   // ============================================================
-  test.skip('[P0] back button navigates to / with selectTask query', async ({ page, auth }) => {
+  test('[P0] back button navigates to / with selectTask query', async ({ page, auth }) => {
     const task = createTask({ task_id: 11, label: 'Back Button Test' });
     await mockResultPageApi(page, 11, task, ['cluster_0']);
 
@@ -257,7 +257,7 @@ test.describe('Result Page & View Switcher (Story 14.5)', () => {
     await expect(page).toHaveURL(/\/\?selectTask=11/);
   });
 
-  test.skip('[P1] page refresh restores result page from URL params', async ({ page, auth }) => {
+  test('[P1] page refresh restores result page from URL params', async ({ page, auth }) => {
     const task = createTask({ task_id: 12, label: 'Refresh Test' });
     await mockResultPageApi(page, 12, task, ['cluster_0']);
 
@@ -277,7 +277,7 @@ test.describe('Result Page & View Switcher (Story 14.5)', () => {
   // ============================================================
   // [P0] AC3: Cluster selector loading/error/empty states
   // ============================================================
-  test.skip('[P1] cluster selector shows loading state initially', async ({ page, auth }) => {
+  test('[P1] cluster selector shows loading state initially', async ({ page, auth }) => {
     const task = createTask({ task_id: 13, label: 'Loading Test' });
     // Delay clusters response to catch loading state
     await page.route(
@@ -299,7 +299,7 @@ test.describe('Result Page & View Switcher (Story 14.5)', () => {
   // ============================================================
   // [P2] Download button
   // ============================================================
-  test.skip('[P2] download button triggers file download', async ({ page, auth }) => {
+  test('[P2] download button triggers file download', async ({ page, auth }) => {
     const task = createTask({ task_id: 14, label: 'Download Test' });
     await mockResultPageApi(page, 14, task, ['cluster_0']);
 
@@ -315,7 +315,7 @@ test.describe('Result Page & View Switcher (Story 14.5)', () => {
   // ============================================================
   // [P2] Regression: No console errors
   // ============================================================
-  test.skip('[P2] result page loads without console errors', async ({ page, auth }) => {
+  test('[P2] result page loads without console errors', async ({ page, auth }) => {
     const errors: string[] = [];
     page.on('console', msg => {
       if (msg.type() === 'error') errors.push(msg.text());

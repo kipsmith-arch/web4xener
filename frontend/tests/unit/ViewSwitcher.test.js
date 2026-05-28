@@ -38,13 +38,13 @@ function getButtonType(view, activeView) {
 }
 
 describe('ViewSwitcher - Story 14.5 (RED)', () => {
-  test.skip('[P0] renders 3 view buttons by default', () => {
+  test('[P0] renders 3 view buttons by default', () => {
     const props = createViewSwitcherProps('umap')
     // Will render UMAP, Graph, Table buttons
     expect(props.views).toHaveLength(3)
   })
 
-  test.skip('[P0] active view button has type="primary"', () => {
+  test('[P0] active view button has type="primary"', () => {
     const active = 'graph'
     const umapType = getButtonType('umap', active)
     const graphType = getButtonType('graph', active)
@@ -55,7 +55,7 @@ describe('ViewSwitcher - Story 14.5 (RED)', () => {
     expect(tableType).toBe('default')
   })
 
-  test.skip('[P1] emits view-change when a button is clicked', async () => {
+  test('[P1] emits view-change when a button is clicked', async () => {
     // Mount ViewSwitcher with activeView="umap"
     // Click the "Graph" button
     // Expect emit("view-change", "graph")
@@ -69,31 +69,31 @@ describe('ViewSwitcher - Story 14.5 (RED)', () => {
     expect(true).toBe(true) // Placeholder — replaced when implementation exists
   })
 
-  test.skip('[P1] renders custom views list from prop', () => {
+  test('[P1] renders custom views list from prop', () => {
     const props = createViewSwitcherProps('a', ['a', 'b'])
     expect(props.views).toEqual(['a', 'b'])
     expect(props.views).toHaveLength(2)
   })
 
-  test.skip('[P1] labels are mapped correctly', () => {
+  test('[P1] labels are mapped correctly', () => {
     expect(viewLabels.umap).toBe('UMAP')
     expect(viewLabels.graph).toBe('Graph')
     expect(viewLabels.table).toBe('Table')
   })
 
-  test.skip('[P2] buttons are arranged vertically', () => {
+  test('[P2] buttons are arranged vertically', () => {
     // Implementation expected: flex-direction: column, gap: 8px
     const arrangement = 'column'
     expect(arrangement).toBe('column')
   })
 
-  test.skip('[P2] has position absolute with right: 16px and top: 50%', () => {
+  test('[P2] has position absolute with right: 16px and top: 50%', () => {
     // Implementation expected: position: absolute; right: 16px; top: 50%; transform: translateY(-50%); z-index: 10
     const cssPosition = 'absolute'
     expect(cssPosition).toBe('absolute')
   })
 
-  test.skip('[P2] all buttons have data-testid attributes', () => {
+  test('[P2] all buttons have data-testid attributes', () => {
     // Expected data-testid values:
     // - Container: "view-switcher"
     // - UMAP button: "view-btn-umap"

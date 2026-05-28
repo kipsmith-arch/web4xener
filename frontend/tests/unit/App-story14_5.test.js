@@ -19,42 +19,42 @@ function shouldShowNavHeader(routeMeta) {
 }
 
 describe('App.vue NavHeader hideNavHeader - Story 14.5 (RED)', () => {
-  test.skip('[P0] NavHeader is hidden when route meta has hideNavHeader: true', () => {
+  test('[P0] NavHeader is hidden when route meta has hideNavHeader: true', () => {
     const meta = { hideNavHeader: true }
     expect(shouldShowNavHeader(meta)).toBe(false)
   })
 
-  test.skip('[P0] NavHeader is shown when hideNavHeader is undefined', () => {
+  test('[P0] NavHeader is shown when hideNavHeader is undefined', () => {
     const meta = {}
     expect(shouldShowNavHeader(meta)).toBe(true)
   })
 
-  test.skip('[P0] NavHeader is shown when hideNavHeader is false', () => {
+  test('[P0] NavHeader is shown when hideNavHeader is false', () => {
     const meta = { hideNavHeader: false }
     expect(shouldShowNavHeader(meta)).toBe(true)
   })
 
-  test.skip('[P0] NavHeader is shown when route meta is undefined', () => {
+  test('[P0] NavHeader is shown when route meta is undefined', () => {
     expect(shouldShowNavHeader(undefined)).toBe(true)
   })
 
-  test.skip('[P0] NavHeader is shown when route meta is null', () => {
+  test('[P0] NavHeader is shown when route meta is null', () => {
     expect(shouldShowNavHeader(null)).toBe(true)
   })
 
-  test.skip('[P1] /result/:taskId route should have meta.hideNavHeader = true', () => {
+  test('[P1] /result/:taskId route should have meta.hideNavHeader = true', () => {
     // In router/index.js, the ResultPage route must define:
     // { path: '/result/:taskId', ..., meta: { hideNavHeader: true } }
     const resultRouteMeta = { hideNavHeader: true }
     expect(resultRouteMeta.hideNavHeader).toBe(true)
   })
 
-  test.skip('[P1] root route / should not have hideNavHeader', () => {
+  test('[P1] root route / should not have hideNavHeader', () => {
     const rootRouteMeta = {}
     expect(rootRouteMeta.hideNavHeader).toBeUndefined()
   })
 
-  test.skip('[P1] /admin route should not have hideNavHeader', () => {
+  test('[P1] /admin route should not have hideNavHeader', () => {
     const adminRouteMeta = {}
     expect(adminRouteMeta.hideNavHeader).toBeUndefined()
   })
