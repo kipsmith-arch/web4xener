@@ -252,9 +252,27 @@ def get_task_workspace(task_id: str) -> Path:
 
 
 @router.get("/tasks/{task_id}", response_model=TaskDetailResponse)
-async def get_task_detail(task_id: str):
-    """Get task details for result display"""
+async def get_task_detail(
+    task_id: str,
+    user: Optional[User] = Depends(get_current_user),
+):
+    """获取任务详情（含可见性校验）。
+
+    - public 任务：任何用户可查看
+    - private 任务：仅所有者和管理员可查看（对无权限用户返回 404，不暴露任务存在）
+    - 无 PG 记录（YAML-only 旧任务）：视为 public（向后兼容）
+    """
     try:
+        # 可见性校验：PG 记录的 private 任务仅限所有者/admin
+        task_record = await task_service.get_task_by_label(task_id)
+        if task_record is not None:
+            is_owner = user is not None and task_record.user_id == user.id
+            is_admin = user is not None and user.is_admin
+            is_public = task_record.visibility != 'private'
+            if not is_public and not is_owner and not is_admin:
+                # 返回 404 而非 403，避免暴露任务存在
+                raise HTTPException(status_code=404, detail="Task not found")
+
         workspace = get_task_workspace(task_id)
         config_file = workspace / "data_info.yaml"
 

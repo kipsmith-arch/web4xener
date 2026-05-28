@@ -34,7 +34,6 @@
             data-testid="cluster-selector"
             size="small"
             style="width: 180px"
-            @change="handleClusterChange"
           >
             <el-option
               v-for="c in clusters"
@@ -82,7 +81,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import axios from 'axios'
 import UmapCanvas from '@/components/result/UmapCanvas.vue'
@@ -111,27 +110,26 @@ const clusterError = ref(null)
 const currentView = ref('umap')
 
 function goBack() {
-  router.push({ path: '/', query: { selectTask: props.taskId } })
+  router.replace({ path: '/', query: { selectTask: props.taskId } })
 }
 
 function handleDownload() {
-  window.open(`/api/tasks/${props.taskId}/download/xener-result`, '_blank')
-}
-
-function handleClusterChange(val) {
-  selectedCluster.value = val
-  // View切换保持当前cluster不变（由currentView独立管理）
+  const a = document.createElement('a')
+  a.href = `/api/tasks/${props.taskId}/download/xener-result`
+  a.target = '_blank'
+  a.rel = 'noopener noreferrer'
+  a.click()
 }
 
 // Cluster selector state machine
 const clusterDisabled = computed(() => {
-  return loadingClusters.value || !!clusterError.value || clusters.value.length === 0
+  return loadingClusters.value || !!clusterError.value || !clusters.value || clusters.value.length === 0
 })
 
 const clusterPlaceholder = computed(() => {
   if (loadingClusters.value) return '加载簇列表中...'
   if (clusterError.value) return '获取簇列表失败'
-  if (clusters.value.length === 0) return '暂无簇数据'
+  if (!clusters.value || clusters.value.length === 0) return '暂无簇数据'
   return '选择簇'
 })
 
@@ -159,15 +157,22 @@ async function fetchClusters() {
     console.error('Failed to load clusters:', err)
     clusterError.value = '获取簇列表失败'
     clusters.value = []
+    selectedCluster.value = null
   } finally {
     loadingClusters.value = false
   }
 }
 
-onMounted(async () => {
-  loading.value = true
+async function loadPageData() {
   await Promise.all([fetchTaskDetail(), fetchClusters()])
   loading.value = false
+}
+
+onMounted(loadPageData)
+
+watch(() => props.taskId, () => {
+  loading.value = true
+  loadPageData()
 })
 </script>
 

@@ -40,25 +40,6 @@ describe('App.vue NavHeader hideNavHeader - Story 14.5', () => {
     expect(shouldShowNavHeader(null)).toBe(true)
   })
 
-  test('[P1] /result/:taskId route should have meta.hideNavHeader = true', () => {
-    // In router/index.js, the ResultPage route must define:
-    // { path: '/result/:taskId', ..., meta: { hideNavHeader: true } }
-    const resultRouteMeta = { hideNavHeader: true }
-    expect(resultRouteMeta.hideNavHeader).toBe(true)
-  })
-
-  test('[P1] root route / should not have hideNavHeader', () => {
-    const rootRouteMeta = {}
-    expect(rootRouteMeta.hideNavHeader).toBeUndefined()
-  })
-
-  test('[P1] /admin route should not have hideNavHeader', () => {
-    const adminRouteMeta = {}
-    expect(adminRouteMeta.hideNavHeader).toBeUndefined()
-  })
-
-  // ============== Supplementary Edge Case Tests ==============
-
   test('[P1] shouldShowNavHeader returns false for any truthy hideNavHeader value', () => {
     expect(shouldShowNavHeader({ hideNavHeader: true })).toBe(false)
     expect(shouldShowNavHeader({ hideNavHeader: 1 })).toBe(false) // any truthy negates

@@ -41,11 +41,10 @@ test.describe('Result Page — Routing & Navigation', () => {
 
     await page.getByTestId('task-item-10').click();
     const browseBtn = page.getByTestId('browse-result-btn');
-    if (await browseBtn.isVisible()) {
-      await browseBtn.click();
-      await page.waitForURL('/result/10');
-      await expect(page.getByTestId('result-page')).toBeVisible();
-    }
+    await expect(browseBtn).toBeVisible();
+    await browseBtn.click();
+    await page.waitForURL('/result/10');
+    await expect(page.getByTestId('result-page')).toBeVisible();
   });
 
   test('[P0] navigation bar shows back, task name, cluster selector, download', async ({ page, auth }) => {
@@ -101,6 +100,54 @@ test.describe('Result Page — Routing & Navigation', () => {
     await expect(page.getByTestId('cluster-selector')).toBeVisible();
   });
 
+  test('[P1] unauthenticated API response shows error state', async ({ page, auth }) => {
+    // NFR Security (UI-SEC-001): Frontend should gracefully handle 401
+    await page.route(
+      url => url.pathname === '/api/tasks/401',
+      async (route) => { await route.fulfill({ status: 401 }); },
+    );
+    await page.route(
+      url => url.pathname === '/api/tasks/401/result/clusters',
+      async (route) => { await route.fulfill({ status: 401 }); },
+    );
+    await page.route(
+      url => url.pathname === '/api/tasks/401/result/umap',
+      async (route) => { await route.fulfill({ status: 401 }); },
+    );
+
+    // Login first, then simulate 401 on the task detail endpoint
+    await auth.loginViaEmail('e2e-14-5-unauthorized@xener.dev');
+    await page.goto('/result/401');
+    await page.waitForURL('/result/401');
+
+    // Should show error state (not hang on loading)
+    await expect(page.getByText('任务未找到')).toBeVisible();
+    await expect(page.getByText('返回主页')).toBeVisible();
+  });
+
+  test('[P1] unauthorized (403) private task shows error state', async ({ page, auth }) => {
+    // NFR Security (UI-SEC-001): Frontend handles forbidden private task access
+    await page.route(
+      url => url.pathname === '/api/tasks/403',
+      async (route) => { await route.fulfill({ status: 403 }); },
+    );
+    await page.route(
+      url => url.pathname === '/api/tasks/403/result/clusters',
+      async (route) => { await route.fulfill({ status: 403 }); },
+    );
+    await page.route(
+      url => url.pathname === '/api/tasks/403/result/umap',
+      async (route) => { await route.fulfill({ status: 403 }); },
+    );
+
+    await auth.loginViaEmail('e2e-14-5-forbidden@xener.dev');
+    await page.goto('/result/403');
+    await page.waitForURL('/result/403');
+
+    await expect(page.getByText('任务未找到')).toBeVisible();
+    await expect(page.getByText('返回主页')).toBeVisible();
+  });
+
   test('[P1] non-existent task shows error state', async ({ page, auth }) => {
     await page.route(
       url => url.pathname === '/api/tasks/999',
@@ -108,6 +155,10 @@ test.describe('Result Page — Routing & Navigation', () => {
     );
     await page.route(
       url => url.pathname === '/api/tasks/999/result/clusters',
+      async (route) => { await route.fulfill({ status: 404 }); },
+    );
+    await page.route(
+      url => url.pathname === '/api/tasks/999/result/umap',
       async (route) => { await route.fulfill({ status: 404 }); },
     );
 

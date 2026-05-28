@@ -47,7 +47,7 @@ import { ElMessage } from 'element-plus'
 import axios from 'axios'
 import { websocketService } from '@/services/websocketService'
 import { useAuth } from '@/composables/useAuth'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import LeftSidebar from '@/components/layout/LeftSidebar.vue'
 import RightSidebar from '@/components/layout/RightSidebar.vue'
 import AssemblyLine from '@/components/common/AssemblyLine.vue'
@@ -76,6 +76,7 @@ function toggleViewMode() {
 const { currentUser, isLoggedIn, checkAuth } = useAuth()
 const { showResultModal, currentTaskInfo } = inject('resultDisplay', { showResultModal: { value: false }, currentTaskInfo: { value: {} } })
 const route = useRoute()
+const router = useRouter()
 
 const sortedTaskList = computed(() => sortTaskList(taskList.value))
 
@@ -297,6 +298,7 @@ onMounted(async () => {
   const selectTask = route.query.selectTask
   if (selectTask) {
     selectedTaskId.value = selectTask
+    router.replace({ query: {} })
   }
 })
 

@@ -137,4 +137,26 @@ describe('ViewSwitcher - Story 14.5', () => {
     await wrapper.find('[data-testid="view-btn-table"]').trigger('click')
     expect(wrapper.emitted('view-change')[0]).toEqual(['table'])
   })
+
+  test('[P2] handles empty views array without crashing', () => {
+    // NFR Maintainability: Component should not crash on empty configuration
+    const wrapper = mount(ViewSwitcher, {
+      props: { activeView: '', views: [] },
+      global: { stubs: { 'el-button': elButtonStub } },
+    })
+    const buttons = wrapper.findAll('[data-testid^="view-btn-"]')
+    expect(buttons).toHaveLength(0)
+  })
+
+  test('[P2] renders single view correctly', () => {
+    // NFR Maintainability: Single-view mode should work
+    const wrapper = mount(ViewSwitcher, {
+      props: { activeView: 'umap', views: ['umap'] },
+      global: { stubs: { 'el-button': elButtonStub } },
+    })
+    const buttons = wrapper.findAll('[data-testid^="view-btn-"]')
+    expect(buttons).toHaveLength(1)
+    expect(buttons[0].text()).toBe('UMAP')
+    expect(buttons[0].attributes('data-type')).toBe('primary')
+  })
 })

@@ -81,6 +81,10 @@ test.describe('Result Page — Cluster Selection', () => {
       url => url.pathname === `/api/tasks/16/result/clusters`,
       async (route) => { await route.fulfill({ status: 500 }); },
     );
+    await page.route(
+      url => url.pathname === `/api/tasks/16/result/umap`,
+      async (route) => { await route.fulfill({ json: { umap: { UMAP_1: [1], UMAP_2: [2] }, clusters: ['c0'], celltypes: ['A'], cluster_key: 'leiden' } }); },
+    );
 
     await auth.loginViaEmail('e2e-14-5-cluster-error@xener.dev');
     await page.goto('/result/16');
@@ -96,6 +100,10 @@ test.describe('Result Page — Cluster Selection', () => {
     await page.route(
       url => url.pathname === `/api/tasks/18/result/clusters`,
       async (route) => { await route.fulfill({ json: { clusters: [] } }); },
+    );
+    await page.route(
+      url => url.pathname === `/api/tasks/18/result/umap`,
+      async (route) => { await route.fulfill({ json: { umap: { UMAP_1: [1], UMAP_2: [2] }, clusters: ['c0'], celltypes: ['A'], cluster_key: 'leiden' } }); },
     );
 
     await auth.loginViaEmail('e2e-14-5-empty-cluster@xener.dev');

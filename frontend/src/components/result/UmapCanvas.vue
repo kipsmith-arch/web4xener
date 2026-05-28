@@ -56,12 +56,17 @@ let resizeObserver = null
 const colorScale = d3.scaleOrdinal(d3.schemeCategory10)
 
 const displayPoints = computed(() => {
-  if (!props.filterCluster) return points.value
+  if (props.filterCluster == null) return points.value
   return points.value.filter(p => String(p.cluster) === String(props.filterCluster))
 })
 let fetchId = 0
 let logicalW = 0
 let logicalH = 0
+// Mutable render state for zoom handler closure (avoids stale data after cluster change)
+let _renderCtx = null
+let _renderData = []
+let _renderXScale = null
+let _renderYScale = null
 
 function preprocessData(data) {
   const { umap, clusters, celltypes } = data
@@ -161,6 +166,12 @@ function render() {
   const xScale = d3.scaleLinear().domain(xExtent).range([30, logicalW - 30])
   const yScale = d3.scaleLinear().domain(yExtent).range([logicalH - 30, 30])
 
+  // Update mutable render state so the zoom handler always uses current data/scales
+  _renderCtx = ctx
+  _renderData = data
+  _renderXScale = xScale
+  _renderYScale = yScale
+
   quadtree = d3.quadtree()
     .x(d => xScale(d.UMAP_1))
     .y(d => yScale(d.UMAP_2))
@@ -171,7 +182,7 @@ function render() {
       .scaleExtent([1, 10])
       .on('zoom', (event) => {
         currentTransform = event.transform
-        renderWithTransform(ctx, data, currentTransform, xScale, yScale, colorScale)
+        renderWithTransform(_renderCtx, _renderData, currentTransform, _renderXScale, _renderYScale, colorScale)
       })
     d3.select(canvas).call(zoomBehavior)
   }
@@ -284,8 +295,14 @@ watch(() => props.umapData, (data) => {
 }, { deep: false })
 
 watch(() => props.filterCluster, () => {
+  fetchId++
   currentTransform = d3.zoomIdentity
-  nextTick(render)
+  nextTick(() => {
+    if (zoomBehavior && canvasRef.value) {
+      d3.select(canvasRef.value).call(zoomBehavior.transform, d3.zoomIdentity)
+    }
+    render()
+  })
 })
 
 onMounted(() => {

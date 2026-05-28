@@ -16,7 +16,7 @@ import { describe, test, expect } from 'vitest'
 // ==================== Pure Logic Under Test ====================
 
 function filterPointsByCluster(points, filterCluster) {
-  if (!filterCluster) return points
+  if (filterCluster == null) return points
   return points.filter(p => String(p.cluster) === String(filterCluster))
 }
 
@@ -56,6 +56,12 @@ describe('UmapCanvas filterCluster - Story 14.5', () => {
     const result = filterPointsByCluster(samplePoints, 1)
     expect(result).toHaveLength(2)
     expect(result.every(p => p.cluster === '1')).toBe(true)
+  })
+
+  test('[P1] numeric 0 cluster value is NOT treated as falsy (filters correctly)', () => {
+    const result = filterPointsByCluster(samplePoints, 0)
+    expect(result).toHaveLength(2)
+    expect(result.every(p => p.cluster === '0')).toBe(true)
   })
 
   test('[P1] returns empty array when cluster has no matching points', () => {
@@ -162,6 +168,35 @@ describe('UmapCanvas filterCluster - Story 14.5', () => {
       { cluster: '2', celltype: 'B-cell' },
     ]
     expect(getUniqueCelltypes(duplicateTypes)).toEqual(['T-cell', 'B-cell'])
+  })
+
+  test('[P1] filterPointsByCluster handles special characters in cluster names', () => {
+    // NFR Security/Maintainability: cluster names may contain special chars from data
+    const specialCharPoints = [
+      { cluster: 'cluster-0', celltype: 'A' },
+      { cluster: 'cluster_0', celltype: 'B' },
+      { cluster: 'c0..v1', celltype: 'C' },
+      { cluster: '  ', celltype: 'D' },
+    ]
+    // Hyphen vs underscore are different clusters
+    expect(filterPointsByCluster(specialCharPoints, 'cluster-0')).toHaveLength(1)
+    expect(filterPointsByCluster(specialCharPoints, 'cluster_0')).toHaveLength(1)
+    // Special characters like dots are preserved in string coercion
+    expect(filterPointsByCluster(specialCharPoints, 'c0..v1')).toHaveLength(1)
+  })
+
+  test('[P2] filterPointsByCluster with large dataset does not throw', () => {
+    // NFR Performance: Basic sanity that filter handles large arrays
+    const largePoints = Array.from({ length: 10000 }, (_, i) => ({
+      UMAP_1: Math.random(),
+      UMAP_2: Math.random(),
+      cluster: String(i % 50),
+      celltype: `Type-${i % 10}`,
+    }))
+    expect(() => filterPointsByCluster(largePoints, '0')).not.toThrow()
+    expect(filterPointsByCluster(largePoints, '0').length).toBeGreaterThan(0)
+    // null filter returns all points
+    expect(filterPointsByCluster(largePoints, null)).toHaveLength(10000)
   })
 
   test('[P2] getUniqueCelltypes handles non-string celltypes', () => {

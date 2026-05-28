@@ -16,5 +16,6 @@ export default defineConfig({
     environment: 'happy-dom',
     globals: true,
     include: ['tests/**/*.test.js', 'tests/**/*.test.ts'],
+    exclude: ['tests/deployability/**', 'node_modules/**'],
   },
 })

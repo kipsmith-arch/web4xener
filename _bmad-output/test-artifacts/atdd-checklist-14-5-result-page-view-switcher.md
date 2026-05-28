@@ -101,22 +101,22 @@ inputDocuments:
 
 | # | File | Level | Tests | Status |
 |---|------|-------|-------|--------|
-| 1 | `frontend/tests/unit/ViewSwitcher.test.js` | Component | 11 | ✅ GREEN (all passing) |
-| 2 | `frontend/tests/unit/ResultPage-story14_5.test.js` | Component | 29 | ✅ GREEN (all passing) |
-| 3 | `frontend/tests/unit/UmapCanvas-story14_5.test.js` | Component | 18 | ✅ GREEN (all passing) |
+| 1 | `frontend/tests/unit/ViewSwitcher.test.js` | Component | 13 | ✅ GREEN (all passing) |
+| 2 | `frontend/tests/unit/ResultPage-story14_5.test.js` | Component | 33 | ✅ GREEN (all passing) |
+| 3 | `frontend/tests/unit/UmapCanvas-story14_5.test.js` | Component | 20 | ✅ GREEN (all passing) |
 | 4 | `frontend/tests/unit/App-story14_5.test.js` | Component | 11 | ✅ GREEN (all passing) |
 | 5 | `frontend/tests/unit/LabDashboard-story14_5.test.js` | Component | 14 | ✅ GREEN (all passing) |
-| 6 | `frontend/e2e/result-page-view-switcher.spec.ts` | E2E | 19 | 🟡 ENABLED (needs backend) |
+| 6 | `frontend/e2e/result-page-view-switcher.spec.ts` | E2E | 22 | 🟡 ENABLED (needs backend) |
 
-**Total: 6 files, 102 tests (all enabled, 426 total across 18 test files)**
+**Total: 6 files, 113 tests (all enabled, 432 total across 18 test files)**
 
 ## Priority Coverage
 
 | Priority | Count |
 |----------|-------|
 | P0       | ~35   |
-| P1       | ~38   |
-| P2       | ~29   |
+| P1       | ~42   |
+| P2       | ~36   |
 
 ## Next Steps (Task-by-Task Activation)
 

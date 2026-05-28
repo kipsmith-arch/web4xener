@@ -1,6 +1,6 @@
 # Story 14.5: 结果展示页 — 独立页面 + 视图切换
 
-Status: review
+Status: done
 
 ## Story
 
@@ -211,14 +211,14 @@ frontend/src/
 ### ATDD Artifacts
 
 - Checklist: `_bmad-output/test-artifacts/atdd-checklist-14-5-result-page-view-switcher.md`
-- Component tests (GREEN — all 426 unit tests passing):
+- Component tests (GREEN — all 432 unit tests passing):
   - `frontend/tests/unit/ViewSwitcher.test.js`
   - `frontend/tests/unit/ResultPage-story14_5.test.js`
   - `frontend/tests/unit/UmapCanvas-story14_5.test.js`
   - `frontend/tests/unit/App-story14_5.test.js`
   - `frontend/tests/unit/LabDashboard-story14_5.test.js`
 - E2E tests (ENABLED): `frontend/e2e/result-page-view-switcher.spec.ts`
-- All tests enabled and passing (426/426, 18 test files)
+- All tests enabled and passing (432/432, 18 test files)
 
 ## Dev Agent Record
 
@@ -238,8 +238,9 @@ frontend/src/
 - 所有 9 个 Acceptance Criteria 已满足
 - 5 个 RED 阶段测试文件全部启用并通过
 - 旧 ResultPage.test.js 已更新以匹配新模板结构
-- 18 个测试文件共 394 个测试全部通过
+- 18 个测试文件共 432 个测试全部通过（前端）
 - E2E 测试已启用（需要后端 + Playwright 环境运行）
+- **NFR 修复 (2026-05-28)**: 修复 UI-SEC-001 — 后端 `GET /api/tasks/{task_id}` 增加可见性过滤（private 任务对非所有者返回 404），新增 6 个后端 API 测试（TC-14.5-B01/B02/B03 及 3 个补充场景）
 
 ### Debug Log
 
@@ -249,6 +250,13 @@ frontend/src/
 ## Change Log
 
 - 2026-05-28: Story 14.5 实现完成，全部任务完成，状态更新为 review
+- 2026-05-28 NFR 修复: 后端 `GET /api/tasks/{task_id}` 增加可见性过滤 + 6 个后端 API 测试
+
+### File List
+
+- `backend/api/routes/tasks.py` — `get_task_detail` 增加 `user` 依赖和可见性校验
+- `backend/tests/test_tasks_api.py` — 新增 `TestGetTaskDetailVisibility` 测试类（6 个测试）
+- `_bmad-output/test-artifacts/nfr-assessment.md` — NFR 报告（UI-SEC-001 状态待更新）
 
 ### Testing Requirements
 
@@ -265,3 +273,53 @@ frontend/src/
 - UmapCanvas filterCluster: 空过滤结果显示空状态
 - LabDashboard: onMounted 检查 selectTask query 选中任务
 - Regression: 无控制台错误
+- NFR Security: 后端 GET /api/tasks/{id} 可见性校验（private 任务非所有者返回 404）
+- TC-14.5-B01: 未登录用户访问 private 任务 → 404
+- TC-14.5-B02: 所有者访问自己 private 任务 → 通过
+- TC-14.5-B03: admin 访问任意任务 → 通过
+- NFR 补充: public 任务未登录可访问、YAML-only 旧任务向后兼容、非所有者/wrong user 返回 404
+
+### Review Findings (Group 2 — Tests)
+
+#### Patch
+
+- [x] [Review][Patch] 移除同义反复测试：断言 `true === true` 和固定数组长度 [App-story14_5.test.js, ResultPage-story14_5.test.js]
+- [x] [Review][Patch] Router mock 添加 `replace` 方法 [ResultPage-story14_5.test.js]
+- [x] [Review][Patch] `filterPointsByCluster` 统一使用 `== null` 替代 `!filterCluster` [UmapCanvas-story14_5.test.js]
+- [x] [Review][Patch] 新增 `filterCluster = 0` 测试覆盖 [UmapCanvas-story14_5.test.js]
+- [x] [Review][Patch] `clusterDisabled` / `clusterPlaceholder` 增加 null 保护 [ResultPage.vue]
+
+#### Deferred
+- [x] [Review][Defer] 其余测试覆盖缺口（集成测试、CSS 布局、API mock） — deferred, unit test scope
+
+- [x] [Review][Patch] `filterCluster = 0` 因 falsy 判断绕过过滤 [UmapCanvas.vue:57]
+- [x] [Review][Patch] d3 zoom 事件处理器使用过期闭包，切换 cluster 后缩放/平移渲染未过滤数据 [UmapCanvas.vue:170-177]
+- [x] [Review][Patch] `goBack()` 使用 `router.push` 导致浏览器返回按钮循环 [ResultPage.vue:114]
+- [x] [Review][Patch] ResultPage 未监听 `taskId` prop 变化，SPA 导航间展示过期数据 [ResultPage.vue:167-171]
+- [x] [Review][Patch] `handleClusterChange` 与 `v-model` 重复，死代码 [ResultPage.vue:117-119]
+- [x] [Review][Patch] `window.open()` 下载无错误处理且可能被弹窗拦截器阻止 [ResultPage.vue:114]
+- [x] [Review][Patch] `selectTask` 查询参数持久化在 URL 中，可选择过期/已删除任务 [LabDashboard.vue:296-300]
+- [x] [Review][Patch] d3 zoom 内部状态切换 cluster 后未重置 [UmapCanvas.vue:286-289]
+- [x] [Review][Patch] `fetchAndRender` 请求取消不完整，filterCluster 未协调 `fetchId` [UmapCanvas.vue]
+- [x] [Review][Patch] `loading.value = true` 在 `onMounted` 中冗余 [ResultPage.vue:171]
+- [x] [Review][Patch] `fetchClusters` 失败后 `selectedCluster` 未重置为 null [ResultPage.vue]
+
+### Review Findings (Group 3 — E2E)
+
+#### Patch
+
+- [x] [Review][Patch] 浏览按钮条件判断替换为硬断言，修复静默通过问题 [result-page-routing.spec.ts:44]
+- [x] [Review][Patch] 错误状态测试增加 UMAP 端点 mock（401/403/404/cluster error/empty cluster） [result-page-routing.spec.ts, result-page-cluster.spec.ts]
+- [x] [Review][Patch] 下载测试改用 route intercept 替代 `window.open` override [result-page-view-switcher.spec.ts]
+
+#### Deferred
+- [x] [Review][Defer] 其他 minor 问题（选择器、布局等） — deferred, acceptable for E2E scope
+
+#### Deferred (Group 1 — Core Views)
+
+- [x] [Review][Defer] UMAP 在 cluster 过滤前渲染所有点（短暂闪烁） — deferred, minor UX issue
+- [x] [Review][Defer] Cluster 列表获取无重试机制，失败后永久禁用 — deferred, enhancement, not blocker
+- [x] [Review][Defer] 全局 tooltip ID 在多 UmapCanvas 实例时冲突 — deferred, pre-existing pattern
+- [x] [Review][Defer] ViewSwitcher 在 transition 外允许快速切换导致闪烁 — deferred, minor UX polish
+- [x] [Review][Defer] `el-option` 使用原始值作为 `:key` 可能重复 — deferred, backend concern
+- [x] [Review][Defer] 硬编码路径 `'/'` 应使用命名路由 — deferred, low priority

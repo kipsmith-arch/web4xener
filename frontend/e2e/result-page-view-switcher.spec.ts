@@ -102,18 +102,17 @@ test.describe('Result Page — View Switcher', () => {
 
     await expect(page.getByTestId('download-btn')).toBeVisible();
 
-    // Intercept window.open to capture the download URL
-    await page.evaluate(() => {
-      (window as Record<string, unknown>).__downloadUrl = '';
-      window.open = (url) => { (window as Record<string, unknown>).__downloadUrl = url; return null; };
-    });
+    // Intercept the download URL request (component uses <a> tag, not window.open)
+    let downloadRequested = false;
+    await page.route(
+      url => url.pathname === '/api/tasks/14/download/xener-result',
+      async (route) => { downloadRequested = true; await route.abort(); },
+    );
 
     await page.getByTestId('download-btn').click();
 
-    // Poll until __downloadUrl is set (replaces waitForTimeout(300))
-    await expect.poll(async () => {
-      return await page.evaluate(() => (window as Record<string, unknown>).__downloadUrl || '');
-    }).toContain('/api/tasks/14/download/xener-result');
+    // Poll until the download URL was requested
+    await expect.poll(() => downloadRequested).toBe(true);
   });
 
   test('[P1] UMAP fetch failure shows error message', async ({ page, auth }) => {
@@ -134,6 +133,27 @@ test.describe('Result Page — View Switcher', () => {
 
     await expect(page.getByTestId('umap-canvas')).toBeVisible();
     await expect(page.getByText('获取UMAP数据失败')).toBeVisible();
+  });
+
+  test('[P2] page navigation elements render within acceptable time', async ({ page, auth }) => {
+    // NFR Performance: Basic timing sniff test for page load
+    const task = createTask({ task_id: 20, label: 'Timing Test' });
+    await mockResultPageApi(page, 20, task, ['c0', 'c1']);
+
+    await auth.loginViaEmail('e2e-14-5-timing@xener.dev');
+
+    const start = Date.now();
+    await page.goto('/result/20');
+    await page.waitForURL('/result/20');
+
+    // Wait for key elements to be ready (not just page load)
+    await expect(page.getByTestId('result-page')).toBeVisible();
+    await expect(page.getByTestId('cluster-selector')).toBeVisible();
+    await expect(page.getByTestId('download-btn')).toBeVisible();
+    const elapsed = Date.now() - start;
+
+    // Basic threshold: mocked API should complete well under 5s
+    expect(elapsed).toBeLessThan(5000);
   });
 
   test('[P2] result page loads without console errors', async ({ page, auth }) => {

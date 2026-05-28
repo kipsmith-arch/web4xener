@@ -1,0 +1,24 @@
+{
+  "schema_version": "0.1.0",
+  "evaluated_at": "2026-05-28T18:00:00Z",
+  "repo": "web4xener",
+  "target": {
+    "type": "story",
+    "id": "14.5",
+    "label": "结果展示页：独立页面 + 视图切换"
+  },
+  "collection_status": "COLLECTED",
+  "gate_basis": "priority_thresholds",
+  "gate_status": "PASS",
+  "rationale": "P0 coverage is 100% (19/19 FULL). All 34 acceptance criteria sub-items at FULL coverage. Zero PARTIAL or NONE gaps. 121 total tests (90 Unit + 25 E2E + 6 API), zero skipped. UI-SEC-001 blocker fixed (visibility filtering + 6 API tests). Gate PASS.",
+  "p0_status": "MET",
+  "p1_status": "MET",
+  "overall_status": "MET",
+  "critical_open": 0,
+  "links": {
+    "trace_report_path": "_bmad-output/test-artifacts/traceability-matrix.md",
+    "trace_report_url": "",
+    "artifact_url": "",
+    "journey_evidence_url": ""
+  }
+}

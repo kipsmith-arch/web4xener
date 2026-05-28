@@ -91,6 +91,122 @@ class TestTaskDetailResponse:
         assert response.error_msg == ""
 
 
+class TestGetTaskDetailVisibility:
+    """Tests for GET /api/tasks/{task_id} visibility filtering (UI-SEC-001 fix)
+
+    TC-14.5-B01: 未登录用户访问他人 private 任务 → 404
+    TC-14.5-B02: 任务所有者访问自己 private 任务 → 200
+    TC-14.5-B03: admin 访问任意任务 → 200
+    """
+    pytestmark = pytest.mark.asyncio
+
+    async def _call_handler(self, task_id="test-task", user=None):
+        from backend.api.routes.tasks import get_task_detail
+        return await get_task_detail(task_id=task_id, user=user)
+
+    async def test_b01_private_task_no_auth_returns_404(self):
+        """TC-14.5-B01: 未登录用户访问 private 任务 → 404"""
+        mock_task = MagicMock()
+        mock_task.visibility = 'private'
+        mock_task.user_id = 1
+
+        with patch('backend.api.routes.tasks.task_service.get_task_by_label',
+                   new_callable=AsyncMock) as mock_get:
+            mock_get.return_value = mock_task
+
+            with pytest.raises(HTTPException) as exc:
+                await self._call_handler(task_id="private-task", user=None)
+
+            assert exc.value.status_code == 404
+
+    async def test_b02_private_task_owner_returns_200(self):
+        """TC-14.5-B02: 任务所有者访问自己 private 任务 → 通过可见性校验"""
+        mock_user = MagicMock(id=1, is_admin=False)
+        mock_task = MagicMock()
+        mock_task.visibility = 'private'
+        mock_task.user_id = 1  # same as user
+
+        with patch('backend.api.routes.tasks.task_service.get_task_by_label',
+                   new_callable=AsyncMock) as mock_get:
+            mock_get.return_value = mock_task
+            with patch('backend.api.routes.tasks.get_task_workspace') as mock_ws:
+                mock_ws.side_effect = HTTPException(status_code=404, detail="Task not found")
+
+                with pytest.raises(HTTPException) as exc:
+                    await self._call_handler(task_id="private-task", user=mock_user)
+
+                # 404 应来自 get_task_workspace（workspace 不存在），而非可见性校验
+                assert exc.value.status_code == 404
+                mock_ws.assert_called_once()  # 证明可见性校验通过
+
+    async def test_b03_admin_can_access_any_task(self):
+        """TC-14.5-B03: admin 访问任意任务 → 通过可见性校验"""
+        mock_admin = MagicMock(id=2, is_admin=True)
+        mock_task = MagicMock()
+        mock_task.visibility = 'private'
+        mock_task.user_id = 1  # not admin's, but admin can access
+
+        with patch('backend.api.routes.tasks.task_service.get_task_by_label',
+                   new_callable=AsyncMock) as mock_get:
+            mock_get.return_value = mock_task
+            with patch('backend.api.routes.tasks.get_task_workspace') as mock_ws:
+                mock_ws.side_effect = HTTPException(status_code=404, detail="Task not found")
+
+                with pytest.raises(HTTPException) as exc:
+                    await self._call_handler(task_id="private-task", user=mock_admin)
+
+                assert exc.value.status_code == 404
+                mock_ws.assert_called_once()  # 证明可见性校验通过
+
+    async def test_public_task_no_auth_allowed(self):
+        """public 任务对未登录用户可见"""
+        mock_task = MagicMock()
+        mock_task.visibility = 'public'
+        mock_task.user_id = 1
+
+        with patch('backend.api.routes.tasks.task_service.get_task_by_label',
+                   new_callable=AsyncMock) as mock_get:
+            mock_get.return_value = mock_task
+            with patch('backend.api.routes.tasks.get_task_workspace') as mock_ws:
+                mock_ws.side_effect = HTTPException(status_code=404, detail="Task not found")
+
+                with pytest.raises(HTTPException) as exc:
+                    await self._call_handler(task_id="public-task", user=None)
+
+                assert exc.value.status_code == 404
+                mock_ws.assert_called_once()  # 可见性校验通过
+
+    async def test_no_pg_record_treated_as_public(self):
+        """YAML-only（无 PG 记录）旧任务视为 public，向后兼容"""
+        with patch('backend.api.routes.tasks.task_service.get_task_by_label',
+                   new_callable=AsyncMock) as mock_get:
+            mock_get.return_value = None  # PG 未命中
+            with patch('backend.api.routes.tasks.get_task_workspace') as mock_ws:
+                mock_ws.side_effect = HTTPException(status_code=404, detail="Task not found")
+
+                with pytest.raises(HTTPException) as exc:
+                    await self._call_handler(task_id="yaml-only-task", user=None)
+
+                assert exc.value.status_code == 404
+                mock_ws.assert_called_once()  # 可见性校验通过
+
+    async def test_private_task_wrong_user_returns_404(self):
+        """private 任务非所有者/非 admin → 404"""
+        mock_user = MagicMock(id=2, is_admin=False)  # not the owner
+        mock_task = MagicMock()
+        mock_task.visibility = 'private'
+        mock_task.user_id = 1  # different owner
+
+        with patch('backend.api.routes.tasks.task_service.get_task_by_label',
+                   new_callable=AsyncMock) as mock_get:
+            mock_get.return_value = mock_task
+
+            with pytest.raises(HTTPException) as exc:
+                await self._call_handler(task_id="private-task", user=mock_user)
+
+            assert exc.value.status_code == 404
+
+
 class TestUpdateTaskVisibility:
     """Tests for PATCH /api/tasks/{task_id}/visibility (AC #3, #4, #5, #6)"""
     pytestmark = pytest.mark.asyncio
