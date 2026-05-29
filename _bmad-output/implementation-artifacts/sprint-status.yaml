@@ -61,8 +61,9 @@
 
 # 14-5 story created: ready-for-dev, 2026-05-28
 # 14-4 story implementation: done (code review complete, 13 patches applied), 2026-05-28
+# 14-6 story created: ready-for-dev, 2026-05-29
 generated: 2026-04-13T00:00:00.000Z
-last_updated: 2026-05-28
+last_updated: 2026-05-29
 # 14-2: code review complete, all patches applied
 # 12-11 story implementation: done, 2026-05-15
 # 12-6 story created: ready-for-dev, 2026-05-14
@@ -208,7 +209,7 @@ development_status:
   14-3-右侧边栏-任务提交-任务详情: done
   14-4-中间区域-lab-装配线-整体-umap: done
   14-5-结果展示页-独立页面-视图切换: done
-  14-6-d3-js-umap-迁移: backlog
+  14-6-d3-js-umap-迁移: ready-for-dev
   14-7-evidence-table-模式: backlog
   14-8-可隐藏侧边悬浮窗: backlog
   14-9-迁移并清理旧组件: backlog
