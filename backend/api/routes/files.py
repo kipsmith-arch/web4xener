@@ -1,5 +1,4 @@
 import logging
-from typing import List
 from fastapi import APIRouter, UploadFile, File, HTTPException, Form, Query
 from fastapi.responses import JSONResponse
 
@@ -132,7 +131,7 @@ async def upload_chunk(
         chunk_content = await chunk.read()
 
         if len(chunk_content) > CHUNK_SIZE:
-            raise HTTPException(status_code=400, detail=f"Chunk size exceeds limit {CHUNK_SIZE // (1024*1024)}MB")
+            raise HTTPException(status_code=400, detail=f"Chunk size exceeds limit {CHUNK_SIZE // (1024 * 1024)}MB")
 
         result = await file_handler.save_chunk(upload_id, chunk_index, chunk_content)
 

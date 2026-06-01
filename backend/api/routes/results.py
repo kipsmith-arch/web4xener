@@ -1,7 +1,7 @@
 import re
 import logging
 from pathlib import Path
-from typing import List, Optional
+from typing import List
 from urllib.parse import unquote
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import FileResponse
@@ -119,7 +119,7 @@ async def get_celltypes(task_id: str):
         if not celltype_weight_path.exists():
             raise HTTPException(
                 status_code=404,
-                detail=f"Cell type weight file does not exist: celltype_weight.zip"
+                detail="Cell type weight file does not exist: celltype_weight.zip"
             )
 
         # Read celltype_weight.zip to get cell type list
@@ -148,7 +148,7 @@ async def get_celltype_weight(
         if not celltype_weight_path.exists():
             raise HTTPException(
                 status_code=404,
-                detail=f"Cell type weight file does not exist: celltype_weight.zip"
+                detail="Cell type weight file does not exist: celltype_weight.zip"
             )
 
         # Read celltype_weight.zip and filter by cluster
@@ -162,7 +162,7 @@ async def get_celltype_weight(
             CelltypeWeightItem(
                 celltype=row.celltype,
                 init_weight=float(row.init_weight),
-                cluster_count=int(row.cluster)
+                cluster_count=int(row.cluster_count)
             )
             for row in cluster_df.itertuples(index=False)
         ]
@@ -273,7 +273,7 @@ async def get_refine_umap(
             if check_only:
                 raise HTTPException(
                     status_code=404,
-                    detail=f"Refine result file does not exist"
+                    detail="Refine result file does not exist"
                 )
             logger.info(f"Refine result file does not exist, recalculating: {filename}")
 

@@ -1,3 +1,2 @@
 # Backend API Routes
-from backend.api.routes import results
-from backend.api.routes import refine
+# Note: routes are registered in main.py directly to control ordering
