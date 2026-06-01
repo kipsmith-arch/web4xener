@@ -7,8 +7,14 @@
       @task-select="handleTaskSelect"
       @submit-click="handleSubmitClick"
     />
-    <div class="center-area" data-testid="center-area">
-      <div v-if="!selectedTask" class="center-empty">
+    <div
+      class="center-area"
+      data-testid="center-area"
+    >
+      <div
+        v-if="!selectedTask"
+        class="center-empty"
+      >
         <el-empty description="提交任务开始分析" />
       </div>
       <template v-else>
@@ -22,10 +28,19 @@
         >
           {{ viewMode === 'lab' ? '📊 UMAP' : '🏭 Lab' }}
         </el-button>
-        <div v-if="viewMode === 'lab'" class="assembly-line-wrapper">
-          <AssemblyLine :task-status="selectedTask?.status ?? null" :step-name="selectedTask?.step_name ?? null" />
+        <div
+          v-if="viewMode === 'lab'"
+          class="assembly-line-wrapper"
+        >
+          <AssemblyLine
+            :task-status="selectedTask?.status ?? null"
+            :step-name="selectedTask?.step_name ?? null"
+          />
         </div>
-        <div v-else class="umap-wrapper">
+        <div
+          v-else
+          class="umap-wrapper"
+        >
           <UmapCanvas :task-id="selectedTask?.task_id || selectedTask?.label" />
         </div>
       </template>
@@ -52,15 +67,7 @@ import LeftSidebar from '@/components/layout/LeftSidebar.vue'
 import RightSidebar from '@/components/layout/RightSidebar.vue'
 import AssemblyLine from '@/components/common/AssemblyLine.vue'
 import UmapCanvas from '@/components/result/UmapCanvas.vue'
-
-const ALLOWED_SPECIES = [
-  'arabidopsis_thaliana', 'zea_mays', 'glycine_max', 'oryza_sativa',
-  'solanum_lycopersicum', 'nicotiana_tabacum', 'triticum_aestivum',
-  'populus_alba_var_pyramidalis', 'gossypium_bickii', 'medicago_truncatula',
-  'manihot_esculenta', 'catharanthus_roseus', 'fragaria_vesca', 'brassica_rapa',
-  'populus_alba_x_populus_glandulosa', 'nicotiana_attenuata', 'gossypium_hirsutum',
-  'bombax_ceiba',
-]
+import { formatTime, formatSpecies, formatOrgan, getStatusText, getStatusDotColor, getProgressStatus, isRunningStatus, getStatusType } from '@/utils/format.js'
 
 const taskList = ref([])
 const loadingTasks = ref(false)
@@ -131,17 +138,6 @@ function handleStatusUpdate(statusData) {
   }
 }
 
-function isRunningStatus(status) {
-  return ['init', 'get_markers', 'get_gene_weight', 'mapping',
-    'get_topk_gene', 'cell_annotation', 'saving', 'queued', 'running'].includes(status)
-}
-
-function getProgressStatus(status) {
-  if (status === 'failed') return 'exception'
-  if (status === 'timeout') return 'warning'
-  return null
-}
-
 function sortTaskList(tasks) {
   return [...tasks].sort((a, b) => {
     const aVis = a.visibility === 'private' ? 1 : 0
@@ -173,59 +169,6 @@ async function loadTaskList() {
   } finally {
     loadingTasks.value = false
   }
-}
-
-function formatTime(timeStr) {
-  if (!timeStr) return '-'
-  try {
-    const date = new Date(timeStr)
-    return date.toLocaleString('zh-CN', {
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-    })
-  } catch {
-    return '-'
-  }
-}
-
-function getStatusType(status) {
-  const map = {
-    finished: 'success',
-    failed: 'danger',
-    running: 'warning',
-    queued: 'info',
-    timeout: 'warning',
-  }
-  return map[status] || 'info'
-}
-
-function getStatusText(status) {
-  const map = {
-    finished: 'Success',
-    failed: 'Failed',
-    running: 'Running',
-    queued: 'Queued',
-    timeout: 'Timeout',
-  }
-  return map[status] || status
-}
-
-function formatSpecies(speciesList) {
-  if (!speciesList?.length) return '-'
-  const allowedLower = ALLOWED_SPECIES.map(s => s.toLowerCase())
-  return speciesList
-    .filter(s => allowedLower.includes(s.toLowerCase()))
-    .map(s => s.replace(/_/g, ' '))
-    .join(', ')
-}
-
-function formatOrgan(organ) {
-  if (!organ) return '-'
-  if (organ.toLowerCase() === 'unknown') return '-'
-  return organ
 }
 
 async function viewResult(task) {
