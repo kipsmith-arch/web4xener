@@ -220,7 +220,7 @@ development_status:
 
   # Epic 15: 技术债整理与代码质量加固
   epic-15: in-progress
-  15-1-整理格式化函数重复: ready-for-dev
+  15-1-整理格式化函数重复: review
   15-2-api模块-lint检查: backlog
   15-3-playwright坑点文档化: backlog
   15-4-webkit隔离讨论: backlog

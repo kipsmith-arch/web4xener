@@ -65,6 +65,7 @@
 
 <script setup>
 import { ref, onMounted, onUnmounted } from 'vue'
+import { formatTime } from '@/utils/format.js'
 
 const props = defineProps({
   tasks: { type: Array, default: () => [] },
@@ -87,22 +88,6 @@ onUnmounted(() => {
 function isSelected(task) {
   if (props.selectedTaskId == null) return false
   return String(task.task_id) === String(props.selectedTaskId) || task.label === props.selectedTaskId
-}
-
-function formatTime(timeStr) {
-  if (!timeStr) return '-'
-  try {
-    const date = new Date(timeStr)
-    return date.toLocaleString('zh-CN', {
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-    })
-  } catch {
-    return '-'
-  }
 }
 </script>
 
