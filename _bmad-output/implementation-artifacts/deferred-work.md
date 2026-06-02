@@ -38,6 +38,14 @@
 
 - **Redis 去重键在 DEV_MODE 下写入但不发送邮件** — 若同一 Redis 实例被 DEV_MODE 写入去重键后切回生产，会静默抑制过期通知。持续使用 DEV_MODE 时无影响，仅在同一 Redis 实例混合使用时才有问题 [cleanup_service.py:201-204]
 
+## Deferred from: code review of 15-3-playwright坑点文档化 (2026-06-02)
+
+- **Section 8"已添加但未验证"是误导性表述** [docs/e2e-test-pitfalls.md:186] — "已添加"意味着代码存在且可用，实际是未验证状态，措辞有误
+- **ESLint规则"已配置"与auth.js仍有TODO+eslint-disable矛盾** [docs/e2e-test-pitfalls.md:18] — auth.js有eslint-disable绕过规则，TODO未迁移，与"已配置检查"描述不符
+- **loginViaEmail重试逻辑文档描述与实际实现结构不符** [docs/e2e-test-pitfalls.md:98-118] — 文档伪代码与auth.ts实际代码结构有差异
+- **NFR阈值未在k6脚本中定义** [docs/e2e-test-pitfalls.md:195] — CI/CD节提到k6性能测试但无pass/fail阈值
+- **Section 6的beforeEach规则无强制机制** [docs/e2e-test-pitfalls.md:150] — 仅为建议无lint规则强制
+
 ## Deferred from: code review of 12-2-发送验证码接口 (2026-05-13)
 
 - **Gmail 别名机制绕过每邮箱频率限制** — Gmail 忽略本地部分 `.` 且支持 `+` 别名，不同变体生成不同 Redis key。这是 email-based rate limiting 的已知局限，非本次变更特有问题。

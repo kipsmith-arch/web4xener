@@ -45,10 +45,13 @@ await page.route('**/api/tasks/*/visibility', handler)
 await page.reload()
 await page.waitForResponse('**/api/tasks/*/visibility') // 超时！
 
-// ✅ 正确：reload 后重新注册
+// ✅ 正确：reload 后重新注册，并先等待响应再触发 reload
 await page.unroute('**/api/tasks/*/visibility')
 await page.route('**/api/tasks/*/visibility', handler)
-await page.reload()
+await Promise.all([
+  page.waitForResponse('**/api/tasks/*/visibility'),
+  page.reload(),
+])
 await page.getByTestId('user-email').waitFor({ state: 'visible' })
 
 // ✅ 正确：使用 Promise.all 确保监听器在 click 前注册
@@ -58,7 +61,7 @@ await Promise.all([
 ])
 ```
 
-**注意：** `page.goto('/')` 不存在此问题——只有 `page.reload()` 会触发。
+**注意：** `page.goto('/')` 不存在此问题。但 `page.reload()` 会触发非 GET 请求的路由失效——这是 `page.reload()` 的固有限制，并非 bfcache 问题。选用哪种方式取决于场景：如果需要绕过 bfcache 且无路由 mock，用 `page.reload()`；如果对非 GET 请求有路由 mock，必须在 reload 后重新注册。
 
 ---
 
@@ -124,7 +127,7 @@ for (let attempt = 0; attempt < 3; attempt++) {
 
 ---
 
-## 5. bfcache 与 page.reload
+## 5. bfcache 与页面导航
 
 **问题：** Firefox 和 WebKit 的 bfcache（back-forward cache）在 `page.goto('/')`
 回到同一 URL 时会恢复旧页面状态，导致 mock 数据不刷新。
@@ -138,6 +141,10 @@ await page.goto('/')
 // ✅ 绕过 bfcache
 await page.reload()
 ```
+
+**例外：** 如果测试使用了 `Promise.all([waitForResponse, action])` 模式（如 `loginViaEmail`），
+响应监听器在导航开始前就已注册，bfcache 问题会被该模式隐式规避。此时 `page.goto('/')` 可以安全使用。
+查看 `frontend/e2e/support/helpers/auth.ts` 中的 `loginViaEmail` 实现作为参考。
 
 ---
 
@@ -169,7 +176,7 @@ test.describe.serial('Admin', () => { ... })
 - 跳过所有 IP 并发限制
 
 E2E 测试在本地运行时可以利用 DEV_MODE 减少测试等待时间。
-但注意：测试代码不应硬编码对 `000000` 的依赖——验证码输入统一使用 `fill('0')` 循环。
+DEV_MODE 下验证码固定为 `000000`，但测试代码应使用通用的多次输入模式（如 `fill('0')` 循环6次），而非硬编码字符串比较。
 
 **参考文件：**
 - `backend/core/config.py` — `settings.dev_mode` 字段定义
