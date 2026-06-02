@@ -1,5 +1,6 @@
 /* eslint-disable no-restricted-imports */
 import axios from 'axios'
+import { apiClient } from './client.js'
 
 const BASE_URL = '/api'
 
@@ -14,17 +15,11 @@ export async function login(email, code) {
 }
 
 export async function getMe() {
-  const token = localStorage.getItem('xener_token')
-  const response = await axios.get(`${BASE_URL}/auth/me`, {
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
-  })
+  const response = await apiClient.get(`${BASE_URL}/auth/me`)
   return response.data
 }
 
 export async function logout() {
-  const token = localStorage.getItem('xener_token')
-  const response = await axios.post(`${BASE_URL}/auth/logout`, {}, {
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
-  })
+  const response = await apiClient.post(`${BASE_URL}/auth/logout`, {})
   return response.data
 }

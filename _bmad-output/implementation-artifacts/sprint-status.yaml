@@ -65,7 +65,6 @@
 # Epic 15 added: 8 stories (15.1-15.8), all in backlog, 2026-06-01
 generated: 2026-04-13T00:00:00.000Z
 last_updated: 2026-06-02
-# 15-1 story created: ready-for-dev, 2026-06-02
 # 14-2: code review complete, all patches applied
 # 12-11 story implementation: done, 2026-05-15
 # 12-6 story created: ready-for-dev, 2026-05-14
@@ -221,11 +220,12 @@ development_status:
   # Epic 15: 技术债整理与代码质量加固
   epic-15: in-progress
   15-1-整理格式化函数重复: review
-  15-2-api模块-lint检查: backlog
+  15-2-api模块-lint检查: done
   15-3-playwright坑点文档化: backlog
   15-4-webkit隔离讨论: backlog
   15-5-ci-cd-pipeline验证: backlog
   15-6-umap过滤闪烁优化: backlog
   15-7-死代码清理验证: backlog
   15-8-epic-13行动项收尾: backlog
+  15-9-results-api权限检查: backlog
   epic-15-retrospective: optional

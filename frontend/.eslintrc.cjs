@@ -9,7 +9,7 @@ module.exports = {
     // 见 docs/e2e-test-pitfalls.md §API-Client-Convention
     'no-restricted-imports': ['warn', {
       name: 'axios',
-      message: '请使用 apiClient (src/api/tasks.js) 而非裸 axios，'
+      message: '请使用 apiClient (src/api/client.js) 而非裸 axios，'
         + '确保 Authorization header 由拦截器自动注入。'
         + '见 docs/e2e-test-pitfalls.md#api-client-convention',
     }],

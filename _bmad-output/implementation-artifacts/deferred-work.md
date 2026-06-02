@@ -360,3 +360,9 @@ Epic 10（配置集中化）后将路径解析从环境变量 `USER_DATA_PATH` �
 - LabDashboard duplicates format functions instead of importing from `format.js` — `formatTime`, `getStatusText`, `formatSpecies`, `formatOrgan` 均本地重复定义
 - `handleVisibilityChange` re-sorts `taskList` even when task not found (`findIndex` returns -1)
 - `websocketService.subscribe()` no `taskId` parameter validation — 空/undefined taskId 导致悬空连接
+
+## Deferred from: code review of 15-2-api模块-lint检查 (2026-06-02)
+
+- **Token 无过期/刷新逻辑** — apiClient request interceptor 无 token 过期检测，401 后无 refresh-token 机制；预存问题
+- **client.js response interceptor 网络错误处理** — `error.response` 为 undefined 时（网络超时/DNS 失败/CORS 阻止）无 fallback，TypeError 上溢；预存问题
+- **`typeStr` 为空串时 `__` 产生无效请求** — `getRefineUmapData`/`checkRefineResultExists` 的 coalescing `[celltype1 ?? '', celltype2 ?? '']` 在两者皆 null 时产生双下划线；预存边缘情况
