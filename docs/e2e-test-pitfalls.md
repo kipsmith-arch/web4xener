@@ -120,10 +120,17 @@ for (let attempt = 0; attempt < 3; attempt++) {
 }
 ```
 
-**未来考量：** WebKit 在 CI 中是否需要单独处理？
-- 选项 A：CI 中只跑 Chromium + Firefox，WebKit 仅在本地运行
-- 选项 B：WebKit 使用串行模式（`test.describe.serial`）避免并行负载
-- 选项 C：为 WebKit 单独配置更长的超时时间
+**最终策略（2026-06-02）：** 采用选项 B — WebKit 仅在本地运行，CI 中移除（选项 A）。
+
+**决策理由：**
+- WebKit 在并行负载下的丢包问题根因难以短期解决（Playwright 层面无法修复）
+- CI 稳定性优先于 WebKit 覆盖率
+- 本地开发者仍可验证 WebKit/Safari 行为
+
+**风险说明（AC2）：** WebKit 在 CI 并行测试负载下偶发 localhost HTTP 响应丢失（请求已到达后端，但响应未回到前端）。此为 WebKit 网络层问题，Playwright 层面无法修复，已通过 `loginViaEmail` 重试循环缓解（见 §3）。CI 中移除 WebKit 可消除此稳定性风险。
+
+**实现：** `playwright.config.ts` 中 WebKit 项目通过 `process.env.CI` 环境变量控制，
+`.github/workflows/test.yml` 已设置 `CI: "true"`，CI 环境下不包含 WebKit 项目。
 
 ---
 

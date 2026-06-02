@@ -18,6 +18,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
+  CI: "true"
   NODE_VERSION: 20
   PYTHON_VERSION: "3.12"
 

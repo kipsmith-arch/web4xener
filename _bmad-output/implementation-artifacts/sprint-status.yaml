@@ -223,7 +223,7 @@ development_status:
   15-1-整理格式化函数重复: review
   15-2-api模块-lint检查: done
   15-3-playwright坑点文档化: done
-  15-4-webkit隔离讨论: backlog
+  15-4-webkit隔离讨论: done
   15-5-ci-cd-pipeline验证: backlog
   15-6-umap过滤闪烁优化: backlog
   15-7-死代码清理验证: backlog
