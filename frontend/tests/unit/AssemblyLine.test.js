@@ -56,7 +56,12 @@ async function createWrapper(props = {}) {
   const { default: ElementPlus } = await import('element-plus')
   return mount(mod.default, {
     props,
-    global: { plugins: [ElementPlus] },
+    global: {
+      plugins: [ElementPlus],
+      stubs: {
+        'el-empty': { template: '<div class="el-empty"><span>提交任务开始分析</span></div>' },
+      },
+    },
   })
 }
 

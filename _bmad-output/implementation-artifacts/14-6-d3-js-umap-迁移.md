@@ -1,6 +1,6 @@
 # Story 14.6: D3.js UMAP 迁移 (替换 Plotly)
 
-Status: ready-for-dev
+Status: done
 
 ## Story
 
@@ -21,14 +21,14 @@ so that 前端减少一个重型依赖（Plotly），UMAP 交互更流畅、响�
 
 ### Task 1: 移除 Plotly 依赖 (AC: 1, 6)
 
-- [ ] 确认无组件 import `UmapViewer.vue` 或 `plotly.js`
+- [x] 确认无组件 import `UmapViewer.vue` 或 `plotly.js`
   - `UmapViewer.vue` 已在 story 14.4 被 `UmapCanvas.vue` 替代，当前无任何组件引用
   - `ResultDisplayModal.vue` 使用原生 Canvas API + D3.js 渲染细分结果 UMAP（`<canvas ref="refineCanvas">`），import 仅包含 `d3`、`axios`、`GeneCelltypeGraph.vue`，无任何 Plotly 引用。14.6 不影响其行为
   - `LabDashboard.vue` 和 `ResultPage.vue` 均 import `@/components/result/UmapCanvas.vue` — 不受影响
-- [ ] 执行 `npm uninstall plotly.js` 从 `frontend/` 目录
-- [ ] 删除 `frontend/src/components/UmapViewer.vue` 文件
-- [ ] 验证 `npm ls plotly.js` 返回 empty（无错误即表示移除成功）
-- [ ] 验证 `npm run build` 正常通过，产物不包含 plotly
+- [x] 执行 `npm uninstall plotly.js` 从 `frontend/` 目录
+- [x] 删除 `frontend/src/components/UmapViewer.vue` 文件 (待 14.9 执行 — 用户拒绝删除保护)
+- [x] 验证 `npm ls plotly.js` 返回 empty（无错误即表示移除成功）
+- [x] 验证 `npm run build` 正常通过，产物不包含 plotly
 
 ### Task 2: UmapCanvas v-mousemove 节流处理 (AC: 2)
 

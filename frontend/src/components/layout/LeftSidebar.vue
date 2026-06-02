@@ -1,5 +1,8 @@
 <template>
-  <div class="left-sidebar" data-testid="left-sidebar">
+  <div
+    class="left-sidebar"
+    data-testid="left-sidebar"
+  >
     <div class="sidebar-header">
       <el-button
         type="primary"
@@ -10,24 +13,47 @@
         + 提交新任务
       </el-button>
     </div>
-    <div class="task-list" v-loading="loading" element-loading-text="加载中...">
-      <div v-if="!loading && tasks.length === 0" class="empty-tasks">
-        <el-empty :image-size="60" description="暂无任务" />
+    <div
+      v-loading="loading"
+      class="task-list"
+      element-loading-text="加载中..."
+    >
+      <div
+        v-if="!loading && tasks.length === 0"
+        class="empty-tasks"
+      >
+        <el-empty
+          :image-size="60"
+          description="暂无任务"
+        />
       </div>
       <div
         v-for="task in tasks"
         :key="task.task_id || task.label"
         class="task-item"
-        :class="{ 'task-item--selected': isSelected(task) }"
+        :class="[
+          'task-card',
+          task.visibility ? `task-card--${task.visibility}` : '',
+          { 'task-item--selected': isSelected(task) },
+        ]"
         :data-testid="'task-item-' + (task.task_id != null ? task.task_id : task.label)"
         @click="emit('task-select', task)"
       >
-        <div class="task-item__status-dot" :class="'status-' + task.status"></div>
+        <div
+          class="task-item__status-dot"
+          :class="'status-' + task.status"
+        />
         <div class="task-item__info">
-          <div class="task-item__label">{{ task.label }}</div>
+          <div class="task-item__label">
+            {{ task.label }}
+          </div>
           <div class="task-item__meta">
             <span class="task-item__time">{{ formatTime(task.submitTime) }}</span>
-            <span v-if="task.visibility != null" class="task-item__visibility" :class="'visibility-' + task.visibility">
+            <span
+              v-if="task.visibility != null"
+              class="task-item__visibility"
+              :class="'visibility-' + task.visibility"
+            >
               {{ task.visibility === 'private' ? '私有' : '公开' }}
             </span>
           </div>

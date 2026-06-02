@@ -59,7 +59,7 @@
 <script setup>
 import { ref, computed, watch, onMounted, onUnmounted, inject } from 'vue'
 import { ElMessage } from 'element-plus'
-import axios from 'axios'
+import { apiClient } from '@/api/tasks'
 import { websocketService } from '@/services/websocketService'
 import { useAuth } from '@/composables/useAuth'
 import { useRoute, useRouter } from 'vue-router'
@@ -150,7 +150,7 @@ function sortTaskList(tasks) {
 async function loadTaskList() {
   loadingTasks.value = true
   try {
-    const response = await axios.get('/api/tasks')
+    const response = await apiClient.get('/api/tasks')
     taskList.value = sortTaskList(response.data.tasks || [])
 
     const runningTask = taskList.value.find(t => isRunningStatus(t.status))
@@ -173,7 +173,7 @@ async function loadTaskList() {
 
 async function viewResult(task) {
   try {
-    const response = await axios.get(`/api/tasks/${task.task_id || task.label}`)
+    const response = await apiClient.get(`/api/tasks/${task.task_id || task.label}`)
     const detail = response.data
     currentTaskInfo.value = {
       label: detail.label,
@@ -207,7 +207,7 @@ async function handleVisibilityChange(task, newVal) {
   toggleLoading.value[task.task_id] = true
 
   try {
-    await axios.patch(`/api/tasks/${task.task_id}/visibility`, {
+    await apiClient.patch(`/api/tasks/${task.task_id}/visibility`, {
       visibility: newVisibility,
     })
     const idx = taskList.value.findIndex(t => t.task_id == task.task_id)

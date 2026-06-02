@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { useAuth } from '@/composables/useAuth'
 
 const routes = [
   {
@@ -32,6 +33,15 @@ const router = createRouter({
     if (savedPosition) return savedPosition
     return { top: 0, left: 0 }
   },
+})
+
+router.beforeEach((to, from) => {
+  if (to.meta.requiresAdmin) {
+    const { currentUser } = useAuth()
+    if (!currentUser.value || !currentUser.value.is_admin) {
+      return '/'
+    }
+  }
 })
 
 export default router

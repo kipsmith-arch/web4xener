@@ -1,9 +1,18 @@
 <template>
-  <div class="assembly-line" data-testid="assembly-line">
-    <div v-if="taskStatus === null" class="assembly-empty">
+  <div
+    class="assembly-line"
+    data-testid="assembly-line"
+  >
+    <div
+      v-if="taskStatus === null"
+      class="assembly-empty"
+    >
       <el-empty description="提交任务开始分析" />
     </div>
-    <div v-else class="assembly-track">
+    <div
+      v-else
+      class="assembly-track"
+    >
       <div
         v-for="(station, index) in STATIONS"
         :key="station.key"
@@ -12,15 +21,40 @@
         :data-testid="`station-${station.key}`"
         :style="{ transition: 'background-color 300ms, transform 300ms' }"
       >
-        <div class="station-icon">{{ getStationIcon(index) }}</div>
-        <div class="station-name">{{ station.label }}</div>
-        <div v-if="getStationClass(index) === 'station--running'" class="station-arrow" data-testid="npc-indicator">▼</div>
-        <div v-if="isStationFinished(index)" class="station-check">✓</div>
+        <div class="station-icon">
+          {{ getStationIcon(index) }}
+        </div>
+        <div class="station-name">
+          {{ station.label }}
+        </div>
+        <div
+          v-if="getStationClass(index) === 'station--running'"
+          class="station-arrow"
+          data-testid="npc-indicator"
+        >
+          ▼
+        </div>
+        <div
+          v-if="isStationFinished(index)"
+          class="station-check"
+        >
+          ✓
+        </div>
       </div>
-      <div v-if="taskStatus === 'finished'" class="station station--finished station--done" data-testid="station-done">
-        <div class="station-icon">🏁</div>
-        <div class="station-name">Done</div>
-        <div class="station-check">✓</div>
+      <div
+        v-if="taskStatus === 'finished'"
+        class="station station--finished station--done"
+        data-testid="station-done"
+      >
+        <div class="station-icon">
+          🏁
+        </div>
+        <div class="station-name">
+          Done
+        </div>
+        <div class="station-check">
+          ✓
+        </div>
       </div>
     </div>
   </div>

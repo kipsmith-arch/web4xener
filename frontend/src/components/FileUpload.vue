@@ -1,7 +1,9 @@
 <template>
   <div class="file-upload-wrapper">
     <div class="upload-section">
-      <div class="upload-title">{{ title }}</div>
+      <div class="upload-title">
+        {{ title }}
+      </div>
       <el-upload
         ref="uploadRef"
         class="upload-area"
@@ -19,20 +21,29 @@
         @dragleave="handleDragLeave"
       >
         <div class="upload-content">
-          <el-icon class="upload-icon"><UploadFilled /></el-icon>
+          <el-icon class="upload-icon">
+            <UploadFilled />
+          </el-icon>
           <div class="upload-text">
             Drag {{ fileTypeName }} file here, or <em>click to upload</em>
           </div>
-          <div class="upload-hint">Supported formats: {{ acceptedExtensions }}, max {{ maxSizeMB }}MB</div>
+          <div class="upload-hint">
+            Supported formats: {{ acceptedExtensions }}, max {{ maxSizeMB }}MB
+          </div>
         </div>
       </el-upload>
 
-      <div v-if="file" class="file-info">
+      <div
+        v-if="file"
+        class="file-info"
+      >
         <div class="file-name">
           <el-icon><Document /></el-icon>
           <span>{{ file.name }}</span>
         </div>
-        <div class="file-size">{{ formatFileSize(file.size) }}</div>
+        <div class="file-size">
+          {{ formatFileSize(file.size) }}
+        </div>
         <el-button
           type="danger"
           link
@@ -43,7 +54,10 @@
         </el-button>
       </div>
 
-      <div v-if="errorMessage" class="error-message">
+      <div
+        v-if="errorMessage"
+        class="error-message"
+      >
         <el-icon><WarningFilled /></el-icon>
         {{ errorMessage }}
       </div>

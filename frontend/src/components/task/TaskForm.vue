@@ -1,6 +1,11 @@
 <template>
-  <div class="task-form" data-testid="task-form">
-    <h3 class="form-title">提交新任务</h3>
+  <div
+    class="task-form"
+    data-testid="task-form"
+  >
+    <h3 class="form-title">
+      提交新任务
+    </h3>
 
     <el-form
       ref="formRef"
@@ -9,7 +14,9 @@
       label-position="top"
     >
       <div class="form-section">
-        <div class="section-title">Upload Files</div>
+        <div class="section-title">
+          Upload Files
+        </div>
         <div class="file-upload-row">
           <FileUpload
             ref="h5adUploadRef"
@@ -33,8 +40,14 @@
       </div>
 
       <div class="form-section">
-        <div class="section-title">Task Parameters</div>
-        <el-form-item label="Organ Type" prop="organ" class="form-item-inline">
+        <div class="section-title">
+          Task Parameters
+        </div>
+        <el-form-item
+          label="Organ Type"
+          prop="organ"
+          class="form-item-inline"
+        >
           <el-select
             v-model="form.organ"
             placeholder="Please select organ type"
@@ -50,7 +63,11 @@
           </el-select>
         </el-form-item>
 
-        <el-form-item label="Reference Species" prop="modelSpecies" class="form-item-inline">
+        <el-form-item
+          label="Reference Species"
+          prop="modelSpecies"
+          class="form-item-inline"
+        >
           <el-select
             v-model="form.modelSpecies"
             multiple
@@ -69,7 +86,10 @@
 
         <el-row :gutter="16">
           <el-col :span="12">
-            <el-form-item label="Cluster Key" prop="clusterKey">
+            <el-form-item
+              label="Cluster Key"
+              prop="clusterKey"
+            >
               <el-input
                 v-model="form.clusterKey"
                 placeholder="leiden"
@@ -77,7 +97,10 @@
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="Task Label" prop="label">
+            <el-form-item
+              label="Task Label"
+              prop="label"
+            >
               <el-input
                 v-model="form.label"
                 placeholder="Please enter a unique label"
@@ -88,8 +111,14 @@
         </el-row>
       </div>
 
-      <div v-if="isLoggedIn" class="form-section" data-testid="submit-visibility-section">
-        <div class="section-title">Visibility</div>
+      <div
+        v-if="isLoggedIn"
+        class="form-section"
+        data-testid="submit-visibility-section"
+      >
+        <div class="section-title">
+          Visibility
+        </div>
         <div class="visibility-toggle">
           <span class="visibility-label">可见性:</span>
           <el-switch
@@ -107,12 +136,21 @@
         </div>
       </div>
 
-      <div v-if="!isLoggedIn" class="public-hint" data-testid="public-task-hint">
+      <div
+        v-if="!isLoggedIn"
+        class="public-hint"
+        data-testid="public-task-hint"
+      >
         未登录状态下提交的任务为公共任务，无需登录即可提交
       </div>
 
       <div class="form-actions">
-        <el-button :disabled="submitting" @click="handleCancel">取消</el-button>
+        <el-button
+          :disabled="submitting"
+          @click="handleCancel"
+        >
+          取消
+        </el-button>
         <el-button
           type="primary"
           :loading="submitting"

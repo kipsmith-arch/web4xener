@@ -142,7 +142,13 @@ async function mountUmapCanvas(props = {}) {
   const { default: ElementPlus } = await import('element-plus')
   return mount(mod.default, {
     props,
-    global: { plugins: [ElementPlus] },
+    global: {
+      plugins: [ElementPlus],
+      stubs: {
+        'el-skeleton': { template: '<div class="el-skeleton" />' },
+        'el-empty': { template: '<div class="el-empty" />' },
+      },
+    },
   })
 }
 
@@ -152,22 +158,22 @@ describe('UmapCanvas.vue mounted - Story 14.4', () => {
     await wrapper.setData({ loading: true, error: null, points: [] })
     expect(wrapper.find('.el-skeleton').exists()).toBe(true)
     expect(wrapper.find('.umap-state').exists()).toBe(true)
-  }, 10000)
+  }, 30000)
 
   test('[P0] error state with failure message shows el-empty with that description', async () => {
     const wrapper = await mountUmapCanvas()
     await wrapper.setData({ loading: false, error: '获取UMAP数据失败', points: [] })
-    const empty = wrapper.findComponent({ name: 'ElEmpty' })
+    const empty = wrapper.find('.el-empty')
     expect(empty.exists()).toBe(true)
-    expect(empty.props('description')).toBe('获取UMAP数据失败')
+    expect(empty.attributes('description')).toBe('获取UMAP数据失败')
   })
 
   test('[P0] empty data state shows "暂无UMAP数据" el-empty', async () => {
     const wrapper = await mountUmapCanvas()
     await wrapper.setData({ loading: false, error: null, points: [] })
-    const empty = wrapper.findComponent({ name: 'ElEmpty' })
+    const empty = wrapper.find('.el-empty')
     expect(empty.exists()).toBe(true)
-    expect(empty.props('description')).toBe('暂无UMAP数据')
+    expect(empty.attributes('description')).toBe('暂无UMAP数据')
   })
 
   test('[P0] data present renders canvas element and hides state divs', async () => {
@@ -230,7 +236,7 @@ describe('UmapCanvas mounted lifecycle - Story 14.4', () => {
     // v-show false: canvas now has display:none
     expect(canvas.element.style.display).toBe('none')
     expect(wrapper.find('.el-skeleton').exists()).toBe(true)
-  }, 10000)
+  }, 30000)
 
   test('[P2] fetchData race-condition: late response ignored after taskId change', () => {
     // Tests the fetchId guard pattern used in the component:

@@ -24,7 +24,7 @@
 # 7-1 story created: ready-for-dev, 2026-04-16
 # 6-6 code review: 2 patches fixed (stale tests removed), 2026-04-21
 # epic-10 批量实施: 10.1-10.5 全部完成, 2026-04-22
-# 5-1: story created, 2026-04-15
+# 5-1: story created, ready-for-dev, 2026-04-15
 # project: web4xener
 # project_key: NOKEY
 # tracking_system: file-system
@@ -62,8 +62,10 @@
 # 14-5 story created: ready-for-dev, 2026-05-28
 # 14-4 story implementation: done (code review complete, 13 patches applied), 2026-05-28
 # 14-6 story created: ready-for-dev, 2026-05-29
+# Epic 15 added: 8 stories (15.1-15.8), all in backlog, 2026-06-01
 generated: 2026-04-13T00:00:00.000Z
-last_updated: 2026-05-29
+last_updated: 2026-06-02
+# 15-1 story created: ready-for-dev, 2026-06-02
 # 14-2: code review complete, all patches applied
 # 12-11 story implementation: done, 2026-05-15
 # 12-6 story created: ready-for-dev, 2026-05-14
@@ -203,15 +205,27 @@ development_status:
   epic-13-retrospective: done
 
   # Epic 14: UI v2 全面重构
-  epic-14: in-progress
+  epic-14: done
   14-1-引入-vue-router-与页面框架: done
   14-2-主页面三栏布局: done
   14-3-右侧边栏-任务提交-任务详情: done
   14-4-中间区域-lab-装配线-整体-umap: done
   14-5-结果展示页-独立页面-视图切换: done
-  14-6-d3-js-umap-迁移: ready-for-dev
-  14-7-evidence-table-模式: backlog
-  14-8-可隐藏侧边悬浮窗: backlog
-  14-9-迁移并清理旧组件: backlog
-  14-10-e2e-测试适配: backlog
-  epic-14-retrospective: optional
+  14-6-d3-js-umap-迁移: done
+  14-7-evidence-table-模式: done
+  14-8-可隐藏侧边悬浮窗: done
+  14-9-迁移并清理旧组件: done
+  14-10-e2e-测试适配: done
+  epic-14-retrospective: done
+
+  # Epic 15: 技术债整理与代码质量加固
+  epic-15: in-progress
+  15-1-整理格式化函数重复: ready-for-dev
+  15-2-api模块-lint检查: backlog
+  15-3-playwright坑点文档化: backlog
+  15-4-webkit隔离讨论: backlog
+  15-5-ci-cd-pipeline验证: backlog
+  15-6-umap过滤闪烁优化: backlog
+  15-7-死代码清理验证: backlog
+  15-8-epic-13行动项收尾: backlog
+  epic-15-retrospective: optional

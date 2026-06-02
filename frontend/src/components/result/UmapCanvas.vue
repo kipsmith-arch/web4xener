@@ -1,15 +1,36 @@
 <template>
-  <div class="umap-canvas-container" ref="containerRef" data-testid="umap-canvas">
-    <div v-if="loading" class="umap-state" data-testid="umap-loading">
-      <el-skeleton :rows="6" animated />
+  <div
+    ref="containerRef"
+    class="umap-canvas-container"
+    data-testid="umap-canvas"
+  >
+    <div
+      v-if="loading"
+      class="umap-state"
+      data-testid="umap-loading"
+    >
+      <el-skeleton
+        :rows="6"
+        animated
+      />
     </div>
-    <div v-else-if="error" class="umap-state umap-error">
+    <div
+      v-else-if="error"
+      class="umap-state umap-error"
+    >
       <el-empty :description="error" />
     </div>
-    <div v-else-if="displayPoints.length === 0 && props.filterCluster" class="umap-state" data-testid="umap-empty-filter">
+    <div
+      v-else-if="displayPoints.length === 0 && props.filterCluster"
+      class="umap-state"
+      data-testid="umap-empty-filter"
+    >
       <el-empty description="该 cluster 无 UMAP 数据" />
     </div>
-    <div v-else-if="points.length === 0" class="umap-state">
+    <div
+      v-else-if="points.length === 0"
+      class="umap-state"
+    >
       <el-empty description="暂无UMAP数据" />
     </div>
     <canvas
@@ -23,7 +44,31 @@
 <script setup>
 import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import * as d3 from 'd3'
-import axios from 'axios'
+import { apiClient } from '@/api/tasks'
+
+// Throttle utility — limits fn calls to once per `delay` ms
+function throttle(fn, delay) {
+  let lastCall = 0
+  return function (...args) {
+    const now = Date.now()
+    if (now - lastCall >= delay) {
+      lastCall = now
+      return fn.apply(this, args)
+    }
+  }
+}
+
+// Debounce utility — delays fn execution until after `delay` ms have elapsed
+// since the last call. Used to coalesce rapid events like window resize.
+function debounce(fn, delay) {
+  let timer = null
+  return function (...args) {
+    if (timer) clearTimeout(timer)
+    timer = setTimeout(() => {
+      fn.apply(this, args)
+    }, delay)
+  }
+}
 
 const props = defineProps({
   taskId: {
@@ -52,8 +97,11 @@ let currentTransform = d3.zoomIdentity
 let zoomBehavior = null
 let quadtree = null
 let resizeObserver = null
+let debouncedRender = null
+let legendItems = []  // [{celltype, x, y, w, h}] for click detection
 
 const colorScale = d3.scaleOrdinal(d3.schemeCategory10)
+const highlightCelltype = ref(null)  // null = normal, set = highlighted celltype
 
 const displayPoints = computed(() => {
   if (props.filterCluster == null) return points.value
@@ -86,9 +134,11 @@ function renderWithTransform(ctx, data, transform, xScale, yScale, color) {
   ctx.save()
   ctx.translate(transform.x, transform.y)
   ctx.scale(transform.k, transform.k)
-  ctx.globalAlpha = 0.6
 
+  // Draw points — apply highlight alpha if a celltype is selected
   data.forEach(d => {
+    const isHighlighted = !highlightCelltype.value || d.celltype === highlightCelltype.value
+    ctx.globalAlpha = isHighlighted ? 0.8 : 0.15
     const cx = xScale(d.UMAP_1)
     const cy = yScale(d.UMAP_2)
     ctx.beginPath()
@@ -120,16 +170,26 @@ function drawLegend(ctx, data, color, width, height) {
   ctx.lineWidth = 1
   ctx.strokeRect(legendX, legendY, 150, legendH)
 
+  legendItems.length = 0  // reset for click detection
   displayTypes.forEach((ct, i) => {
     const y = legendY + 8 + i * 20
+    const isHl = highlightCelltype.value === ct
+    // Highlight border if this celltype is selected
+    if (isHl) {
+      ctx.strokeStyle = color(ct)
+      ctx.lineWidth = 2
+      ctx.strokeRect(legendX + 2, y - 4, 146, 18)
+    }
     ctx.fillStyle = color(ct)
     ctx.beginPath()
     ctx.arc(legendX + 10, y + 4, 5, 0, Math.PI * 2)
     ctx.fill()
     ctx.fillStyle = '#333'
-    ctx.font = '11px sans-serif'
+    ctx.font = isHl ? 'bold 11px sans-serif' : '11px sans-serif'
     ctx.textAlign = 'left'
     ctx.fillText(ct.length > 12 ? ct.substring(0, 12) + '…' : ct, legendX + 22, y + 8)
+    // Track for click detection
+    legendItems.push({ celltype: ct, x: legendX, y, w: 150, h: 20 })
   })
 
   if (overflow > 0) {
@@ -178,46 +238,69 @@ function render() {
     .addAll(data)
 
   if (!zoomBehavior) {
-    zoomBehavior = d3.zoom()
-      .scaleExtent([1, 10])
-      .on('zoom', (event) => {
-        currentTransform = event.transform
-        renderWithTransform(_renderCtx, _renderData, currentTransform, _renderXScale, _renderYScale, colorScale)
-      })
-    d3.select(canvas).call(zoomBehavior)
-  }
-  zoomBehavior.translateExtent([[0, 0], [logicalW, logicalH]])
+      zoomBehavior = d3.zoom()
+        .scaleExtent([1, 10])
+        .on('zoom', (event) => {
+          currentTransform = event.transform
+          renderWithTransform(_renderCtx, _renderData, currentTransform, _renderXScale, _renderYScale, colorScale)
+        })
+      d3.select(canvas).call(zoomBehavior)
+    }
+    zoomBehavior.translateExtent([[0, 0], [logicalW, logicalH]])
 
-  canvas.onmousemove = (event) => {
-    if (!quadtree || displayPoints.value.length === 0) return
-    const rect_ = canvas.getBoundingClientRect()
-    const mouseX = event.clientX - rect_.left
-    const mouseY = event.clientY - rect_.top
+    // Throttled mousemove handler for hover tooltip
+    const handleMouseMove = (event) => {
+      if (!quadtree || displayPoints.value.length === 0) return
+      const rect_ = canvas.getBoundingClientRect()
+      const mouseX = event.clientX - rect_.left
+      const mouseY = event.clientY - rect_.top
 
-    const invX = (mouseX - currentTransform.x) / currentTransform.k
-    const invY = (mouseY - currentTransform.y) / currentTransform.k
+      const invX = (mouseX - currentTransform.x) / currentTransform.k
+      const invY = (mouseY - currentTransform.y) / currentTransform.k
 
-    const nearest = quadtree.find(invX, invY, 5 / currentTransform.k)
-    if (nearest) {
-      const tooltip = document.getElementById('umap-tooltip')
-      if (tooltip) {
-        tooltip.style.display = 'block'
-        tooltip.style.left = (event.clientX - rect_.left + 12) + 'px'
-        tooltip.style.top = (event.clientY - rect_.top - 10) + 'px'
-        tooltip.textContent = `Cluster: ${nearest.cluster}, Cell Type: ${nearest.celltype}`
+      const nearest = quadtree.find(invX, invY, 5 / currentTransform.k)
+      if (nearest) {
+        const tooltip = document.getElementById('umap-tooltip')
+        if (tooltip) {
+          tooltip.style.display = 'block'
+          tooltip.style.left = (event.clientX - rect_.left + 12) + 'px'
+          tooltip.style.top = (event.clientY - rect_.top - 10) + 'px'
+          tooltip.textContent = `Cluster: ${nearest.cluster}, Cell Type: ${nearest.celltype}`
+        }
+      } else {
+        const tooltip = document.getElementById('umap-tooltip')
+        if (tooltip) tooltip.style.display = 'none'
       }
-    } else {
+    }
+    canvas.onmousemove = throttle(handleMouseMove, 30)
+
+    canvas.onmouseleave = () => {
       const tooltip = document.getElementById('umap-tooltip')
       if (tooltip) tooltip.style.display = 'none'
     }
-  }
 
-  canvas.onmouseleave = () => {
-    const tooltip = document.getElementById('umap-tooltip')
-    if (tooltip) tooltip.style.display = 'none'
-  }
+    // Canvas click for legend item highlight toggle
+    canvas.onclick = (event) => {
+      const rect_ = canvas.getBoundingClientRect()
+      const mouseX = event.clientX - rect_.left
+      const mouseY = event.clientY - rect_.top
+      const clickedItem = legendItems.find(item =>
+        mouseX >= item.x && mouseX <= item.x + item.w &&
+        mouseY >= item.y && mouseY <= item.y + item.h
+      )
+      if (clickedItem) {
+        // Toggle: if already highlighted, clear; otherwise highlight it
+        highlightCelltype.value = highlightCelltype.value === clickedItem.celltype
+          ? null
+          : clickedItem.celltype
+      } else {
+        // Click on blank area clears highlight
+        highlightCelltype.value = null
+      }
+      render()
+    }
 
-  renderWithTransform(ctx, data, currentTransform, xScale, yScale, colorScale)
+    renderWithTransform(ctx, data, currentTransform, xScale, yScale, colorScale)
 }
 
 function fetchData(taskId) {
@@ -230,7 +313,7 @@ function fetchData(taskId) {
   loading.value = true
   error.value = null
 
-  axios.get(`/api/tasks/${taskId}/result/umap`)
+  apiClient.get(`/api/tasks/${taskId}/result/umap`)
     .then(res => {
       if (id !== fetchId) return
       const processed = preprocessData(res.data)
@@ -262,6 +345,8 @@ defineExpose({ exportPNG })
 
 function cleanup() {
   points.value = []
+  highlightCelltype.value = null
+  legendItems.length = 0
   quadtree = null
   currentTransform = d3.zoomIdentity
   const canvas = canvasRef.value
@@ -269,6 +354,7 @@ function cleanup() {
     if (zoomBehavior) d3.select(canvas).on('.zoom', null)
     canvas.onmousemove = null
     canvas.onmouseleave = null
+    canvas.onclick = null
     const ctx = canvas.getContext('2d')
     ctx.clearRect(0, 0, canvas.width, canvas.height)
   }
@@ -281,20 +367,14 @@ watch(() => props.taskId, (newId, oldId) => {
     if (props.umapData && props.umapData.length > 0) {
       points.value = props.umapData
       nextTick(render)
-    } else {
+    } else if (!props.umapData || props.umapData.length === 0) {
       fetchData(newId)
     }
   }
 }, { immediate: true })
 
-watch(() => props.umapData, (data) => {
-  if (data && data.length > 0) {
-    points.value = data
-    nextTick(render)
-  }
-}, { deep: false })
-
 watch(() => props.filterCluster, () => {
+  highlightCelltype.value = null  // reset highlight when cluster changes (data changed)
   fetchId++
   currentTransform = d3.zoomIdentity
   nextTick(() => {
@@ -306,9 +386,10 @@ watch(() => props.filterCluster, () => {
 })
 
 onMounted(() => {
-  resizeObserver = new ResizeObserver(() => {
+  debouncedRender = debounce(() => {
     if (displayPoints.value.length > 0) nextTick(render)
-  })
+  }, 150)
+  resizeObserver = new ResizeObserver(debouncedRender)
   if (containerRef.value) resizeObserver.observe(containerRef.value)
 
   if (!document.getElementById('umap-tooltip')) {

@@ -1,14 +1,39 @@
 <template>
   <Teleport to="body">
     <Transition name="modal">
-      <div v-if="visible" ref="overlayRef" class="login-overlay" data-testid="login-overlay" tabindex="-1" @click.self="handleClose" @keydown.escape="handleClose">
-        <div class="login-modal" role="dialog" aria-modal="true">
-          <button class="modal-close" @click="handleClose" aria-label="关闭">&times;</button>
+      <div
+        v-if="visible"
+        ref="overlayRef"
+        class="login-overlay"
+        data-testid="login-overlay"
+        tabindex="-1"
+        @click.self="handleClose"
+        @keydown.escape="handleClose"
+      >
+        <div
+          class="login-modal"
+          role="dialog"
+          aria-modal="true"
+        >
+          <button
+            class="modal-close"
+            aria-label="关闭"
+            @click="handleClose"
+          >
+            &times;
+          </button>
 
           <!-- 步骤一：邮箱输入 -->
-          <div v-if="step === 1" class="modal-body">
-            <h2 class="modal-title">登录</h2>
-            <p class="modal-subtitle">首次使用将自动创建账户</p>
+          <div
+            v-if="step === 1"
+            class="modal-body"
+          >
+            <h2 class="modal-title">
+              登录
+            </h2>
+            <p class="modal-subtitle">
+              首次使用将自动创建账户
+            </p>
 
             <div class="form-group">
               <label class="form-label">邮箱</label>
@@ -21,8 +46,14 @@
                 data-testid="email-input"
                 :disabled="loading"
                 @keydown.enter="handleSendCode"
-              />
-              <p v-if="error" class="error-text" data-testid="email-error">{{ error }}</p>
+              >
+              <p
+                v-if="error"
+                class="error-text"
+                data-testid="email-error"
+              >
+                {{ error }}
+              </p>
             </div>
 
             <button
@@ -31,21 +62,39 @@
               :disabled="loading || !email.trim()"
               @click="handleSendCode"
             >
-              <span v-if="loading" class="btn-loading"></span>
+              <span
+                v-if="loading"
+                class="btn-loading"
+              />
               {{ loading ? '发送中...' : '发送验证码' }}
             </button>
           </div>
 
           <!-- 步骤二：验证码输入 -->
-          <div v-else class="modal-body">
-            <h2 class="modal-title">输入验证码</h2>
+          <div
+            v-else
+            class="modal-body"
+          >
+            <h2 class="modal-title">
+              输入验证码
+            </h2>
 
             <div class="email-display">
               <span class="email-display__text">{{ email }}</span>
-              <button class="link-btn" @click="handleModify">修改</button>
+              <button
+                class="link-btn"
+                @click="handleModify"
+              >
+                修改
+              </button>
             </div>
 
-            <p v-if="successMessage" class="success-text">{{ successMessage }}</p>
+            <p
+              v-if="successMessage"
+              class="success-text"
+            >
+              {{ successMessage }}
+            </p>
 
             <div class="code-input-group">
               <input
@@ -64,9 +113,15 @@
                 @keydown="onCodeKeydown(i, $event)"
                 @paste="onCodePaste(i, $event)"
                 @focus="onCodeFocus(i)"
-              />
+              >
             </div>
-            <p v-if="error" class="error-text" data-testid="code-error">{{ error }}</p>
+            <p
+              v-if="error"
+              class="error-text"
+              data-testid="code-error"
+            >
+              {{ error }}
+            </p>
 
             <button
               class="btn-primary"
@@ -74,11 +129,17 @@
               :disabled="loading || codeFields.some(d => !d)"
               @click="handleLogin"
             >
-              <span v-if="loading" class="btn-loading"></span>
+              <span
+                v-if="loading"
+                class="btn-loading"
+              />
               {{ loading ? '登录中...' : '登录' }}
             </button>
 
-            <div class="resend-area" data-testid="resend-area">
+            <div
+              class="resend-area"
+              data-testid="resend-area"
+            >
               <button
                 v-if="countdown > 0"
                 class="resend-btn resend-btn--disabled"

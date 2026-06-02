@@ -2,7 +2,7 @@
 stepsCompleted: [1, 2, 3, 4, 5, 6, 7, 8, 9]
 lastStep: 9
 status: 'updated'
-updatedAt: '2026-05-18'
+updatedAt: '2026-06-01'
 inputDocuments:
   - name: design.md
     path: d:\data\university\BGI\researchgroup\mission\web4xener\design.md
@@ -187,6 +187,8 @@ TD-FR4: 补充集成测试
 | FR32-FR34 | Epic 10: 配置管理集中化 | Story 10.1-10.5 |
 | FR35-FR41 | Epic 11: 图谱API封装模块 | Story 11.1-11.5 |
 | TD-FR1~TD-FR4 | Epic 13: 技术债修复 | Story 13.1-13.4 |
+| UX-DR-PROJECT | Epic 14: UI v2 全面重构 | Story 14.1-14.10 |
+| TECH-DEBT | Epic 15: 技术债整理与代码质量加固 | Story 15.1-15.8 |
 
 ## Epic List
 
@@ -201,7 +203,10 @@ TD-FR4: 补充集成测试
 - Epic 9: 实时状态推送
 - Epic 10: 配置管理集中化
 - Epic 11: 图谱API封装模块 (新增)
+- Epic 12: 用户系统
 - Epic 13: 技术债修复
+- Epic 14: UI v2 全面重构
+- Epic 15: 技术债整理与代码质量加固
 
 ---
 
@@ -1985,4 +1990,194 @@ So that 核心业务逻辑有端到端的测试覆盖。
 
 ---
 
-*Epic 14 创建日期: 2026-05-26*
+## Epic 15: 技术债整理与代码质量加固
+
+**目标:** 系统性清理从 Epic 1-14 积累的代码异味、死代码、重复定义，以及完善测试/文档流程。
+
+**需求来源:** Epic 14 回顾 (epic-14-retro-2026-06-01.md)、Epic 13 回顾遗留项
+
+**故事总数:** 8
+
+**Epic 15 创建日期:** 2026-06-01
+
+**Epic 15 创建来源:** Epic 14 回顾遗留技术债 + Epic 13 回顾未完成行动项
+
+---
+
+### Story 15.1: 整理格式化函数重复
+
+**Status:** in-progress
+
+**范围:** 删除 LabDashboard.vue 和 LeftSidebar.vue 中重复的格式化函数，统一使用 `frontend/src/utils/format.js`
+
+**已完成：**
+- LabDashboard.vue (297行)：无重复本地函数，已有正确导入
+
+**剩余工作：**
+- LeftSidebar.vue (226行)：删除 L92-106 本地 `formatTime` 函数，添加 `import { formatTime } from '@/utils/format.js'`
+
+**额外发现 (Story 15.7)：**
+- FloatingPanel.vue 也有 `ALLOWED_SPECIES` (L232) 和 `formatSpecies` (L241) 重复定义
+
+**Acceptance Criteria:**
+
+**Given** LeftSidebar.vue 包含 `formatTime` 本地实现 (L92-106)
+**When** 整理 LeftSidebar.vue
+**Then** 删除本地 `formatTime` 函数，添加 `import { formatTime } from '@/utils/format.js'`
+**And** 验证组件正常渲染，功能不变
+
+---
+
+### Story 15.2: API 模块 Lint 检查
+
+**Status:** pending
+
+**范围:** 确保所有前端 API 模块使用统一的 apiClient（带 Authorization 拦截器）而非裸 axios
+
+**问题文件：**
+| 文件 | 问题 |
+|------|------|
+| `frontend/src/api/auth.js` | getMe()、logout() 使用裸 axios，无 Authorization 头 |
+| `frontend/src/api/config.js` | getConfigOptions()、validateLabel() 使用裸 axios |
+| `frontend/src/api/results.js` | 使用裸 axios |
+| `frontend/src/api/upload.js` | 使用裸 axios |
+| `frontend/src/api/tasks.js` | 定义了 apiClient（带 Authorization 拦截器），但未导出供其他模块使用 |
+
+**待办：**
+1. 将 apiClient 从 tasks.js 提取到 `frontend/src/api/client.js`
+2. 更新 auth.js、config.js、results.js、upload.js 使用 apiClient
+3. 添加 ESLint 规则防止裸 axios 引入
+
+**Acceptance Criteria:**
+
+**Given** 前端 API 调用规范：所有 API 模块应使用统一的 apiClient（自动处理 Authorization 头）
+**When** 扫描前端代码库
+**Then** 识别所有使用裸 `axios` 的文件
+**And** 替换为 apiClient
+
+---
+
+### Story 15.3: Playwright 坑点文档化
+
+**Status:** pending
+
+**范围:** 将 Playwright 使用中的已知坑点记录到团队共享文档
+
+**待记录内容：**
+1. `page.route()` 在 `page.reload()` 后对非 GET 请求失效 — 解决：unroute() + re-register + Promise.all 模式
+2. `Promise.all([waitForResponse, click])` 模式的使用场景和注意事项
+3. WebKit 偶发 localhost 响应丢失的缓解策略
+
+**文档位置:** 团队共享目录（如 docs/ 或 _bmad/ 目录）
+
+**Acceptance Criteria:**
+
+**Given** Playwright 在项目中的使用经验
+**When** 整理坑点文档
+**Then** 记录问题描述、重现场景、解决方案、代码示例
+**And** 文档放在团队共享位置
+
+---
+
+### Story 15.4: WebKit 隔离讨论
+
+**Status:** pending
+
+**背景:** Epic 13 回顾遗留项；当前 E2E 测试在 Chromium/Firefox/WebKit 三浏览器运行
+
+**待解决:** WebKit 偶发 localhost 响应丢失对测试稳定性影响
+
+**待办:** 评估后给出建议（CI 中仅跑 Chromium + Firefox，或为 WebKit 增加单独超时容忍配置），文档化最终浏览器策略
+
+**Acceptance Criteria:**
+
+**Given** 当前 E2E 测试在 Chromium/Firefox/WebKit 三浏览器运行
+**When** 评估 WebKit 的价值
+**Then** 给出建议并文档化最终浏览器策略
+
+---
+
+### Story 15.5: CI/CD Pipeline 验证
+
+**Status:** pending
+
+**范围:** 验证 GitHub Actions workflow 能实际跑通
+
+**待办:** 触发 CI run，验证 lint、test、build stages 全部通过，修复任何失败问题
+
+**Acceptance Criteria:**
+
+**Given** GitHub Actions workflow 文件存在于项目中
+**When** 验证 CI pipeline
+**Then** 所有 stages 正常通过
+**And** 记录 CI 状态和已知间歇性问题
+
+---
+
+### Story 15.6: UMAP 过滤闪烁优化
+
+**Status:** pending
+
+**范围:** 优化 UmapCanvas.vue 在 cluster 过滤时的渲染时机，避免"全部渲染再过滤"的视觉闪烁
+
+**相关文件:**
+- `frontend/src/components/result/UmapCanvas.vue`
+- `frontend/src/views/LabDashboard.vue` (UmapCanvas 使用方)
+
+**待办:** 检查当前渲染逻辑，优化为先清空再渲染的时序
+
+**Acceptance Criteria:**
+
+**Given** UmapCanvas.vue 的 filterCluster prop 变化
+**When** 触发重新渲染
+**Then** 先清空 canvas 再请求/过滤数据，数据到位后才渲染
+**And** 验证过滤切换时无视觉闪烁
+
+---
+
+### Story 15.7: 死代码清理验证
+
+**Status:** pending
+
+**范围:** 确认 Epic 14 遗留的死代码已清理
+
+**待清理项：**
+
+| 文件 | 代码 | 说明 |
+|------|------|------|
+| LeftSidebar.vue | L92-106 `formatTime` 函数 | 重复，Story 15.1 |
+| FloatingPanel.vue | L232 `ALLOWED_SPECIES` 常量 | 重复，format.js 已内联 |
+| FloatingPanel.vue | L241 `formatSpecies` 函数 | 重复，format.js 已导出 |
+| FloatingPanel.vue | L243 `allowedLower` 变量 | 依赖 ALLOWED_SPECIES |
+
+**已完成：**
+- LabDashboard.vue：viewResult 函数已删除，ALLOWED_SPECIES 已删除，所有重复格式化函数已删除
+
+**Acceptance Criteria:**
+
+**Given** Epic 14 完成后可能存在的死代码
+**When** 检查并清理
+**Then** 确认不存在重复的 ALLOWED_SPECIES、formatSpecies、formatTime、viewResult
+**And** 验证功能不受影响
+
+---
+
+### Story 15.8: Epic 13 行动项收尾
+
+**Status:** pending
+
+**范围:** 确认 Epic 13 回顾遗留的 4 个行动项有明确结论
+
+**Epic 13 遗留项与 Epic 15 对应：**
+
+| Epic 13 遗留项 | Epic 15 Story |
+|----------------|---------------|
+| API 模块 lint 检查 | Story 15.2 |
+| Playwright 坑点文档化 | Story 15.3 |
+| WebKit 隔离讨论 | Story 15.4 |
+| CI/CD pipeline 验证 | Story 15.5 |
+
+**Acceptance Criteria:**
+
+**When** Story 15.2–15.5 全部完成
+**Then** 更新 epic-13-retro-2026-05-19.md 中的行动项状态为已完成

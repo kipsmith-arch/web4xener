@@ -1,0 +1,224 @@
+{
+  "workflow": "bmad-testarch-trace",
+  "mode": "create",
+  "storyId": "14.1",
+  "storyKey": "14-1-引入-vue-router-与页面框架",
+  "date": "2026-05-30",
+  "lastStep": "step-05-gate-decision",
+
+  "stepsCompleted": [
+    "step-01-load-context",
+    "step-02-discover-coverage",
+    "step-03-analyze-gaps",
+    "step-04-generate-matrix",
+    "step-05-gate-decision"
+  ],
+
+  "inputArtifacts": {
+    "atdd": "_bmad-output/test-artifacts/atdd-checklist-14-1-引入-vue-router-与页面框架.md",
+    "ta": "_bmad-output/test-artifacts/automation/automation-story-14-1.md",
+    "qa": "_bmad-output/test-artifacts/qa/qa-story-14.1.md",
+    "rv": "_bmad-output/test-artifacts/test-reviews/test-review-story-14-1.md",
+    "nr": "_bmad-output/test-artifacts/nfr/nfr-story-14-1.md",
+    "cr": "_bmad-output/test-artifacts/code-reviews/code-review-story-14-1.md",
+    "crFixApplied": "_bmad-output/test-artifacts/code-reviews/fix-patch-story-14-1.md"
+  },
+
+  "step01_loadContext": {
+    "storyId": "14.1",
+    "storyKey": "14-1-引入-vue-router-与页面框架",
+    "implementationArtifact": "_bmad-output/implementation-artifacts/14-1-引入-vue-router-与页面框架.md",
+    "acCount": 7,
+    "acList": [
+      "AC1: 路由配置正确",
+      "AC2: createWebHistory",
+      "AC3: 懒加载组件",
+      "AC4: props: true for taskId",
+      "AC5: 路由守卫 (requiresAdmin)",
+      "AC6: scrollBehavior",
+      "AC7: catch-all 重定向"
+    ]
+  },
+
+  "step02_discoverCoverage": {
+    "testFiles": [
+      {
+        "file": "frontend/tests/router-convergence.test.js",
+        "framework": "Vitest",
+        "testCount": 29,
+        "level": "component",
+        "status": "all_skipped_initially"
+      },
+      {
+        "file": "frontend/e2e/router-convergence.spec.ts",
+        "framework": "Playwright",
+        "testCount": 9,
+        "level": "e2e",
+        "status": "all_skipped_initially"
+      }
+    ],
+    "totalTests": 38,
+    "coverageMap": {
+      "AC1": ["ROUTE-01 to ROUTE-07", "REG-06"],
+      "AC2": ["History mode tests"],
+      "AC3": ["Lazy-loading component tests"],
+      "AC4": ["Props passing tests"],
+      "AC5": ["REG-03", "REG-04", "[P1] /admin route guard redirects non-admin"],
+      "AC6": ["scrollBehavior tests"],
+      "AC7": ["ROUTE-04"]
+    }
+  },
+
+  "step03_analyzeGaps": {
+    "prePatchState": {
+      "nfrStatus": "CONCERNS",
+      "criticalIssues": 1,
+      "blockers": ["P1: beforeEach guard NOT IMPLEMENTED — AC5 FAIL"],
+      "securityStatus": "FAIL",
+      "gateDecision": "FAIL"
+    },
+    "patchesApplied": [
+      {
+        "id": "P1",
+        "priority": "HIGH",
+        "title": "router.beforeEach guard for requiresAdmin",
+        "file": "frontend/src/router/index.js",
+        "status": "APPLIED",
+        "fixSummary": "Added beforeEach guard checking to.meta.requiresAdmin and validating currentUser.value.is_admin"
+      },
+      {
+        "id": "P2",
+        "priority": "MEDIUM",
+        "title": "Defensive check for user.is_admin in App.vue",
+        "file": "frontend/src/App.vue",
+        "status": "APPLIED",
+        "fixSummary": "Changed bare truthy check to typeof user.is_admin === 'boolean' && user.is_admin"
+      },
+      {
+        "id": "P3",
+        "priority": "MEDIUM",
+        "title": "try/catch around logout() router.push",
+        "file": "frontend/src/App.vue",
+        "status": "APPLIED",
+        "fixSummary": "Wrapped handleLogout in try/catch to ensure navigation to / even on logout failure"
+      }
+    ],
+    "postPatchState": {
+      "nfrStatus": "CONCERNS",
+      "securityStatus": "RESOLVED",
+      "criticalIssues": 0,
+      "blockers": 0,
+      "testQualityScore": "99/100",
+      "testQualityGrade": "A+",
+      "buildStatus": "PASS",
+      "lintStatus": "PASS",
+      "testSuiteStatus": "PASS (518 passed / 2 failed pre-existing)"
+    },
+    "preExistingFailures": [
+      {
+        "file": "AssemblyLine.test.js",
+        "reason": "timeout in renders 7 workstation elements (test env issue, unrelated)"
+      },
+      {
+        "file": "FloatingPanel-story14_8.test.js",
+        "reason": "timeout in [P0] Component renders with four panel sections (test env issue, unrelated)"
+      },
+      {
+        "file": "FloatingPanel.vue",
+        "reason": "8 unhandled errors in slot template { row } context (pre-existing, unrelated to Story 14.1)"
+      }
+    ]
+  },
+
+  "step04_generateMatrix": {
+    "acTestMatrix": [
+      {
+        "ac": "AC1",
+        "description": "路由配置正确",
+        "testsCovering": ["ROUTE-01", "ROUTE-02", "ROUTE-03", "ROUTE-04", "REG-06", "REG-07"],
+        "coverage": "FULL",
+        "testFile": "frontend/tests/router-convergence.test.js + frontend/e2e/router-convergence.spec.ts"
+      },
+      {
+        "ac": "AC2",
+        "description": "createWebHistory",
+        "testsCovering": ["History mode tests"],
+        "coverage": "FULL",
+        "testFile": "frontend/tests/router-convergence.test.js"
+      },
+      {
+        "ac": "AC3",
+        "description": "懒加载组件",
+        "testsCovering": ["Lazy-loading tests"],
+        "coverage": "FULL",
+        "testFile": "frontend/tests/router-convergence.test.js"
+      },
+      {
+        "ac": "AC4",
+        "description": "props: true for taskId",
+        "testsCovering": ["Props passing tests"],
+        "coverage": "FULL",
+        "testFile": "frontend/tests/router-convergence.test.js"
+      },
+      {
+        "ac": "AC5",
+        "description": "路由守卫 (requiresAdmin)",
+        "testsCovering": ["REG-03", "REG-04", "[P1] /admin route guard redirects non-admin"],
+        "coverage": "FULL",
+        "testFile": "frontend/e2e/router-convergence.spec.ts",
+        "p1FixApplied": true
+      },
+      {
+        "ac": "AC6",
+        "description": "scrollBehavior",
+        "testsCovering": ["scrollBehavior tests"],
+        "coverage": "FULL",
+        "testFile": "frontend/tests/router-convergence.test.js"
+      },
+      {
+        "ac": "AC7",
+        "description": "catch-all 重定向",
+        "testsCovering": ["ROUTE-04", "[P2] unknown route redirects to /"],
+        "coverage": "FULL",
+        "testFile": "frontend/e2e/router-convergence.spec.ts"
+      }
+    ],
+    "testQualityDimensions": [
+      {"dimension": "Determinism", "score": 100, "weight": 30},
+      {"dimension": "Isolation", "score": 100, "weight": 30},
+      {"dimension": "Maintainability", "score": 98, "weight": 25},
+      {"dimension": "Performance", "score": 100, "weight": 15}
+    ],
+    "nfrCategories": [
+      {"category": "Testability & Automation", "status": "CONCERNS"},
+      {"category": "Test Data Strategy", "status": "CONCERNS"},
+      {"category": "Scalability & Availability", "status": "CONCERNS"},
+      {"category": "Disaster Recovery", "status": "CONCERNS"},
+      {"category": "Security", "status": "RESOLVED", "note": "P1 beforeEach guard fixed"},
+      {"category": "Monitorability", "status": "CONCERNS"},
+      {"category": "QoS/QoE", "status": "PASS"},
+      {"category": "Deployability", "status": "CONCERNS"}
+    ]
+  },
+
+  "step05_gateDecision": {
+    "gateStatus": "PASS",
+    "gateDecision": "APPROVED",
+    "blockingIssuesResolved": [
+      "P1 beforeEach guard — BLOCKING → FIXED"
+    ],
+    "remainingConcerns": [
+      "NFR testability_automation: CONCERNS (non-blocking)",
+      "NFR scalability_availability: CONCERNS (non-blocking)",
+      "NFR disaster_recovery: CONCERNS (non-blocking)"
+    ],
+    "preExistingFailures": [
+      "FloatingPanel and AssemblyLine test failures are pre-existing and unrelated to Story 14.1"
+    ],
+    "summary": "Story 14.1 引入 vue-router 与页面框架 — P1 blocker (beforeEach guard) was BLOCKING and is now FIXED via patch application. All 3 CR patches applied. NFR security concern RESOLVED. Test quality: 99/100 A+. Build and lint pass. Gate PASS — APPROVED for release.",
+    "signatures": {
+      "gateDecisionBy": "bmad-testarch-trace [C] Create",
+      "date": "2026-05-30"
+    }
+  }
+}

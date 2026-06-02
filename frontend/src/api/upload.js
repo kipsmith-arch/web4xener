@@ -1,3 +1,4 @@
+/* eslint-disable no-restricted-imports */
 import axios from 'axios'
 
 // 使用相对路径，前端和后端同源时不需要跨域

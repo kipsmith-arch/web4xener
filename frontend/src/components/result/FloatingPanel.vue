@@ -1,0 +1,647 @@
+<template>
+  <div
+    ref="panelRef"
+    class="floating-panel"
+    data-testid="floating-panel"
+    :style="panelStyle"
+  >
+    <!-- Drag Handle Header -->
+    <div
+      class="panel-header"
+      data-testid="floating-panel-header"
+      @mousedown="startDrag"
+      @touchstart="startDrag"
+    >
+      <span class="panel-title">信息面板</span>
+      <el-button
+        size="small"
+        text
+        @click.stop="toggleCollapse"
+      >
+        {{ isCollapsed ? '展开' : '收起' }}
+      </el-button>
+    </div>
+
+    <!-- Panel Content -->
+    <div
+      v-show="!isCollapsed"
+      class="panel-content"
+    >
+      <!-- Legend Panel -->
+      <div
+        class="panel-section"
+        data-testid="panel-legend"
+      >
+        <div
+          class="section-header"
+          @click="toggleSection('legend')"
+        >
+          <span>图例</span>
+          <span class="section-toggle">{{ legendOpen ? '−' : '+' }}</span>
+        </div>
+        <div
+          v-show="legendOpen"
+          class="section-content"
+        >
+          <div
+            v-for="item in legendItems"
+            :key="item.celltype"
+            class="legend-item"
+            :class="{ active: highlightedCelltype === item.celltype }"
+            @click="handleLegendClick(item.celltype)"
+          >
+            <span
+              class="legend-color"
+              :style="{ backgroundColor: item.color }"
+            />
+            <span class="legend-label">{{ item.celltype }}</span>
+          </div>
+          <div
+            v-if="legendItems.length === 0"
+            class="empty-text"
+          >
+            暂无图例数据
+          </div>
+        </div>
+      </div>
+
+      <!-- Parameters Panel -->
+      <div
+        class="panel-section"
+        data-testid="panel-params"
+      >
+        <div
+          class="section-header"
+          @click="toggleSection('params')"
+        >
+          <span>参数</span>
+          <span class="section-toggle">{{ paramsOpen ? '−' : '+' }}</span>
+        </div>
+        <div
+          v-show="paramsOpen"
+          class="section-content"
+        >
+          <div class="param-row">
+            <span class="param-label">Organ:</span>
+            <span class="param-value">{{ taskDetail?.organ || '-' }}</span>
+          </div>
+          <div class="param-row">
+            <span class="param-label">Species:</span>
+            <span class="param-value">{{ formattedSpecies }}</span>
+          </div>
+          <div class="param-row">
+            <span class="param-label">Cluster Key:</span>
+            <span class="param-value">{{ taskDetail?.cluster_key || '-' }}</span>
+          </div>
+          <div class="param-row">
+            <span class="param-label">提交时间:</span>
+            <span class="param-value">{{ formatDate(taskDetail?.created_at) }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Weights Panel -->
+      <div
+        class="panel-section"
+        data-testid="panel-weights"
+      >
+        <div
+          class="section-header"
+          @click="toggleSection('weights')"
+        >
+          <span>权重</span>
+          <span class="section-toggle">{{ weightsOpen ? '−' : '+' }}</span>
+        </div>
+        <div
+          v-show="weightsOpen"
+          class="section-content"
+        >
+          <div v-if="weightsLoading">
+            <el-skeleton :rows="3" />
+          </div>
+          <div
+            v-else-if="weightsError"
+            class="error-text"
+          >
+            {{ weightsError }}
+          </div>
+          <el-table
+            v-else
+            :data="weightsData || []"
+            size="small"
+            max-height="200"
+            style="width: 100%"
+            data-testid="weight-table"
+          >
+            <el-table-column
+              prop="celltype"
+              label="Celltype"
+            />
+            <el-table-column
+              prop="weight"
+              label="Init_weight"
+              sortable
+            >
+              <template #default="{ row: rowData }">
+                {{ rowData?.weight?.toFixed(4) || '-' }}
+              </template>
+            </el-table-column>
+          </el-table>
+        </div>
+      </div>
+
+      <!-- Subcluster Panel -->
+      <div
+        class="panel-section"
+        data-testid="panel-subcluster"
+      >
+        <div
+          class="section-header"
+          @click="toggleSection('subcluster')"
+        >
+          <span>细分</span>
+          <span class="section-toggle">{{ subclusterOpen ? '−' : '+' }}</span>
+        </div>
+        <div
+          v-show="subclusterOpen"
+          class="section-content"
+        >
+          <div class="subcluster-controls">
+            <el-select
+              v-model="subclusterCelltype1"
+              placeholder="选择细胞类型1"
+              size="small"
+              style="width: 100%; margin-bottom: 8px"
+              :disabled="subclusterLoading"
+            >
+              <el-option
+                v-for="ct in availableCelltypes"
+                :key="ct"
+                :label="ct"
+                :value="ct"
+              />
+            </el-select>
+            <el-select
+              v-model="subclusterCelltype2"
+              placeholder="选择细胞类型2"
+              size="small"
+              style="width: 100%; margin-bottom: 8px"
+              :disabled="subclusterLoading"
+            >
+              <el-option
+                v-for="ct in availableCelltypes"
+                :key="ct"
+                :label="ct"
+                :value="ct"
+              />
+            </el-select>
+            <el-button
+              type="primary"
+              size="small"
+              :disabled="!canGenerateSubcluster || subclusterLoading"
+              :loading="subclusterLoading"
+              style="width: 100%"
+              @click="generateSubcluster"
+            >
+              生成细分
+            </el-button>
+          </div>
+          <div
+            v-if="subclusterError"
+            class="error-text"
+          >
+            {{ subclusterError }}
+          </div>
+          <canvas
+            v-if="subclusterUmapData"
+            ref="subclusterCanvasRef"
+            class="subcluster-umap"
+            data-testid="subcluster-umap"
+          />
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
+import * as d3 from 'd3'
+import { apiClient } from '@/api/tasks'
+
+const ALLOWED_SPECIES = [
+  'arabidopsis_thaliana', 'zea_mays', 'glycine_max', 'oryza_sativa',
+  'solanum_lycopersicum', 'nicotiana_tabacum', 'triticum_aestivum',
+  'populus_alba_var_pyramidalis', 'gossypium_bickii', 'medicago_truncatula',
+  'manihot_esculenta', 'catharanthus_roseus', 'fragaria_vesca', 'brassica_rapa',
+  'populus_alba_x_populus_glandulosa', 'nicotiana_attenuata', 'gossypium_hirsutum',
+  'bombax_ceiba',
+]
+
+function formatSpecies(speciesList) {
+  if (!speciesList?.length) return '-'
+  const allowedLower = ALLOWED_SPECIES.map(s => s.toLowerCase())
+  return speciesList
+    .filter(s => allowedLower.includes(s.toLowerCase()))
+    .map(s => s.replace(/_/g, ' '))
+    .join(', ')
+}
+
+const props = defineProps({
+  taskId: {
+    type: [String, Number],
+    default: null,
+  },
+  taskDetail: {
+    type: Object,
+    default: null,
+  },
+  celltypes: {
+    type: Array,
+    default: () => [],
+  },
+  selectedCelltype: {
+    type: String,
+    default: null,
+  },
+})
+
+const emit = defineEmits(['celltype-click', 'highlight-change'])
+
+// Panel state
+const panelRef = ref(null)
+const isCollapsed = ref(false)
+
+// Drag state
+const panelX = ref(20)
+const panelY = ref(100)
+const isDragging = ref(false)
+const dragStartX = ref(0)
+const dragStartY = ref(0)
+const dragPanelStartX = ref(0)
+const dragPanelStartY = ref(0)
+
+// Section collapse state
+const legendOpen = ref(true)
+const paramsOpen = ref(true)
+const weightsOpen = ref(false)
+const subclusterOpen = ref(false)
+
+// Legend state
+const highlightedCelltype = ref(null)
+
+// Weights data
+const weightsData = ref([])
+const weightsLoading = ref(false)
+const weightsError = ref(null)
+
+// Subcluster state
+const subclusterCelltype1 = ref(null)
+const subclusterCelltype2 = ref(null)
+const subclusterLoading = ref(false)
+const subclusterError = ref(null)
+const subclusterUmapData = ref(null)
+const subclusterCanvasRef = ref(null)
+
+const panelStyle = computed(() => ({
+  right: `${panelX.value}px`,
+  top: `${panelY.value}px`,
+}))
+
+const legendItems = computed(() => {
+  if (!props.celltypes || props.celltypes.length === 0) return []
+  const colorScale = d3.scaleOrdinal(d3.schemeCategory10)
+  return props.celltypes.map((ct, i) => ({
+    celltype: ct,
+    color: colorScale(ct),
+  }))
+})
+
+const availableCelltypes = computed(() => {
+  // Use weights data celltypes or fallback to props celltypes
+  if (weightsData.value.length > 0) {
+    return weightsData.value.map(w => w.celltype)
+  }
+  return props.celltypes
+})
+
+const canGenerateSubcluster = computed(() => {
+  return subclusterCelltype1.value && subclusterCelltype2.value && subclusterCelltype1.value !== subclusterCelltype2.value
+})
+
+const formattedSpecies = computed(() => formatSpecies(props.taskDetail?.model_species))
+
+function formatDate(dateStr) {
+  if (!dateStr) return '-'
+  try {
+    return new Date(dateStr).toLocaleDateString('zh-CN')
+  } catch {
+    return dateStr
+  }
+}
+
+function toggleCollapse() {
+  isCollapsed.value = !isCollapsed.value
+}
+
+function toggleSection(name) {
+  switch (name) {
+    case 'legend': legendOpen.value = !legendOpen.value; break
+    case 'params': paramsOpen.value = !paramsOpen.value; break
+    case 'weights': weightsOpen.value = !weightsOpen.value; break
+    case 'subcluster': subclusterOpen.value = !subclusterOpen.value; break
+  }
+}
+
+function handleLegendClick(celltype) {
+  if (highlightedCelltype.value === celltype) {
+    highlightedCelltype.value = null
+  } else {
+    highlightedCelltype.value = celltype
+  }
+  emit('highlight-change', highlightedCelltype.value)
+}
+
+// Drag functionality
+function startDrag(e) {
+  if (isCollapsed.value) return
+  e.preventDefault()
+  isDragging.value = true
+
+  const clientX = e.touches ? e.touches[0].clientX : e.clientX
+  const clientY = e.touches ? e.touches[0].clientY : e.clientY
+
+  dragStartX.value = clientX
+  dragStartY.value = clientY
+  dragPanelStartX.value = panelX.value
+  dragPanelStartY.value = panelY.value
+
+  document.addEventListener('mousemove', onDrag)
+  document.addEventListener('mouseup', stopDrag)
+  document.addEventListener('touchmove', onDrag)
+  document.addEventListener('touchend', stopDrag)
+}
+
+function onDrag(e) {
+  if (!isDragging.value) return
+
+  const clientX = e.touches ? e.touches[0].clientX : e.clientX
+  const clientY = e.touches ? e.touches[0].clientY : e.clientY
+
+  const deltaX = clientX - dragStartX.value
+  const deltaY = clientY - dragStartY.value
+
+  panelX.value = Math.max(0, dragPanelStartX.value + deltaX)
+  panelY.value = Math.max(0, dragPanelStartY.value + deltaY)
+}
+
+function stopDrag() {
+  isDragging.value = false
+  document.removeEventListener('mousemove', onDrag)
+  document.removeEventListener('mouseup', stopDrag)
+  document.removeEventListener('touchmove', onDrag)
+  document.removeEventListener('touchend', stopDrag)
+}
+
+function fetchWeights() {
+  if (!props.taskId) return
+  weightsLoading.value = true
+  weightsError.value = null
+
+  apiClient.get(`/api/tasks/${props.taskId}/result/weights`)
+    .then(res => {
+      const data = res.data
+      // Sort by weight descending
+      weightsData.value = (data.weights || []).sort((a, b) => (b.weight || 0) - (a.weight || 0))
+    })
+    .catch(() => {
+      weightsError.value = '获取权重数据失败'
+    })
+    .finally(() => {
+      weightsLoading.value = false
+    })
+}
+
+function renderSubclusterUmap(data) {
+  const canvas = subclusterCanvasRef.value
+  if (!canvas || !data) return
+
+  const rect = canvas.getBoundingClientRect()
+  const dpr = window.devicePixelRatio || 1
+  canvas.width = Math.round(rect.width * dpr)
+  canvas.height = Math.round(150 * dpr)
+  canvas.style.width = rect.width + 'px'
+  canvas.style.height = '150px'
+
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return
+  ctx.scale(dpr, dpr)
+
+  const width = rect.width
+  const height = 150
+
+  ctx.clearRect(0, 0, width, height)
+
+  const { umap, celltypes } = data
+  if (!umap?.UMAP_1 || !umap.UMAP_2) return
+
+  const points = umap.UMAP_1.map((_, i) => ({
+    x: umap.UMAP_1[i],
+    y: umap.UMAP_2[i],
+    celltype: celltypes?.[i] || '',
+  }))
+
+  const xExtent = d3.extent(points, d => d.x)
+  const yExtent = d3.extent(points, d => d.y)
+  const xScale = d3.scaleLinear().domain(xExtent).range([10, width - 10])
+  const yScale = d3.scaleLinear().domain(yExtent).range([height - 10, 10])
+  const colorScale = d3.scaleOrdinal(d3.schemeCategory10)
+
+  points.forEach(p => {
+    ctx.beginPath()
+    ctx.arc(xScale(p.x), yScale(p.y), 2, 0, Math.PI * 2)
+    ctx.fillStyle = colorScale(p.celltype)
+    ctx.globalAlpha = 0.7
+    ctx.fill()
+  })
+  ctx.globalAlpha = 1
+}
+
+function generateSubcluster() {
+  if (!canGenerateSubcluster.value || !props.taskId) return
+
+  subclusterLoading.value = true
+  subclusterError.value = null
+  subclusterUmapData.value = null
+
+  apiClient.post(`/api/tasks/${props.taskId}/subcluster`, {
+    celltype1: subclusterCelltype1.value,
+    celltype2: subclusterCelltype2.value,
+  })
+    .then(res => {
+      subclusterUmapData.value = res.data
+      nextTick(() => renderSubclusterUmap(res.data))
+    })
+    .catch(() => {
+      subclusterError.value = '生成细分失败'
+    })
+    .finally(() => {
+      subclusterLoading.value = false
+    })
+}
+
+watch(weightsOpen, (open) => {
+  if (open && weightsData.value.length === 0) {
+    fetchWeights()
+  }
+})
+
+watch([() => props.taskId, () => props.taskDetail], () => {
+  weightsData.value = []
+  weightsError.value = null
+})
+
+onUnmounted(() => {
+  stopDrag()
+})
+</script>
+
+<style scoped>
+.floating-panel {
+  position: absolute;
+  width: 280px;
+  max-height: calc(100vh - 120px);
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+  z-index: 100;
+  overflow: hidden;
+  transition: width 0.3s;
+  user-select: none;
+  top: 16px;
+  right: 16px;
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  background: #1E3A5F;
+  color: #fff;
+  cursor: move;
+}
+
+.panel-title {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.panel-content {
+  max-height: calc(100vh - 180px);
+  overflow-y: auto;
+}
+
+.panel-section {
+  border-bottom: 1px solid #E2E8F0;
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  background: #F7FAFC;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  color: #1E3A5F;
+}
+
+.section-header:hover {
+  background: #EDF2F7;
+}
+
+.section-toggle {
+  font-size: 16px;
+  color: #718096;
+}
+
+.section-content {
+  padding: 10px 12px;
+}
+
+/* Legend styles */
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  cursor: pointer;
+  border-radius: 4px;
+  padding: 4px 6px;
+  transition: background 0.2s;
+}
+
+.legend-item:hover {
+  background: #EDF2F7;
+}
+
+.legend-item.active {
+  background: #E2E8F0;
+}
+
+.legend-color {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.legend-label {
+  font-size: 12px;
+  color: #4A5568;
+}
+
+/* Parameter styles */
+.param-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 0;
+  font-size: 12px;
+}
+
+.param-label {
+  color: #718096;
+}
+
+.param-value {
+  color: #1E3A5F;
+  font-weight: 500;
+}
+
+/* Subcluster styles */
+.subcluster-controls {
+  padding-bottom: 8px;
+}
+
+.subcluster-umap {
+  width: 100%;
+  height: 150px;
+  border: 1px solid #E2E8F0;
+  border-radius: 4px;
+  margin-top: 8px;
+}
+
+.empty-text,
+.error-text {
+  font-size: 12px;
+  color: #A0AEC0;
+  text-align: center;
+  padding: 8px 0;
+}
+
+.error-text {
+  color: #E53E3E;
+}
+</style>

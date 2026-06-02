@@ -2,16 +2,39 @@
   <el-header>
     <div class="header-content">
       <div class="header-left">
-        <el-button v-if="showBack" text @click="goBack" class="back-btn" data-testid="back-btn">← 返回</el-button>
+        <el-button
+          v-if="showBack"
+          text
+          class="back-btn"
+          data-testid="back-btn"
+          @click="goBack"
+        >
+          ← 返回
+        </el-button>
         <h1>Xenologous Evidence-based Network Resolver</h1>
       </div>
       <div class="user-area">
         <template v-if="isLoggedIn">
-          <span class="user-email" data-testid="user-email">{{ currentUser.email }}</span>
-          <button class="logout-btn" data-testid="logout-btn" @click="emit('logout')">登出</button>
+          <span
+            class="user-email"
+            data-testid="user-email"
+          >{{ currentUser.email }}</span>
+          <button
+            class="logout-btn"
+            data-testid="logout-btn"
+            @click="emit('logout')"
+          >
+            登出
+          </button>
         </template>
         <template v-else>
-          <button class="login-btn" data-testid="login-trigger" @click="emit('login-click')">登录</button>
+          <button
+            class="login-btn"
+            data-testid="login-trigger"
+            @click="emit('login-click')"
+          >
+            登录
+          </button>
         </template>
       </div>
     </div>

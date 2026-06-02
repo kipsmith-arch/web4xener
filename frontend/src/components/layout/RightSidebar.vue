@@ -1,5 +1,8 @@
 <template>
-  <div class="right-sidebar" data-testid="right-sidebar">
+  <div
+    class="right-sidebar"
+    data-testid="right-sidebar"
+  >
     <TaskForm
       v-if="!selectedTask"
       :is-logged-in="isLoggedIn"

@@ -58,6 +58,8 @@ async function mountWithTaskId(taskId, overrides = {}) {
         },
         'el-option': { template: '<div class="el-option"><slot /></div>' },
         'el-empty': { template: '<div class="el-empty">{{ $attrs.description }}<slot /></div>' },
+        'el-table': true,
+        'el-table-column': true,
         UmapCanvas: { template: '<div class="umap-canvas-stub" />' },
         ViewSwitcher: { template: '<div class="view-switcher-stub" />' },
       },
@@ -82,6 +84,9 @@ describe('ResultPage - Story 14.1/14.5', () => {
   })
 
   describe('loading state', () => {
+    beforeEach(() => {
+      vi.resetModules()
+    })
     test('should show loading indicator while fetching', () => {
       // Keep the promise pending so loading stays true
       mockGet.mockReturnValue(new Promise(() => {}))
@@ -106,6 +111,9 @@ describe('ResultPage - Story 14.1/14.5', () => {
   })
 
   describe('error state', () => {
+    beforeEach(() => {
+      vi.resetModules()
+    })
     test('should show error state when API call fails', async () => {
       mockGet.mockRejectedValue(new Error('Network error'))
       const wrapper = await mountWithTaskId('task-001')

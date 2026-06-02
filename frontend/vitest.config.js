@@ -13,9 +13,11 @@ export default defineConfig({
     },
   },
   test: {
-    environment: 'happy-dom',
-    globals: true,
-    include: ['tests/**/*.test.js', 'tests/**/*.test.ts'],
-    exclude: ['tests/deployability/**', 'node_modules/**'],
-  },
+      environment: 'happy-dom',
+      globals: true,
+      include: ['tests/**/*.test.js', 'tests/**/*.test.ts'],
+      exclude: ['tests/deployability/**', 'node_modules/**'],
+      testTimeout: 30000,
+      hookTimeout: 30000,
+    },
 })

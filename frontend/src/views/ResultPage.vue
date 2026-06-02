@@ -1,12 +1,27 @@
 <template>
-  <div class="result-page" data-testid="result-page">
-    <div v-if="loading" v-loading="loading" class="result-page-loading">
+  <div
+    class="result-page"
+    data-testid="result-page"
+  >
+    <div
+      v-if="loading"
+      v-loading="loading"
+      class="result-page-loading"
+    >
       <span>加载中...</span>
     </div>
 
-    <div v-else-if="error" class="result-page-error">
+    <div
+      v-else-if="error"
+      class="result-page-error"
+    >
       <el-empty description="任务未找到">
-        <el-button type="primary" @click="router.push('/')">返回主页</el-button>
+        <el-button
+          type="primary"
+          @click="router.push('/')"
+        >
+          返回主页
+        </el-button>
       </el-empty>
     </div>
 
@@ -55,25 +70,50 @@
 
       <!-- Main Display Area -->
       <div class="result-main">
-        <transition name="fade" mode="out-in">
+        <transition
+          name="fade"
+          mode="out-in"
+        >
           <UmapCanvas
             v-if="currentView === 'umap'"
             key="umap"
             :task-id="taskId"
+            :umap-data="umapData"
             :filter-cluster="selectedCluster"
             class="view-pane"
           />
-          <div v-else-if="currentView === 'graph'" key="graph" class="view-pane view-pane-empty">
+          <div
+            v-else-if="currentView === 'graph'"
+            key="graph"
+            class="view-pane view-pane-empty"
+          >
             <el-empty description="关系图视图将在后续迭代中实现" />
           </div>
-          <div v-else key="table" class="view-pane view-pane-empty">
-            <el-empty description="证据表视图将在后续迭代中实现" />
+          <div
+            v-else-if="currentView === 'table'"
+            key="table"
+            class="view-pane"
+          >
+            <EvidenceTable
+              v-if="currentView === 'table'"
+              :task-id="taskId"
+              :filter-cluster="selectedCluster"
+              :evidence-data="evidenceData"
+              @celltype-click="handleCelltypeClick"
+            />
           </div>
         </transition>
 
         <ViewSwitcher
           :active-view="currentView"
           @view-change="currentView = $event"
+        />
+
+        <FloatingPanel
+          :task-id="taskId"
+          :task-detail="taskDetail"
+          :celltypes="celltypes"
+          @highlight-change="handleHighlightChange"
         />
       </div>
     </template>
@@ -83,8 +123,10 @@
 <script setup>
 import { ref, computed, watch, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import axios from 'axios'
+import { apiClient } from '@/api/tasks'
 import UmapCanvas from '@/components/result/UmapCanvas.vue'
+import EvidenceTable from '@/components/result/EvidenceTable.vue'
+import FloatingPanel from '@/components/result/FloatingPanel.vue'
 import ViewSwitcher from '@/components/common/ViewSwitcher.vue'
 
 const props = defineProps({
@@ -109,6 +151,13 @@ const clusterError = ref(null)
 // View switching
 const currentView = ref('umap')
 
+// Celltypes from UMAP data (for floating panel legend)
+const celltypes = ref([])
+
+// UMAP and Evidence data (fetched once at parent level to avoid redundant fetches on view switch)
+const umapData = ref([])
+const evidenceData = ref(null)
+
 function goBack() {
   router.replace({ path: '/', query: { selectTask: props.taskId } })
 }
@@ -119,6 +168,16 @@ function handleDownload() {
   a.target = '_blank'
   a.rel = 'noopener noreferrer'
   a.click()
+}
+
+function handleCelltypeClick(celltype) {
+  console.log('Celltype clicked:', celltype)
+  // Future: trigger floating panel to show weights for this celltype
+}
+
+function handleHighlightChange(celltype) {
+  console.log('Highlight changed:', celltype)
+  // Future: communicate to UmapCanvas to highlight points
 }
 
 // Cluster selector state machine
@@ -135,7 +194,7 @@ const clusterPlaceholder = computed(() => {
 
 async function fetchTaskDetail() {
   try {
-    const res = await axios.get(`/api/tasks/${props.taskId}`)
+    const res = await apiClient.get(`/api/tasks/${props.taskId}`)
     taskDetail.value = res.data
   } catch (err) {
     console.error('Failed to load task detail:', err)
@@ -147,7 +206,7 @@ async function fetchClusters() {
   loadingClusters.value = true
   clusterError.value = null
   try {
-    const res = await axios.get(`/api/tasks/${props.taskId}/result/clusters`)
+    const res = await apiClient.get(`/api/tasks/${props.taskId}/result/clusters`)
     const clusterList = res.data?.clusters || []
     clusters.value = clusterList
     if (clusterList.length > 0) {
@@ -163,8 +222,42 @@ async function fetchClusters() {
   }
 }
 
+async function fetchViewData() {
+  // Fetch UMAP data once (for both UmapCanvas and FloatingPanel)
+  try {
+    const res = await apiClient.get(`/api/tasks/${props.taskId}/result/umap`)
+    const data = res.data
+    // Preprocess into points format for UmapCanvas
+    if (data?.umap?.UMAP_1 && data?.umap?.UMAP_2) {
+      const len = data.umap.UMAP_1.length
+      if (data.umap.UMAP_2.length === len) {
+        umapData.value = data.umap.UMAP_1.map((_, i) => ({
+          UMAP_1: data.umap.UMAP_1[i],
+          UMAP_2: data.umap.UMAP_2[i],
+          cluster: data.clusters?.[i] ?? '',
+          celltype: data.celltypes?.[i] ?? '',
+        }))
+      }
+    }
+    // Extract celltypes for floating panel legend
+    if (data?.celltypes) {
+      celltypes.value = [...new Set(data.celltypes.filter(Boolean))]
+    }
+  } catch (err) {
+    console.error('Failed to load UMAP data:', err)
+  }
+
+  // Fetch evidence graph data once (for EvidenceTable)
+  try {
+    const res = await apiClient.get(`/api/tasks/${props.taskId}/result/gene-graph`)
+    evidenceData.value = res.data
+  } catch (err) {
+    console.error('Failed to load evidence data:', err)
+  }
+}
+
 async function loadPageData() {
-  await Promise.all([fetchTaskDetail(), fetchClusters()])
+  await Promise.all([fetchTaskDetail(), fetchClusters(), fetchViewData()])
   loading.value = false
 }
 

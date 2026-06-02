@@ -21,8 +21,11 @@ async function mockTaskListWithUmap(page, tasks, umapData) {
   await page.route(
     url => url.pathname.startsWith('/api/tasks'),
     async (route) => {
-      if (route.request().url().includes('/result/umap')) {
+      const urlStr = route.request().url()
+      if (urlStr.includes('/result/umap')) {
         await route.fulfill({ json: umapData });
+      } else if (urlStr.includes('/result/clusters')) {
+        await route.fulfill({ json: { clusters: [] } });
       } else {
         await route.fulfill({ json: { tasks } });
       }

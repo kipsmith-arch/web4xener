@@ -28,20 +28,41 @@ watch(isAdmin, (val) => {
 </script>
 
 <template>
-  <div class="admin-page" data-testid="admin-page">
-    <h2 class="admin-title">管理后台</h2>
+  <div
+    class="admin-page"
+    data-testid="admin-page"
+  >
+    <h2 class="admin-title">
+      管理后台
+    </h2>
     <div class="admin-cards">
-      <el-card v-for="card in adminCards" :key="card.title" class="admin-card" :data-testid="card.testid">
+      <el-card
+        v-for="card in adminCards"
+        :key="card.title"
+        class="admin-card"
+        :data-testid="card.testid"
+      >
         <template #header>
           <div class="admin-card-header">
-            <el-icon :size="24"><component :is="card.icon" /></el-icon>
+            <el-icon :size="24">
+              <component :is="card.icon" />
+            </el-icon>
             <span>{{ card.title }}</span>
           </div>
         </template>
-        <p class="admin-card-placeholder">具体管理功能将在后续迭代中实现</p>
+        <p class="admin-card-placeholder">
+          具体管理功能将在后续迭代中实现
+        </p>
       </el-card>
     </div>
-    <el-button class="back-btn" text data-testid="back-btn" @click="router.push('/')">← 返回主页</el-button>
+    <el-button
+      class="back-btn"
+      text
+      data-testid="back-btn"
+      @click="router.push('/')"
+    >
+      ← 返回主页
+    </el-button>
   </div>
 </template>
 

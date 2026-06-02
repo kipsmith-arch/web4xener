@@ -18,7 +18,7 @@ test.describe('Task visibility (Epic 12 / Phase 2)', () => {
 
   test('@smoke should display task list after login', async ({ page, auth }) => {
     await auth.loginViaEmail('e2e-visibility-1@xener.dev');
-    await expect(page.getByTestId('task-cards')).toBeVisible();
+    await expect(page.getByTestId('left-sidebar')).toBeVisible();
   });
 
   test('@regression should toggle task visibility from public to private', async ({ page, auth }) => {

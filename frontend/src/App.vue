@@ -1,18 +1,11 @@
 <template>
   <div id="app">
-    <NavHeader v-if="!$route.meta.hideNavHeader" @login-click="showLoginModal = true" @logout="handleLogout" />
+    <NavHeader
+      v-if="!$route.meta.hideNavHeader"
+      @login-click="showLoginModal = true"
+      @logout="handleLogout"
+    />
     <router-view :key="routerViewKey" />
-
-    <TaskSubmitModal
-      v-model:visible="showTaskModal"
-      :is-logged-in="isLoggedIn"
-      @submit="handleTaskSubmit"
-    />
-
-    <ResultDisplayModal
-      v-model:visible="showResultModal"
-      :task-info="currentTaskInfo"
-    />
 
     <LoginModal
       v-model:visible="showLoginModal"
@@ -22,32 +15,21 @@
 </template>
 
 <script setup>
-import { ref, provide } from 'vue'
+import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuth } from '@/composables/useAuth'
 import NavHeader from '@/components/layout/NavHeader.vue'
-import TaskSubmitModal from '@/components/TaskSubmitModal.vue'
-import ResultDisplayModal from '@/components/ResultDisplayModal.vue'
 import LoginModal from '@/components/LoginModal.vue'
 
-const showTaskModal = ref(false)
-const showResultModal = ref(false)
 const showLoginModal = ref(false)
-const currentTaskInfo = ref({})
 const routerViewKey = ref(0)
 
-provide('resultDisplay', { showResultModal, currentTaskInfo })
-
-const { currentUser, isLoggedIn, logout, clearCachedTasks } = useAuth()
+const { logout, clearCachedTasks } = useAuth()
 const router = useRouter()
-
-function handleTaskSubmit() {
-  routerViewKey.value++
-}
 
 function handleLoginSuccess(user) {
   clearCachedTasks()
-  if (user.is_admin) {
+  if (typeof user.is_admin === 'boolean' && user.is_admin) {
     router.push('/admin')
   } else {
     routerViewKey.value++
@@ -55,9 +37,14 @@ function handleLoginSuccess(user) {
 }
 
 async function handleLogout() {
-  await logout()
-  clearCachedTasks()
-  router.push('/')
+  try {
+    await logout()
+    clearCachedTasks()
+    router.push('/')
+  } catch (err) {
+    console.error('Logout failed:', err)
+    router.push('/')
+  }
 }
 </script>
 

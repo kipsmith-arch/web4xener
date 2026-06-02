@@ -15,7 +15,7 @@ test.describe('Router convergence (Epic 14)', () => {
     // "返回主页" button should navigate back to /
     await page.getByTestId('back-btn').click();
     await page.waitForURL('/');
-    await expect(page.getByTestId('task-cards')).toBeVisible();
+    await expect(page.getByTestId('left-sidebar')).toBeVisible();
   });
 
   // ============================================================
@@ -78,8 +78,8 @@ test.describe('Router convergence (Epic 14)', () => {
     await page.goto(`/result/${taskId}`);
     // Task label should be rendered on the page
     await expect(page.getByText('Result Test Task')).toBeVisible();
-    // Back button must exist on ResultPage (NEW selector)
-    await expect(page.getByTestId('back-btn')).toBeVisible();
+    // Back button must exist on ResultPage
+    await expect(page.getByTestId('navbar-back-btn')).toBeVisible();
   });
 
   // ============================================================
@@ -94,12 +94,12 @@ test.describe('Router convergence (Epic 14)', () => {
     });
 
     await page.goto(`/result/${taskId}`);
-    await expect(page.getByTestId('back-btn')).toBeVisible();
+    await expect(page.getByTestId('navbar-back-btn')).toBeVisible();
 
     // Click back button and verify navigation to /
-    await page.getByTestId('back-btn').click();
+    await page.getByTestId('navbar-back-btn').click();
     await page.waitForURL('/');
-    await expect(page.getByTestId('task-cards')).toBeVisible();
+    await expect(page.getByTestId('left-sidebar')).toBeVisible();
   });
 
   // ============================================================

@@ -1,6 +1,12 @@
 <template>
-  <div ref="containerRef" class="gene-celltype-graph">
-    <svg ref="svgRef" class="graph-svg"></svg>
+  <div
+    ref="containerRef"
+    class="gene-celltype-graph"
+  >
+    <svg
+      ref="svgRef"
+      class="graph-svg"
+    />
   </div>
 </template>
 

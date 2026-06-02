@@ -1,8 +1,16 @@
 <template>
-  <div class="task-detail" data-testid="task-detail">
-    <h3 class="detail-title">任务详情</h3>
+  <div
+    class="task-detail"
+    data-testid="task-detail"
+  >
+    <h3 class="detail-title">
+      任务详情
+    </h3>
 
-    <div v-if="!task" class="detail-empty">
+    <div
+      v-if="!task"
+      class="detail-empty"
+    >
       <p>未选择任务</p>
     </div>
 
@@ -28,7 +36,10 @@
 
       <div class="detail-section status-section">
         <div class="status-row">
-          <span class="status-dot" :style="{ backgroundColor: getStatusDotColor(task.status) }"></span>
+          <span
+            class="status-dot"
+            :style="{ backgroundColor: getStatusDotColor(task.status) }"
+          />
           <span :class="'status-text status-' + task.status">{{ getStatusText(task.status) }}</span>
         </div>
         <el-progress
@@ -37,8 +48,18 @@
           :status="getProgressStatus(task.status)"
           :stroke-width="6"
         />
-        <p v-if="task.step_name" class="step-text">{{ task.step_name }}</p>
-        <p v-if="task.error_msg" class="error-text">{{ task.error_msg }}</p>
+        <p
+          v-if="task.step_name"
+          class="step-text"
+        >
+          {{ task.step_name }}
+        </p>
+        <p
+          v-if="task.error_msg"
+          class="error-text"
+        >
+          {{ task.error_msg }}
+        </p>
       </div>
 
       <div class="detail-section actions-section">
@@ -46,13 +67,16 @@
           v-if="task.status === 'finished'"
           type="primary"
           class="browse-btn"
-          @click="handleBrowse"
           data-testid="browse-result-btn"
+          @click="handleBrowse"
         >
           浏览结果
         </el-button>
 
-        <div v-if="task.status === 'finished'" class="download-buttons">
+        <div
+          v-if="task.status === 'finished'"
+          class="download-buttons"
+        >
           <el-button @click="downloadFile('xener_result.zip')">
             下载 xener_result.zip
           </el-button>
@@ -62,7 +86,10 @@
         </div>
       </div>
 
-      <div v-if="isTaskOwner(task)" class="detail-section visibility-section">
+      <div
+        v-if="isTaskOwner(task)"
+        class="detail-section visibility-section"
+      >
         <div class="visibility-toggle">
           <span class="visibility-label">可见性:</span>
           <el-switch
@@ -72,9 +99,13 @@
             active-color="#1E3A5F"
             inactive-color="#CBD5E0"
             :loading="toggleLoading?.[task.task_id]"
+            data-testid="visibility-switch"
             @change="handleVisibilityChange"
           />
-          <span class="visibility-text">
+          <span
+            class="visibility-text"
+            data-testid="visibility-tag"
+          >
             {{ task.visibility === 'private' ? '私有' : '公开' }}
           </span>
         </div>

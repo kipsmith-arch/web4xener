@@ -15,7 +15,7 @@ test.describe('Task management', () => {
 
   test('@smoke should display task list on main page after login', async ({ page, auth }) => {
     await auth.loginViaEmail('e2e-tasks-1@xener.dev');
-    await expect(page.getByTestId('task-cards')).toBeVisible();
+    await expect(page.getByTestId('left-sidebar')).toBeVisible();
   });
 
   test('should show inline TaskForm when submit button clicked', async ({ page, auth }) => {

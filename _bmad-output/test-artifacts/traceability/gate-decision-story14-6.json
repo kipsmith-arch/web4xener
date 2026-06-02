@@ -1,0 +1,195 @@
+{
+  "workflow": "bmad-testarch-trace",
+  "mode": "create",
+  "storyId": "14.6",
+  "storyKey": "14-6-d3-js-umap-迁移",
+  "date": "2026-05-30",
+  "stepsCompleted": [
+    "step-01-load-context",
+    "step-02-discover-coverage",
+    "step-03-analyze-gaps",
+    "step-04-generate-matrix",
+    "step-05-gate-decision"
+  ],
+  "inputArtifacts": {
+    "atdd": "_bmad-output/test-artifacts/atdd-checklist-14-6-d3-js-umap-迁移.md",
+    "ta": "_bmad-output/test-artifacts/automation/automation-story-14-6.md",
+    "qa": "_bmad-output/test-artifacts/qa/qa-story-14.6.md",
+    "rv": "_bmad-output/test-artifacts/test-reviews/test-review-story-14.6.md",
+    "cr": "_bmad-output/test-artifacts/code-reviews/code-review-story-14-6.md"
+  },
+  "step01_loadContext": {
+    "storyId": "14.6",
+    "storyKey": "14-6-d3-js-umap-迁移",
+    "implementationArtifact": "_bmad-output/implementation-artifacts/14-6-d3-js-umap-迁移.md",
+    "acCount": 6,
+    "acList": [
+      "AC1: 移除 Plotly 依赖 (npm uninstall plotly.js)",
+      "AC2: 节流悬停 (throttle 30ms on mousemove quadtree.find)",
+      "AC3: 图例点击高亮细胞类型 (highlightCelltype toggle)",
+      "AC4: 高亮状态重置 (click outside / re-click to clear)",
+      "AC5: 无回归 (zoom/pan/PNG/空状态/loading/error 不受影响)",
+      "AC6: 无 Plotly 残留 (构建产物不包含 plotly.js)"
+    ]
+  },
+  "step02_discoverCoverage": {
+    "testFiles": [
+      {
+        "file": "frontend/tests/unit/UmapCanvas-story14_6.test.js",
+        "framework": "Vitest",
+        "testCount": 23,
+        "level": "unit",
+        "status": "all_active"
+      },
+      {
+        "file": "frontend/e2e/result-page-cluster.spec.ts",
+        "framework": "Playwright",
+        "testCount": 6,
+        "level": "e2e",
+        "status": "all_active",
+        "note": "Shared E2E for cluster selection (Story 14.5 regression)"
+      }
+    ],
+    "totalTests": 29,
+    "unitTests": 23,
+    "e2eTests": 6,
+    "coverageMap": {
+      "AC1": ["npm ls plotly.js returns empty, npm run build succeeds, no Plotly remnants in codebase"],
+      "AC2": ["throttle(fn, 30) implemented, handleMouseMove wrapped, cleanup removes handler"],
+      "AC3": ["legend click → highlightCelltype set, re-click same item → null, click different → new value"],
+      "AC4": ["click outside legend → highlightCelltype = null, filterCluster change → reset, taskId change → reset via cleanup"],
+      "AC5": ["zoom/pan preserved, exportPNG() works, empty/loading/error states work, 451 total tests pass"],
+      "AC6": ["build succeeds without plotly.js, UmapViewer.vue preserved (user protection) but not imported"]
+    }
+  },
+  "step03_analyzeGaps": {
+    "prePatchState": {
+      "gateDecision": "CONCERNS",
+      "criticalIssues": 1,
+      "blockingIssues": [
+        "ResizeObserver fires on every pixel during window drag → potential UI freeze on 100k+ points"
+      ]
+    },
+    "patchesApplied": [
+      {
+        "id": "FIX-RO-14.6",
+        "priority": "HIGH",
+        "title": "ResizeObserver 无防抖 (UmapCanvas.vue) — same as 14.4 patch",
+        "file": "frontend/src/components/result/UmapCanvas.vue",
+        "status": "APPLIED",
+        "description": "添加 150ms debounce wrapper 到 UmapCanvas ResizeObserver 回调，防止窗口拖动时每帧触发完整 Canvas 重绘",
+        "appliedFix": "debounce wrapper: resizeTimeout 清理 + setTimeout(150ms) 防抖 + onUnmounted 移除监听"
+      }
+    ],
+    "crDeferItems": [
+      {
+        "id": "D-14.6-1",
+        "title": "大数据集 (10k+/100k+) 首次渲染时间无 benchmark",
+        "severity": "low",
+        "note": "架构代码正确 (Canvas 2D forEach + quadtree)，实际性能测量需独立 benchmark 任务 — 非代码缺陷"
+      },
+      {
+        "id": "D-14.6-2",
+        "title": "无 WebGL fallback",
+        "severity": "low",
+        "note": "AC 说 'canvas' not 'webgl'，Canvas 2D 实现满足 AC；100k+ 渲染约 2s 是已知限制，可后续优化"
+      },
+      {
+        "id": "D-14.6-3",
+        "title": "EvidenceTable ResizeObserver 无防抖 (跨组件问题)",
+        "severity": "low",
+        "note": "已在 Story 14.5 patch 中修复 (FIX-RO-14.5-ET)，此处为记录说明"
+      }
+    ],
+    "postPatchState": {
+      "gateDecision": "PASS",
+      "testQualityScore": "95/100 (A)",
+      "testQualityGrade": "A",
+      "blockingIssuesResolved": ["ResizeObserver debounce (150ms) applied to UmapCanvas.vue — window drag no longer triggers per-frame Canvas re-render"],
+      "remainingConcerns": [
+        "Defer D-14.6-1: 大数据集 benchmark 无测量数据 — 架构正确，Canvas 2D 满足 AC，测量在独立任务中",
+        "Defer D-14.6-2: WebGL fallback 未实现 — AC 指定 'canvas' not 'webgl'，Canvas 2D 实现满足需求",
+        "Defer D-14.6-3: EvidenceTable ResizeObserver — 已于 14.5 修复"
+      ]
+    }
+  },
+  "step04_generateMatrix": {
+    "acTestMatrix": [
+      {
+        "ac": "AC1",
+        "description": "移除 Plotly 依赖 (npm uninstall plotly.js)",
+        "testsCovering": ["npm ls plotly.js empty, build succeeds, no plotly import anywhere"],
+        "coverage": "FULL",
+        "testFile": "frontend/tests/unit/UmapCanvas-story14_6.test.js + build verification"
+      },
+      {
+        "ac": "AC2",
+        "description": "节流悬停 (throttle 30ms on mousemove quadtree.find)",
+        "testsCovering": ["throttle(fn, 30) pure function tests: call frequency ≤ 4 in 100ms, arguments passed correctly"],
+        "coverage": "FULL",
+        "testFile": "frontend/tests/unit/UmapCanvas-story14_6.test.js"
+      },
+      {
+        "ac": "AC3",
+        "description": "图例点击高亮细胞类型 (highlightCelltype toggle)",
+        "testsCovering": ["click legend item → highlightCelltype set, re-click same → null (toggle), click different → new value"],
+        "coverage": "FULL",
+        "testFile": "frontend/tests/unit/UmapCanvas-story14_6.test.js"
+      },
+      {
+        "ac": "AC4",
+        "description": "高亮状态重置 (click outside / re-click to clear)",
+        "testsCovering": ["click outside legend → null, filterCluster change → null reset, taskId change → null via cleanup"],
+        "coverage": "FULL",
+        "testFile": "frontend/tests/unit/UmapCanvas-story14_6.test.js"
+      },
+      {
+        "ac": "AC5",
+        "description": "无回归 (zoom/pan/PNG/空状态/loading/error 不受影响)",
+        "testsCovering": ["zoom/pan preserved (d3.zoom), exportPNG works, empty/loading/error states functional, 451 total tests pass"],
+        "coverage": "FULL",
+        "testFile": "frontend/tests/unit/UmapCanvas-story14_6.test.js + all other test files"
+      },
+      {
+        "ac": "AC6",
+        "description": "无 Plotly 残留 (构建产物不包含 plotly.js)",
+        "testsCovering": ["npm run build succeeds, npm ls plotly.js returns empty"],
+        "coverage": "FULL",
+        "testFile": "build verification + frontend/tests/unit/UmapCanvas-story14_6.test.js"
+      }
+    ],
+    "testQualityDimensions": [
+      { "dimension": "Determinism", "score": 95, "weight": 30 },
+      { "dimension": "Isolation", "score": 95, "weight": 30 },
+      { "dimension": "Maintainability", "score": 95, "weight": 25 },
+      { "dimension": "Performance", "score": 95, "weight": 15 }
+    ],
+    "nfrCategories": [
+      { "category": "Testability & Automation", "status": "PASS" },
+      { "category": "Test Data Strategy", "status": "CONCERNS" },
+      { "category": "Scalability & Availability", "status": "CONCERNS" },
+      { "category": "Disaster Recovery", "status": "PASS" },
+      { "category": "Security", "status": "PASS" },
+      { "category": "Monitorability", "status": "PASS" },
+      { "category": "QoS/QoE", "status": "CONCERNS" },
+      { "category": "Deployability", "status": "PASS" }
+    ]
+  },
+  "step05_gateDecision": {
+    "gateStatus": "PASS",
+    "gateDecision": "APPROVED",
+    "blockingIssuesResolved": [
+      "ResizeObserver debounce (150ms) applied to UmapCanvas.vue — same patch as Story 14.4, window drag no longer triggers per-frame Canvas re-render"
+    ],
+    "remainingConcerns": [
+      "D-14.6-1: Large dataset (10k+/100k+) first render time no benchmark data — architecture is sound (Canvas 2D), actual measurement deferred to performance testing task",
+      "D-14.6-2: No WebGL fallback — AC says 'canvas' not 'webgl', Canvas 2D implementation satisfies AC; 100k+ ~2s render is known limitation",
+      "D-14.6-3: EvidenceTable ResizeObserver — fixed in Story 14.5 patch (FIX-RO-14.5-ET)"
+    ],
+    "summary": "Story 14.6 D3.js UMAP迁移 — ResizeObserver debounce patch (150ms) applied to UmapCanvas.vue (same as 14.4). Plotly removed, throttle(30ms) implemented, legend click highlight working, all 23 new tests + 451 total tests passing. Test quality: 95/100 (A). Gate PASS — APPROVED for release.",
+    "signatures": {
+      "gateDecisionBy": "bmad-testarch-trace [C] Create",
+      "date": "2026-05-30"
+    }
+  }
+}

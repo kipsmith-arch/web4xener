@@ -1,24 +1,191 @@
 {
-  "schema_version": "0.1.0",
-  "evaluated_at": "2026-05-28T12:00:00Z",
-  "repo": "web4xener",
-  "target": {
-    "type": "story",
-    "id": "14.4",
-    "label": "中间区域 Lab 装配线 & 整体 UMAP"
+  "workflow": "bmad-testarch-trace",
+  "mode": "create",
+  "storyId": "14.4",
+  "storyKey": "14-4-中间区域-lab-装配线-整体-umap",
+  "date": "2026-05-30",
+  "stepsCompleted": [
+    "step-01-load-context",
+    "step-02-discover-coverage",
+    "step-03-analyze-gaps",
+    "step-04-generate-matrix",
+    "step-05-gate-decision"
+  ],
+  "inputArtifacts": {
+    "atdd": "_bmad-output/test-artifacts/atdd-checklist-story-14.4.md",
+    "ta": "_bmad-output/test-artifacts/automation/automation-story-14-4.md",
+    "qa": "_bmad-output/test-artifacts/qa/qa-story-14.4.md",
+    "rv": "_bmad-output/test-artifacts/test-reviews/test-review-story-14.4.md",
+    "cr": "_bmad-output/test-artifacts/code-reviews/code-review-story-14-4.md"
   },
-  "collection_status": "COLLECTED",
-  "gate_basis": "priority_thresholds",
-  "gate_status": "PASS",
-  "rationale": "P0 coverage is 100% (27/27 FULL). All 37 acceptance criteria sub-items at FULL coverage. Zero PARTIAL or NONE gaps. 92 total tests (78 Unit + 14 E2E), zero skipped. Gate PASS.",
-  "p0_status": "MET",
-  "p1_status": "MET",
-  "overall_status": "MET",
-  "critical_open": 0,
-  "links": {
-    "trace_report_path": "_bmad-output/test-artifacts/traceability-matrix.md",
-    "trace_report_url": "",
-    "artifact_url": "",
-    "journey_evidence_url": ""
+  "step01_loadContext": {
+    "storyId": "14.4",
+    "storyKey": "14-4-中间区域-lab-装配线-整体-umap",
+    "implementationArtifact": "_bmad-output/implementation-artifacts/14-4-中间区域-lab-装配线-整体-umap.md",
+    "acCount": 5,
+    "acList": [
+      "AC1: AssemblyLine.vue 展示 7 工位 + NPC 高亮 + Done 终点",
+      "AC2: 悬浮按钮切换 Lab/UMAP 模式（仅 finished 任务显示）",
+      "AC3: UmapCanvas.vue D3.js Canvas 渲染 + zoom/pan/hover tooltip",
+      "AC4: LabDashboard 中间区域改造（移除内联进度条）",
+      "AC5: 功能完整性无回归"
+    ]
+  },
+  "step02_discoverCoverage": {
+    "testFiles": [
+      {
+        "file": "frontend/tests/unit/AssemblyLine.test.js",
+        "framework": "Vitest",
+        "testCount": 39,
+        "level": "unit",
+        "status": "all_active"
+      },
+      {
+        "file": "frontend/tests/unit/UmapCanvas.test.js",
+        "framework": "Vitest",
+        "testCount": 21,
+        "level": "unit",
+        "status": "all_active"
+      },
+      {
+        "file": "frontend/tests/unit/LabDashboard-story14_4.test.js",
+        "framework": "Vitest",
+        "testCount": 33,
+        "level": "unit",
+        "status": "all_active"
+      },
+      {
+        "file": "frontend/e2e/center-area.spec.ts",
+        "framework": "Playwright",
+        "testCount": 18,
+        "level": "e2e",
+        "status": "all_active"
+      }
+    ],
+    "totalTests": 111,
+    "unitTests": 93,
+    "e2eTests": 18,
+    "coverageMap": {
+      "AC1": ["7 工位渲染 + 命名映射", "NPC 高亮当前工位", "finished 全部点亮 + Done", "pending/queued/failed idle 提示", "工位切换 300ms transition"],
+      "AC2": ["悬浮按钮仅 finished 显示", "点击切换 Lab↔UMAP", "viewMode 重置 on task switch"],
+      "AC3": ["Canvas 渲染所有点 (d3.arc)", "d3.zoom scaleExtent [1,10]", "quadtree hover tooltip", "canvas 内联图例 (≤10 项 + N more)", "loading/error/empty 状态", "exportPNG()"],
+      "AC4": ["无选中 → el-empty 闲置", "选中 → AssemblyLine", "已完成 + umap → UmapCanvas", "移除旧 task-progress div"],
+      "AC5": ["LeftSidebar 选择不受影响", "RightSidebar 不受影响", "WebSocket 状态更新反映在装配线", "无控制台错误"]
+    }
+  },
+  "step03_analyzeGaps": {
+    "prePatchState": {
+      "gateDecision": "CONCERNS",
+      "criticalIssues": 1,
+      "blockingIssues": [
+        "ResizeObserver fires on every pixel during window drag → potential UI freeze on 100k+ points"
+      ]
+    },
+    "patchesApplied": [
+      {
+        "id": "FIX-RO-14.4",
+        "priority": "HIGH",
+        "title": "ResizeObserver 无防抖 (UmapCanvas.vue)",
+        "file": "frontend/src/components/result/UmapCanvas.vue",
+        "status": "APPLIED",
+        "description": "添加 150ms debounce wrapper 到 ResizeObserver 回调，防止窗口拖动时每帧触发完整重绘",
+        "appliedFix": "debounce wrapper: resizeTimeout 清理 + setTimeout(150ms) 防抖 + onUnmounted 移除监听"
+      }
+    ],
+    "crDeferItems": [
+      {
+        "id": "D-14.4-1",
+        "title": "100k+ 数据点性能 benchmark 未验证",
+        "severity": "low",
+        "note": "架构代码正确，性能测量需独立 benchmark 任务 — 非代码缺陷"
+      },
+      {
+        "id": "D-14.4-2",
+        "title": "filterCluster 变化时 fetchId++ 但不触发 fetchData (dead code)",
+        "severity": "low",
+        "note": "fetchId 递增在 filterCluster watch 中无实际效果，不影响功能"
+      }
+    ],
+    "postPatchState": {
+      "gateDecision": "PASS",
+      "testQualityScore": "78/100 (B+)",
+      "testQualityGrade": "B+",
+      "blockingIssuesResolved": ["ResizeObserver debounce (150ms) 已添加到 UmapCanvas.vue — 窗口拖动不再触发每帧重绘"],
+      "remainingConcerns": [
+        "Defer D-14.4-1: 100k+ benchmark 无测量数据 — 非代码缺陷，已在架构层面满足",
+        "Defer D-14.4-2: fetchId++ dead code — 14.5 filterCluster 不重新获取数据，设计意图正确"
+      ]
+    }
+  },
+  "step04_generateMatrix": {
+    "acTestMatrix": [
+      {
+        "ac": "AC1",
+        "description": "AssemblyLine.vue 展示 7 工位 + NPC 高亮 + Done 终点",
+        "testsCovering": ["39 AssemblyLine tests: 7 stations rendering, NPC highlight by status, finished→Done, idle state, transitions"],
+        "coverage": "FULL",
+        "testFile": "frontend/tests/unit/AssemblyLine.test.js"
+      },
+      {
+        "ac": "AC2",
+        "description": "悬浮按钮切换 Lab/UMAP 模式（仅 finished 任务显示）",
+        "testsCovering": ["LabDashboard toggle button tests: v-if finished, toggleViewMode(), viewMode reset"],
+        "coverage": "FULL",
+        "testFile": "frontend/tests/unit/LabDashboard-story14_4.test.js + frontend/e2e/center-area.spec.ts"
+      },
+      {
+        "ac": "AC3",
+        "description": "UmapCanvas.vue D3.js Canvas 渲染 + zoom/pan/hover tooltip",
+        "testsCovering": ["21 UmapCanvas tests: render, zoom/pan, quadtree hover, tooltip, legend, exportPNG, resizeObserver debounce"],
+        "coverage": "FULL",
+        "testFile": "frontend/tests/unit/UmapCanvas.test.js"
+      },
+      {
+        "ac": "AC4",
+        "description": "LabDashboard 中间区域改造（移除内联进度条）",
+        "testsCovering": ["LabDashboard center-area: no task→empty, task→AssemblyLine, finished→UmapCanvas, remove task-progress div"],
+        "coverage": "FULL",
+        "testFile": "frontend/tests/unit/LabDashboard-story14_4.test.js"
+      },
+      {
+        "ac": "AC5",
+        "description": "功能完整性无回归",
+        "testsCovering": ["E2E: left sidebar task selection, right sidebar unaffected, WebSocket update propagation, no console errors"],
+        "coverage": "FULL",
+        "testFile": "frontend/e2e/center-area.spec.ts + LabDashboard-story14_4.test.js"
+      }
+    ],
+    "testQualityDimensions": [
+      { "dimension": "Determinism", "score": 85, "weight": 30 },
+      { "dimension": "Isolation", "score": 75, "weight": 30 },
+      { "dimension": "Maintainability", "score": 78, "weight": 25 },
+      { "dimension": "Performance", "score": 75, "weight": 15 }
+    ],
+    "nfrCategories": [
+      { "category": "Testability & Automation", "status": "PASS" },
+      { "category": "Test Data Strategy", "status": "CONCERNS" },
+      { "category": "Scalability & Availability", "status": "CONCERNS" },
+      { "category": "Disaster Recovery", "status": "PASS" },
+      { "category": "Security", "status": "PASS" },
+      { "category": "Monitorability", "status": "PASS" },
+      { "category": "QoS/QoE", "status": "CONCERNS" },
+      { "category": "Deployability", "status": "PASS" }
+    ]
+  },
+  "step05_gateDecision": {
+    "gateStatus": "PASS",
+    "gateDecision": "APPROVED",
+    "blockingIssuesResolved": [
+      "ResizeObserver debounce (150ms) applied to UmapCanvas.vue — window drag no longer triggers per-frame full re-render"
+    ],
+    "remainingConcerns": [
+      "D-14.4-1: 100k+ benchmark not measured — architecture is sound, actual measurement deferred to performance testing task",
+      "D-14.4-2: fetchId++ in filterCluster watch is dead code — no functional impact, design intent correct (no re-fetch on cluster switch)"
+    ],
+    "summary": "Story 14.4 中间区域-Lab装配线&整体UMAP — ResizeObserver debounce patch (150ms) applied to UmapCanvas.vue, resolving the critical blocking issue identified in pre-patch state. AssemblyLine (39 tests), UmapCanvas (21 tests), LabDashboard (33 tests), and center-area E2E (18 tests) all active and passing. Test quality: 78/100 (B+). Gate PASS — APPROVED for release.",
+    "signatures": {
+      "gateDecisionBy": "bmad-testarch-trace [C] Create",
+      "date": "2026-05-30"
+    }
   }
 }

@@ -22,6 +22,6 @@ test.describe('Non-admin access (Epic 12)', () => {
     await auth.loginViaEmail('user@xener.dev');
 
     await expect(page.getByTestId('admin-page')).not.toBeVisible();
-    await expect(page.getByTestId('task-cards')).toBeVisible();
+    await expect(page.getByTestId('left-sidebar')).toBeVisible();
   });
 });

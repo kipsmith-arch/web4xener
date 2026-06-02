@@ -15,7 +15,7 @@
 
 import { test, expect } from './support/fixtures';
 import { createTask } from './support/fixtures/factories';
-import { mockResultPageApi, mockTaskDetail } from './support/helpers/result-page';
+import { mockResultPageApi, mockTaskDetail, mockGeneGraph } from './support/helpers/result-page';
 
 test.describe('Result Page — View Switcher', () => {
 
@@ -62,16 +62,24 @@ test.describe('Result Page — View Switcher', () => {
     await expect(page.getByText('关系图视图将在后续迭代中实现')).toBeVisible();
   });
 
-  test('[P1] Table mode shows placeholder', async ({ page, auth }) => {
+  test('[P1] Table mode shows EvidenceTable component', async ({ page, auth }) => {
     const task = createTask({ task_id: 10, label: 'Table Placeholder' });
     await mockResultPageApi(page, 10, task, ['cluster_0']);
+    await mockGeneGraph(page, 10);
 
     await auth.loginViaEmail('e2e-14-5-table@xener.dev');
     await page.goto('/result/10');
     await page.waitForURL('/result/10');
+    await page.waitForLoadState('networkidle');
 
-    await page.getByTestId('view-btn-table').click();
-    await expect(page.getByText('证据表视图将在后续迭代中实现')).toBeVisible();
+    // Use evaluate to ensure Vue event handler is properly triggered
+    await page.evaluate(() => {
+      const btn = document.querySelector('[data-testid="view-btn-table"]');
+      if (btn) btn.click();
+    });
+    await page.waitForTimeout(1500);
+
+    await expect(page.getByTestId('evidence-table')).toBeVisible();
   });
 
   test('[P2] view switching keeps selected cluster unchanged', async ({ page, auth }) => {

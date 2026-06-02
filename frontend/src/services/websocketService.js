@@ -1,4 +1,4 @@
-import axios from 'axios'
+import { apiClient } from '@/api/tasks'
 
 const MAX_RECONNECT_ATTEMPTS = 3
 const POLLING_INTERVAL = 5000 // 5秒
@@ -10,6 +10,7 @@ class WebSocketService {
     this.reconnectAttempts = 0
     this.isPolling = false
     this.pollingTimer = null
+    this.reconnectTimer = null
     this.onMessage = null
     this.onStatusChange = null
     // 防止 disconnect 后 onclose 触发重连
@@ -17,10 +18,28 @@ class WebSocketService {
   }
 
   subscribe(taskId, onMessage, onStatusChange) {
+    // 清理现有连接和订阅，防止泄漏
+    this._intentionalClose = true
+    this.stopPolling()
+    if (this.reconnectTimer) {
+      clearTimeout(this.reconnectTimer)
+      this.reconnectTimer = null
+    }
+    if (this.ws) {
+      try {
+        this.send({ action: 'unsubscribe', task_id: this.taskId })
+        this.ws.close()
+      } catch (e) {
+        // ignore
+      }
+      this.ws = null
+    }
+    // 重置意图关闭标志，开始新的订阅
+    this._intentionalClose = false
     this.taskId = taskId
     this.onMessage = onMessage
     this.onStatusChange = onStatusChange
-    this._intentionalClose = false
+    this.reconnectAttempts = 0
     this.connect()
   }
 
@@ -77,7 +96,7 @@ class WebSocketService {
     if (this.reconnectAttempts < MAX_RECONNECT_ATTEMPTS) {
       this.reconnectAttempts++
       console.log(`Attempting to reconnect (${this.reconnectAttempts}/${MAX_RECONNECT_ATTEMPTS})`)
-      setTimeout(() => this.connect(), 1000 * this.reconnectAttempts)
+      this.reconnectTimer = setTimeout(() => this.connect(), 1000 * this.reconnectAttempts)
     } else {
       console.log('Max reconnect attempts reached, falling back to polling')
       this.startPolling()
@@ -94,7 +113,7 @@ class WebSocketService {
     if (!this.isPolling || !this.taskId) return
 
     try {
-      const response = await axios.get(`/api/tasks/${this.taskId}/status`)
+      const response = await apiClient.get(`/api/tasks/${this.taskId}/status`)
       const data = response.data
 
       if (this.onStatusChange) {
@@ -123,6 +142,10 @@ class WebSocketService {
   disconnect() {
     this._intentionalClose = true
     this.stopPolling()
+    if (this.reconnectTimer) {
+      clearTimeout(this.reconnectTimer)
+      this.reconnectTimer = null
+    }
     if (this.ws) {
       try {
         this.send({ action: 'unsubscribe', task_id: this.taskId })

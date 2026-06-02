@@ -1,5 +1,8 @@
 <template>
-  <div class="view-switcher" data-testid="view-switcher">
+  <div
+    class="view-switcher"
+    data-testid="view-switcher"
+  >
     <el-button
       v-for="view in views"
       :key="view"
@@ -40,7 +43,7 @@ const labels = {
   right: 16px;
   top: 50%;
   transform: translateY(-50%);
-  z-index: 10;
+  z-index: 50;
   display: flex;
   flex-direction: column;
   gap: 8px;
