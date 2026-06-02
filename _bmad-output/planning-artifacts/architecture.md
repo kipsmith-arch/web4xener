@@ -1452,6 +1452,16 @@ aiosmtplib>=3.0
 
 **阻塞项：** Story 12.1 必须包含现有 YAML 任务 → PostgreSQL 的迁移脚本。
 
+---
+
+## 15.x 待验证决策
+
+| # | 问题 | 状态 |
+|---|------|------|
+| **Q1** | `queryUploadStatus()` 用 `uploadClient` 是否正确？ | **待验证** — `/upload/status` 端点目前无认证，但未来可能需要 |
+
+**说明：** `frontend/src/api/upload.js` L130 的 `queryUploadStatus()` 使用裸 axios。Story 15.2 规划改用 `uploadClient`，但尚未验证 `/api/upload/status` 是否需要认证。暂时保留裸 axios，等 Story 15.9（Results API 权限检查）完成后再回头验证此决策。
+
 **AI 智能体交接指南：**
 - 严格遵循第 13 章的所有实施模式
 - 遵守第 14 章的项目结构和边界

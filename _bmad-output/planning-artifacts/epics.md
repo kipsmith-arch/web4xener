@@ -1996,7 +1996,7 @@ So that 核心业务逻辑有端到端的测试覆盖。
 
 **需求来源:** Epic 14 回顾 (epic-14-retro-2026-06-01.md)、Epic 13 回顾遗留项
 
-**故事总数:** 8
+**故事总数:** 9
 
 **Epic 15 创建日期:** 2026-06-01
 
@@ -2181,3 +2181,49 @@ So that 核心业务逻辑有端到端的测试覆盖。
 
 **When** Story 15.2–15.5 全部完成
 **Then** 更新 epic-13-retro-2026-05-19.md 中的行动项状态为已完成
+
+---
+
+### Story 15.9: Results API 权限检查
+
+**Status:** pending
+
+**范围:** 后端 `results.py` 各端点（`/tasks/{task_id}/result/*`）缺少身份验证和 private 任务权限检查，任何人知道 task_id 即可访问结果。
+
+**问题分析：**
+
+| 端点 | 当前状态 | 期望状态 |
+|------|---------|---------|
+| `GET /api/tasks/{task_id}/result/clusters` | 无认证 | 需要认证，private 任务仅所有者可访问 |
+| `GET /api/tasks/{task_id}/result/celltypes` | 无认证 | 需要认证，private 任务仅所有者可访问 |
+| `GET /api/tasks/{task_id}/result/celltype-weight` | 无认证 | 需要认证，private 任务仅所有者可访问 |
+| `GET /api/tasks/{task_id}/result/gene-graph` | 无认证 | 需要认证，private 任务仅所有者可访问 |
+| `GET /api/tasks/{task_id}/result/umap` | 无认证 | 需要认证，private 任务仅所有者可访问 |
+| `POST /api/tasks/{task_id}/refine` | 无认证 | 需要认证，private 任务仅所有者可访问 |
+| `GET /api/tasks/{task_id}/result/refine-list` | 无认证 | 需要认证，private 任务仅所有者可访问 |
+| `GET /api/tasks/{task_id}/result/refine-umap` | 无认证 | 需要认证，private 任务仅所有者可访问 |
+| `GET /api/tasks/{task_id}/download/*` | 无认证 | 需要认证，private 任务仅所有者可访问 |
+
+**待实现：**
+
+1. 在 `results.py` 各端点添加身份验证（`Depends(get_current_user)`）
+2. 获取任务信息检查 visibility 字段
+3. 仅当 `visibility='public'` 或 `task.user_id == current_user.id` 时返回结果
+4. 否则返回 403 Forbidden
+
+**相关文件：**
+
+- `backend/api/routes/results.py` — 需修改
+- `backend/services/task_service.py` — 已有 `get_task_by_label` 方法可获取 visibility
+- `backend/middleware/auth.py` — `get_current_user`, `require_owner`
+
+
+**Acceptance Criteria:**
+
+**Given** 用户尝试访问某任务的 `/tasks/{task_id}/result/clusters` 端点
+**When** 该任务的 visibility='private' 且用户不是任务所有者
+**Then** 返回 403 Forbidden，提示「无权查看此任务结果」
+
+**Given** 用户尝试访问某任务的 `/tasks/{task_id}/result/clusters` 端点
+**When** 该任务的 visibility='public' 或用户是任务所有者
+**Then** 返回正常结果
