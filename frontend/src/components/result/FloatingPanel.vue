@@ -228,24 +228,7 @@
 import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import * as d3 from 'd3'
 import { apiClient } from '@/api/tasks'
-
-const ALLOWED_SPECIES = [
-  'arabidopsis_thaliana', 'zea_mays', 'glycine_max', 'oryza_sativa',
-  'solanum_lycopersicum', 'nicotiana_tabacum', 'triticum_aestivum',
-  'populus_alba_var_pyramidalis', 'gossypium_bickii', 'medicago_truncatula',
-  'manihot_esculenta', 'catharanthus_roseus', 'fragaria_vesca', 'brassica_rapa',
-  'populus_alba_x_populus_glandulosa', 'nicotiana_attenuata', 'gossypium_hirsutum',
-  'bombax_ceiba',
-]
-
-function formatSpecies(speciesList) {
-  if (!speciesList?.length) return '-'
-  const allowedLower = ALLOWED_SPECIES.map(s => s.toLowerCase())
-  return speciesList
-    .filter(s => allowedLower.includes(s.toLowerCase()))
-    .map(s => s.replace(/_/g, ' '))
-    .join(', ')
-}
+import { formatSpecies } from '@/utils/format.js'
 
 const props = defineProps({
   taskId: {

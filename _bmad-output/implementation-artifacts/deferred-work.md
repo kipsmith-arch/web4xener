@@ -379,3 +379,25 @@ Epic 10（配置集中化）后将路径解析从环境变量 `USER_DATA_PATH` �
 
 - **模块作用域 `let renderRaf` 在多实例间共享** [UmapCanvas.vue:389] — 与既有 `currentTransform`/`zoomBehavior`/`quadtree`/`fetchId`/`_renderCtx`/`_renderData`/`_renderXScale`/`_renderYScale`/`legendItems`/`logicalW`/`logicalH` 一致；当前 ResultPage/LabDashboard 仅单实例挂载，预存模式。预留给未来 "comparison view" 或 HMR 双挂载场景。
 - **`taskId` 与 `filterCluster` 同 tick 变更时清理顺序歧义** [UmapCanvas.vue:391-416] — Vue 默认 post-render flush，两个 prop 不会由同 tick 用户操作触发（taskId 来自路由切换、filterCluster 来自 prop 下传）。推断性边界，暂不需引入显式 flush 同步。
+
+## Deferred from: code review of 15-7-死代码清理验证 (2026-06-03)
+
+- **App.vue.tmp 仍 provide 'resultDisplay' 并引用已删除组件 (ResultDisplayModal.vue, TaskSubmitModal.vue)** — Story 15.7 spec 显式标为 out-of-scope（story line 73, 103, 197, 215-230）。两个被引用组件在本 story 之前已被删除；App.vue.tmp 是孤立文件，应在独立 cleanup story 中处理。建议归入 story 15-8（epic-13 行动项收尾）或新建 chore story。
+- **format.js ALLOWED_SPECIES 列表（18 物种）无显式 provenance 测试** — 由既有 `frontend/tests/unit/format.test.js` 覆盖（`['arabidopsis_thaliana', 'homo_sapiens']`、`['Arabidopsis_Thaliana']` 等 case 隐式验证白名单）。非本 story 引入，预存测试覆盖即可。
+
+## Deferred from: code review of 15-7-死代码清理验证 re-review #3 (2026-06-03)
+
+- **`App.vue.tmp` 仍 provide `resultDisplay` 且无 inject 消费者** [`frontend/src/App.vue.tmp:39`] — re-review #1 已 defer；re-review #3 再次确认：spec L73, 103, 197, 215-230 显式标 out-of-scope。`ResultDisplayModal.vue` 此前已删除，生产者已悬空。挂 15-8 收尾。
+- **`scriptBlock`/`templateBlock` 只匹配首块，多 `<script>` SFC 模式可绕过所有 12 项 `labDashboardScript` 测试** [`frontend/tests/unit/LabDashboard-story15_7.test.js:54-62`] — 当前 codebase 无多 script 块 SFC；Vue 3 SFC 合法但本项目不使用。future-proofing only。
+- **BOM/CRLF 边缘情况：UTF-8 BOM 或 Windows CRLF 行尾会让 `\n` 锚点与 `not.toMatch` 误判** [`frontend/tests/unit/LabDashboard-story15_7.test.js:54-62, 122-175`] — CI 在 Linux LF 终结符上跑；Windows checkout / 误加 BOM 的极端 case。future-proofing only。
+- **`FloatingPanel-story14_8.test.js` 18 个 mock 失败 + P15 CI scope 收窄回退** (P15) [`frontend/tests/unit/FloatingPanel-story14_8.test.js` + `.github/workflows/test.yml:84-86`] — re-review #3 (2026-06-03) **必须**在下次触及测试/CI 时处理:
+  - **根因:** `vi.mock('axios')` 工厂只 stub 了 `default.get` / `default.post`,**没 stub `default.create`**;`src/api/client.js:8` 的 `axios.create(...)` 抛 `TypeError`。Baseline 254c908 已存在,与本 story 无关。
+  - **临时 workaround (P15):** CI `frontend-unit` job 改为只跑 `tests/unit/LabDashboard-story15_7.test.js tests/unit/format.test.js`,避免 18 个失败 block 任务状态;P15 让本 story 合入不再 fail-fast。
+  - **应做的根本修复:**
+    1. 修复 `FloatingPanel-story14_8.test.js` 的 mock 工厂,stub `default.create` 返回带 get/post 的 client
+    2. 验证 18 个失败转绿
+    3. 回退 P15 patch:CI `frontend-unit` job 改回 `npm test -- --run`(跑全量)
+    4. 移除 P15 的 best-effort ripgrep install 注释(若有)
+  - **验收标准:** `frontend-unit` job 跑全量 → 0 failed;`FloatingPanel-story14_8.test.js` 全部通过;`report` job 汇总表里无 red。
+  - **风险:** 不修复 → 18 个测试持续红,future floating panel 修改的真实失败会被掩盖;P15 scope 收窄变成永久 band-aid。
+  - **优先级:** Medium(已用 P15 临时绕开,根本修复挂后续 chore / 15-8 epic-13 收尾)。建议下次 `create-story` 时新建 `15-X-floatingpanel-mock-fix.md`(status: ready-for-dev),把上面 4 步写为 AC。

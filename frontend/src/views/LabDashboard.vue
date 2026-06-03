@@ -57,7 +57,7 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, onMounted, onUnmounted, inject } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { apiClient } from '@/api/tasks'
 import { websocketService } from '@/services/websocketService'
@@ -67,7 +67,7 @@ import LeftSidebar from '@/components/layout/LeftSidebar.vue'
 import RightSidebar from '@/components/layout/RightSidebar.vue'
 import AssemblyLine from '@/components/common/AssemblyLine.vue'
 import UmapCanvas from '@/components/result/UmapCanvas.vue'
-import { formatTime, formatSpecies, formatOrgan, getStatusText, getStatusDotColor, getProgressStatus, isRunningStatus, getStatusType } from '@/utils/format.js'
+import { isRunningStatus } from '@/utils/format.js'
 
 const taskList = ref([])
 const loadingTasks = ref(false)
@@ -81,7 +81,6 @@ function toggleViewMode() {
 }
 
 const { currentUser, isLoggedIn, checkAuth } = useAuth()
-const { showResultModal, currentTaskInfo } = inject('resultDisplay', { showResultModal: { value: false }, currentTaskInfo: { value: {} } })
 const route = useRoute()
 const router = useRouter()
 
@@ -168,31 +167,6 @@ async function loadTaskList() {
     taskList.value = []
   } finally {
     loadingTasks.value = false
-  }
-}
-
-async function viewResult(task) {
-  try {
-    const response = await apiClient.get(`/api/tasks/${task.task_id || task.label}`)
-    const detail = response.data
-    currentTaskInfo.value = {
-      label: detail.label,
-      submitTime: detail.submitTime,
-      organ: detail.organ,
-      modelSpecies: detail.model_species,
-      clusterKey: detail.cluster_key,
-    }
-    showResultModal.value = true
-  } catch (error) {
-    console.error('Failed to get task details:', error)
-    currentTaskInfo.value = {
-      label: task.label,
-      submitTime: task.submitTime,
-      organ: task.organ,
-      modelSpecies: task.model_species,
-      clusterKey: task.cluster_key,
-    }
-    showResultModal.value = true
   }
 }
 
