@@ -130,6 +130,10 @@ function preprocessData(data) {
 }
 
 function renderWithTransform(ctx, data, transform, xScale, yScale, color) {
+  if (!ctx || !data || data.length === 0 || !xScale || !yScale) {
+    ctx.clearRect(0, 0, logicalW, logicalH)
+    return
+  }
   ctx.clearRect(0, 0, logicalW, logicalH)
   ctx.save()
   ctx.translate(transform.x, transform.y)
@@ -361,8 +365,44 @@ function cleanup() {
   zoomBehavior = null
 }
 
+function clearCanvas() {
+  const canvas = canvasRef.value
+  if (!canvas) return
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return
+  ctx.save()
+  ctx.setTransform(1, 0, 0, 1, 0, 0)
+  ctx.clearRect(0, 0, canvas.width, canvas.height)
+  ctx.restore()
+}
+
+function resetZoom() {
+  const canvas = canvasRef.value
+  if (!zoomBehavior || !canvas) return
+  _renderData = []
+  _renderXScale = null
+  _renderYScale = null
+  _renderCtx = null
+  const sel = d3.select(canvas)
+  sel.on('.zoom', null)
+  sel.call(zoomBehavior.transform, d3.zoomIdentity)
+  sel.call(zoomBehavior)
+}
+
+function cancelPendingRender() {
+  if (renderRaf) {
+    cancelAnimationFrame(renderRaf)
+    renderRaf = 0
+  }
+}
+
+let renderRaf = 0
+
 watch(() => props.taskId, (newId, oldId) => {
-  if (newId !== oldId) cleanup()
+  if (newId !== oldId) {
+    cancelPendingRender()
+    cleanup()
+  }
   if (newId) {
     if (props.umapData && props.umapData.length > 0) {
       points.value = props.umapData
@@ -374,14 +414,17 @@ watch(() => props.taskId, (newId, oldId) => {
 }, { immediate: true })
 
 watch(() => props.filterCluster, () => {
-  highlightCelltype.value = null  // reset highlight when cluster changes (data changed)
+  highlightCelltype.value = null
   fetchId++
   currentTransform = d3.zoomIdentity
-  nextTick(() => {
-    if (zoomBehavior && canvasRef.value) {
-      d3.select(canvasRef.value).call(zoomBehavior.transform, d3.zoomIdentity)
-    }
-    render()
+
+  clearCanvas()
+  resetZoom()
+
+  cancelPendingRender()
+  renderRaf = requestAnimationFrame(() => {
+    renderRaf = 0
+    if (displayPoints.value.length > 0) render()
   })
 })
 
@@ -406,6 +449,7 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
+  cancelPendingRender()
   cleanup()
   if (resizeObserver) {
     resizeObserver.disconnect()

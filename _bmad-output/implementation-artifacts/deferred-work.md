@@ -374,3 +374,8 @@ Epic 10（配置集中化）后将路径解析从环境变量 `USER_DATA_PATH` �
 - **Token 无过期/刷新逻辑** — apiClient request interceptor 无 token 过期检测，401 后无 refresh-token 机制；预存问题
 - **client.js response interceptor 网络错误处理** — `error.response` 为 undefined 时（网络超时/DNS 失败/CORS 阻止）无 fallback，TypeError 上溢；预存问题
 - **`typeStr` 为空串时 `__` 产生无效请求** — `getRefineUmapData`/`checkRefineResultExists` 的 coalescing `[celltype1 ?? '', celltype2 ?? '']` 在两者皆 null 时产生双下划线；预存边缘情况
+
+## Deferred from: code review of 15-6-umap过滤闪烁优化 (2026-06-03)
+
+- **模块作用域 `let renderRaf` 在多实例间共享** [UmapCanvas.vue:389] — 与既有 `currentTransform`/`zoomBehavior`/`quadtree`/`fetchId`/`_renderCtx`/`_renderData`/`_renderXScale`/`_renderYScale`/`legendItems`/`logicalW`/`logicalH` 一致；当前 ResultPage/LabDashboard 仅单实例挂载，预存模式。预留给未来 "comparison view" 或 HMR 双挂载场景。
+- **`taskId` 与 `filterCluster` 同 tick 变更时清理顺序歧义** [UmapCanvas.vue:391-416] — Vue 默认 post-render flush，两个 prop 不会由同 tick 用户操作触发（taskId 来自路由切换、filterCluster 来自 prop 下传）。推断性边界，暂不需引入显式 flush 同步。

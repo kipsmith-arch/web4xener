@@ -1,7 +1,9 @@
 # generated: 2026-04-13T00:00:00.000Z
 # 12-8 story created: ready-for-dev, 2026-05-15
 # 12-14 story created: ready-for-dev, 2026-05-18
-# last_updated: 2026-05-27
+# last_updated: 2026-06-03
+# 15-6 story implementation: review, 2026-06-03 (23 new tests pass, lint clean)
+# 15-6 story review: done (1 decision resolved: resetZoom closure-var clear + renderWithTransform guard; 6 patches applied: taskId cAF, getContext null guard, source static checks, cancelPendingRenderFn injection, null-guard coverage, single d3.select), 2026-06-03
 # 12-6 story created: ready-for-dev, 2026-05-14
 # 12-5 story updated: review, 2026-05-14
 # 12-5 story created: ready-for-dev, 2026-05-14
@@ -64,6 +66,7 @@
 # 14-6 story created: ready-for-dev, 2026-05-29
 # Epic 15 added: 8 stories (15.1-15.8), all in backlog, 2026-06-01
 # 15-5 code review complete: 9 patches applied, 2 deferred, status → in_progress, 2026-06-02
+# 15-6 story created: ready-for-dev, 2026-06-03
 # 14-2: code review complete, all patches applied
 # 12-11 story implementation: done, 2026-05-15
 # 12-6 story created: ready-for-dev, 2026-05-14
@@ -223,7 +226,7 @@ development_status:
   15-3-playwright坑点文档化: done
   15-4-webkit隔离讨论: done
   15-5-ci-cd-pipeline验证: done
-  15-6-umap过滤闪烁优化: backlog
+  15-6-umap过滤闪烁优化: done
   15-7-死代码清理验证: backlog
   15-8-epic-13行动项收尾: backlog
   15-9-results-api权限检查: backlog
