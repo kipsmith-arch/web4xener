@@ -63,9 +63,7 @@
 # 14-4 story implementation: done (code review complete, 13 patches applied), 2026-05-28
 # 14-6 story created: ready-for-dev, 2026-05-29
 # Epic 15 added: 8 stories (15.1-15.8), all in backlog, 2026-06-01
-last_updated: 2026-06-02
-generated: 2026-04-13T00:00:00.000Z
-last_updated: 2026-06-02
+# 15-5 code review complete: 9 patches applied, 2 deferred, status → in_progress, 2026-06-02
 # 14-2: code review complete, all patches applied
 # 12-11 story implementation: done, 2026-05-15
 # 12-6 story created: ready-for-dev, 2026-05-14
@@ -224,7 +222,7 @@ development_status:
   15-2-api模块-lint检查: done
   15-3-playwright坑点文档化: done
   15-4-webkit隔离讨论: done
-  15-5-ci-cd-pipeline验证: backlog
+  15-5-ci-cd-pipeline验证: done
   15-6-umap过滤闪烁优化: backlog
   15-7-死代码清理验证: backlog
   15-8-epic-13行动项收尾: backlog

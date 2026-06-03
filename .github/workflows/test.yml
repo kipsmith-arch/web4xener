@@ -112,6 +112,36 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_USER: xener
+          POSTGRES_PASSWORD: xener
+          POSTGRES_DB: xener
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DATABASE_URL: postgresql+asyncpg://xener:xener@localhost:5432/xener
+      REDIS_URL: redis://localhost:6379/1
+      JWT_SECRET: ci-test-secret-not-for-production
+
     steps:
       - uses: actions/checkout@v4
 

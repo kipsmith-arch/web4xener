@@ -29,6 +29,8 @@ async def init_backend():
     """Initialize database engine + tables and Redis client (per test)."""
     from backend.core.config import settings
     from backend.core import database as db_module
+    from backend.models.user import User
+    from sqlalchemy import delete
 
     original_redis_url = settings.redis_url
     settings.redis_url = "redis://localhost:6379/1"
@@ -38,6 +40,11 @@ async def init_backend():
 
     await db_module.init_db()
     await db_module.init_redis()
+
+    # 清理遗留的 @xener.dev 测试用户，避免跨测试数据污染
+    async with db_module._get_async_session_local()() as session:
+        await session.execute(delete(User).where(User.email.like("%@xener.dev")))
+        await session.commit()
 
     yield db_module
 
@@ -106,49 +113,91 @@ async def client(init_backend) -> AsyncGenerator[AsyncClient, None]:
 
 @pytest_asyncio.fixture
 async def auth_token(init_backend) -> str:
-    """Create a valid JWT + DB user record for test@xener.dev (id=99)."""
+    """Create a valid JWT + DB user record for test@xener.dev.
+
+    使用 email 唯一标识用户（不硬编码 id），避免与真实用户 id 冲突。
+    清理：测试结束后删除用户，避免跨测试数据污染。
+    """
     import jwt as pyjwt
     from datetime import datetime, timedelta, timezone
     from backend.core.config import settings
     from backend.core.database import AsyncSessionLocal
     from backend.models.user import User
-    from sqlalchemy import select
+    from backend.models.task import Task
+    from sqlalchemy import select, delete
+
+    user_email = "test@xener.dev"
+
+    async with AsyncSessionLocal() as session:
+        # 先查找或创建用户
+        result = await session.execute(select(User).where(User.email == user_email))
+        existing = result.scalar_one_or_none()
+        if existing is None:
+            session.add(User(email=user_email, is_admin=False))
+            await session.commit()
+            result = await session.execute(select(User).where(User.email == user_email))
+            existing = result.scalar_one()
+        user_id = existing.id
 
     token = pyjwt.encode(
-        {"user_id": 99, "email": "test@xener.dev",
+        {"user_id": user_id, "email": user_email,
          "exp": datetime.now(timezone.utc) + timedelta(hours=1)},
         settings.jwt_secret, algorithm="HS256",
     )
 
-    async with AsyncSessionLocal() as session:
-        result = await session.execute(select(User).where(User.email == "test@xener.dev"))
-        if result.scalar_one_or_none() is None:
-            session.add(User(id=99, email="test@xener.dev", is_admin=False))
-            await session.commit()
+    yield token
 
-    return token
+    # 清理：删除测试用户和关联数据
+    async with AsyncSessionLocal() as session:
+        await session.execute(delete(Task).where(Task.user_id == user_id))
+        result = await session.execute(select(User).where(User.email == user_email))
+        existing = result.scalar_one_or_none()
+        if existing is not None:
+            await session.delete(existing)
+            await session.commit()
 
 
 @pytest_asyncio.fixture
 async def admin_token(init_backend) -> str:
-    """Create a valid JWT + DB user record for admin@xener.dev (id=1)."""
+    """Create a valid JWT + DB user record for admin@xener.dev.
+
+    使用 email 唯一标识用户（不硬编码 id），避免与真实用户 id 冲突。
+    清理：测试结束后删除用户，避免跨测试数据污染。
+    """
     import jwt as pyjwt
     from datetime import datetime, timedelta, timezone
     from backend.core.config import settings
     from backend.core.database import AsyncSessionLocal
     from backend.models.user import User
-    from sqlalchemy import select
+    from backend.models.task import Task
+    from sqlalchemy import select, delete
+
+    admin_email = "admin@xener.dev"
+
+    async with AsyncSessionLocal() as session:
+        # 先查找或创建 admin 用户
+        result = await session.execute(select(User).where(User.email == admin_email))
+        admin_user = result.scalar_one_or_none()
+        if admin_user is None:
+            session.add(User(email=admin_email, is_admin=True))
+            await session.commit()
+            result = await session.execute(select(User).where(User.email == admin_email))
+            admin_user = result.scalar_one()
+        admin_id = admin_user.id
 
     token = pyjwt.encode(
-        {"user_id": 1, "email": "admin@xener.dev",
+        {"user_id": admin_id, "email": admin_email,
          "exp": datetime.now(timezone.utc) + timedelta(hours=1)},
         settings.jwt_secret, algorithm="HS256",
     )
 
-    async with AsyncSessionLocal() as session:
-        result = await session.execute(select(User).where(User.email == "admin@xener.dev"))
-        if result.scalar_one_or_none() is None:
-            session.add(User(id=1, email="admin@xener.dev", is_admin=True))
-            await session.commit()
+    yield token
 
-    return token
+    # 清理：删除测试用户和关联数据
+    async with AsyncSessionLocal() as session:
+        await session.execute(delete(Task).where(Task.user_id == admin_id))
+        result = await session.execute(select(User).where(User.email == admin_email))
+        existing = result.scalar_one_or_none()
+        if existing is not None:
+            await session.delete(existing)
+            await session.commit()

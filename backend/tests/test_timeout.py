@@ -74,8 +74,8 @@ class TestTimeoutMiddlewareDispatch:
 
         mock_request = MagicMock()
 
-        # 运行事件循环
-        result = asyncio.get_event_loop().run_until_complete(
+        # 使用 asyncio.run 避免 get_event_loop 在测试间的状态污染
+        result = asyncio.run(
             middleware.dispatch(mock_request, mock_call_next)
         )
 
@@ -96,7 +96,7 @@ class TestTimeoutMiddlewareDispatch:
 
         mock_request = MagicMock()
 
-        result = asyncio.get_event_loop().run_until_complete(
+        result = asyncio.run(
             middleware.dispatch(mock_request, mock_call_next)
         )
 
@@ -116,7 +116,7 @@ class TestTimeoutMiddlewareDispatch:
 
         mock_request = MagicMock()
 
-        result = asyncio.get_event_loop().run_until_complete(
+        result = asyncio.run(
             middleware.dispatch(mock_request, mock_call_next)
         )
 

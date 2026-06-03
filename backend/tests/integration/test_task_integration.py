@@ -18,8 +18,15 @@ class TestTaskUserOwnership:
         from unittest.mock import patch, AsyncMock
         from backend.services.task_service import task_service
         from sqlalchemy import select
+        from backend.models.user import User
         from backend.models.task import Task
         from backend.core.database import AsyncSessionLocal
+
+        # 从 token 中解码 user_id（auth_token fixture 已创建用户）
+        import jwt as pyjwt
+        from backend.core.config import settings
+        payload = pyjwt.decode(auth_token, settings.jwt_secret, algorithms=["HS256"])
+        user_id = payload["user_id"]
 
         task_data = {
             "label": "int-test-auth-task",
@@ -39,7 +46,7 @@ class TestTaskUserOwnership:
                           AsyncMock(return_value={"success": True, "task_id": "int-test-auth-task",
                                                   "label": "int-test-auth-task", "status": "queued",
                                                   "message": "ok", "data": {},
-                                                  "effective_user_id": 99,
+                                                  "effective_user_id": user_id,
                                                   "effective_visibility": "private"})):
             resp = await client.post("/api/tasks", json=task_data,
                                      headers={"Authorization": f"Bearer {auth_token}"})
@@ -50,7 +57,7 @@ class TestTaskUserOwnership:
             result = await session.execute(select(Task).where(Task.label == "int-test-auth-task"))
             task = result.scalar_one_or_none()
         assert task is not None, "Task not found in database"
-        assert task.user_id == 99, f"Expected user_id=99, got {task.user_id}"
+        assert task.user_id == user_id, f"Expected user_id={user_id}, got {task.user_id}"
         assert task.visibility == "private", f"Expected visibility=private, got {task.visibility}"
 
     @pytest.mark.asyncio
@@ -104,17 +111,30 @@ class TestTaskVisibilityFiltering:
         from backend.services.task_service import task_service
         from backend.core.database import AsyncSessionLocal
 
+        # 从 token 解码 user_id（auth_token fixture 已创建用户）
+        import jwt as pyjwt
+        from backend.core.config import settings
+        payload = pyjwt.decode(auth_token, settings.jwt_secret, algorithms=["HS256"])
+        user_a_id = payload["user_id"]
+
         now = datetime.utcnow()
 
-        # userB (id=100) must exist because tasks.user_id has FK → users.id.
+        # userB 必须存在因为 tasks.user_id 有 FK → users.id
         async with AsyncSessionLocal() as user_session:
             from sqlalchemy import select
             result = await user_session.execute(
                 select(User).where(User.email == "userB@xener.dev")
             )
             if result.scalar_one_or_none() is None:
-                user_session.add(User(id=100, email="userB@xener.dev", is_admin=False))
+                user_session.add(User(email="userB@xener.dev", is_admin=False))
                 await user_session.commit()
+                result = await user_session.execute(
+                    select(User).where(User.email == "userB@xener.dev")
+                )
+                user_b = result.scalar_one()
+            else:
+                user_b = result.scalar_one()
+            user_b_id = user_b.id
 
         async with AsyncSessionLocal() as session:
             # Clean any leftover records from prior runs (idempotent setup)
@@ -126,11 +146,11 @@ class TestTaskVisibilityFiltering:
             await session.commit()
 
         async with AsyncSessionLocal() as session:
-            session.add(Task(label="userA-public", user_id=99, visibility="public",
+            session.add(Task(label="userA-public", user_id=user_a_id, visibility="public",
                              status="queued", submit_time=now))
-            session.add(Task(label="userA-private", user_id=99, visibility="private",
+            session.add(Task(label="userA-private", user_id=user_a_id, visibility="private",
                              status="queued", submit_time=now))
-            session.add(Task(label="userB-private", user_id=100, visibility="private",
+            session.add(Task(label="userB-private", user_id=user_b_id, visibility="private",
                              status="queued", submit_time=now))
             await session.commit()
 
@@ -138,10 +158,10 @@ class TestTaskVisibilityFiltering:
             mock_list.return_value = {
                 "tasks": [
                     {"task_id": "userA-public", "label": "userA-public", "visibility": "public",
-                     "user_id": 99, "owner_email": None, "submitTime": "2026-01-01T00:00:00",
+                     "user_id": user_a_id, "owner_email": None, "submitTime": "2026-01-01T00:00:00",
                      "organ": "brain", "model_species": "human", "cluster_key": "a", "status": "queued"},
                     {"task_id": "userA-private", "label": "userA-private", "visibility": "private",
-                     "user_id": 99, "owner_email": None, "submitTime": "2026-01-01T00:00:00",
+                     "user_id": user_a_id, "owner_email": None, "submitTime": "2026-01-01T00:00:00",
                      "organ": "brain", "model_species": "human", "cluster_key": "a", "status": "queued"},
                 ],
                 "total": 2,

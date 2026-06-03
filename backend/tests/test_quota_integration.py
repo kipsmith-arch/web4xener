@@ -92,22 +92,32 @@ class _MockSession:
 
 
 class _MockSessionFactory:
-    """模拟 AsyncSessionLocal — 每次调用返回预设的 session 序列。"""
+    """模拟 _get_async_session_local — 每次调用返回 session factory。"""
 
     def __init__(self, sessions: list):
         self._sessions = sessions
         self._idx = 0
 
     def __call__(self):
-        try:
-            session = self._sessions[self._idx]
-            self._idx += 1
-            return session
-        except IndexError:
+        """返回 session factory（可调用对象，返回 _MockSession）"""
+        if self._idx >= len(self._sessions):
             raise RuntimeError(
                 f"_MockSessionFactory exhausted: {self._idx} calls but only "
                 f"{len(self._sessions)} sessions provided"
             )
+        session = self._sessions[self._idx]
+        self._idx += 1
+        return _SessionFactory(session)
+
+
+class _SessionFactory:
+    """包装 _MockSession 为可调用对象"""
+
+    def __init__(self, session):
+        self._session = session
+
+    def __call__(self):
+        return self._session
 
 
 FROZEN_TIME = "2026-05-13 12:00:00"
@@ -142,7 +152,7 @@ class TestQuotaIntegration:
         notify_sess = _MockSession(tasks=[])
         factory = _MockSessionFactory([purge_sess, check_sess, notify_sess])
 
-        with patch("backend.services.cleanup_service.AsyncSessionLocal", factory):
+        with patch("backend.services.cleanup_service._get_async_session_local", factory):
             with patch("backend.services.cleanup_service.settings.get_user_data_dir",
                        return_value=Path("/tmp")):
                 svc = CleanupService()
@@ -279,7 +289,7 @@ class TestQuotaIntegration:
         notify_sess = _MockSession(tasks=[])
         factory = _MockSessionFactory([purge_sess, check_sess, notify_sess])
 
-        with patch("backend.services.cleanup_service.AsyncSessionLocal", factory):
+        with patch("backend.services.cleanup_service._get_async_session_local", factory):
             with patch("backend.services.cleanup_service.settings.get_user_data_dir",
                        return_value=Path("/tmp")):
                 svc = CleanupService()
@@ -302,7 +312,7 @@ class TestQuotaIntegration:
         notify_sess = _MockSession(tasks=[])
         factory = _MockSessionFactory([purge_sess, check_sess, notify_sess])
 
-        with patch("backend.services.cleanup_service.AsyncSessionLocal", factory):
+        with patch("backend.services.cleanup_service._get_async_session_local", factory):
             svc = CleanupService()
             await svc._run_once()
 
@@ -328,7 +338,7 @@ class TestQuotaIntegration:
             notify_sess = _MockSession(tasks=[])
             factory = _MockSessionFactory([purge_sess, check_sess, notify_sess])
 
-            with patch("backend.services.cleanup_service.AsyncSessionLocal",
+            with patch("backend.services.cleanup_service._get_async_session_local",
                        factory):
                 with patch("backend.services.cleanup_service.settings.get_user_data_dir",
                            return_value=Path(tmpdir)):
@@ -359,7 +369,7 @@ class TestQuotaIntegration:
         user_sess = _MockSession(tasks=[user])
         factory = _MockSessionFactory([purge_sess, notify_sess, user_sess])
 
-        with patch("backend.services.cleanup_service.AsyncSessionLocal", factory):
+        with patch("backend.services.cleanup_service._get_async_session_local", factory):
             with patch("backend.services.cleanup_service.get_redis",
                        return_value=None):
                 with patch(
@@ -392,7 +402,7 @@ class TestQuotaIntegration:
         user_sess = _MockSession(tasks=[user])
         factory = _MockSessionFactory([purge_sess, notify_sess, user_sess])
 
-        with patch("backend.services.cleanup_service.AsyncSessionLocal", factory):
+        with patch("backend.services.cleanup_service._get_async_session_local", factory):
             with patch("backend.services.cleanup_service.get_redis",
                        return_value=None):
                 with patch(
@@ -421,7 +431,7 @@ class TestQuotaIntegration:
         notify_sess = _MockSession(tasks=[])
         factory = _MockSessionFactory([purge_sess, notify_sess])
 
-        with patch("backend.services.cleanup_service.AsyncSessionLocal", factory):
+        with patch("backend.services.cleanup_service._get_async_session_local", factory):
             with patch(
                 "backend.services.cleanup_service.email_service.send_custom_email",
                 new_callable=AsyncMock,

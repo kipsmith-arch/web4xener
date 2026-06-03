@@ -28,7 +28,7 @@ export default defineConfig({
       name: 'firefox',
       use: { ...devices['Desktop Firefox'] },
     },
-    ...(process.env.CI ? [] : [{
+    ...(process.env.CI === 'true' ? [] : [{
       name: 'webkit',
       use: { ...devices['Desktop Safari'] },
     }]),

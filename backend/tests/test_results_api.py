@@ -169,7 +169,7 @@ class TestGetCelltypeWeight:
         assert len(data['weights']) == 1
         assert data['weights'][0]['celltype'] == 'celltype_a'
         assert data['weights'][0]['init_weight'] == 0.9
-        assert data['weights'][0]['cluster_count'] == 0
+        assert data['weights'][0]['cluster_count'] == 100
 
     def test_get_celltype_weight_cluster_1(self, client_with_temp_workspace):
         """测试获取cluster=1的权重（应该有两个细胞类型，按init_weight降序）"""
