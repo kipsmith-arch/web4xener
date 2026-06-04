@@ -81,8 +81,8 @@ jobs:
       - name: Verify ripgrep availability (rg live-drift guards will skip if absent)
         run: command -v rg >/dev/null 2>&1 || echo "::warning::ripgrep not available; LabDashboard-story15_7 rg-based drift guards will be skipped"
 
-      - name: Run unit tests (story-specific scope: LabDashboard-story15_7 + format.test.js; P15 avoids pre-existing FloatingPanel-story14_8.test.js failures blocking this job)
-        run: npx vitest run tests/unit/LabDashboard-story15_7.test.js tests/unit/format.test.js
+      - name: Run unit tests (full suite)
+        run: npm test
 
   # ──────────────────────────────────────────────
   # Frontend: E2E Tests (Playwright, sharded)

@@ -27,9 +27,17 @@ const { mockGet, mockPost } = vi.hoisted(() => {
 vi.mock('axios', () => {
   return {
     default: {
-      get: (...args) => mockGet(...args),
-      post: (...args) => mockPost(...args),
+      get: mockGet,
+      post: mockPost,
       isCancel: vi.fn(() => false),
+      create: vi.fn(() => ({
+        get: mockGet,
+        post: mockPost,
+        interceptors: {
+          request: { use: vi.fn() },
+          response: { use: vi.fn() },
+        },
+      })),
     },
   }
 })

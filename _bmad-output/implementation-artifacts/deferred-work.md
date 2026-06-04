@@ -401,3 +401,18 @@ Epic 10（配置集中化）后将路径解析从环境变量 `USER_DATA_PATH` �
   - **验收标准:** `frontend-unit` job 跑全量 → 0 failed;`FloatingPanel-story14_8.test.js` 全部通过;`report` job 汇总表里无 red。
   - **风险:** 不修复 → 18 个测试持续红,future floating panel 修改的真实失败会被掩盖;P15 scope 收窄变成永久 band-aid。
   - **优先级:** Medium(已用 P15 临时绕开,根本修复挂后续 chore / 15-8 epic-13 收尾)。建议下次 `create-story` 时新建 `15-X-floatingpanel-mock-fix.md`(status: ready-for-dev),把上面 4 步写为 AC。
+
+---
+
+## Deferred from: code review of 15-8-epic-13行动项收尾 (2026-06-04)
+
+- **Guard test `story15_8-no-tmp-files.test.js` 仅扫描 `src/` + `tests/`,未覆盖 `frontend/e2e/`, `frontend/public/`, `frontend/scripts/`** [`frontend/tests/unit/story15_8-no-tmp-files.test.js:38-50`] — spec AC11 L180-182 显式收窄到 src + tests;但 spec headline "防止 .tmp 孤儿未来再次积累" 字面范围更宽。若 e2e 调试期间或 public 资源生成过程中出现 .tmp 孤儿,本 guard 无法捕获。后续 story 扩到全 frontend 树 (排除 node_modules / dist)。
+- **`tryRg` helper copy-paste 自 `LabDashboard-story15_7.test.js:104`** [`frontend/tests/unit/story15_8-no-tmp-files.test.js:18-37`] — copy-paste 模式按 spec L349 明确不抽取共享 util;若上游 `tryRg` 重构(例:把 `err.status === 1` → `[]` 的容错语义调整),本文件静默 drift,guard test 3 可能在 rg 错误时误报 `[]` 而非抛错。建议下一轮 `LabDashboard-story15_7` 触及测试时,顺手把 `tryRg` 提到 `frontend/tests/unit/_helpers/rg.js`,两处 import。
+
+---
+
+## Deferred from: code review of 15-8-epic-13行动项收尾 (2026-06-04 re-review)
+
+- **Guard test `tryRg` 正则在已 defer 范围外的盲点** [`frontend/tests/unit/story15_8-no-tmp-files.test.js:71`] — 模式 `(from\s+['"]@?/.*\.tmp['"])` 漏检:(a) 动态 `import('@/foo.tmp')`、(b) `require('@/foo.tmp')` 与 `vi.mock('@/foo.tmp')`、(c) 反引号模板字面量 `` from `@/foo.tmp` ``、(d) `.ts` / `.mjs` / `.cjs` / `.jsx` 文件(rg `--type vue --type js` 排除)、(e) 注释行中的 `from '@/foo.tmp'` 字面文本。本轮与 prior review 的 "src + tests 收窄" defer (L409) 互补 — 本项是正则字符类 / 关键字 / 文件类型盲点。Spec AC11 L180-183 显式收窄,不阻塞 merge;留待 guard test 整体升级到 _helpers/rg.js 时一并补全。
+- **Guard test `find` 调用无显式 cwd 锚定 + 漏掉 `*.tmp` 目录与大小写** [`frontend/tests/unit/story15_8-no-tmp-files.test.js:56,63`] — `execFileSync('find', ['src', '-name', '*.tmp'])` 依赖 vitest 隐式 cwd = `frontend/`;若未来 vitest config 改 cwd 或在 repo root 跑,会 ENOENT 失败且提示不清;`find -name '*.tmp'` 不加 `-type f` 可能误中目录(实际不太可能但未排除);`-name` 默认 case-sensitive,漏 `.TMP` / `.Tmp`。建议下一轮 guard test 升级时加 `cwd: resolve(import.meta.dirname, '../..')` 显式锚定 + `-type f -iname` 表达式。Spec AC11 收窄范围外;非本 story 阻塞项。
+- **FloatingPanel mock data `model_species` 边界值未覆盖** [`frontend/tests/unit/FloatingPanel-story14_8.test.js:62-67, 200-202`] — mock `mockTaskDetail.model_species = ['Oryza_sativa']` 仅覆盖单元素 happy path;`formatSpecies` 的空数组 / `null` / 非数组 / ALLOWED_SPECIES 之外的 species fallback(`'-'`)路径未回归测试;`toContain('Oryza sativa')` 是 substring 匹配,若 DOM 其他位置含此串会假阳。Mock data 是 story 14.8 范围,本 story 仅在 mock 工厂修复后顺带暴露;留待后续 FloatingPanel 测试覆盖强化时一并补。

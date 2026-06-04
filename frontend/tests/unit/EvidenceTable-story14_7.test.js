@@ -86,11 +86,23 @@ vi.mock('d3', () => {
 })
 
 // Mock axios
-const mockAxiosGet = vi.fn()
+const { mockAxiosGet, mockAxiosPost } = vi.hoisted(() => ({
+  mockAxiosGet: vi.fn(),
+  mockAxiosPost: vi.fn(),
+}))
 vi.mock('axios', () => ({
   default: {
-    get: (...args) => mockAxiosGet(...args)
-  }
+    get: mockAxiosGet,
+    post: mockAxiosPost,
+    create: vi.fn(() => ({
+      get: mockAxiosGet,
+      post: mockAxiosPost,
+      interceptors: {
+        request: { use: vi.fn() },
+        response: { use: vi.fn() },
+      },
+    })),
+  },
 }))
 
 // Mock Element Plus components

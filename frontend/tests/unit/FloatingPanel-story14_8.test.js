@@ -28,17 +28,27 @@ let mockGetReject = null
 let mockPostReject = null
 
 vi.mock('axios', () => {
+  const mockGet = vi.fn(() => {
+    if (mockGetReject) return Promise.reject(mockGetReject)
+    return Promise.resolve(mockGetResolve)
+  })
+  const mockPost = vi.fn(() => {
+    if (mockPostReject) return Promise.reject(mockPostReject)
+    return Promise.resolve(mockPostResolve)
+  })
   return {
     default: {
-      get: vi.fn(() => {
-        if (mockGetReject) return Promise.reject(mockGetReject)
-        return Promise.resolve(mockGetResolve)
-      }),
-      post: vi.fn(() => {
-        if (mockPostReject) return Promise.reject(mockPostReject)
-        return Promise.resolve(mockPostResolve)
-      })
-    }
+      get: mockGet,
+      post: mockPost,
+      create: vi.fn(() => ({
+        get: mockGet,
+        post: mockPost,
+        interceptors: {
+          request: { use: vi.fn() },
+          response: { use: vi.fn() },
+        },
+      })),
+    },
   }
 })
 
@@ -52,7 +62,7 @@ const mockWeightsData = {
 
 const mockTaskDetail = {
   organ: 'Leaf',
-  species: 'Oryza_sativa',
+  model_species: ['Oryza_sativa'],
   cluster_key: 'leiden',
   created_at: '2026-05-26T10:00:00Z'
 }
@@ -188,7 +198,7 @@ describe('FloatingPanel.vue - Story 14.8', () => {
       })
       
       expect(wrapper.text()).toContain('Leaf')
-      expect(wrapper.text()).toContain('Oryza_sativa')
+      expect(wrapper.text()).toContain('Oryza sativa')
       expect(wrapper.text()).toContain('leiden')
     })
 

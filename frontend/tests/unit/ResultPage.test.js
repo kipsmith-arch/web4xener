@@ -14,14 +14,24 @@ import { mount } from '@vue/test-utils'
 
 // ==================== Mocks ====================
 
-const { mockGet } = vi.hoisted(() => ({
+const { mockGet, mockPost } = vi.hoisted(() => ({
   mockGet: vi.fn(),
+  mockPost: vi.fn(),
 }))
 
 vi.mock('axios', () => ({
   default: {
-    get: (...args) => mockGet(...args),
+    get: mockGet,
+    post: mockPost,
     isCancel: vi.fn(() => false),
+    create: vi.fn(() => ({
+      get: mockGet,
+      post: mockPost,
+      interceptors: {
+        request: { use: vi.fn() },
+        response: { use: vi.fn() },
+      },
+    })),
   },
 }))
 

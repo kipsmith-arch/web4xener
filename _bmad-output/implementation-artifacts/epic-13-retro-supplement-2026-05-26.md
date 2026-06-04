@@ -53,6 +53,17 @@
 | 3 | **WebKit 隔离讨论** — 评估 CI 中是否仅跑 Chromium + Firefox，或为 WebKit 增加单独的超时容忍配置 | Medium | 测试团队 |
 | 4 | **CI/CD pipeline 验证** — TEA 生成的 GitHub Actions workflow 尚未验证，需要确认能实际跑通 | High | DevOps |
 
+### 完成状态 (2026-06-04)
+
+4 项行动项均通过 Epic 15 对应 story 实施完成（见 `sprint-status.yaml` L234-237）。本次由 Story 15.8 收尾元数据。
+
+| # | 行动项 | Epic 15 Story | 状态 | 完成日期 |
+|---|--------|---------------|------|----------|
+| 1 | API 模块 lint 检查 | [Story 15.2](15-2-api模块-lint检查.md) | ✅ done | 2026-06-04 |
+| 2 | Playwright 坑点文档化 | [Story 15.3](15-3-playwright坑点文档化.md) | ✅ done | 2026-06-04 |
+| 3 | WebKit 隔离讨论 | [Story 15.4](15-4-webkit隔离讨论.md) | ✅ done | 2026-06-04 |
+| 4 | CI/CD pipeline 验证 | [Story 15.5](15-5-ci-cd-pipeline验证.md) | ✅ done | 2026-06-04 |
+
 ## 关键指标
 
 - **DEV_MODE**: 4 files modified (config + 3 injection points), 237 lines of dedicated tests
