@@ -1,11 +1,13 @@
 import logging
 from pathlib import Path
-from typing import List
-from fastapi import APIRouter, HTTPException
+from typing import List, Optional
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
 from backend.services.refine_service import refine_service
 from backend.core.config import settings
+from backend.middleware.auth import get_current_user, require_result_access
+from backend.models.user import User
 
 logger = logging.getLogger(__name__)
 
@@ -53,7 +55,11 @@ class RefineListResponse(BaseModel):
 
 
 @router.post("/tasks/{task_id}/refine")
-async def refine_cluster(task_id: str, request: RefineRequest):
+async def refine_cluster(
+    task_id: str,
+    user: Optional[User] = Depends(get_current_user),
+    request: RefineRequest = ...,
+):
     """
     Perform refinement analysis on the specified cluster
 
@@ -62,6 +68,7 @@ async def refine_cluster(task_id: str, request: RefineRequest):
     - **celltype1**: First candidate cell type
     - **celltype2**: Second candidate cell type
     """
+    await require_result_access(task_id, user)
     # First verify task exists
     get_task_workspace(task_id)
 
@@ -90,11 +97,12 @@ async def refine_cluster(task_id: str, request: RefineRequest):
 
 
 @router.get("/tasks/{task_id}/result/refine-list", response_model=RefineListResponse)
-async def get_refine_list(task_id: str):
+async def get_refine_list(task_id: str, user: Optional[User] = Depends(get_current_user)):
     """
     Get all refinement results for a task
     """
     try:
+        await require_result_access(task_id, user)
         result = refine_service.get_refine_results(task_id)
         return RefineListResponse(refine_results=result.get("refine_results", []))
 
