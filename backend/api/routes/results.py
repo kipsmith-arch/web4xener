@@ -3,7 +3,7 @@ import logging
 from pathlib import Path
 from typing import List, Optional
 from urllib.parse import unquote
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 import pandas as pd
@@ -80,9 +80,10 @@ class RefineUmapResponse(BaseModel):
 
 
 @router.get("/tasks/{task_id}/result/clusters", response_model=ClustersResponse)
-async def get_clusters(task_id: str):
+async def get_clusters(task_id: str, user: Optional[User] = Depends(get_current_user)):
     """获取任务结果的簇列表"""
     try:
+        await require_result_access(task_id, user)
         config = load_task_config(task_id)
         cluster_key = config.get('cluster_key', 'leiden')
 
@@ -112,9 +113,10 @@ async def get_clusters(task_id: str):
 
 
 @router.get("/tasks/{task_id}/result/celltypes", response_model=CelltypesResponse)
-async def get_celltypes(task_id: str):
+async def get_celltypes(task_id: str, user: Optional[User] = Depends(get_current_user)):
     """获取细胞类型列表"""
     try:
+        await require_result_access(task_id, user)
         workspace = get_task_workspace(task_id)
         celltype_weight_path = workspace / "output" / "celltype_weight.zip"
 
@@ -140,10 +142,12 @@ async def get_celltypes(task_id: str):
 @router.get("/tasks/{task_id}/result/celltype-weight", response_model=CelltypeWeightResponse)
 async def get_celltype_weight(
     task_id: str,
-    cluster: str = Query(..., description="簇ID")
+    user: Optional[User] = Depends(get_current_user),
+    cluster: str = Query(..., description="簇ID"),
 ):
     """获取指定簇的细胞类型权重"""
     try:
+        await require_result_access(task_id, user)
         workspace = get_task_workspace(task_id)
         celltype_weight_path = workspace / "output" / "celltype_weight.zip"
 
@@ -181,10 +185,12 @@ async def get_celltype_weight(
 @router.get("/tasks/{task_id}/result/gene-graph")
 async def get_gene_graph(
     task_id: str,
-    cluster: str = Query(..., description="簇ID")
+    user: Optional[User] = Depends(get_current_user),
+    cluster: str = Query(..., description="簇ID"),
 ):
     """获取指定簇的基因-细胞类型关系图XML"""
     try:
+        await require_result_access(task_id, user)
         workspace = get_task_workspace(task_id)
         gene_graph_path = workspace / "output" / "annotation" / f"cluster_{cluster}_gene2celltype.xml"
 
@@ -208,9 +214,10 @@ async def get_gene_graph(
 
 
 @router.get("/tasks/{task_id}/result/umap", response_model=UmapDataResponse)
-async def get_umap_data(task_id: str):
+async def get_umap_data(task_id: str, user: Optional[User] = Depends(get_current_user)):
     """获取UMAP数据用于可视化"""
     try:
+        await require_result_access(task_id, user)
         config = load_task_config(task_id)
         cluster_key = config.get('cluster_key', 'leiden')
 
@@ -247,6 +254,7 @@ async def get_umap_data(task_id: str):
 @router.get("/tasks/{task_id}/result/refine-umap", response_model=RefineUmapResponse)
 async def get_refine_umap(
     task_id: str,
+    user: Optional[User] = Depends(get_current_user),
     cluster_id: str = Query(..., description="簇ID"),
     type_str: str = Query(..., description="细胞类型字符串，使用双下划线分隔"),
     check_only: bool = Query(False, description="仅检查文件是否存在，不执行计算")
@@ -256,6 +264,7 @@ async def get_refine_umap(
     AC7: Automatically check if result file exists, return directly if yes, otherwise recalculate (unless check_only=True)
     """
     try:
+        await require_result_access(task_id, user)
         workspace = get_task_workspace(task_id)
 
         # Validate type_str format: allow letters, numbers, underscores, spaces, and Unicode characters
@@ -393,9 +402,10 @@ def _safe_file_response(file_path: Path, workspace: Path, media_type: str, filen
 
 
 @router.get("/tasks/{task_id}/download/xener-result")
-async def download_xener_result(task_id: str):
+async def download_xener_result(task_id: str, user: Optional[User] = Depends(get_current_user)):
     """下载 xener_result.zip 主结果文件"""
     try:
+        await require_result_access(task_id, user)
         workspace = get_task_workspace(task_id)
         file_path = workspace / "output" / "xener_result.zip"
         return _safe_file_response(
@@ -412,9 +422,14 @@ async def download_xener_result(task_id: str):
 
 
 @router.get("/tasks/{task_id}/download/refine-result")
-async def download_refine_result(task_id: str, filename: str = Query(..., description="细分结果文件名")):
+async def download_refine_result(
+    task_id: str,
+    user: Optional[User] = Depends(get_current_user),
+    filename: str = Query(..., description="细分结果文件名"),
+):
     """下载细分结果文件"""
     try:
+        await require_result_access(task_id, user)
         # 解码 URL 编码的文件名
         filename = unquote(filename)
         # 验证 filename 格式：只允许字母、数字、下划线、连字符、点号、空格

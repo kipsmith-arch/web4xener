@@ -86,3 +86,47 @@ def _no_real_network():
     with patch("httpx.AsyncClient") as mock:
         mock.return_value.send = AsyncMock()
         yield
+
+
+# ---------------------------------------------------------------------------
+# Autouse: simulate "no PG record" for task_service.get_task_by_label
+# (YAML-only → public in require_result_access).
+#
+# Story 15.9 require_result_access calls task_service.get_task_by_label.
+# In the test env db_module.AsyncSessionLocal is None (never init_db()-ed),
+# so calling the real method crashes with TypeError. This fixture replaces
+# the DB session with a mock whose scalar_one_or_none() returns None, so
+# the real get_task_by_label executes and returns None — the same outcome
+# a fresh-Postgres test env would produce for a YAML-only task.
+#
+# Why mock the DB session (not the method itself):
+#   Mocking task_service.get_task_by_label would also break direct tests
+#   of that method (e.g., test_task_service.py::test_get_task_by_label_found).
+#   Per-test `with patch('...db_module.AsyncSessionLocal', ...)` (used by
+#   test_task_service.py) and `with patch.object(task_service, 'get_task_by_label', ...)`
+#   (used by test_tasks_api.py, test_visibility_integration.py, and the
+#   upcoming test_results_api_auth.py) both override this fixture within
+#   their `with` blocks.
+# ---------------------------------------------------------------------------
+
+@pytest.fixture(autouse=True)
+def _default_no_pg_task():
+    """Simulate no-PG-record path for task_service.get_task_by_label."""
+    from backend.services import task_service as _task_service_module
+
+    mock_result = MagicMock()
+    mock_result.scalar_one_or_none.return_value = None
+
+    mock_session = MagicMock()
+    mock_session.execute = AsyncMock(return_value=mock_result)
+
+    mock_ctx = MagicMock()
+    mock_ctx.__aenter__ = AsyncMock(return_value=mock_session)
+    mock_ctx.__aexit__ = AsyncMock(return_value=None)
+
+    with patch.object(
+        _task_service_module.db_module,
+        "AsyncSessionLocal",
+        return_value=mock_ctx,
+    ):
+        yield
