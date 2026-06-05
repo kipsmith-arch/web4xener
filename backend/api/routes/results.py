@@ -1,7 +1,7 @@
 import re
 import logging
 from pathlib import Path
-from typing import List
+from typing import List, Optional
 from urllib.parse import unquote
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import FileResponse
@@ -10,6 +10,8 @@ import pandas as pd
 import yaml
 
 from backend.core.config import settings
+from backend.middleware.auth import get_current_user, require_result_access
+from backend.models.user import User
 
 logger = logging.getLogger(__name__)
 
