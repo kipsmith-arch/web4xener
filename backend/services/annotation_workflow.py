@@ -165,8 +165,11 @@ class AnnotationWorkflow:
             self._save_adata_background(xener_ann, adata, str(h5ad_path))
 
             # 使用内存 adata 计算 markers（消除 write-read 往返）
+            debug_params = self._load_debug_params(label)
             logger.info("获取标记基因（内存中计算）")
-            marker_gene = xener_ann.get_markers(adata, cluster_key)
+            marker_gene, debug_gm = xener_ann.get_markers(adata, cluster_key)
+            debug_params['get_markers'] = debug_gm
+            self._save_debug_params(label, debug_params)
             markers_file = outdir / 'markers.zip'
             marker_gene.to_csv(markers_file, index=False)
             config['marker_gene'] = str(markers_file)
@@ -240,7 +243,11 @@ class AnnotationWorkflow:
             else:
                 logger.info("markers.zip 不存在，重新读取 h5ad 计算标记基因")
                 adata = xener_ann.read_h5ad(str(h5ad_path))
-                marker_gene = xener_ann.get_markers(adata, cluster_key)
+
+                debug_params = self._load_debug_params(label)
+                marker_gene, debug_gm = xener_ann.get_markers(adata, cluster_key)
+                debug_params['get_markers'] = debug_gm
+                self._save_debug_params(label, debug_params)
                 markers_file = outdir / 'markers.zip'
                 marker_gene.to_csv(markers_file, index=False)
                 config['marker_gene'] = str(markers_file)

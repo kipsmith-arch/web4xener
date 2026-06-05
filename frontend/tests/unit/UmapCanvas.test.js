@@ -6,7 +6,31 @@
  *   - Component state rendering: loading, error, empty, data-present (P0)
  *   - exportPNG method exposure and return value (P1)
  */
-import { describe, test, expect } from 'vitest'
+import { describe, test, expect, vi, beforeEach } from 'vitest'
+
+const { mockGet } = vi.hoisted(() => ({
+  mockGet: vi.fn(),
+}))
+
+vi.mock('axios', () => ({
+  default: {
+    get: mockGet,
+    post: vi.fn(),
+    create: vi.fn(() => ({
+      get: mockGet,
+      post: vi.fn(),
+      interceptors: {
+        request: { use: vi.fn() },
+        response: { use: vi.fn() },
+      },
+    })),
+  },
+}))
+
+beforeEach(() => {
+  mockGet.mockReset()
+  mockGet.mockReturnValue(new Promise(() => {}))
+})
 
 // ==================== Pure Functions (mirrored from source) ====================
 

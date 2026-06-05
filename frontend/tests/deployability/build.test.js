@@ -9,7 +9,7 @@
  */
 
 import { execSync } from 'child_process'
-import { existsSync, statSync } from 'fs'
+import { existsSync, statSync, readdirSync } from 'fs'
 import { resolve } from 'path'
 
 const DIST_DIR = resolve(import.meta.dirname, '../../dist')
@@ -45,8 +45,10 @@ for (const file of expectedFiles) {
 }
 
 // Verify dist has JS assets
-const jsFiles = execSync(`dir "${DIST_DIR}\\assets\\*.js" /b 2>nul`, { stdio: 'pipe' })
-  .toString().trim().split('\n').filter(Boolean)
+const assetsDir = resolve(DIST_DIR, 'assets')
+const jsFiles = existsSync(assetsDir)
+  ? readdirSync(assetsDir).filter(name => name.endsWith('.js'))
+  : []
 if (jsFiles.length === 0) {
   console.error('BUILD FAILED: No JS assets found in dist/assets/')
   process.exit(1)
