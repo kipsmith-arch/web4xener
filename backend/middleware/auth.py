@@ -110,18 +110,13 @@ def require_owner(task, user: Optional[User]) -> None:
 
 
 async def require_result_access(task_id: str, user: Optional[User]) -> None:
-    """结果端点权限检查 — 在 handler 内调用。
+    """结果端点权限检查 — 在 handler 内调用（YAML-only 视为 public，private 任务按 owner/admin 判定）。
 
-    规则（与 epics.md L2225 + architecture.md L1078-1089 对齐）:
-      1. PG 未命中（YAML-only 旧任务）→ pass（视为 public，向后兼容）
-      2. visibility != 'private'（含 'public' 和 None）→ pass
-      3. visibility == 'private':
-         - user is None → 401 "请先登录"
-         - user.id != task.user_id and not user.is_admin → 403 "无权查看此任务结果"
-         - owner 或 admin → pass
-
-    管理员短路: is_admin=True 时忽略 ownership 检查（与 require_owner 一致）。
-    403 vs 404: spec 显式要求 403；任务 ID 枚举风险见 P1 follow-up `15-10-results-api-404-alignment`。
+    典型用法：
+        @router.get("/api/tasks/{task_id}/result/clusters")
+        async def get_clusters(task_id: str, user: Optional[User] = Depends(get_current_user)):
+            await require_result_access(task_id, user)
+            ...
     """
     task = await task_service.get_task_by_label(task_id)
     if task is None:
