@@ -9,6 +9,7 @@ from fastapi import Depends, Header, HTTPException
 from backend.core import database as db_module
 from backend.core.config import settings
 from backend.models.user import User
+from backend.services.task_service import task_service
 from backend.services.user_service import user_service
 
 logger = logging.getLogger(__name__)
@@ -106,3 +107,28 @@ def require_owner(task, user: Optional[User]) -> None:
         raise HTTPException(status_code=401, detail="请先登录")
     if task.user_id != user.id and not user.is_admin:
         raise HTTPException(status_code=403, detail="无权操作此任务")
+
+
+async def require_result_access(task_id: str, user: Optional[User]) -> None:
+    """结果端点权限检查 — 在 handler 内调用。
+
+    规则（与 epics.md L2225 + architecture.md L1078-1089 对齐）:
+      1. PG 未命中（YAML-only 旧任务）→ pass（视为 public，向后兼容）
+      2. visibility != 'private'（含 'public' 和 None）→ pass
+      3. visibility == 'private':
+         - user is None → 401 "请先登录"
+         - user.id != task.user_id and not user.is_admin → 403 "无权查看此任务结果"
+         - owner 或 admin → pass
+
+    管理员短路: is_admin=True 时忽略 ownership 检查（与 require_owner 一致）。
+    403 vs 404: spec 显式要求 403；任务 ID 枚举风险见 P1 follow-up `15-10-results-api-404-alignment`。
+    """
+    task = await task_service.get_task_by_label(task_id)
+    if task is None:
+        return  # YAML-only 旧任务 → 视为 public
+    if task.visibility != "private":
+        return  # public 或 legacy None
+    if user is None:
+        raise HTTPException(status_code=401, detail="请先登录")
+    if user.id != task.user_id and not user.is_admin:
+        raise HTTPException(status_code=403, detail="无权查看此任务结果")
