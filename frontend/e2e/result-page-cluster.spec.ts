@@ -143,7 +143,7 @@ test.describe('Result Page — Cluster Selection', () => {
 
     // Default cluster c0 has data — empty state should NOT appear
     await expect(page.getByTestId('umap-canvas')).toBeVisible();
-    await expect(page.getByTestId('umap-empty-filter')).not.toBeVisible();
+    await expect(page.getByText('该 cluster 无 UMAP 数据')).not.toBeVisible();
 
     // Switch to cluster c1 which has no data points
     const selector = page.getByTestId('cluster-selector');
@@ -151,7 +151,6 @@ test.describe('Result Page — Cluster Selection', () => {
     await page.locator('.el-select-dropdown__item').filter({ hasText: 'c1' }).first().click();
 
     // Should show empty filter message
-    await expect(page.getByTestId('umap-empty-filter')).toBeVisible();
     await expect(page.getByText('该 cluster 无 UMAP 数据')).toBeVisible();
   });
 });

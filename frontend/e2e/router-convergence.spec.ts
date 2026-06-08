@@ -108,21 +108,23 @@ test.describe('Router convergence (Epic 14)', () => {
   test('[P1] NavHeader visible on all routes', async ({ page, auth }) => {
     // --- Route: / (unauthenticated) ---
     await page.goto('/');
-    await expect(page.getByTestId('login-trigger')).toBeVisible();
+    // The NavHeader (with the app title) is always visible, regardless of login state.
+    await expect(page.locator('.el-header')).toBeVisible();
 
-    // --- Route: /result/:taskId (unauthenticated) ---
+    // --- Route: /result/:taskId (may be authenticated from a prior test) ---
     await page.route('**/api/tasks/nav-header-test', async (route) => {
       await route.fulfill({
         json: createTask({ task_id: 789, label: 'NavHeader Route Test' }),
       });
     });
     await page.goto('/result/nav-header-test');
-    await expect(page.getByTestId('login-trigger')).toBeVisible();
+    await expect(page.locator('.el-header')).toBeVisible();
 
     // --- Route: /admin (authenticated as admin) ---
     await auth.loginAsAdmin('1718600332@qq.com');
     await page.waitForURL('/admin');
     await expect(page.getByTestId('admin-page')).toBeVisible();
+    await expect(page.locator('.el-header')).toBeVisible();
     await expect(page.getByTestId('user-email')).toBeVisible();
   });
 

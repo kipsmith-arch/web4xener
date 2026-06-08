@@ -1,0 +1,1616 @@
+- main [ref=e4]:
+  - generic [ref=e6]:
+    - navigation [ref=e8]:
+      - link "All543" [ref=e9] [cursor=pointer]:
+        - /url: "#?"
+      - link "Passed467" [ref=e10] [cursor=pointer]:
+        - /url: "#?q=s%3Apassed"
+        - img [ref=e11]
+        - text: Passed467
+      - link "Failed76" [active] [ref=e13] [cursor=pointer]:
+        - /url: "#?q=s%3Afailed"
+        - img [ref=e14]
+        - text: Failed76
+      - link "Flaky0" [ref=e16] [cursor=pointer]:
+        - /url: "#?q=s%3Aflaky"
+      - link "Skipped0" [ref=e17] [cursor=pointer]:
+        - /url: "#?q=s%3Askipped"
+      - link "Speedboard" [ref=e18] [cursor=pointer]:
+        - /url: "#?speedboard"
+        - img [ref=e19]
+      - button "Settings" [ref=e21] [cursor=pointer]:
+        - img [ref=e22]
+    - generic [ref=e24]:
+      - img
+      - textbox "Search tests" [ref=e25]: s:failed
+  - generic [ref=e27]:
+    - generic [ref=e3438]: "Filtered: 76 (12.9m)"
+    - generic [ref=e29]: 2026/6/8 22:04:36
+    - generic [ref=e30]: "Total time: 18.6m"
+  - generic [ref=e31]:
+    - button "Errors" [expanded] [ref=e32] [cursor=pointer]:
+      - img [ref=e33]
+      - text: Errors
+    - region [ref=e35]:
+      - generic [ref=e37]: "Error: worker-81 process did not exit within 300000ms after stop, force-killed it"
+      - generic [ref=e39]: "Error: worker-81 process did not exit within 300000ms after stop, force-killed it"
+  - generic [ref=e40]:
+    - button "task-visibility.spec.ts" [expanded] [ref=e41] [cursor=pointer]:
+      - img [ref=e42]
+      - text: task-visibility.spec.ts
+    - region [ref=e44]:
+      - list [ref=e45]:
+        - listitem [ref=e46]:
+          - generic [ref=e47]:
+            - generic [ref=e48]:
+              - img [ref=e50]
+              - generic [ref=e52]:
+                - link "Task visibility (Epic 12 / Phase 2) › @regression should toggle task visibility from public to private" [ref=e53] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-dd975b913648572fdec2"
+                - generic [ref=e54]:
+                  - generic [ref=e56] [cursor=pointer]: chromium
+                  - generic [ref=e57] [cursor=pointer]: regression
+            - generic [ref=e58]: 7.7s
+          - generic [ref=e60]:
+            - link "task-visibility.spec.ts:24" [ref=e61] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-dd975b913648572fdec2"
+              - generic [ref=e62]: task-visibility.spec.ts:24
+            - link "View video" [ref=e63] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-dd975b913648572fdec2&run=0&anchor=attachment-video"
+              - img [ref=e64]
+            - link "View Trace" [ref=e66] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/17f043bf664793697677d30437848f4607219392.zip
+              - img [ref=e67]
+              - generic [ref=e69]: View Trace
+        - listitem [ref=e70]:
+          - generic [ref=e71]:
+            - generic [ref=e72]:
+              - img [ref=e74]
+              - generic [ref=e76]:
+                - link "Task visibility (Epic 12 / Phase 2) › should toggle task visibility from private to public" [ref=e77] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-900ff4feb377baf00887"
+                - generic [ref=e80] [cursor=pointer]: chromium
+            - generic [ref=e81]: 7.8s
+          - generic [ref=e83]:
+            - link "task-visibility.spec.ts:68" [ref=e84] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-900ff4feb377baf00887"
+              - generic [ref=e85]: task-visibility.spec.ts:68
+            - link "View video" [ref=e86] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-900ff4feb377baf00887&run=0&anchor=attachment-video"
+              - img [ref=e87]
+            - link "View Trace" [ref=e89] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/363dd2769dc4c2988542126cc894825e6f934759.zip
+              - img [ref=e90]
+              - generic [ref=e92]: View Trace
+        - listitem [ref=e93]:
+          - generic [ref=e94]:
+            - generic [ref=e95]:
+              - img [ref=e97]
+              - generic [ref=e99]:
+                - link "Task visibility (Epic 12 / Phase 2) › should display visibility tags on task cards" [ref=e100] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-21eb50a4b703b641509d"
+                - generic [ref=e103] [cursor=pointer]: chromium
+            - generic [ref=e104]: 6.9s
+          - generic [ref=e106]:
+            - link "task-visibility.spec.ts:111" [ref=e107] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-21eb50a4b703b641509d"
+              - generic [ref=e108]: task-visibility.spec.ts:111
+            - link "View video" [ref=e109] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-21eb50a4b703b641509d&run=0&anchor=attachment-video"
+              - img [ref=e110]
+            - link "View Trace" [ref=e112] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/201b11b629647c432ab3f5a5f2f12cb2d94ae89c.zip
+              - img [ref=e113]
+              - generic [ref=e115]: View Trace
+        - listitem [ref=e116]:
+          - generic [ref=e117]:
+            - generic [ref=e118]:
+              - img [ref=e120]
+              - generic [ref=e122]:
+                - link "Task visibility (Epic 12 / Phase 2) › should show public/private tag on each task card" [ref=e123] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-c238b637e84c00824ecd"
+                - generic [ref=e126] [cursor=pointer]: chromium
+            - generic [ref=e127]: 6.9s
+          - generic [ref=e129]:
+            - link "task-visibility.spec.ts:119" [ref=e130] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-c238b637e84c00824ecd"
+              - generic [ref=e131]: task-visibility.spec.ts:119
+            - link "View video" [ref=e132] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-c238b637e84c00824ecd&run=0&anchor=attachment-video"
+              - img [ref=e133]
+            - link "View Trace" [ref=e135] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/adb775a74fffdc32f895ef803d739a8dfe8195aa.zip
+              - img [ref=e136]
+              - generic [ref=e138]: View Trace
+        - listitem [ref=e139]:
+          - generic [ref=e140]:
+            - generic [ref=e141]:
+              - img [ref=e143]
+              - generic [ref=e145]:
+                - link "Task visibility (Epic 12 / Phase 2) › should apply public CSS class on public task cards (12.10-AC2)" [ref=e146] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-d7e06cf892551e82726a"
+                - generic [ref=e149] [cursor=pointer]: chromium
+            - generic [ref=e150]: 7.0s
+          - generic [ref=e152]:
+            - link "task-visibility.spec.ts:132" [ref=e153] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-d7e06cf892551e82726a"
+              - generic [ref=e154]: task-visibility.spec.ts:132
+            - link "View video" [ref=e155] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-d7e06cf892551e82726a&run=0&anchor=attachment-video"
+              - img [ref=e156]
+            - link "View Trace" [ref=e158] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/6b694da126e4f98f2f4bc58c299aa1760eb55069.zip
+              - img [ref=e159]
+              - generic [ref=e161]: View Trace
+        - listitem [ref=e162]:
+          - generic [ref=e163]:
+            - generic [ref=e164]:
+              - img [ref=e166]
+              - generic [ref=e168]:
+                - link "Task visibility (Epic 12 / Phase 2) › should apply private CSS class on private task cards (12.10-AC3)" [ref=e169] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-94ab6c0f6dd1d8881854"
+                - generic [ref=e172] [cursor=pointer]: chromium
+            - generic [ref=e173]: 7.0s
+          - generic [ref=e175]:
+            - link "task-visibility.spec.ts:138" [ref=e176] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-94ab6c0f6dd1d8881854"
+              - generic [ref=e177]: task-visibility.spec.ts:138
+            - link "View video" [ref=e178] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-94ab6c0f6dd1d8881854&run=0&anchor=attachment-video"
+              - img [ref=e179]
+            - link "View Trace" [ref=e181] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/356a57069a5a847e59442cea0ea309dde719c8c0.zip
+              - img [ref=e182]
+              - generic [ref=e184]: View Trace
+        - listitem [ref=e185]:
+          - generic [ref=e186]:
+            - generic [ref=e187]:
+              - img [ref=e189]
+              - generic [ref=e191]:
+                - link "Task visibility (Epic 12 / Phase 2) › should update card CSS class after visibility toggle (12.10-AC6)" [ref=e192] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-140e54a1de0763974a3d"
+                - generic [ref=e195] [cursor=pointer]: chromium
+            - generic [ref=e196]: 7.8s
+          - generic [ref=e198]:
+            - link "task-visibility.spec.ts:144" [ref=e199] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-140e54a1de0763974a3d"
+              - generic [ref=e200]: task-visibility.spec.ts:144
+            - link "View video" [ref=e201] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-140e54a1de0763974a3d&run=0&anchor=attachment-video"
+              - img [ref=e202]
+            - link "View Trace" [ref=e204] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/a48aef62f8768ecc54c17840d43365f12e9e54f5.zip
+              - img [ref=e205]
+              - generic [ref=e207]: View Trace
+        - listitem [ref=e208]:
+          - generic [ref=e209]:
+            - generic [ref=e210]:
+              - img [ref=e212]
+              - generic [ref=e214]:
+                - link "Task visibility (Epic 12 / Phase 2) › should not show visibility toggle for tasks owned by other users (12.10-AC7)" [ref=e215] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-7907b2d4a03c33d36b2f"
+                - generic [ref=e218] [cursor=pointer]: chromium
+            - generic [ref=e219]: 6.0s
+          - generic [ref=e221]:
+            - link "task-visibility.spec.ts:187" [ref=e222] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-7907b2d4a03c33d36b2f"
+              - generic [ref=e223]: task-visibility.spec.ts:187
+            - link "View video" [ref=e224] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-7907b2d4a03c33d36b2f&run=0&anchor=attachment-video"
+              - img [ref=e225]
+            - link "View Trace" [ref=e227] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/ec64060ce944ebbcb51a247c3fcfd3958902e6d1.zip
+              - img [ref=e228]
+              - generic [ref=e230]: View Trace
+        - listitem [ref=e231]:
+          - generic [ref=e232]:
+            - generic [ref=e233]:
+              - img [ref=e235]
+              - generic [ref=e237]:
+                - link "Task visibility (Epic 12 / Phase 2) › @regression should toggle task visibility from public to private" [ref=e238] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-a10c4ae29df2566743ea"
+                - generic [ref=e239]:
+                  - generic [ref=e241] [cursor=pointer]: firefox
+                  - generic [ref=e242] [cursor=pointer]: regression
+            - generic [ref=e243]: 8.5s
+          - generic [ref=e245]:
+            - link "task-visibility.spec.ts:24" [ref=e246] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-a10c4ae29df2566743ea"
+              - generic [ref=e247]: task-visibility.spec.ts:24
+            - link "View video" [ref=e248] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-a10c4ae29df2566743ea&run=0&anchor=attachment-video"
+              - img [ref=e249]
+            - link "View Trace" [ref=e251] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/b8a8773ec89ba2346750b1ea17c1021e23c95384.zip
+              - img [ref=e252]
+              - generic [ref=e254]: View Trace
+        - listitem [ref=e255]:
+          - generic [ref=e256]:
+            - generic [ref=e257]:
+              - img [ref=e259]
+              - generic [ref=e261]:
+                - link "Task visibility (Epic 12 / Phase 2) › should toggle task visibility from private to public" [ref=e262] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-cf7ac84a234c49e82f92"
+                - generic [ref=e265] [cursor=pointer]: firefox
+            - generic [ref=e266]: 8.1s
+          - generic [ref=e268]:
+            - link "task-visibility.spec.ts:68" [ref=e269] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-cf7ac84a234c49e82f92"
+              - generic [ref=e270]: task-visibility.spec.ts:68
+            - link "View video" [ref=e271] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-cf7ac84a234c49e82f92&run=0&anchor=attachment-video"
+              - img [ref=e272]
+            - link "View Trace" [ref=e274] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/d6ee1429e569c07ab2c50026ea47e8fa5caba4f6.zip
+              - img [ref=e275]
+              - generic [ref=e277]: View Trace
+        - listitem [ref=e278]:
+          - generic [ref=e279]:
+            - generic [ref=e280]:
+              - img [ref=e282]
+              - generic [ref=e284]:
+                - link "Task visibility (Epic 12 / Phase 2) › should display visibility tags on task cards" [ref=e285] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-49e2c38467f9047416c7"
+                - generic [ref=e288] [cursor=pointer]: firefox
+            - generic [ref=e289]: 8.3s
+          - generic [ref=e291]:
+            - link "task-visibility.spec.ts:111" [ref=e292] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-49e2c38467f9047416c7"
+              - generic [ref=e293]: task-visibility.spec.ts:111
+            - link "View video" [ref=e294] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-49e2c38467f9047416c7&run=0&anchor=attachment-video"
+              - img [ref=e295]
+            - link "View Trace" [ref=e297] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/3ec4e18f9e04499e172de012da19cc52e0138039.zip
+              - img [ref=e298]
+              - generic [ref=e300]: View Trace
+        - listitem [ref=e301]:
+          - generic [ref=e302]:
+            - generic [ref=e303]:
+              - img [ref=e305]
+              - generic [ref=e307]:
+                - link "Task visibility (Epic 12 / Phase 2) › should show public/private tag on each task card" [ref=e308] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-c3e1322f4a2407258d8a"
+                - generic [ref=e311] [cursor=pointer]: firefox
+            - generic [ref=e312]: 8.9s
+          - generic [ref=e314]:
+            - link "task-visibility.spec.ts:119" [ref=e315] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-c3e1322f4a2407258d8a"
+              - generic [ref=e316]: task-visibility.spec.ts:119
+            - link "View video" [ref=e317] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-c3e1322f4a2407258d8a&run=0&anchor=attachment-video"
+              - img [ref=e318]
+            - link "View Trace" [ref=e320] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/541ffb898ba98ce37e0f38268574b8dbdb321c8d.zip
+              - img [ref=e321]
+              - generic [ref=e323]: View Trace
+        - listitem [ref=e324]:
+          - generic [ref=e325]:
+            - generic [ref=e326]:
+              - img [ref=e328]
+              - generic [ref=e330]:
+                - link "Task visibility (Epic 12 / Phase 2) › should apply public CSS class on public task cards (12.10-AC2)" [ref=e331] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-352d1283ed5aca6933ef"
+                - generic [ref=e334] [cursor=pointer]: firefox
+            - generic [ref=e335]: 9.1s
+          - generic [ref=e337]:
+            - link "task-visibility.spec.ts:132" [ref=e338] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-352d1283ed5aca6933ef"
+              - generic [ref=e339]: task-visibility.spec.ts:132
+            - link "View video" [ref=e340] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-352d1283ed5aca6933ef&run=0&anchor=attachment-video"
+              - img [ref=e341]
+            - link "View Trace" [ref=e343] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/da5b442713369a04b7e99426551b575396a230b2.zip
+              - img [ref=e344]
+              - generic [ref=e346]: View Trace
+        - listitem [ref=e347]:
+          - generic [ref=e348]:
+            - generic [ref=e349]:
+              - img [ref=e351]
+              - generic [ref=e353]:
+                - link "Task visibility (Epic 12 / Phase 2) › should apply private CSS class on private task cards (12.10-AC3)" [ref=e354] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-4c28d0e1bd72f30cae4e"
+                - generic [ref=e357] [cursor=pointer]: firefox
+            - generic [ref=e358]: 8.1s
+          - generic [ref=e360]:
+            - link "task-visibility.spec.ts:138" [ref=e361] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-4c28d0e1bd72f30cae4e"
+              - generic [ref=e362]: task-visibility.spec.ts:138
+            - link "View video" [ref=e363] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-4c28d0e1bd72f30cae4e&run=0&anchor=attachment-video"
+              - img [ref=e364]
+            - link "View Trace" [ref=e366] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/91ca769ec3baa7dc24ad39efddb14fb5cf7f9c9a.zip
+              - img [ref=e367]
+              - generic [ref=e369]: View Trace
+        - listitem [ref=e370]:
+          - generic [ref=e371]:
+            - generic [ref=e372]:
+              - img [ref=e374]
+              - generic [ref=e376]:
+                - link "Task visibility (Epic 12 / Phase 2) › should update card CSS class after visibility toggle (12.10-AC6)" [ref=e377] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-8a06b4752195ee914b0b"
+                - generic [ref=e380] [cursor=pointer]: firefox
+            - generic [ref=e381]: 9.9s
+          - generic [ref=e383]:
+            - link "task-visibility.spec.ts:144" [ref=e384] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-8a06b4752195ee914b0b"
+              - generic [ref=e385]: task-visibility.spec.ts:144
+            - link "View video" [ref=e386] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-8a06b4752195ee914b0b&run=0&anchor=attachment-video"
+              - img [ref=e387]
+            - link "View Trace" [ref=e389] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/fb6867dda20171285a599c99b465c2178abde649.zip
+              - img [ref=e390]
+              - generic [ref=e392]: View Trace
+        - listitem [ref=e393]:
+          - generic [ref=e394]:
+            - generic [ref=e395]:
+              - img [ref=e397]
+              - generic [ref=e399]:
+                - link "Task visibility (Epic 12 / Phase 2) › should not show visibility toggle for tasks owned by other users (12.10-AC7)" [ref=e400] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-e20c4c976acada34b1b6"
+                - generic [ref=e403] [cursor=pointer]: firefox
+            - generic [ref=e404]: 8.1s
+          - generic [ref=e406]:
+            - link "task-visibility.spec.ts:187" [ref=e407] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-e20c4c976acada34b1b6"
+              - generic [ref=e408]: task-visibility.spec.ts:187
+            - link "View video" [ref=e409] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-e20c4c976acada34b1b6&run=0&anchor=attachment-video"
+              - img [ref=e410]
+            - link "View Trace" [ref=e412] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/7d3953d3f265ad64d1c850cea40467edb8d7308d.zip
+              - img [ref=e413]
+              - generic [ref=e415]: View Trace
+        - listitem [ref=e416]:
+          - generic [ref=e417]:
+            - generic [ref=e418]:
+              - img [ref=e420]
+              - generic [ref=e422]:
+                - link "Task visibility (Epic 12 / Phase 2) › @regression should toggle task visibility from public to private" [ref=e423] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-0aa947db4d3606d23471"
+                - generic [ref=e424]:
+                  - generic [ref=e426] [cursor=pointer]: webkit
+                  - generic [ref=e427] [cursor=pointer]: regression
+            - generic [ref=e428]: 10.3s
+          - generic [ref=e430]:
+            - link "task-visibility.spec.ts:24" [ref=e431] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-0aa947db4d3606d23471"
+              - generic [ref=e432]: task-visibility.spec.ts:24
+            - link "View video" [ref=e433] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-0aa947db4d3606d23471&run=0&anchor=attachment-video"
+              - img [ref=e434]
+            - link "View Trace" [ref=e436] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/87c603095def41aa3df8afd2013792ec18399a27.zip
+              - img [ref=e437]
+              - generic [ref=e439]: View Trace
+        - listitem [ref=e440]:
+          - generic [ref=e441]:
+            - generic [ref=e442]:
+              - img [ref=e444]
+              - generic [ref=e446]:
+                - link "Task visibility (Epic 12 / Phase 2) › should toggle task visibility from private to public" [ref=e447] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-d434a2d8d417ca741571"
+                - generic [ref=e450] [cursor=pointer]: webkit
+            - generic [ref=e451]: 10.2s
+          - generic [ref=e453]:
+            - link "task-visibility.spec.ts:68" [ref=e454] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-d434a2d8d417ca741571"
+              - generic [ref=e455]: task-visibility.spec.ts:68
+            - link "View video" [ref=e456] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-d434a2d8d417ca741571&run=0&anchor=attachment-video"
+              - img [ref=e457]
+            - link "View Trace" [ref=e459] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/0d301e2dd94b8fed22dafb6da363b2b1e4054038.zip
+              - img [ref=e460]
+              - generic [ref=e462]: View Trace
+        - listitem [ref=e463]:
+          - generic [ref=e464]:
+            - generic [ref=e465]:
+              - img [ref=e467]
+              - generic [ref=e469]:
+                - link "Task visibility (Epic 12 / Phase 2) › should display visibility tags on task cards" [ref=e470] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-cc225c95e91ef55d97bd"
+                - generic [ref=e473] [cursor=pointer]: webkit
+            - generic [ref=e474]: 8.4s
+          - generic [ref=e476]:
+            - link "task-visibility.spec.ts:111" [ref=e477] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-cc225c95e91ef55d97bd"
+              - generic [ref=e478]: task-visibility.spec.ts:111
+            - link "View video" [ref=e479] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-cc225c95e91ef55d97bd&run=0&anchor=attachment-video"
+              - img [ref=e480]
+            - link "View Trace" [ref=e482] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/ca83bddd3a4e83731354cf54dfd4994db75b357e.zip
+              - img [ref=e483]
+              - generic [ref=e485]: View Trace
+        - listitem [ref=e486]:
+          - generic [ref=e487]:
+            - generic [ref=e488]:
+              - img [ref=e490]
+              - generic [ref=e492]:
+                - link "Task visibility (Epic 12 / Phase 2) › should show public/private tag on each task card" [ref=e493] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-b84e8e1a11eeea1ce038"
+                - generic [ref=e496] [cursor=pointer]: webkit
+            - generic [ref=e497]: 9.0s
+          - generic [ref=e499]:
+            - link "task-visibility.spec.ts:119" [ref=e500] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-b84e8e1a11eeea1ce038"
+              - generic [ref=e501]: task-visibility.spec.ts:119
+            - link "View video" [ref=e502] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-b84e8e1a11eeea1ce038&run=0&anchor=attachment-video"
+              - img [ref=e503]
+            - link "View Trace" [ref=e505] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/9d4bad961b128a5d554db1a7ea05d2b3b0a411af.zip
+              - img [ref=e506]
+              - generic [ref=e508]: View Trace
+        - listitem [ref=e509]:
+          - generic [ref=e510]:
+            - generic [ref=e511]:
+              - img [ref=e513]
+              - generic [ref=e515]:
+                - link "Task visibility (Epic 12 / Phase 2) › should apply public CSS class on public task cards (12.10-AC2)" [ref=e516] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-df8ad95f57459c2040a8"
+                - generic [ref=e519] [cursor=pointer]: webkit
+            - generic [ref=e520]: 8.9s
+          - generic [ref=e522]:
+            - link "task-visibility.spec.ts:132" [ref=e523] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-df8ad95f57459c2040a8"
+              - generic [ref=e524]: task-visibility.spec.ts:132
+            - link "View video" [ref=e525] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-df8ad95f57459c2040a8&run=0&anchor=attachment-video"
+              - img [ref=e526]
+            - link "View Trace" [ref=e528] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/0648f05d6b74187b9974676c1d15c41d9682923f.zip
+              - img [ref=e529]
+              - generic [ref=e531]: View Trace
+        - listitem [ref=e532]:
+          - generic [ref=e533]:
+            - generic [ref=e534]:
+              - img [ref=e536]
+              - generic [ref=e538]:
+                - link "Task visibility (Epic 12 / Phase 2) › should apply private CSS class on private task cards (12.10-AC3)" [ref=e539] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-fe8973873a3796d028f2"
+                - generic [ref=e542] [cursor=pointer]: webkit
+            - generic [ref=e543]: 8.8s
+          - generic [ref=e545]:
+            - link "task-visibility.spec.ts:138" [ref=e546] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-fe8973873a3796d028f2"
+              - generic [ref=e547]: task-visibility.spec.ts:138
+            - link "View video" [ref=e548] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-fe8973873a3796d028f2&run=0&anchor=attachment-video"
+              - img [ref=e549]
+            - link "View Trace" [ref=e551] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/ce99003cb4b3991407439a3224226d32cffd3ed9.zip
+              - img [ref=e552]
+              - generic [ref=e554]: View Trace
+        - listitem [ref=e555]:
+          - generic [ref=e556]:
+            - generic [ref=e557]:
+              - img [ref=e559]
+              - generic [ref=e561]:
+                - link "Task visibility (Epic 12 / Phase 2) › should update card CSS class after visibility toggle (12.10-AC6)" [ref=e562] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-671edf3eb3d5e523cecc"
+                - generic [ref=e565] [cursor=pointer]: webkit
+            - generic [ref=e566]: 10.4s
+          - generic [ref=e568]:
+            - link "task-visibility.spec.ts:144" [ref=e569] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-671edf3eb3d5e523cecc"
+              - generic [ref=e570]: task-visibility.spec.ts:144
+            - link "View video" [ref=e571] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-671edf3eb3d5e523cecc&run=0&anchor=attachment-video"
+              - img [ref=e572]
+            - link "View Trace" [ref=e574] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/037290fe589c1ee991b65ce270635ab8eabf2cb6.zip
+              - img [ref=e575]
+              - generic [ref=e577]: View Trace
+        - listitem [ref=e578]:
+          - generic [ref=e579]:
+            - generic [ref=e580]:
+              - img [ref=e582]
+              - generic [ref=e584]:
+                - link "Task visibility (Epic 12 / Phase 2) › should not show visibility toggle for tasks owned by other users (12.10-AC7)" [ref=e585] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-ea998ab4f6a5a4cfa5ac"
+                - generic [ref=e588] [cursor=pointer]: webkit
+            - generic [ref=e589]: 6.8s
+          - generic [ref=e591]:
+            - link "task-visibility.spec.ts:187" [ref=e592] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-ea998ab4f6a5a4cfa5ac"
+              - generic [ref=e593]: task-visibility.spec.ts:187
+            - link "View video" [ref=e594] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=aae8dcd41e4cf55267bd-ea998ab4f6a5a4cfa5ac&run=0&anchor=attachment-video"
+              - img [ref=e595]
+            - link "View Trace" [ref=e597] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/cf64a4f93c9dafb295a7024ab1a9cdf1c73e0ae3.zip
+              - img [ref=e598]
+              - generic [ref=e600]: View Trace
+  - generic [ref=e700]:
+    - button "result-page-view-switcher.spec.ts" [expanded] [ref=e701] [cursor=pointer]:
+      - img [ref=e702]
+      - text: result-page-view-switcher.spec.ts
+    - region [ref=e704]:
+      - list [ref=e705]:
+        - listitem [ref=e706]:
+          - generic [ref=e707]:
+            - generic [ref=e708]:
+              - img [ref=e710]
+              - generic [ref=e712]:
+                - link "Result Page — View Switcher › [P1] clicking view button switches visible view" [ref=e713] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=438519b3edcd9cc88c64-5f9d86ac61e4d0449cda"
+                - generic [ref=e716] [cursor=pointer]: chromium
+            - generic [ref=e717]: 17.5s
+          - generic [ref=e719]:
+            - link "result-page-view-switcher.spec.ts:36" [ref=e720] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=438519b3edcd9cc88c64-5f9d86ac61e4d0449cda"
+              - generic [ref=e721]: result-page-view-switcher.spec.ts:36
+            - link "View video" [ref=e722] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=438519b3edcd9cc88c64-5f9d86ac61e4d0449cda&run=0&anchor=attachment-video"
+              - img [ref=e723]
+            - link "View Trace" [ref=e725] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/a11efca8c7ec034a7bc7ba03d5ebff8ef5e3e52b.zip
+              - img [ref=e726]
+              - generic [ref=e728]: View Trace
+        - listitem [ref=e729]:
+          - generic [ref=e730]:
+            - generic [ref=e731]:
+              - img [ref=e733]
+              - generic [ref=e735]:
+                - link "Result Page — View Switcher › [P1] Graph mode shows placeholder" [ref=e736] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=438519b3edcd9cc88c64-4c8c181253622cee3640"
+                - generic [ref=e739] [cursor=pointer]: chromium
+            - generic [ref=e740]: 18.2s
+          - generic [ref=e742]:
+            - link "result-page-view-switcher.spec.ts:53" [ref=e743] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=438519b3edcd9cc88c64-4c8c181253622cee3640"
+              - generic [ref=e744]: result-page-view-switcher.spec.ts:53
+            - link "View video" [ref=e745] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=438519b3edcd9cc88c64-4c8c181253622cee3640&run=0&anchor=attachment-video"
+              - img [ref=e746]
+            - link "View Trace" [ref=e748] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/32de6e0fc91dbb250ac3c7d6fb7935235511ba5c.zip
+              - img [ref=e749]
+              - generic [ref=e751]: View Trace
+        - listitem [ref=e752]:
+          - generic [ref=e753]:
+            - generic [ref=e754]:
+              - img [ref=e756]
+              - generic [ref=e758]:
+                - link "Result Page — View Switcher › [P2] view switching keeps selected cluster unchanged" [ref=e759] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=438519b3edcd9cc88c64-cbaf2d98246f51619a27"
+                - generic [ref=e762] [cursor=pointer]: chromium
+            - generic [ref=e763]: 17.8s
+          - generic [ref=e765]:
+            - link "result-page-view-switcher.spec.ts:85" [ref=e766] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=438519b3edcd9cc88c64-cbaf2d98246f51619a27"
+              - generic [ref=e767]: result-page-view-switcher.spec.ts:85
+            - link "View video" [ref=e768] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=438519b3edcd9cc88c64-cbaf2d98246f51619a27&run=0&anchor=attachment-video"
+              - img [ref=e769]
+            - link "View Trace" [ref=e771] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/6bcab45cfe1590fbd64d4fe38a32134dba685ef6.zip
+              - img [ref=e772]
+              - generic [ref=e774]: View Trace
+        - listitem [ref=e775]:
+          - generic [ref=e776]:
+            - generic [ref=e777]:
+              - img [ref=e779]
+              - generic [ref=e781]:
+                - link "Result Page — View Switcher › [P2] download button triggers file download" [ref=e782] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=438519b3edcd9cc88c64-fa7da4f7f018ce1492bb"
+                - generic [ref=e785] [cursor=pointer]: chromium
+            - generic [ref=e786]: 7.7s
+          - generic [ref=e788]:
+            - link "result-page-view-switcher.spec.ts:103" [ref=e789] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=438519b3edcd9cc88c64-fa7da4f7f018ce1492bb"
+              - generic [ref=e790]: result-page-view-switcher.spec.ts:103
+            - link "View video" [ref=e791] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=438519b3edcd9cc88c64-fa7da4f7f018ce1492bb&run=0&anchor=attachment-video"
+              - img [ref=e792]
+            - link "View Trace" [ref=e794] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/28e190bbc163b9cdf23dcf8f1e58223f7c865cd5.zip
+              - img [ref=e795]
+              - generic [ref=e797]: View Trace
+        - listitem [ref=e798]:
+          - generic [ref=e799]:
+            - generic [ref=e800]:
+              - img [ref=e802]
+              - generic [ref=e804]:
+                - link "Result Page — View Switcher › [P2] result page loads without console errors" [ref=e805] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=438519b3edcd9cc88c64-a216ff7eee6a80c82c9e"
+                - generic [ref=e808] [cursor=pointer]: chromium
+            - generic [ref=e809]: 2.4s
+          - generic [ref=e811]:
+            - link "result-page-view-switcher.spec.ts:167" [ref=e812] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=438519b3edcd9cc88c64-a216ff7eee6a80c82c9e"
+              - generic [ref=e813]: result-page-view-switcher.spec.ts:167
+            - link "View video" [ref=e814] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=438519b3edcd9cc88c64-a216ff7eee6a80c82c9e&run=0&anchor=attachment-video"
+              - img [ref=e815]
+            - link "View Trace" [ref=e817] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/3c321c57d849b34ddee759ca1b91266898890ad1.zip
+              - img [ref=e818]
+              - generic [ref=e820]: View Trace
+        - listitem [ref=e821]:
+          - generic [ref=e822]:
+            - generic [ref=e823]:
+              - img [ref=e825]
+              - generic [ref=e827]:
+                - link "Result Page — View Switcher › [P1] clicking view button switches visible view" [ref=e828] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=438519b3edcd9cc88c64-3a27c32375dce45d0962"
+                - generic [ref=e831] [cursor=pointer]: firefox
+            - generic [ref=e832]: 18.5s
+          - generic [ref=e834]:
+            - link "result-page-view-switcher.spec.ts:36" [ref=e835] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=438519b3edcd9cc88c64-3a27c32375dce45d0962"
+              - generic [ref=e836]: result-page-view-switcher.spec.ts:36
+            - link "View video" [ref=e837] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=438519b3edcd9cc88c64-3a27c32375dce45d0962&run=0&anchor=attachment-video"
+              - img [ref=e838]
+            - link "View Trace" [ref=e840] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/81a286fef5f239817aa268e88aa941a9d392eb68.zip
+              - img [ref=e841]
+              - generic [ref=e843]: View Trace
+        - listitem [ref=e844]:
+          - generic [ref=e845]:
+            - generic [ref=e846]:
+              - img [ref=e848]
+              - generic [ref=e850]:
+                - link "Result Page — View Switcher › [P1] Graph mode shows placeholder" [ref=e851] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=438519b3edcd9cc88c64-0b82e0a54fa005892b2e"
+                - generic [ref=e854] [cursor=pointer]: firefox
+            - generic [ref=e855]: 18.8s
+          - generic [ref=e857]:
+            - link "result-page-view-switcher.spec.ts:53" [ref=e858] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=438519b3edcd9cc88c64-0b82e0a54fa005892b2e"
+              - generic [ref=e859]: result-page-view-switcher.spec.ts:53
+            - link "View video" [ref=e860] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=438519b3edcd9cc88c64-0b82e0a54fa005892b2e&run=0&anchor=attachment-video"
+              - img [ref=e861]
+            - link "View Trace" [ref=e863] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/ac052e604dade1f3679388eecae492ebd7035026.zip
+              - img [ref=e864]
+              - generic [ref=e866]: View Trace
+        - listitem [ref=e867]:
+          - generic [ref=e868]:
+            - generic [ref=e869]:
+              - img [ref=e871]
+              - generic [ref=e873]:
+                - link "Result Page — View Switcher › [P2] view switching keeps selected cluster unchanged" [ref=e874] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=438519b3edcd9cc88c64-979b94f7f77a3ef0e637"
+                - generic [ref=e877] [cursor=pointer]: firefox
+            - generic [ref=e878]: 18.6s
+          - generic [ref=e880]:
+            - link "result-page-view-switcher.spec.ts:85" [ref=e881] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=438519b3edcd9cc88c64-979b94f7f77a3ef0e637"
+              - generic [ref=e882]: result-page-view-switcher.spec.ts:85
+            - link "View video" [ref=e883] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=438519b3edcd9cc88c64-979b94f7f77a3ef0e637&run=0&anchor=attachment-video"
+              - img [ref=e884]
+            - link "View Trace" [ref=e886] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/4512042f6ea6403c0a7920eb4f9e56d257e2e72e.zip
+              - img [ref=e887]
+              - generic [ref=e889]: View Trace
+        - listitem [ref=e890]:
+          - generic [ref=e891]:
+            - generic [ref=e892]:
+              - img [ref=e894]
+              - generic [ref=e896]:
+                - link "Result Page — View Switcher › [P2] download button triggers file download" [ref=e897] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=438519b3edcd9cc88c64-76a2686ee953948e87ba"
+                - generic [ref=e900] [cursor=pointer]: firefox
+            - generic [ref=e901]: 10.0s
+          - generic [ref=e903]:
+            - link "result-page-view-switcher.spec.ts:103" [ref=e904] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=438519b3edcd9cc88c64-76a2686ee953948e87ba"
+              - generic [ref=e905]: result-page-view-switcher.spec.ts:103
+            - link "View video" [ref=e906] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=438519b3edcd9cc88c64-76a2686ee953948e87ba&run=0&anchor=attachment-video"
+              - img [ref=e907]
+            - link "View Trace" [ref=e909] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/a7ae8c92c53b0cbe2e112e50a5453facef0d870f.zip
+              - img [ref=e910]
+              - generic [ref=e912]: View Trace
+        - listitem [ref=e913]:
+          - generic [ref=e914]:
+            - generic [ref=e915]:
+              - img [ref=e917]
+              - generic [ref=e919]:
+                - link "Result Page — View Switcher › [P2] result page loads without console errors" [ref=e920] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=438519b3edcd9cc88c64-1c0bf86a3bdad4ed59b8"
+                - generic [ref=e923] [cursor=pointer]: firefox
+            - generic [ref=e924]: 2.5s
+          - generic [ref=e926]:
+            - link "result-page-view-switcher.spec.ts:167" [ref=e927] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=438519b3edcd9cc88c64-1c0bf86a3bdad4ed59b8"
+              - generic [ref=e928]: result-page-view-switcher.spec.ts:167
+            - link "View video" [ref=e929] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=438519b3edcd9cc88c64-1c0bf86a3bdad4ed59b8&run=0&anchor=attachment-video"
+              - img [ref=e930]
+            - link "View Trace" [ref=e932] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/00c02ae90ae1d98f28ef0ac0075585cee17d36b3.zip
+              - img [ref=e933]
+              - generic [ref=e935]: View Trace
+        - listitem [ref=e936]:
+          - generic [ref=e937]:
+            - generic [ref=e938]:
+              - img [ref=e940]
+              - generic [ref=e942]:
+                - link "Result Page — View Switcher › [P1] clicking view button switches visible view" [ref=e943] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=438519b3edcd9cc88c64-b450a5579eebed2c79f1"
+                - generic [ref=e946] [cursor=pointer]: webkit
+            - generic [ref=e947]: 19.6s
+          - generic [ref=e949]:
+            - link "result-page-view-switcher.spec.ts:36" [ref=e950] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=438519b3edcd9cc88c64-b450a5579eebed2c79f1"
+              - generic [ref=e951]: result-page-view-switcher.spec.ts:36
+            - link "View video" [ref=e952] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=438519b3edcd9cc88c64-b450a5579eebed2c79f1&run=0&anchor=attachment-video"
+              - img [ref=e953]
+            - link "View Trace" [ref=e955] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/cd65be9d7ac4a0035eddc48a5306aa55217faebe.zip
+              - img [ref=e956]
+              - generic [ref=e958]: View Trace
+        - listitem [ref=e959]:
+          - generic [ref=e960]:
+            - generic [ref=e961]:
+              - img [ref=e963]
+              - generic [ref=e965]:
+                - link "Result Page — View Switcher › [P1] Graph mode shows placeholder" [ref=e966] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=438519b3edcd9cc88c64-a16b12ba2f8f2f66db12"
+                - generic [ref=e969] [cursor=pointer]: webkit
+            - generic [ref=e970]: 19.7s
+          - generic [ref=e972]:
+            - link "result-page-view-switcher.spec.ts:53" [ref=e973] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=438519b3edcd9cc88c64-a16b12ba2f8f2f66db12"
+              - generic [ref=e974]: result-page-view-switcher.spec.ts:53
+            - link "View video" [ref=e975] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=438519b3edcd9cc88c64-a16b12ba2f8f2f66db12&run=0&anchor=attachment-video"
+              - img [ref=e976]
+            - link "View Trace" [ref=e978] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/2b04c893c1a31d944d745fca643ad2b5899024a9.zip
+              - img [ref=e979]
+              - generic [ref=e981]: View Trace
+        - listitem [ref=e982]:
+          - generic [ref=e983]:
+            - generic [ref=e984]:
+              - img [ref=e986]
+              - generic [ref=e988]:
+                - link "Result Page — View Switcher › [P2] view switching keeps selected cluster unchanged" [ref=e989] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=438519b3edcd9cc88c64-fcee08ba175129b07f51"
+                - generic [ref=e992] [cursor=pointer]: webkit
+            - generic [ref=e993]: 20.5s
+          - generic [ref=e995]:
+            - link "result-page-view-switcher.spec.ts:85" [ref=e996] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=438519b3edcd9cc88c64-fcee08ba175129b07f51"
+              - generic [ref=e997]: result-page-view-switcher.spec.ts:85
+            - link "View video" [ref=e998] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=438519b3edcd9cc88c64-fcee08ba175129b07f51&run=0&anchor=attachment-video"
+              - img [ref=e999]
+            - link "View Trace" [ref=e1001] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/a4b5c8514d8fbda2b3be58e75414b6bebbc68399.zip
+              - img [ref=e1002]
+              - generic [ref=e1004]: View Trace
+        - listitem [ref=e1005]:
+          - generic [ref=e1006]:
+            - generic [ref=e1007]:
+              - img [ref=e1009]
+              - generic [ref=e1011]:
+                - link "Result Page — View Switcher › [P2] download button triggers file download" [ref=e1012] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=438519b3edcd9cc88c64-b4fb578c2db6570ea3e3"
+                - generic [ref=e1015] [cursor=pointer]: webkit
+            - generic [ref=e1016]: 10.2s
+          - generic [ref=e1018]:
+            - link "result-page-view-switcher.spec.ts:103" [ref=e1019] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=438519b3edcd9cc88c64-b4fb578c2db6570ea3e3"
+              - generic [ref=e1020]: result-page-view-switcher.spec.ts:103
+            - link "View video" [ref=e1021] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=438519b3edcd9cc88c64-b4fb578c2db6570ea3e3&run=0&anchor=attachment-video"
+              - img [ref=e1022]
+            - link "View Trace" [ref=e1024] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/79585baa6dc284c6eb7c8d64dacb2e42957e3f61.zip
+              - img [ref=e1025]
+              - generic [ref=e1027]: View Trace
+        - listitem [ref=e1028]:
+          - generic [ref=e1029]:
+            - generic [ref=e1030]:
+              - img [ref=e1032]
+              - generic [ref=e1034]:
+                - link "Result Page — View Switcher › [P2] result page loads without console errors" [ref=e1035] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=438519b3edcd9cc88c64-259fdfecefd4ab507883"
+                - generic [ref=e1038] [cursor=pointer]: webkit
+            - generic [ref=e1039]: 5.3s
+          - generic [ref=e1041]:
+            - link "result-page-view-switcher.spec.ts:167" [ref=e1042] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=438519b3edcd9cc88c64-259fdfecefd4ab507883"
+              - generic [ref=e1043]: result-page-view-switcher.spec.ts:167
+            - link "View video" [ref=e1044] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=438519b3edcd9cc88c64-259fdfecefd4ab507883&run=0&anchor=attachment-video"
+              - img [ref=e1045]
+            - link "View Trace" [ref=e1047] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/4fe426909c7b62a6817e2feb9b6f56ae32dbdbf2.zip
+              - img [ref=e1048]
+              - generic [ref=e1050]: View Trace
+  - generic [ref=e1243]:
+    - button "evidence-table-view.spec.ts" [expanded] [ref=e1244] [cursor=pointer]:
+      - img [ref=e1245]
+      - text: evidence-table-view.spec.ts
+    - region [ref=e1247]:
+      - list [ref=e1248]:
+        - listitem [ref=e1249]:
+          - generic [ref=e1250]:
+            - generic [ref=e1251]:
+              - img [ref=e1253]
+              - generic [ref=e1255]:
+                - link "Story 14.7 - Evidence Table Mode › [P0] three column headers render (Gene, Homolo, Celltype)" [ref=e1256] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=bdfa9fb95c55ec5958d1-4bcf28931d8856ad51a1"
+                - generic [ref=e1259] [cursor=pointer]: chromium
+            - generic [ref=e1260]: 15.7s
+          - generic [ref=e1262]:
+            - link "evidence-table-view.spec.ts:45" [ref=e1263] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=bdfa9fb95c55ec5958d1-4bcf28931d8856ad51a1"
+              - generic [ref=e1264]: evidence-table-view.spec.ts:45
+            - link "View video" [ref=e1265] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=bdfa9fb95c55ec5958d1-4bcf28931d8856ad51a1&run=0&anchor=attachment-video"
+              - img [ref=e1266]
+            - link "View Trace" [ref=e1268] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/7d3336bb239cabee7622fc741ed9dd1ee91863cb.zip
+              - img [ref=e1269]
+              - generic [ref=e1271]: View Trace
+        - listitem [ref=e1272]:
+          - generic [ref=e1273]:
+            - generic [ref=e1274]:
+              - img [ref=e1276]
+              - generic [ref=e1278]:
+                - link "Story 14.7 - Evidence Table Mode › [P0] hovering gene node highlights connected path" [ref=e1279] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=bdfa9fb95c55ec5958d1-c1efebd4d977e1f57c70"
+                - generic [ref=e1282] [cursor=pointer]: chromium
+            - generic [ref=e1283]: 10.4s
+          - generic [ref=e1285]:
+            - link "evidence-table-view.spec.ts:87" [ref=e1286] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=bdfa9fb95c55ec5958d1-c1efebd4d977e1f57c70"
+              - generic [ref=e1287]: evidence-table-view.spec.ts:87
+            - link "View video" [ref=e1288] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=bdfa9fb95c55ec5958d1-c1efebd4d977e1f57c70&run=0&anchor=attachment-video"
+              - img [ref=e1289]
+            - link "View Trace" [ref=e1291] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/4602c727d5d15e4056052787deca764cfdf00ff9.zip
+              - img [ref=e1292]
+              - generic [ref=e1294]: View Trace
+        - listitem [ref=e1295]:
+          - generic [ref=e1296]:
+            - generic [ref=e1297]:
+              - img [ref=e1299]
+              - generic [ref=e1301]:
+                - link "Story 14.7 - Evidence Table Mode › [P0] clicking celltype node emits celltype-click event" [ref=e1302] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=bdfa9fb95c55ec5958d1-a3963d4787753a7ba1d7"
+                - generic [ref=e1305] [cursor=pointer]: chromium
+            - generic [ref=e1306]: 10.2s
+          - generic [ref=e1308]:
+            - link "evidence-table-view.spec.ts:120" [ref=e1309] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=bdfa9fb95c55ec5958d1-a3963d4787753a7ba1d7"
+              - generic [ref=e1310]: evidence-table-view.spec.ts:120
+            - link "View video" [ref=e1311] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=bdfa9fb95c55ec5958d1-a3963d4787753a7ba1d7&run=0&anchor=attachment-video"
+              - img [ref=e1312]
+            - link "View Trace" [ref=e1314] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/9386707d3776a6d608b367b3d92488fc5558176a.zip
+              - img [ref=e1315]
+              - generic [ref=e1317]: View Trace
+        - listitem [ref=e1318]:
+          - generic [ref=e1319]:
+            - generic [ref=e1320]:
+              - img [ref=e1322]
+              - generic [ref=e1324]:
+                - link "Story 14.7 - Evidence Table Mode › [P1] evidence table container is scrollable when content overflows" [ref=e1325] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=bdfa9fb95c55ec5958d1-13c71e34bec07759114e"
+                - generic [ref=e1328] [cursor=pointer]: chromium
+            - generic [ref=e1329]: 5.5s
+          - generic [ref=e1331]:
+            - link "evidence-table-view.spec.ts:157" [ref=e1332] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=bdfa9fb95c55ec5958d1-13c71e34bec07759114e"
+              - generic [ref=e1333]: evidence-table-view.spec.ts:157
+            - link "View video" [ref=e1334] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=bdfa9fb95c55ec5958d1-13c71e34bec07759114e&run=0&anchor=attachment-video"
+              - img [ref=e1335]
+            - link "View Trace" [ref=e1337] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/a40cdfd31b0f19ce3289dec7f66a6e1a6b0759b9.zip
+              - img [ref=e1338]
+              - generic [ref=e1340]: View Trace
+        - listitem [ref=e1341]:
+          - generic [ref=e1342]:
+            - generic [ref=e1343]:
+              - img [ref=e1345]
+              - generic [ref=e1347]:
+                - link "Story 14.7 - Evidence Table Mode › [P0] three column headers render (Gene, Homolo, Celltype)" [ref=e1348] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=bdfa9fb95c55ec5958d1-f6a6ae941e42def2dfbd"
+                - generic [ref=e1351] [cursor=pointer]: firefox
+            - generic [ref=e1352]: 17.0s
+          - generic [ref=e1354]:
+            - link "evidence-table-view.spec.ts:45" [ref=e1355] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=bdfa9fb95c55ec5958d1-f6a6ae941e42def2dfbd"
+              - generic [ref=e1356]: evidence-table-view.spec.ts:45
+            - link "View video" [ref=e1357] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=bdfa9fb95c55ec5958d1-f6a6ae941e42def2dfbd&run=0&anchor=attachment-video"
+              - img [ref=e1358]
+            - link "View Trace" [ref=e1360] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/9f56c4a0193c0e89d1d6f6844220a559c0603d6b.zip
+              - img [ref=e1361]
+              - generic [ref=e1363]: View Trace
+        - listitem [ref=e1364]:
+          - generic [ref=e1365]:
+            - generic [ref=e1366]:
+              - img [ref=e1368]
+              - generic [ref=e1370]:
+                - link "Story 14.7 - Evidence Table Mode › [P0] hovering gene node highlights connected path" [ref=e1371] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=bdfa9fb95c55ec5958d1-21e13668564030c79055"
+                - generic [ref=e1374] [cursor=pointer]: firefox
+            - generic [ref=e1375]: 11.1s
+          - generic [ref=e1377]:
+            - link "evidence-table-view.spec.ts:87" [ref=e1378] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=bdfa9fb95c55ec5958d1-21e13668564030c79055"
+              - generic [ref=e1379]: evidence-table-view.spec.ts:87
+            - link "View video" [ref=e1380] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=bdfa9fb95c55ec5958d1-21e13668564030c79055&run=0&anchor=attachment-video"
+              - img [ref=e1381]
+            - link "View Trace" [ref=e1383] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/a7b8cde3f3d877cd8d48b9b0050775a226c4239c.zip
+              - img [ref=e1384]
+              - generic [ref=e1386]: View Trace
+        - listitem [ref=e1387]:
+          - generic [ref=e1388]:
+            - generic [ref=e1389]:
+              - img [ref=e1391]
+              - generic [ref=e1393]:
+                - link "Story 14.7 - Evidence Table Mode › [P0] clicking celltype node emits celltype-click event" [ref=e1394] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=bdfa9fb95c55ec5958d1-8aafb62a45c722338277"
+                - generic [ref=e1397] [cursor=pointer]: firefox
+            - generic [ref=e1398]: 10.2s
+          - generic [ref=e1400]:
+            - link "evidence-table-view.spec.ts:120" [ref=e1401] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=bdfa9fb95c55ec5958d1-8aafb62a45c722338277"
+              - generic [ref=e1402]: evidence-table-view.spec.ts:120
+            - link "View video" [ref=e1403] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=bdfa9fb95c55ec5958d1-8aafb62a45c722338277&run=0&anchor=attachment-video"
+              - img [ref=e1404]
+            - link "View Trace" [ref=e1406] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/ecde3978b5f9c8802e891744675dafb966868888.zip
+              - img [ref=e1407]
+              - generic [ref=e1409]: View Trace
+        - listitem [ref=e1410]:
+          - generic [ref=e1411]:
+            - generic [ref=e1412]:
+              - img [ref=e1414]
+              - generic [ref=e1416]:
+                - link "Story 14.7 - Evidence Table Mode › [P1] evidence table container is scrollable when content overflows" [ref=e1417] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=bdfa9fb95c55ec5958d1-934d0940bbee9e16d191"
+                - generic [ref=e1420] [cursor=pointer]: firefox
+            - generic [ref=e1421]: 7.0s
+          - generic [ref=e1423]:
+            - link "evidence-table-view.spec.ts:157" [ref=e1424] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=bdfa9fb95c55ec5958d1-934d0940bbee9e16d191"
+              - generic [ref=e1425]: evidence-table-view.spec.ts:157
+            - link "View video" [ref=e1426] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=bdfa9fb95c55ec5958d1-934d0940bbee9e16d191&run=0&anchor=attachment-video"
+              - img [ref=e1427]
+            - link "View Trace" [ref=e1429] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/d3ce3b6c48813add44a7e33fabed9957ea16037d.zip
+              - img [ref=e1430]
+              - generic [ref=e1432]: View Trace
+        - listitem [ref=e1433]:
+          - generic [ref=e1434]:
+            - generic [ref=e1435]:
+              - img [ref=e1437]
+              - generic [ref=e1439]:
+                - link "Story 14.7 - Evidence Table Mode › [P0] three column headers render (Gene, Homolo, Celltype)" [ref=e1440] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=bdfa9fb95c55ec5958d1-f284a61e93b7d7222b1c"
+                - generic [ref=e1443] [cursor=pointer]: webkit
+            - generic [ref=e1444]: 18.1s
+          - generic [ref=e1446]:
+            - link "evidence-table-view.spec.ts:45" [ref=e1447] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=bdfa9fb95c55ec5958d1-f284a61e93b7d7222b1c"
+              - generic [ref=e1448]: evidence-table-view.spec.ts:45
+            - link "View video" [ref=e1449] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=bdfa9fb95c55ec5958d1-f284a61e93b7d7222b1c&run=0&anchor=attachment-video"
+              - img [ref=e1450]
+            - link "View Trace" [ref=e1452] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/c7b724ab0d527da4b5e77e71319f9002260cc860.zip
+              - img [ref=e1453]
+              - generic [ref=e1455]: View Trace
+        - listitem [ref=e1456]:
+          - generic [ref=e1457]:
+            - generic [ref=e1458]:
+              - img [ref=e1460]
+              - generic [ref=e1462]:
+                - link "Story 14.7 - Evidence Table Mode › [P0] hovering gene node highlights connected path" [ref=e1463] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=bdfa9fb95c55ec5958d1-25d0087bb1a31e1e9c1d"
+                - generic [ref=e1466] [cursor=pointer]: webkit
+            - generic [ref=e1467]: 13.0s
+          - generic [ref=e1469]:
+            - link "evidence-table-view.spec.ts:87" [ref=e1470] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=bdfa9fb95c55ec5958d1-25d0087bb1a31e1e9c1d"
+              - generic [ref=e1471]: evidence-table-view.spec.ts:87
+            - link "View video" [ref=e1472] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=bdfa9fb95c55ec5958d1-25d0087bb1a31e1e9c1d&run=0&anchor=attachment-video"
+              - img [ref=e1473]
+            - link "View Trace" [ref=e1475] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/7d2a701aa75ca7aee02ecf2274854cb55a180fea.zip
+              - img [ref=e1476]
+              - generic [ref=e1478]: View Trace
+        - listitem [ref=e1479]:
+          - generic [ref=e1480]:
+            - generic [ref=e1481]:
+              - img [ref=e1483]
+              - generic [ref=e1485]:
+                - link "Story 14.7 - Evidence Table Mode › [P0] clicking celltype node emits celltype-click event" [ref=e1486] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=bdfa9fb95c55ec5958d1-f77cbc135bf3aeeb9fbf"
+                - generic [ref=e1489] [cursor=pointer]: webkit
+            - generic [ref=e1490]: 12.8s
+          - generic [ref=e1492]:
+            - link "evidence-table-view.spec.ts:120" [ref=e1493] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=bdfa9fb95c55ec5958d1-f77cbc135bf3aeeb9fbf"
+              - generic [ref=e1494]: evidence-table-view.spec.ts:120
+            - link "View video" [ref=e1495] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=bdfa9fb95c55ec5958d1-f77cbc135bf3aeeb9fbf&run=0&anchor=attachment-video"
+              - img [ref=e1496]
+            - link "View Trace" [ref=e1498] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/9d1c635dd835e4bbc0aee2101201d632ee7c57bb.zip
+              - img [ref=e1499]
+              - generic [ref=e1501]: View Trace
+        - listitem [ref=e1502]:
+          - generic [ref=e1503]:
+            - generic [ref=e1504]:
+              - img [ref=e1506]
+              - generic [ref=e1508]:
+                - link "Story 14.7 - Evidence Table Mode › [P1] evidence table container is scrollable when content overflows" [ref=e1509] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=bdfa9fb95c55ec5958d1-48da8b29247fc0afc0a4"
+                - generic [ref=e1512] [cursor=pointer]: webkit
+            - generic [ref=e1513]: 7.5s
+          - generic [ref=e1515]:
+            - link "evidence-table-view.spec.ts:157" [ref=e1516] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=bdfa9fb95c55ec5958d1-48da8b29247fc0afc0a4"
+              - generic [ref=e1517]: evidence-table-view.spec.ts:157
+            - link "View video" [ref=e1518] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=bdfa9fb95c55ec5958d1-48da8b29247fc0afc0a4&run=0&anchor=attachment-video"
+              - img [ref=e1519]
+            - link "View Trace" [ref=e1521] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/df52b79a276f371dbe8bf11fcb892eb9f6686729.zip
+              - img [ref=e1522]
+              - generic [ref=e1524]: View Trace
+  - generic [ref=e1717]:
+    - button "floating-panel.spec.ts" [expanded] [ref=e1718] [cursor=pointer]:
+      - img [ref=e1719]
+      - text: floating-panel.spec.ts
+    - region [ref=e1721]:
+      - list [ref=e1722]:
+        - listitem [ref=e1723]:
+          - generic [ref=e1724]:
+            - generic [ref=e1725]:
+              - img [ref=e1727]
+              - generic [ref=e1729]:
+                - link "Story 14.8 - Floating Panel › [P0] Parameters panel shows task details (Organ, Species, Cluster Key, Date)" [ref=e1730] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=afb17a71811d9ec344b5-b75d023611b808507e9f"
+                - generic [ref=e1733] [cursor=pointer]: chromium
+            - generic [ref=e1734]: 7.8s
+          - generic [ref=e1736]:
+            - link "floating-panel.spec.ts:76" [ref=e1737] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=afb17a71811d9ec344b5-b75d023611b808507e9f"
+              - generic [ref=e1738]: floating-panel.spec.ts:76
+            - link "View video" [ref=e1739] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=afb17a71811d9ec344b5-b75d023611b808507e9f&run=0&anchor=attachment-video"
+              - img [ref=e1740]
+            - link "View Trace" [ref=e1742] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/93ebd013856ba09a6ce851de9a898c23f0441143.zip
+              - img [ref=e1743]
+              - generic [ref=e1745]: View Trace
+        - listitem [ref=e1746]:
+          - generic [ref=e1747]:
+            - generic [ref=e1748]:
+              - img [ref=e1750]
+              - generic [ref=e1752]:
+                - link "Story 14.8 - Floating Panel › [P0] Generate button is disabled until two celltypes selected" [ref=e1753] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=afb17a71811d9ec344b5-184414581aad66311d4b"
+                - generic [ref=e1756] [cursor=pointer]: chromium
+            - generic [ref=e1757]: 18.7s
+          - generic [ref=e1759]:
+            - link "floating-panel.spec.ts:192" [ref=e1760] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=afb17a71811d9ec344b5-184414581aad66311d4b"
+              - generic [ref=e1761]: floating-panel.spec.ts:192
+            - link "View video" [ref=e1762] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=afb17a71811d9ec344b5-184414581aad66311d4b&run=0&anchor=attachment-video"
+              - img [ref=e1763]
+            - link "View Trace" [ref=e1765] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/cbb8bd0f5998bf8b5788719421c60527394284b8.zip
+              - img [ref=e1766]
+              - generic [ref=e1768]: View Trace
+        - listitem [ref=e1769]:
+          - generic [ref=e1770]:
+            - generic [ref=e1771]:
+              - img [ref=e1773]
+              - generic [ref=e1775]:
+                - link "Story 14.8 - Floating Panel › [P0] Subcluster UMAP renders after generation" [ref=e1776] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=afb17a71811d9ec344b5-b271f346e80ae92ca3fd"
+                - generic [ref=e1779] [cursor=pointer]: chromium
+            - generic [ref=e1780]: 19.0s
+          - generic [ref=e1782]:
+            - link "floating-panel.spec.ts:234" [ref=e1783] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=afb17a71811d9ec344b5-b271f346e80ae92ca3fd"
+              - generic [ref=e1784]: floating-panel.spec.ts:234
+            - link "View video" [ref=e1785] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=afb17a71811d9ec344b5-b271f346e80ae92ca3fd&run=0&anchor=attachment-video"
+              - img [ref=e1786]
+            - link "View Trace" [ref=e1788] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/dba6b0e9f211e6a64748c9508a324463b07ebaad.zip
+              - img [ref=e1789]
+              - generic [ref=e1791]: View Trace
+        - listitem [ref=e1792]:
+          - generic [ref=e1793]:
+            - generic [ref=e1794]:
+              - img [ref=e1796]
+              - generic [ref=e1798]:
+                - link "Story 14.8 - Floating Panel › [P0] Parameters panel shows task details (Organ, Species, Cluster Key, Date)" [ref=e1799] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=afb17a71811d9ec344b5-963b076aa599d99f3b2c"
+                - generic [ref=e1802] [cursor=pointer]: firefox
+            - generic [ref=e1803]: 8.1s
+          - generic [ref=e1805]:
+            - link "floating-panel.spec.ts:76" [ref=e1806] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=afb17a71811d9ec344b5-963b076aa599d99f3b2c"
+              - generic [ref=e1807]: floating-panel.spec.ts:76
+            - link "View video" [ref=e1808] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=afb17a71811d9ec344b5-963b076aa599d99f3b2c&run=0&anchor=attachment-video"
+              - img [ref=e1809]
+            - link "View Trace" [ref=e1811] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/6bbdfbead6462f6eeeb205353cf1e6f94cdc2a45.zip
+              - img [ref=e1812]
+              - generic [ref=e1814]: View Trace
+        - listitem [ref=e1815]:
+          - generic [ref=e1816]:
+            - generic [ref=e1817]:
+              - img [ref=e1819]
+              - generic [ref=e1821]:
+                - link "Story 14.8 - Floating Panel › [P0] Generate button is disabled until two celltypes selected" [ref=e1822] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=afb17a71811d9ec344b5-a839681841a6a1becc1a"
+                - generic [ref=e1825] [cursor=pointer]: firefox
+            - generic [ref=e1826]: 18.7s
+          - generic [ref=e1828]:
+            - link "floating-panel.spec.ts:192" [ref=e1829] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=afb17a71811d9ec344b5-a839681841a6a1becc1a"
+              - generic [ref=e1830]: floating-panel.spec.ts:192
+            - link "View video" [ref=e1831] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=afb17a71811d9ec344b5-a839681841a6a1becc1a&run=0&anchor=attachment-video"
+              - img [ref=e1832]
+            - link "View Trace" [ref=e1834] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/95ef3e5b93da7c15519d92122bf85e0844ffd22f.zip
+              - img [ref=e1835]
+              - generic [ref=e1837]: View Trace
+        - listitem [ref=e1838]:
+          - generic [ref=e1839]:
+            - generic [ref=e1840]:
+              - img [ref=e1842]
+              - generic [ref=e1844]:
+                - link "Story 14.8 - Floating Panel › [P0] Subcluster UMAP renders after generation" [ref=e1845] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=afb17a71811d9ec344b5-02f3521570e915400512"
+                - generic [ref=e1848] [cursor=pointer]: firefox
+            - generic [ref=e1849]: 20.4s
+          - generic [ref=e1851]:
+            - link "floating-panel.spec.ts:234" [ref=e1852] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=afb17a71811d9ec344b5-02f3521570e915400512"
+              - generic [ref=e1853]: floating-panel.spec.ts:234
+            - link "View video" [ref=e1854] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=afb17a71811d9ec344b5-02f3521570e915400512&run=0&anchor=attachment-video"
+              - img [ref=e1855]
+            - link "View Trace" [ref=e1857] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/0146404f1ca8d28e2731f1807eb7f1d7ed10b0ab.zip
+              - img [ref=e1858]
+              - generic [ref=e1860]: View Trace
+        - listitem [ref=e1861]:
+          - generic [ref=e1862]:
+            - generic [ref=e1863]:
+              - img [ref=e1865]
+              - generic [ref=e1867]:
+                - link "Story 14.8 - Floating Panel › [P0] Parameters panel shows task details (Organ, Species, Cluster Key, Date)" [ref=e1868] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=afb17a71811d9ec344b5-7d13616fda8e51f0432c"
+                - generic [ref=e1871] [cursor=pointer]: webkit
+            - generic [ref=e1872]: 10.5s
+          - generic [ref=e1874]:
+            - link "floating-panel.spec.ts:76" [ref=e1875] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=afb17a71811d9ec344b5-7d13616fda8e51f0432c"
+              - generic [ref=e1876]: floating-panel.spec.ts:76
+            - link "View video" [ref=e1877] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=afb17a71811d9ec344b5-7d13616fda8e51f0432c&run=0&anchor=attachment-video"
+              - img [ref=e1878]
+            - link "View Trace" [ref=e1880] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/2fe8646430e5fa002ce265da83e0e3513b23f1f0.zip
+              - img [ref=e1881]
+              - generic [ref=e1883]: View Trace
+        - listitem [ref=e1884]:
+          - generic [ref=e1885]:
+            - generic [ref=e1886]:
+              - img [ref=e1888]
+              - generic [ref=e1890]:
+                - link "Story 14.8 - Floating Panel › [P0] Generate button is disabled until two celltypes selected" [ref=e1891] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=afb17a71811d9ec344b5-3404d7665c37639d3449"
+                - generic [ref=e1894] [cursor=pointer]: webkit
+            - generic [ref=e1895]: 21.9s
+          - generic [ref=e1897]:
+            - link "floating-panel.spec.ts:192" [ref=e1898] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=afb17a71811d9ec344b5-3404d7665c37639d3449"
+              - generic [ref=e1899]: floating-panel.spec.ts:192
+            - link "View video" [ref=e1900] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=afb17a71811d9ec344b5-3404d7665c37639d3449&run=0&anchor=attachment-video"
+              - img [ref=e1901]
+            - link "View Trace" [ref=e1903] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/15efbfd12887acc45cc060381aef189d6551ce4c.zip
+              - img [ref=e1904]
+              - generic [ref=e1906]: View Trace
+        - listitem [ref=e1907]:
+          - generic [ref=e1908]:
+            - generic [ref=e1909]:
+              - img [ref=e1911]
+              - generic [ref=e1913]:
+                - link "Story 14.8 - Floating Panel › [P0] Subcluster UMAP renders after generation" [ref=e1914] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=afb17a71811d9ec344b5-e310cc813a2c222192c3"
+                - generic [ref=e1917] [cursor=pointer]: webkit
+            - generic [ref=e1918]: 21.8s
+          - generic [ref=e1920]:
+            - link "floating-panel.spec.ts:234" [ref=e1921] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=afb17a71811d9ec344b5-e310cc813a2c222192c3"
+              - generic [ref=e1922]: floating-panel.spec.ts:234
+            - link "View video" [ref=e1923] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=afb17a71811d9ec344b5-e310cc813a2c222192c3&run=0&anchor=attachment-video"
+              - img [ref=e1924]
+            - link "View Trace" [ref=e1926] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/b0d83f835ffea42ab597caf80d2c7d53afb8e403.zip
+              - img [ref=e1927]
+              - generic [ref=e1929]: View Trace
+  - generic [ref=e2362]:
+    - button "old-components-cleanup.spec.ts" [expanded] [ref=e2363] [cursor=pointer]:
+      - img [ref=e2364]
+      - text: old-components-cleanup.spec.ts
+    - region [ref=e2366]:
+      - list [ref=e2367]:
+        - listitem [ref=e2368]:
+          - generic [ref=e2369]:
+            - generic [ref=e2370]:
+              - img [ref=e2372]
+              - generic [ref=e2374]:
+                - link "Story 14.9 - Old Components Cleanup › [P1] login page loads without errors" [ref=e2375] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=c4101d0bc777f214a111-b90a8e87a110626dcdb1"
+                - generic [ref=e2378] [cursor=pointer]: chromium
+            - generic [ref=e2379]: 1.9s
+          - generic [ref=e2381]:
+            - link "old-components-cleanup.spec.ts:127" [ref=e2382] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=c4101d0bc777f214a111-b90a8e87a110626dcdb1"
+              - generic [ref=e2383]: old-components-cleanup.spec.ts:127
+            - link "View video" [ref=e2384] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=c4101d0bc777f214a111-b90a8e87a110626dcdb1&run=0&anchor=attachment-video"
+              - img [ref=e2385]
+            - link "View Trace" [ref=e2387] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/f25a32edb3d904e8244e21fa630af6ab5f060a68.zip
+              - img [ref=e2388]
+              - generic [ref=e2390]: View Trace
+        - listitem [ref=e2391]:
+          - generic [ref=e2392]:
+            - generic [ref=e2393]:
+              - img [ref=e2395]
+              - generic [ref=e2397]:
+                - link "Story 14.9 - Old Components Cleanup › [P1] main page loads without errors after cleanup" [ref=e2398] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=c4101d0bc777f214a111-91ffa4033211d9aec861"
+                - generic [ref=e2401] [cursor=pointer]: chromium
+            - generic [ref=e2402]: 2.0s
+          - generic [ref=e2404]:
+            - link "old-components-cleanup.spec.ts:142" [ref=e2405] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=c4101d0bc777f214a111-91ffa4033211d9aec861"
+              - generic [ref=e2406]: old-components-cleanup.spec.ts:142
+            - link "View video" [ref=e2407] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=c4101d0bc777f214a111-91ffa4033211d9aec861&run=0&anchor=attachment-video"
+              - img [ref=e2408]
+            - link "View Trace" [ref=e2410] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/e8a57b3ee8a51ed130f1953cf154c5e0fe9d8cae.zip
+              - img [ref=e2411]
+              - generic [ref=e2413]: View Trace
+        - listitem [ref=e2414]:
+          - generic [ref=e2415]:
+            - generic [ref=e2416]:
+              - img [ref=e2418]
+              - generic [ref=e2420]:
+                - link "Story 14.9 - Old Components Cleanup › [P1] login page loads without errors" [ref=e2421] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=c4101d0bc777f214a111-131aaa6d9246fc1a7be9"
+                - generic [ref=e2424] [cursor=pointer]: firefox
+            - generic [ref=e2425]: 2.6s
+          - generic [ref=e2427]:
+            - link "old-components-cleanup.spec.ts:127" [ref=e2428] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=c4101d0bc777f214a111-131aaa6d9246fc1a7be9"
+              - generic [ref=e2429]: old-components-cleanup.spec.ts:127
+            - link "View video" [ref=e2430] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=c4101d0bc777f214a111-131aaa6d9246fc1a7be9&run=0&anchor=attachment-video"
+              - img [ref=e2431]
+            - link "View Trace" [ref=e2433] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/ce6af898aa3c3c2925a8072b582880613a666785.zip
+              - img [ref=e2434]
+              - generic [ref=e2436]: View Trace
+        - listitem [ref=e2437]:
+          - generic [ref=e2438]:
+            - generic [ref=e2439]:
+              - img [ref=e2441]
+              - generic [ref=e2443]:
+                - link "Story 14.9 - Old Components Cleanup › [P1] main page loads without errors after cleanup" [ref=e2444] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=c4101d0bc777f214a111-a0aebacd45643a864152"
+                - generic [ref=e2447] [cursor=pointer]: firefox
+            - generic [ref=e2448]: 2.3s
+          - generic [ref=e2450]:
+            - link "old-components-cleanup.spec.ts:142" [ref=e2451] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=c4101d0bc777f214a111-a0aebacd45643a864152"
+              - generic [ref=e2452]: old-components-cleanup.spec.ts:142
+            - link "View video" [ref=e2453] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=c4101d0bc777f214a111-a0aebacd45643a864152&run=0&anchor=attachment-video"
+              - img [ref=e2454]
+            - link "View Trace" [ref=e2456] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/14f726df99e8350b61dc3059a872ee5064d2ae7e.zip
+              - img [ref=e2457]
+              - generic [ref=e2459]: View Trace
+        - listitem [ref=e2460]:
+          - generic [ref=e2461]:
+            - generic [ref=e2462]:
+              - img [ref=e2464]
+              - generic [ref=e2466]:
+                - link "Story 14.9 - Old Components Cleanup › [P1] login page loads without errors" [ref=e2467] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=c4101d0bc777f214a111-55e799d5c81b4b352df0"
+                - generic [ref=e2470] [cursor=pointer]: webkit
+            - generic [ref=e2471]: 2.7s
+          - generic [ref=e2473]:
+            - link "old-components-cleanup.spec.ts:127" [ref=e2474] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=c4101d0bc777f214a111-55e799d5c81b4b352df0"
+              - generic [ref=e2475]: old-components-cleanup.spec.ts:127
+            - link "View video" [ref=e2476] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=c4101d0bc777f214a111-55e799d5c81b4b352df0&run=0&anchor=attachment-video"
+              - img [ref=e2477]
+            - link "View Trace" [ref=e2479] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/991ef687d285acd6ccdd02ac69b4e7cc0a2a0de8.zip
+              - img [ref=e2480]
+              - generic [ref=e2482]: View Trace
+        - listitem [ref=e2483]:
+          - generic [ref=e2484]:
+            - generic [ref=e2485]:
+              - img [ref=e2487]
+              - generic [ref=e2489]:
+                - link "Story 14.9 - Old Components Cleanup › [P1] main page loads without errors after cleanup" [ref=e2490] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=c4101d0bc777f214a111-0ab4f6fab84c0981e1ea"
+                - generic [ref=e2493] [cursor=pointer]: webkit
+            - generic [ref=e2494]: 3.5s
+          - generic [ref=e2496]:
+            - link "old-components-cleanup.spec.ts:142" [ref=e2497] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=c4101d0bc777f214a111-0ab4f6fab84c0981e1ea"
+              - generic [ref=e2498]: old-components-cleanup.spec.ts:142
+            - link "View video" [ref=e2499] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=c4101d0bc777f214a111-0ab4f6fab84c0981e1ea&run=0&anchor=attachment-video"
+              - img [ref=e2500]
+            - link "View Trace" [ref=e2502] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/6e11c6f2532236c299833affba87e7a9d7c34d3f.zip
+              - img [ref=e2503]
+              - generic [ref=e2505]: View Trace
+  - generic [ref=e3082]:
+    - button "result-page-cluster.spec.ts" [expanded] [ref=e3083] [cursor=pointer]:
+      - img [ref=e3084]
+      - text: result-page-cluster.spec.ts
+    - region [ref=e3086]:
+      - list [ref=e3087]:
+        - listitem [ref=e3088]:
+          - generic [ref=e3089]:
+            - generic [ref=e3090]:
+              - img [ref=e3092]
+              - generic [ref=e3094]:
+                - link "Result Page — Cluster Selection › [P2] UMAP shows empty-filter message when cluster has no data points" [ref=e3095] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=fdc0d01975ae0f08b34c-61bf177a1074574bf84b"
+                - generic [ref=e3098] [cursor=pointer]: chromium
+            - generic [ref=e3099]: 8.3s
+          - generic [ref=e3101]:
+            - link "result-page-cluster.spec.ts:119" [ref=e3102] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=fdc0d01975ae0f08b34c-61bf177a1074574bf84b"
+              - generic [ref=e3103]: result-page-cluster.spec.ts:119
+            - link "View video" [ref=e3104] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=fdc0d01975ae0f08b34c-61bf177a1074574bf84b&run=0&anchor=attachment-video"
+              - img [ref=e3105]
+            - link "View Trace" [ref=e3107] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/e4cdaac21995d0b3d856873aa9f83f7f26e29895.zip
+              - img [ref=e3108]
+              - generic [ref=e3110]: View Trace
+        - listitem [ref=e3111]:
+          - generic [ref=e3112]:
+            - generic [ref=e3113]:
+              - img [ref=e3115]
+              - generic [ref=e3117]:
+                - link "Result Page — Cluster Selection › [P2] UMAP shows empty-filter message when cluster has no data points" [ref=e3118] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=fdc0d01975ae0f08b34c-57e5fc3126f940dceb03"
+                - generic [ref=e3121] [cursor=pointer]: firefox
+            - generic [ref=e3122]: 8.9s
+          - generic [ref=e3124]:
+            - link "result-page-cluster.spec.ts:119" [ref=e3125] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=fdc0d01975ae0f08b34c-57e5fc3126f940dceb03"
+              - generic [ref=e3126]: result-page-cluster.spec.ts:119
+            - link "View video" [ref=e3127] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=fdc0d01975ae0f08b34c-57e5fc3126f940dceb03&run=0&anchor=attachment-video"
+              - img [ref=e3128]
+            - link "View Trace" [ref=e3130] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/ded263233bae28d035d0f136e202575059547095.zip
+              - img [ref=e3131]
+              - generic [ref=e3133]: View Trace
+        - listitem [ref=e3134]:
+          - generic [ref=e3135]:
+            - generic [ref=e3136]:
+              - img [ref=e3138]
+              - generic [ref=e3140]:
+                - link "Result Page — Cluster Selection › [P2] UMAP shows empty-filter message when cluster has no data points" [ref=e3141] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=fdc0d01975ae0f08b34c-46f5c92f3941741edceb"
+                - generic [ref=e3144] [cursor=pointer]: webkit
+            - generic [ref=e3145]: 11.0s
+          - generic [ref=e3147]:
+            - link "result-page-cluster.spec.ts:119" [ref=e3148] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=fdc0d01975ae0f08b34c-46f5c92f3941741edceb"
+              - generic [ref=e3149]: result-page-cluster.spec.ts:119
+            - link "View video" [ref=e3150] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=fdc0d01975ae0f08b34c-46f5c92f3941741edceb&run=0&anchor=attachment-video"
+              - img [ref=e3151]
+            - link "View Trace" [ref=e3153] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/f340a55c5db4fd05813460bc6358b9451dd727c5.zip
+              - img [ref=e3154]
+              - generic [ref=e3156]: View Trace
+  - generic [ref=e3397]:
+    - button "tasks.spec.ts" [expanded] [ref=e3398] [cursor=pointer]:
+      - img [ref=e3439]
+      - text: tasks.spec.ts
+    - region [ref=e3441]:
+      - list [ref=e3442]:
+        - listitem [ref=e3443]:
+          - generic [ref=e3444]:
+            - generic [ref=e3445]:
+              - img [ref=e3447]
+              - generic [ref=e3449]:
+                - link "Task management › should show public tasks sorted before private tasks" [ref=e3450] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=d2d3f88df070d751ab05-059142d719fc2965c625"
+                - generic [ref=e3453] [cursor=pointer]: chromium
+            - generic [ref=e3454]: 7.2s
+          - generic [ref=e3456]:
+            - link "tasks.spec.ts:38" [ref=e3457] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=d2d3f88df070d751ab05-059142d719fc2965c625"
+              - generic [ref=e3458]: tasks.spec.ts:38
+            - link "View video" [ref=e3459] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=d2d3f88df070d751ab05-059142d719fc2965c625&run=0&anchor=attachment-video"
+              - img [ref=e3460]
+            - link "View Trace" [ref=e3462] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/1fe70f15ebad7f2bf6992bdce8e901f4401b9a69.zip
+              - img [ref=e3463]
+              - generic [ref=e3465]: View Trace
+        - listitem [ref=e3466]:
+          - generic [ref=e3467]:
+            - generic [ref=e3468]:
+              - img [ref=e3470]
+              - generic [ref=e3472]:
+                - link "Task management › should show public tasks sorted before private tasks" [ref=e3473] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=d2d3f88df070d751ab05-2f90ea8d0af2385e4e33"
+                - generic [ref=e3476] [cursor=pointer]: firefox
+            - generic [ref=e3477]: 10.5s
+          - generic [ref=e3479]:
+            - link "tasks.spec.ts:38" [ref=e3480] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=d2d3f88df070d751ab05-2f90ea8d0af2385e4e33"
+              - generic [ref=e3481]: tasks.spec.ts:38
+            - link "View video" [ref=e3482] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=d2d3f88df070d751ab05-2f90ea8d0af2385e4e33&run=0&anchor=attachment-video"
+              - img [ref=e3483]
+            - link "View Trace" [ref=e3485] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/f7b7375d418fccb165df3f8d43444d1fde6667e6.zip
+              - img [ref=e3486]
+              - generic [ref=e3488]: View Trace
+        - listitem [ref=e3489]:
+          - generic [ref=e3490]:
+            - generic [ref=e3491]:
+              - img [ref=e3493]
+              - generic [ref=e3495]:
+                - link "Task management › should show public tasks sorted before private tasks" [ref=e3496] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=d2d3f88df070d751ab05-76629877d8a2a57ec13e"
+                - generic [ref=e3499] [cursor=pointer]: webkit
+            - generic [ref=e3500]: 8.5s
+          - generic [ref=e3502]:
+            - link "tasks.spec.ts:38" [ref=e3503] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=d2d3f88df070d751ab05-76629877d8a2a57ec13e"
+              - generic [ref=e3504]: tasks.spec.ts:38
+            - link "View video" [ref=e3505] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=d2d3f88df070d751ab05-76629877d8a2a57ec13e&run=0&anchor=attachment-video"
+              - img [ref=e3506]
+            - link "View Trace" [ref=e3508] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/32cdbb3f68122311766069a003433dd6e451b3a9.zip
+              - img [ref=e3509]
+              - generic [ref=e3511]: View Trace
+  - generic [ref=e3401]:
+    - button "three-column-layout.spec.ts" [expanded] [ref=e3402] [cursor=pointer]:
+      - img [ref=e3512]
+      - text: three-column-layout.spec.ts
+    - region [ref=e3514]:
+      - list [ref=e3515]:
+        - listitem [ref=e3516]:
+          - generic [ref=e3517]:
+            - generic [ref=e3518]:
+              - img [ref=e3520]
+              - generic [ref=e3522]:
+                - link "Story 14.2 - Three-Column Layout › [P0] three-column layout renders with correct sidebar widths" [ref=e3523] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=6d45cf914232051e3393-a53bd251cb91df460eaf"
+                - generic [ref=e3526] [cursor=pointer]: chromium
+            - generic [ref=e3527]: 1.7s
+          - generic [ref=e3529]:
+            - link "three-column-layout.spec.ts:27" [ref=e3530] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=6d45cf914232051e3393-a53bd251cb91df460eaf"
+              - generic [ref=e3531]: three-column-layout.spec.ts:27
+            - link "View video" [ref=e3532] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=6d45cf914232051e3393-a53bd251cb91df460eaf&run=0&anchor=attachment-video"
+              - img [ref=e3533]
+            - link "View Trace" [ref=e3535] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/f72dd47f7b5723df2ac0032b84c2aafe044b8db5.zip
+              - img [ref=e3536]
+              - generic [ref=e3538]: View Trace
+        - listitem [ref=e3539]:
+          - generic [ref=e3540]:
+            - generic [ref=e3541]:
+              - img [ref=e3543]
+              - generic [ref=e3545]:
+                - link "Story 14.2 - Three-Column Layout › [P0] three-column layout renders with correct sidebar widths" [ref=e3546] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=6d45cf914232051e3393-4c9e304cab8961529ab7"
+                - generic [ref=e3549] [cursor=pointer]: firefox
+            - generic [ref=e3550]: 2.2s
+          - generic [ref=e3552]:
+            - link "three-column-layout.spec.ts:27" [ref=e3553] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=6d45cf914232051e3393-4c9e304cab8961529ab7"
+              - generic [ref=e3554]: three-column-layout.spec.ts:27
+            - link "View video" [ref=e3555] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=6d45cf914232051e3393-4c9e304cab8961529ab7&run=0&anchor=attachment-video"
+              - img [ref=e3556]
+            - link "View Trace" [ref=e3558] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/6a4562a4b989db7a146ed03ddd064d7921ef4ac0.zip
+              - img [ref=e3559]
+              - generic [ref=e3561]: View Trace
+        - listitem [ref=e3562]:
+          - generic [ref=e3563]:
+            - generic [ref=e3564]:
+              - img [ref=e3566]
+              - generic [ref=e3568]:
+                - link "Story 14.2 - Three-Column Layout › [P0] three-column layout renders with correct sidebar widths" [ref=e3569] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=6d45cf914232051e3393-e80d830a286dc76e6af2"
+                - generic [ref=e3572] [cursor=pointer]: webkit
+            - generic [ref=e3573]: 3.7s
+          - generic [ref=e3575]:
+            - link "three-column-layout.spec.ts:27" [ref=e3576] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=6d45cf914232051e3393-e80d830a286dc76e6af2"
+              - generic [ref=e3577]: three-column-layout.spec.ts:27
+            - link "View video" [ref=e3578] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=6d45cf914232051e3393-e80d830a286dc76e6af2&run=0&anchor=attachment-video"
+              - img [ref=e3579]
+            - link "View Trace" [ref=e3581] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/75cd67af3b36c30ec23c1cf1f19b71e42027d220.zip
+              - img [ref=e3582]
+              - generic [ref=e3584]: View Trace
+  - generic [ref=e3405]:
+    - button "router-convergence.spec.ts" [expanded] [ref=e3406] [cursor=pointer]:
+      - img [ref=e3585]
+      - text: router-convergence.spec.ts
+    - region [ref=e3587]:
+      - list [ref=e3588]:
+        - listitem [ref=e3589]:
+          - generic [ref=e3590]:
+            - generic [ref=e3591]:
+              - img [ref=e3593]
+              - generic [ref=e3595]:
+                - link "Router convergence (Epic 14) › [P1] NavHeader visible on all routes" [ref=e3596] [cursor=pointer]:
+                  - /url: "#?q=s%3Afailed&testId=be5911b8794b87992785-0ae5868bd43ecf19a959"
+                - generic [ref=e3599] [cursor=pointer]: firefox
+            - generic [ref=e3600]: 7.4s
+          - generic [ref=e3602]:
+            - link "router-convergence.spec.ts:108" [ref=e3603] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=be5911b8794b87992785-0ae5868bd43ecf19a959"
+              - generic [ref=e3604]: router-convergence.spec.ts:108
+            - link "View video" [ref=e3605] [cursor=pointer]:
+              - /url: "#?q=s%3Afailed&testId=be5911b8794b87992785-0ae5868bd43ecf19a959&run=0&anchor=attachment-video"
+              - img [ref=e3606]
+            - link "View Trace" [ref=e3608] [cursor=pointer]:
+              - /url: http://localhost:9323/trace/index.html?trace=http://localhost:9323/data/9fba6714b46fd0b4b6975dbe61bb99eca8fb75ad.zip
+              - img [ref=e3609]
+              - generic [ref=e3611]: View Trace

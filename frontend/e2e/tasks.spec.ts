@@ -38,7 +38,7 @@ test.describe('Task management', () => {
   test('should show public tasks sorted before private tasks', async ({ page, auth }) => {
     await auth.loginViaEmail('e2e-tasks-4@xener.dev');
     // Task cards should render public tasks first
-    const firstCard = page.getByTestId('task-card').first();
+    const firstCard = page.locator('.task-card').first();
     await expect(firstCard).toBeVisible();
   });
 

@@ -53,6 +53,7 @@
               v-if="task.visibility != null"
               class="task-item__visibility"
               :class="'visibility-' + task.visibility"
+              data-testid="visibility-tag"
             >
               {{ task.visibility === 'private' ? '私有' : '公开' }}
             </span>

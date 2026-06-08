@@ -42,6 +42,8 @@ export async function mockResultPageApi(
       await route.fulfill({ json: createUmapData(50, 3) });
     },
   );
+  // Default gene-graph mock to prevent empty state when parent prop injection races
+  await mockGeneGraph(page, taskId);
 }
 
 /** Select an Element Plus el-select option by its visible label. */

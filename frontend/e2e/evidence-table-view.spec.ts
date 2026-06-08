@@ -48,8 +48,17 @@ test.describe('Story 14.7 - Evidence Table Mode', () => {
     await mockGeneGraph(page, 472);
 
     await auth.loginViaEmail('e2e-14-7-headers@xener.dev');
+
+    // Wait for the gene-graph response so evidenceData is populated before
+    // we switch to Table view (otherwise the table mounts in the empty state).
+    const geneGraphResponse = page.waitForResponse(
+      r => r.url().includes('/api/tasks/472/result/gene-graph') && r.status() === 200,
+      { timeout: 15_000 },
+    );
+
     await page.goto('/result/472');
     await page.waitForURL('/result/472');
+    await geneGraphResponse;
 
     await page.waitForLoadState('networkidle');
 
@@ -58,21 +67,22 @@ test.describe('Story 14.7 - Evidence Table Mode', () => {
       const btn = document.querySelector('[data-testid="view-btn-table"]');
       if (btn) btn.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
-    await page.waitForTimeout(2000);
+    // Wait for the SVG to appear with rendered content (not the empty state).
+    await expect(page.locator('[data-testid="evidence-table"] svg.evidence-svg g.headers')).toBeVisible({ timeout: 10_000 });
 
     // Log DOM state for debugging
     const evTable = await page.locator('[data-testid="evidence-table"]').count();
-    const evSvg = await page.locator('[data-testid="evidence-table"] .evidence-svg').count();
+    const evSvg = await page.locator('[data-testid="evidence-table"] svg.evidence-svg').count();
     const evEmpty = await page.locator('[data-testid="evidence-table"] [data-testid="evidence-empty"]').count();
     console.log('evidence-table count:', evTable, 'svg:', evSvg, 'empty:', evEmpty);
 
     // Check if evidence-table container exists
     const container = page.locator('[data-testid="evidence-table"]');
-    await expect(container).toBeVisible({ timeout: 10000 });
+    await expect(container).toBeVisible({ timeout: 10_000 });
 
     // Check for SVG specifically (not el-empty svg)
     const svgEl = container.locator('svg.evidence-svg');
-    await expect(svgEl).toBeVisible({ timeout: 10000 });
+    await expect(svgEl).toBeVisible({ timeout: 10_000 });
 
     // Check for header text content inside SVG
     const headerText = await svgEl.locator('text').allTextContents();
@@ -90,19 +100,29 @@ test.describe('Story 14.7 - Evidence Table Mode', () => {
     await mockGeneGraph(page, 473);
 
     await auth.loginViaEmail('e2e-14-7-hover@xener.dev');
+
+    // Wait for the gene-graph response so evidenceData is populated before
+    // we switch to Table view (otherwise the table mounts in the empty state).
+    const geneGraphResponse = page.waitForResponse(
+      r => r.url().includes('/api/tasks/473/result/gene-graph') && r.status() === 200,
+      { timeout: 15_000 },
+    );
+
     await page.goto('/result/473');
     await page.waitForURL('/result/473');
+    await geneGraphResponse;
 
     await page.waitForLoadState('networkidle');
     await page.evaluate(() => {
       const btn = document.querySelector('[data-testid="view-btn-table"]');
       if (btn) btn.click();
     });
-    await page.waitForTimeout(1500);
-    await page.waitForTimeout(800);
+    // Wait for actual gene nodes to be rendered (not the empty state).
+    await expect(page.locator('[data-testid="evidence-table"] svg.evidence-svg [data-testid^="gene-node-"]').first())
+      .toBeVisible({ timeout: 10_000 });
 
     // Find a gene node and hover over it
-    const geneNode = page.locator('[data-testid="evidence-table"] svg g.node [data-testid^="gene-node-"]').first();
+    const geneNode = page.locator('[data-testid="evidence-table"] svg.evidence-svg g.node [data-testid^="gene-node-"]').first();
     await expect(geneNode).toBeVisible();
 
     // Hover over the gene node
@@ -110,7 +130,7 @@ test.describe('Story 14.7 - Evidence Table Mode', () => {
 
     // After hover, nodes should have changed opacity (D3 applies classes or changes attributes)
     // The SVG group for nodes should still be present
-    const nodesGroup = page.locator('[data-testid="evidence-table"] svg g.nodes');
+    const nodesGroup = page.locator('[data-testid="evidence-table"] svg.evidence-svg g.nodes');
     await expect(nodesGroup).toBeVisible();
   });
 
@@ -123,26 +143,37 @@ test.describe('Story 14.7 - Evidence Table Mode', () => {
     await mockGeneGraph(page, 474);
 
     await auth.loginViaEmail('e2e-14-7-click@xener.dev');
+
+    // Wait for the gene-graph response so evidenceData is populated before
+    // we switch to Table view (otherwise the table mounts in the empty state).
+    const geneGraphResponse = page.waitForResponse(
+      r => r.url().includes('/api/tasks/474/result/gene-graph') && r.status() === 200,
+      { timeout: 15_000 },
+    );
+
     await page.goto('/result/474');
     await page.waitForURL('/result/474');
+    await geneGraphResponse;
 
     await page.waitForLoadState('networkidle');
-    await page.evaluate(() => {
-      const btn = document.querySelector('[data-testid="view-btn-table"]');
-      if (btn) btn.click();
-    });
-    await page.waitForTimeout(1500);
-    await page.waitForTimeout(800);
-
-    // Find a celltype node and click it
-    const celltypeNode = page.locator('[data-testid="evidence-table"] svg g.node [data-testid^="celltype-node-"]').first();
-    await expect(celltypeNode).toBeVisible();
 
     // Capture console logs to verify event emission
     const consoleLogs: string[] = [];
     page.on('console', msg => {
       if (msg.type() === 'log') consoleLogs.push(msg.text());
     });
+
+    await page.evaluate(() => {
+      const btn = document.querySelector('[data-testid="view-btn-table"]');
+      if (btn) btn.click();
+    });
+    // Wait for actual celltype nodes to be rendered (not the empty state).
+    await expect(page.locator('[data-testid="evidence-table"] svg.evidence-svg [data-testid^="celltype-node-"]').first())
+      .toBeVisible({ timeout: 10_000 });
+
+    // Find a celltype node and click it
+    const celltypeNode = page.locator('[data-testid="evidence-table"] svg.evidence-svg g.node [data-testid^="celltype-node-"]').first();
+    await expect(celltypeNode).toBeVisible();
 
     await celltypeNode.click();
     await page.waitForTimeout(300);
@@ -182,23 +213,35 @@ test.describe('Story 14.7 - Evidence Table Mode', () => {
     await mockGeneGraph(page, 475, { nodes: [...manyNodes, ...homoloNodes, ...celltypeNodes], edges });
 
     await auth.loginViaEmail('e2e-14-7-scroll@xener.dev');
+
+    // Wait for the gene-graph response so evidenceData is populated before
+    // we switch to Table view (otherwise the table mounts in the empty state).
+    const geneGraphResponse = page.waitForResponse(
+      r => r.url().includes('/api/tasks/475/result/gene-graph') && r.status() === 200,
+      { timeout: 15_000 },
+    );
+
     await page.goto('/result/475');
     await page.waitForURL('/result/475');
+    await geneGraphResponse;
 
     await page.waitForLoadState('networkidle');
     await page.evaluate(() => {
       const btn = document.querySelector('[data-testid="view-btn-table"]');
       if (btn) btn.click();
     });
-    await page.waitForTimeout(1500);
-    await page.waitForTimeout(800);
+    // Wait for nodes to be rendered so the content svg is populated.
+    await expect(page.locator('[data-testid="evidence-table"] svg.evidence-svg [data-testid^="gene-node-"]').first())
+      .toBeVisible({ timeout: 10_000 });
 
     // Container should have overflow
     const container = page.locator('[data-testid="evidence-table"]');
     await expect(container).toBeVisible();
 
-    // SVG should be scrollable
-    const svg = container.locator('svg');
+    // Use the content svg specifically — there is also an svg inside the
+    // el-empty placeholder, so a bare `svg` selector would match both and
+    // trigger Playwright's strict-mode violation.
+    const svg = container.locator('svg.evidence-svg');
     const svgBox = await svg.boundingBox();
     expect(svgBox).not.toBeNull();
   });

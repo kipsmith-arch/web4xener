@@ -131,11 +131,19 @@ test.describe('Story 14.9 - Old Components Cleanup', () => {
       if (msg.type() === 'error') errors.push(msg.text());
     });
 
+    // Mock endpoints that would otherwise 500/401 on initial page load
+    await page.route('**/api/config/options', async (route) => {
+      await route.fulfill({ json: { success: true, data: { organs: ['leaf'], species: ['arabidopsis_thaliana'] } } });
+    });
+    await page.route('**/api/tasks', async (route) => {
+      await route.fulfill({ json: { tasks: [] } });
+    });
+
     await page.goto('/');
     await page.waitForTimeout(1000);
 
     // Login page should render
-    await expect(page.getByText('登录')).toBeVisible();
+    await expect(page.getByTestId('login-trigger')).toBeVisible();
     expect(errors.length).toBe(0);
   });
 
@@ -143,6 +151,27 @@ test.describe('Story 14.9 - Old Components Cleanup', () => {
     const errors: string[] = [];
     page.on('console', msg => {
       if (msg.type() === 'error') errors.push(msg.text());
+    });
+
+    // Mock config endpoint (real backend returns 500 when engine not initialized)
+    await page.route('**/api/config/options', async (route) => {
+      await route.fulfill({ json: { success: true, data: { organs: ['leaf'], species: ['arabidopsis_thaliana'] } } });
+    });
+    // Mock auth endpoints so loginViaEmail works without real backend
+    await page.route('**/api/auth/send-code', async (route) => {
+      await route.fulfill({ json: { success: true } });
+    });
+    await page.route('**/api/auth/login', async (route) => {
+      await route.fulfill({
+        json: {
+          success: true,
+          data: { token: 'test-token', user: { email: 'e2e-14-9-smoke@xener.dev', role: 'user' } }
+        }
+      });
+    });
+    // Mock checkAuth to prevent 401 console error before login
+    await page.route('**/api/auth/me', async (route) => {
+      await route.fulfill({ status: 401, json: { detail: 'Not authenticated' } });
     });
 
     const mockTasks = [

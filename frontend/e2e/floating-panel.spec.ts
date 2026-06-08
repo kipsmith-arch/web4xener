@@ -78,7 +78,7 @@ test.describe('Story 14.8 - Floating Panel', () => {
       task_id: 484,
       label: 'Params Test',
       organ: 'Leaf',
-      model_species: ['Oryza sativa'],
+      model_species: ['arabidopsis_thaliana'],
       cluster_key: 'leiden',
     });
     await mockResultPageApi(page, 484, task, ['cluster_0']);
@@ -92,8 +92,11 @@ test.describe('Story 14.8 - Floating Panel', () => {
     await expect(params).toBeVisible();
 
     // Parameter rows should contain expected values
+    // Species: formatSpecies replaces underscores with spaces, so
+    // 'arabidopsis_thaliana' -> 'arabidopsis thaliana' (title-cased in fixture? No, lowercase).
+    // Use regex to match the actual rendered value case-insensitively.
     await expect(params.getByText('Leaf')).toBeVisible();
-    await expect(params.getByText('Oryza sativa')).toBeVisible();
+    await expect(params.getByText(/arabidopsis\s*thaliana/i)).toBeVisible();
     await expect(params.getByText('leiden')).toBeVisible();
   });
 
@@ -206,16 +209,25 @@ test.describe('Story 14.8 - Floating Panel', () => {
     const subclusterSection = page.getByTestId('panel-subcluster');
     await subclusterSection.locator('.section-header').click();
     await page.waitForTimeout(500);
+    // Scroll section into view so el-select dropdowns render within the viewport
+    // when opened (el-select dropdown is portaled, but the input trigger must
+    // be visible & non-occluded for the dropdown to actually open).
+    await subclusterSection.scrollIntoViewIfNeeded();
 
     // Generate button should be disabled initially
     const generateBtn = subclusterSection.locator('button:has-text("生成细分")');
     await expect(generateBtn).toBeDisabled();
 
-    // Select first celltype
+    // Select first celltype.
+    // The available celltypes in the dropdown come from props.celltypes
+    // (extracted from UMAP data by ResultPage) since weightsOpen is false
+    // and weightsData is therefore empty. The mocked UMAP generates
+    // 'CellType_0' / 'CellType_1' / 'CellType_2'.
     const selects = subclusterSection.locator('.el-select');
     await selects.nth(0).click();
-    await page.waitForTimeout(200);
-    await page.locator('.el-select-dropdown__item').filter({ hasText: 'Leaf' }).first().click();
+    // Wait for dropdown to be visible before filtering items
+    await page.locator('.el-select-dropdown__item').first().waitFor({ state: 'visible' });
+    await page.locator('.el-select-dropdown__item').filter({ hasText: /CellType_0/ }).first().click();
     await page.waitForTimeout(200);
 
     // Button still disabled (need two different celltypes)
@@ -224,7 +236,7 @@ test.describe('Story 14.8 - Floating Panel', () => {
     // Select second celltype (different from first)
     await selects.nth(1).click();
     await page.waitForTimeout(200);
-    await page.locator('.el-select-dropdown__item').filter({ hasText: 'Root' }).first().click();
+    await page.locator('.el-select-dropdown__item').filter({ hasText: /CellType_1/ }).first().click();
     await page.waitForTimeout(200);
 
     // Now button should be enabled
@@ -249,17 +261,21 @@ test.describe('Story 14.8 - Floating Panel', () => {
     const subclusterSection = page.getByTestId('panel-subcluster');
     await subclusterSection.locator('.section-header').click();
     await page.waitForTimeout(500);
+    // Scroll section into view so el-select dropdowns render within the viewport
+    // when opened (see [P0] Generate button test for the same fix).
+    await subclusterSection.scrollIntoViewIfNeeded();
 
-    // Select two celltypes
+    // Select two celltypes (from UMAP-derived celltypes list, not weights).
     const selects = subclusterSection.locator('.el-select');
     await selects.nth(0).click();
-    await page.waitForTimeout(200);
-    await page.locator('.el-select-dropdown__item').filter({ hasText: 'Leaf' }).first().click();
+    // Wait for dropdown to be visible before filtering items
+    await page.locator('.el-select-dropdown__item').first().waitFor({ state: 'visible' });
+    await page.locator('.el-select-dropdown__item').filter({ hasText: /CellType_0/ }).first().click();
     await page.waitForTimeout(200);
 
     await selects.nth(1).click();
-    await page.waitForTimeout(200);
-    await page.locator('.el-select-dropdown__item').filter({ hasText: 'Root' }).first().click();
+    await page.locator('.el-select-dropdown__item').first().waitFor({ state: 'visible' });
+    await page.locator('.el-select-dropdown__item').filter({ hasText: /CellType_1/ }).first().click();
     await page.waitForTimeout(200);
 
     // Click generate

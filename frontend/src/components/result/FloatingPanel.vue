@@ -503,6 +503,26 @@ onUnmounted(() => {
   user-select: none;
   top: 16px;
   right: 16px;
+  /* The panel sits at top-right and can stretch near full height,
+     vertically overlapping the right-edge ViewSwitcher.
+     Default to letting pointer events pass through the container;
+     re-enable on the actual interactive children below. */
+  pointer-events: none;
+}
+
+/* Re-enable pointer events on the real interactive surfaces
+   (header drag handle, buttons, selects, clickable sections, table). */
+.floating-panel .panel-header,
+.floating-panel .panel-content,
+.floating-panel .panel-section,
+.floating-panel .section-header,
+.floating-panel .legend-item,
+.floating-panel .subcluster-controls,
+.floating-panel .subcluster-umap,
+.floating-panel .el-table,
+.floating-panel .el-button,
+.floating-panel .el-select {
+  pointer-events: auto;
 }
 
 .panel-header {

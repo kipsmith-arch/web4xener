@@ -132,13 +132,13 @@ test.describe('Task visibility (Epic 12 / Phase 2)', () => {
   test('should apply public CSS class on public task cards (12.10-AC2)', async ({ page, auth }) => {
     await auth.loginViaEmail('e2e-visibility-6@xener.dev');
     // Public task card should have task-card--public class
-    await expect(page.getByTestId('task-card').first()).toHaveClass(/task-card--public/);
+    await expect(page.locator('.task-card').first()).toHaveClass(/task-card--public/);
   });
 
   test('should apply private CSS class on private task cards (12.10-AC3)', async ({ page, auth }) => {
     await auth.loginViaEmail('e2e-visibility-7@xener.dev');
     // Private task card should have task-card--private class (second card)
-    await expect(page.getByTestId('task-card').nth(1)).toHaveClass(/task-card--private/);
+    await expect(page.locator('.task-card').nth(1)).toHaveClass(/task-card--private/);
   });
 
   test('should update card CSS class after visibility toggle (12.10-AC6)', async ({ page, auth }) => {
@@ -171,7 +171,7 @@ test.describe('Task visibility (Epic 12 / Phase 2)', () => {
     await taskRes;
 
     // First card starts as public
-    await expect(page.getByTestId('task-card').first()).toHaveClass(/task-card--public/);
+    await expect(page.locator('.task-card').first()).toHaveClass(/task-card--public/);
     await expect(page.getByTestId('visibility-tag').first()).toHaveText('公开');
 
     // Toggle to private
@@ -195,7 +195,7 @@ test.describe('Task visibility (Epic 12 / Phase 2)', () => {
     await page.goto('/');
 
     // Task card should exist
-    await expect(page.getByTestId('task-card')).toBeVisible();
+    await expect(page.locator('.task-card')).toBeVisible();
     // But no visibility switch for non-owner
     await expect(page.getByTestId('visibility-switch')).not.toBeVisible();
   });

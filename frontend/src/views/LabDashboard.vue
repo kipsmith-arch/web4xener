@@ -212,10 +212,11 @@ onMounted(async () => {
   await loadTaskList()
 
   // selectTask query: return from ResultPage with task selected
+  // Keep the query in the URL so a refresh/bookmark preserves the selection;
+  // a subsequent task click (handleTaskSelect) or navigation away will clear it naturally.
   const selectTask = route.query.selectTask
   if (selectTask) {
     selectedTaskId.value = selectTask
-    router.replace({ query: {} })
   }
 })
 
