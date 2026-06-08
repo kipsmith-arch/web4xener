@@ -125,5 +125,7 @@ async def require_result_access(task_id: str, user: Optional[User]) -> None:
         return  # public 或 legacy None
     if user is None:
         raise HTTPException(status_code=401, detail="请先登录")
-    if user.id != task.user_id and not user.is_admin:
+    # Defensive: `user.id is None` would short-circuit `user.id != task.user_id`
+    # (None != None is False), bypassing the ownership check. Fail-closed.
+    if user.id is None or (user.id != task.user_id and not user.is_admin):
         raise HTTPException(status_code=403, detail="无权查看此任务结果")

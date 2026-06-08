@@ -416,3 +416,24 @@ Epic 10（配置集中化）后将路径解析从环境变量 `USER_DATA_PATH` �
 - **Guard test `tryRg` 正则在已 defer 范围外的盲点** [`frontend/tests/unit/story15_8-no-tmp-files.test.js:71`] — 模式 `(from\s+['"]@?/.*\.tmp['"])` 漏检:(a) 动态 `import('@/foo.tmp')`、(b) `require('@/foo.tmp')` 与 `vi.mock('@/foo.tmp')`、(c) 反引号模板字面量 `` from `@/foo.tmp` ``、(d) `.ts` / `.mjs` / `.cjs` / `.jsx` 文件(rg `--type vue --type js` 排除)、(e) 注释行中的 `from '@/foo.tmp'` 字面文本。本轮与 prior review 的 "src + tests 收窄" defer (L409) 互补 — 本项是正则字符类 / 关键字 / 文件类型盲点。Spec AC11 L180-183 显式收窄,不阻塞 merge;留待 guard test 整体升级到 _helpers/rg.js 时一并补全。
 - **Guard test `find` 调用无显式 cwd 锚定 + 漏掉 `*.tmp` 目录与大小写** [`frontend/tests/unit/story15_8-no-tmp-files.test.js:56,63`] — `execFileSync('find', ['src', '-name', '*.tmp'])` 依赖 vitest 隐式 cwd = `frontend/`;若未来 vitest config 改 cwd 或在 repo root 跑,会 ENOENT 失败且提示不清;`find -name '*.tmp'` 不加 `-type f` 可能误中目录(实际不太可能但未排除);`-name` 默认 case-sensitive,漏 `.TMP` / `.Tmp`。建议下一轮 guard test 升级时加 `cwd: resolve(import.meta.dirname, '../..')` 显式锚定 + `-type f -iname` 表达式。Spec AC11 收窄范围外;非本 story 阻塞项。
 - **FloatingPanel mock data `model_species` 边界值未覆盖** [`frontend/tests/unit/FloatingPanel-story14_8.test.js:62-67, 200-202`] — mock `mockTaskDetail.model_species = ['Oryza_sativa']` 仅覆盖单元素 happy path;`formatSpecies` 的空数组 / `null` / 非数组 / ALLOWED_SPECIES 之外的 species fallback(`'-'`)路径未回归测试;`toContain('Oryza sativa')` 是 substring 匹配,若 DOM 其他位置含此串会假阳。Mock data 是 story 14.8 范围,本 story 仅在 mock 工厂修复后顺带暴露;留待后续 FloatingPanel 测试覆盖强化时一并补。
+
+## Deferred from: code review of 15-9-results-api权限检查 (2026-06-08)
+
+- **403 vs 404 信息泄露** [`backend/middleware/auth.py:129`] — 403 暴露任务存在给匿名用户；spec AC10 显式选择 403，P1 follow-up `15-10-results-api-404-alignment`（已存）将统一改 404 对齐 `tasks.py` 模式。
+- **YAML-only 旧任务视为 public（IDOR 风险）** [`backend/middleware/auth.py:122-123`] — `task is None` 直接 return；P1 follow-up `15-11-yaml-only-backfill`（已存）将 PG 启动时回填 visibility 字段。
+- **`task.visibility=None` 视为 public（fail-open 边缘）** [`backend/middleware/auth.py:124`] — 与 `tasks.py:list_tasks` 行为一致；建议新建独立 story 做严格 None → 默认 private + PG backfill。
+- **Redis 黑名单 fail-open 被 15-9 放大** [`backend/middleware/auth.py:51-60`] — pre-existing：Redis 不可用时跳过黑名单检查，登出用户仍被识别为登录态；建议 security observability epic 加审计/告警。
+- **`refine_cluster` 权限检查在 `try:` 块外** [`backend/api/routes/refine.py:71-73`] — 与其他 9 端点风格不一致（auth 在 try 内）；spec 显式选择"权限先于磁盘访问"语义，正确但建议加注释。
+- **TOCTOU：visibility 中途切换可能短暂暴露数据** [`backend/middleware/auth.py:121-129`] — pre-existing 模式（`tasks.py:get_task_detail` 同），可加 `pg_advisory_xact_lock` 或在 handler 末尾重读。
+- **`_default_no_pg_task` autouse fixture 范围过广** [`backend/tests/conftest.py:112-132`] — 影响 `backend/tests/` 所有测试；dev 已在 Completion Notes L482-488 接受；建议下个触及 test infra 的 story 收窄到 `tests/api/conftest.py`。
+- **30 核心测试可参数化为 pytest matrix 节省 ~120 行** [`backend/tests/test_results_api_auth.py:118-361`] — 3 类 × 10 场景结构完全平行，P2 cleanup。
+- **14 smoke 测试 boilerplate 可参数化** [`backend/tests/test_results_api_auth.py:381-503`] — `_non_owner_user` / `_admin_user` 切换可用 `pytest.fixture(params=...)`；P2 cleanup。
+- **200 业务响应未断言 body 完整性** [`backend/tests/test_results_api_auth.py:166-176 等`] — spec AC5 显式接受"200 不断言 detail"，nice-to-have。
+- **`_MockSession` 死代码** [`backend/tests/_factories.py:48-74`] — 当前未被任何测试使用，spec YAGNI Y3 接受；15.10+ 若引入 cache 验证可复用。
+- **`_make_task` 模块级 `_task_id_counter` 无 reset** [`backend/tests/_factories.py:14, 31`] — 当前测试均显式传 `id=`，无影响；未来若依赖 auto-id 会有跨文件污染。
+- **`require_result_access` 每次请求多一次 DB roundtrip** [`backend/middleware/auth.py:121`] — 10 端点 × N 任务 = N+10 DB hits；可加 Redis 缓存 task visibility/user_id（TTL 60s）。
+- **错误文案 `"无权查看此任务结果"` vs `"无权操作此任务"` 风格不一** [`backend/middleware/auth.py:109 vs 129`] — spec 显式选择更具体的文案；UI 错误处理需意识到两种文案。
+- **`auth.py` import `task_service` 单例而非 class** [`backend/middleware/auth.py:12`] — pre-existing pattern；测试用 `patch.object` 绕过；未来可改为 DI 注入 `Depends(lambda: task_service)`。
+- **`get_refine_umap` 每次调 `load_task_config` 读盘** [`backend/api/routes/results.py:267, 87, 221`] — pre-existing 非本 story 引入；与新加的 `require_result_access` DB query 叠加，每个结果端点 2 round-trip + 1 磁盘读。
+- **Deviation 已记录：conftest.py autouse fixture 取代 spec Subtask 4.3 per-test fixture** [`backend/tests/conftest.py:112-132`] — dev 显式偏差（Completion Notes L482-488），接受；建议 `_default_no_pg_task` 加注释说明全局影响。
+

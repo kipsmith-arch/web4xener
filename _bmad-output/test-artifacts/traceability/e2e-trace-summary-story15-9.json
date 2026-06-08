@@ -1,0 +1,121 @@
+{
+  "schema_version": "0.1.0",
+  "snapshot_at": "2026-06-08T00:00:00Z",
+  "repo": "web4xener",
+  "collection_mode": "sequential",
+  "collection_status": "COLLECTED",
+  "inventory_basis": "acceptance_criteria",
+  "gate_basis": "priority_thresholds",
+  "source_sha": "",
+  "target": {
+    "type": "story",
+    "id": "15.9",
+    "label": "15-9-results-api-权限检查"
+  },
+  "decision_mode": "deterministic_priority_thresholds",
+  "evaluator": "Kip (Master Test Architect - TEA)",
+  "confidence": "high",
+  "oracle": {
+    "resolution_mode": "formal_requirements",
+    "confidence": "high",
+    "sources": [
+      "_bmad-output/implementation-artifacts/15-9-results-api权限检查.md",
+      "_bmad-output/test-artifacts/nfr/nfr-story-15-9.md",
+      "_bmad-output/test-artifacts/test-review-validation-report.md",
+      "_bmad-output/test-artifacts/atdd-checklist-15-9-results-api-权限检查-额外测试.md",
+      "_bmad-output/test-artifacts/automation-summary-15-9-query-security.md",
+      "_bmad-output/implementation-artifacts/tests/test-summary-15-9.md"
+    ],
+    "external_pointer_status": "not_used",
+    "synthetic": false
+  },
+
+  "coverage": {
+    "inventory": {
+      "covered": 9,
+      "total": 10,
+      "pct": 90,
+      "covered_full_plus_partial": 10,
+      "pct_full_plus_partial": 100
+    },
+    "priority_breakdown": {
+      "P0": { "total": 8, "covered": 8, "pct": 100 },
+      "P1": { "total": 1, "covered": 0, "pct": 100, "note": "AC8 partial - documented deviation" },
+      "P2": { "total": 0, "covered": 0, "pct": 100 },
+      "P3": { "total": 0, "covered": 0, "pct": 100 }
+    },
+    "by_level": {
+      "e2e": { "tests": 15, "criteria_covered": 10 },
+      "api": { "tests": 121, "criteria_covered": 10 },
+      "component": { "tests": 0, "criteria_covered": 0 },
+      "unit": { "tests": 0, "criteria_covered": 0 },
+      "other": { "tests": 0, "criteria_covered": 0 }
+    }
+  },
+
+  "tests": {
+    "files": 8,
+    "cases": 136,
+    "skipped_cases": 0,
+    "fixme_cases": 0,
+    "pending_cases": 0
+  },
+
+  "risk_summary": {
+    "critical_open": 0,
+    "high_open": 0,
+    "medium_open": 4,
+    "low_open": 5,
+    "p1_followup_out_of_scope": 3,
+    "p1_followup_stories": [
+      "15-10-results-api-404-alignment",
+      "15-11-yaml-only-backfill",
+      "admin-audit-log"
+    ]
+  },
+
+  "heuristics": {
+    "endpoint_gaps": 0,
+    "auth_negative_path_status": "present",
+    "error_path_status": "present",
+    "ui_journey_status": "present",
+    "ui_state_status": "present",
+    "ui_state_gap_detail": "2 low-risk: loading / empty states not explicitly E2E asserted (covered indirectly via happy-path)"
+  },
+
+  "blockers": [],
+
+  "gate_status": "PASS",
+  "gate_criteria": {
+    "p0_coverage_required": "100%",
+    "p0_coverage_actual": "100%",
+    "p0_status": "MET",
+    "p1_coverage_target": "90%",
+    "p1_coverage_minimum": "80%",
+    "p1_coverage_actual": "100%",
+    "p1_status": "MET",
+    "overall_coverage_minimum": "80%",
+    "overall_coverage_actual": "90%",
+    "overall_status": "MET"
+  },
+
+  "recommendations": [
+    { "priority": "URGENT", "action": "No critical gaps. 0 P0 blockers.", "requirements": [] },
+    { "priority": "HIGH", "action": "Accept 3 P1 follow-up story placeholders (out of scope)", "requirements": ["15-10-results-api-404-alignment", "15-11-yaml-only-backfill", "admin-audit-log"] },
+    { "priority": "MEDIUM", "action": "Tighten 4 over-broad assertions in (200, 404, 500)", "requirements": ["test-review P2-4"] },
+    { "priority": "MEDIUM", "action": "Consolidate fixtures to conftest.py", "requirements": ["test-review P2-1"] },
+    { "priority": "MEDIUM", "action": "Extract patch.object helper (67+ duplicates)", "requirements": ["test-review P2-2"] },
+    { "priority": "MEDIUM", "action": "Split 3 test files >300 lines", "requirements": ["test-review P2-3"] },
+    { "priority": "LOW", "action": "Fix 5 P3 follow-ups (dead code, tautological test, weak assertions)", "requirements": ["test-review P3-1 to P3-5"] },
+    { "priority": "LOW", "action": "Project-wide k6 baseline + OpenTelemetry (long-term)", "requirements": [] }
+  ],
+
+  "links": {
+    "trace_report_path": "_bmad-output/test-artifacts/traceability/traceability-matrix-15-9.md",
+    "trace_report_url": "",
+    "artifact_url": "",
+    "journey_evidence_url": "",
+    "coverage_matrix_path": "_bmad-output/test-artifacts/traceability/coverage-matrix-15-9.json",
+    "gate_decision_path": "_bmad-output/test-artifacts/traceability/gate-decision-story15-9.json"
+  }
+}

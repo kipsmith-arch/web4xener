@@ -241,5 +241,6 @@ development_status:
   15-7-死代码清理验证: done
   15-8-epic-13行动项收尾: done
   # 15-9 story implementation: in-review, 2026-06-05 (44 new tests passed, 0 failed; baseline 24 tests pass)
-  15-9-results-api权限检查: in-review
+  # 15-9 story review: done (5 patches applied: tightened 3 admin smoke assertions + pre-create refine file in fixture, _override_user contextmanager to fix override leak in 20 tests, rename client→auth_client, defensive user.id None check, remove unused MagicMock import; 68/68 pass post-apply), 2026-06-08
+  15-9-results-api权限检查: done
   epic-15-retrospective: optional

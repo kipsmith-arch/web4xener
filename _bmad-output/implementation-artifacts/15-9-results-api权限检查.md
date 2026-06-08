@@ -8,7 +8,7 @@ review_revisions: 14
 
 # Story 15.9: Results API 权限检查
 
-Status: ready-for-dev
+Status: done
 
 <!-- Note: Validation is optional. Run validate-create-story for quality check before dev-story. -->
 
@@ -551,3 +551,47 @@ Not modified (per AC8 "不引入" list): `backend/services/task_service.py`, `ba
 **总测试数修正(r14)**: 30 核心 + 14 smoke = **44 测试**(上界),下界 30(若 dev 合并 smoke)。原 r13 "24-38" → "30-44"。
 
 **reviewer 立场**:修正后 spec 自洽、dev agent 无歧义可走。剩余 LOW 项作为 follow-up 留档,不阻塞 dev。
+
+---
+
+## Review Findings (2026-06-08 code review)
+
+### decision-needed
+
+无 (review 范围无真正需要人工决策的二义性)
+
+### patch (全部已应用 2026-06-08)
+
+- [x] [Review][Patch] 3 个 admin smoke 测试断言过宽，违反 spec AC5「必须断言 status_code 数值」`[backend/tests/test_results_api_auth.py]` — `temp_workspace` fixture 预创建 `output/refine_output/refine_c04TypeA__TypeB.zip`；3 个 `in (200, 404)` / `in (200, 500)` 收紧为 `== 200`。**已验证 44/44 测试 pass**。
+- [x] [Review][Patch] smoke + 核心测试内 20 处内联 `app.dependency_overrides[...]` + `pop` 无 try/finally，断言失败时 override 泄漏`[backend/tests/test_results_api_auth.py]` — 引入 `@contextmanager _override_user(user)` helper（try/finally 保证 pop），20 处全部改为 `with _override_user(...)` 块。
+- [x] [Review][Patch] `client` fixture 与 conftest.py 内 client fixture 名称冲突`[backend/tests/test_results_api_auth.py:107-110]` — 改名 `auth_client` 并加 docstring 说明故意 shadow。30+ 测试方法签名同步更新。
+- [x] [Review][Patch] 防御性检查：private + `user.id is None` 边缘情况`[backend/middleware/auth.py:126-130]` — `if user.id is None or (user.id != task.user_id and not user.is_admin): raise 403`，fail-closed 防 `None != None` 绕过 owner 检查。
+- [x] [Review][Patch] 未使用的 import `[backend/tests/test_results_api_auth.py:10]` — `MagicMock` 已删除。
+
+### defer (预存或 P1/P2 follow-up，详见 deferred-work.md)
+
+- [x] [Review][Defer] 403 vs 404 信息泄露 — P1 follow-up `15-10-results-api-404-alignment`（spec AC10 已记录）
+- [x] [Review][Defer] YAML-only 旧任务视为 public — P1 follow-up `15-11-yaml-only-backfill`（spec 已记录）
+- [x] [Review][Defer] `task.visibility=None` fail-open — 与 `tasks.py:list_tasks` 行为一致；建议加 backlog story
+- [x] [Review][Defer] Redis 黑名单 fail-open — pre-existing，影响被 15-9 放大；security observability epic
+- [x] [Review][Defer] `refine_cluster` (refine.py:71) 权限检查在 try 块外，9/10 端点风格不一致 — spec 显式选择"权限先于磁盘访问"，正确但可读性差；建议加注释
+- [x] [Review][Defer] TOCTOU：visibility 在请求中途切换可能短暂暴露数据 — pre-existing 模式（`tasks.py` 也有），建议加 advisory lock
+- [x] [Review][Defer] `_default_no_pg_task` autouse fixture 范围过广，影响 `backend/tests/` 所有测试 — dev 已在 Completion Notes 接受为偏差；建议下个触及 test infra 的 story 收窄到 `tests/api/`
+- [x] [Review][Defer] 30 核心测试可参数化为 matrix 节省 ~120 行 — P2 cleanup
+- [x] [Review][Defer] 14 smoke 测试 boilerplate 可参数化 — P2 cleanup
+- [x] [Review][Defer] 200 业务响应不断言 body — spec AC5 显式接受，nice-to-have
+- [x] [Review][Defer] `_MockSession` 死代码（未被任何测试使用） — spec YAGNI Y3 接受，15.10+ 可能复用
+- [x] [Review][Defer] `_make_task` 模块级计数器无 reset — 当前测试不依赖 auto id，无影响
+- [x] [Review][Defer] `require_result_access` 每次请求多一次 DB roundtrip — 性能 follow-up，可加 Redis 缓存
+- [x] [Review][Defer] 错误文案 `"无权查看此任务结果"` vs `"无权操作此任务"` 风格不一 — spec 显式接受
+- [x] [Review][Defer] `auth.py` import `task_service` 单例而非 class — pre-existing pattern
+- [x] [Review][Defer] `get_refine_umap` 每次调 `load_task_config` 读盘 — pre-existing，非本 story 引入
+
+### dismiss (reviewer 已自我过滤的噪声)
+
+- 10 个端点是否全部接入权限检查：✅ 已确认
+- `require_result_access` 4 步流程是否对齐 AC2：✅ 已确认
+- 参数顺序 `task_id → user → Query/Body`：✅ 已确认
+- `refine_cluster` 权限先于 `get_task_workspace`：✅ 已确认
+- 管理员短路顺序：✅ 已确认
+- import 循环 (`auth.py → task_service`)：✅ 无循环

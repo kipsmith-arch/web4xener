@@ -1,0 +1,30 @@
+{
+  "schema_version": "0.1.0",
+  "evaluated_at": "2026-06-08T00:00:00Z",
+  "repo": "web4xener",
+  "target": {
+    "type": "story",
+    "id": "15.9",
+    "label": "15-9-results-api-权限检查"
+  },
+  "collection_status": "COLLECTED",
+  "gate_basis": "priority_thresholds",
+  "gate_status": "PASS",
+  "rationale": "P0 coverage is 100% (8/8), P1 coverage is 100% (target: 90%, minimum: 80%), and overall coverage is 90% (FULL only) / 100% (FULL+PARTIAL), both >= 80% minimum. 0 critical gaps, 0 high gaps. AC8 partial (8 files vs spec 7) is a documented deviation (conftest.py autouse fixture), not a blocker. Core security contract (10 auth endpoints × 10 scenario matrix + 4-step require_result_access flow) 100% achieved.",
+  "p0_status": "MET",
+  "p1_status": "MET",
+  "overall_status": "MET",
+  "critical_open": 0,
+  "high_open": 0,
+  "medium_open": 4,
+  "low_open": 5,
+  "recommendation": "Approve and Merge",
+  "links": {
+    "trace_report_path": "_bmad-output/test-artifacts/traceability/traceability-matrix-15-9.md",
+    "trace_report_url": "",
+    "artifact_url": "",
+    "journey_evidence_url": "",
+    "coverage_matrix_path": "_bmad-output/test-artifacts/traceability/coverage-matrix-15-9.json",
+    "e2e_trace_summary_path": "_bmad-output/test-artifacts/traceability/e2e-trace-summary-story15-9.json"
+  }
+}

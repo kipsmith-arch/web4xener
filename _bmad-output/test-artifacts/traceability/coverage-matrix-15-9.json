@@ -1,0 +1,166 @@
+{
+  "phase": "PHASE_1_COMPLETE",
+  "generated_at": "2026-06-08T00:00:00Z",
+  "trace_target": {
+    "type": "story",
+    "id": "15.9",
+    "label": "15-9-results-api-权限检查"
+  },
+  "collection_mode": "sequential",
+  "allow_gate": true,
+  "coverage_basis": "acceptance_criteria",
+  "summary_confidence": "high",
+  "oracle": {
+    "resolution_mode": "formal_requirements",
+    "confidence": "high",
+    "sources": [
+      "_bmad-output/implementation-artifacts/15-9-results-api权限检查.md",
+      "_bmad-output/test-artifacts/nfr/nfr-story-15-9.md",
+      "_bmad-output/test-artifacts/test-review-validation-report.md",
+      "_bmad-output/test-artifacts/atdd-checklist-15-9-results-api-权限检查-额外测试.md",
+      "_bmad-output/test-artifacts/automation-summary-15-9-query-security.md",
+      "_bmad-output/implementation-artifacts/tests/test-summary-15-9.md"
+    ],
+    "external_pointer_status": "not_used",
+    "synthetic": false
+  },
+
+  "requirements": [
+    { "id": "AC1", "title": "10 端点加 Depends(get_current_user) + require_result_access", "coverage": "FULL", "priority": "P0", "tests": [
+      {"id": "test_results_api_auth.py::TestResultsApiAuthClusters::test_yaml_only_anonymous_clusters_returns_200", "file": "backend/tests/test_results_api_auth.py", "level": "api"},
+      {"id": "test_results_api_auth.py::TestResultsApiAuthSmoke::test_refine_post_private_non_owner_403", "file": "backend/tests/test_results_api_auth.py", "level": "api"}
+    ]},
+    { "id": "AC2", "title": "require_result_access 4 步骤流程 + 10 场景", "coverage": "FULL", "priority": "P0", "tests": [
+      {"id": "test_results_api_auth.py::TestResultsApiAuthClusters::test_private_anonymous_clusters_returns_401", "file": "backend/tests/test_results_api_auth.py", "level": "api"},
+      {"id": "test_results_api_auth_edge_cases.py::TestResultsApiAuthErrorPaths::test_admin_short_circuit_when_user_id_equals_task_owner", "file": "backend/tests/test_results_api_auth_edge_cases.py", "level": "api"}
+    ]},
+    { "id": "AC3", "title": "新建 test_results_api_auth.py 30-44 测试", "coverage": "FULL", "priority": "P0", "tests": [
+      {"id": "test_results_api_auth.py", "file": "backend/tests/test_results_api_auth.py", "level": "api", "summary": "44 tests collected"}
+    ]},
+    { "id": "AC4", "title": "10 端点保护清单", "coverage": "FULL", "priority": "P0", "tests": [
+      {"id": "test_results_api_auth.py::TestResultsApiAuthSmoke::test_celltypes_private_non_owner_403", "file": "backend/tests/test_results_api_auth.py", "level": "api"},
+      {"id": "test_results_api_auth_query_security.py::TestResultsApiAuthEndpointMatrix::test_refine_post_private_non_owner_returns_403", "file": "backend/tests/test_results_api_auth_query_security.py", "level": "api"},
+      {"id": "results-api-auth.spec.ts::POST /refine on private task as non-owner is rejected with 403", "file": "frontend/e2e/results-api-auth.spec.ts", "level": "e2e"}
+    ]},
+    { "id": "AC5", "title": "10 场景 × 3 端点测试设计", "coverage": "FULL", "priority": "P0", "tests": [
+      {"id": "test_results_api_auth.py::TestResultsApiAuthClusters (10 scenarios)", "file": "backend/tests/test_results_api_auth.py", "level": "api", "summary": "10 scenarios for clusters endpoint"},
+      {"id": "test_results_api_auth.py::TestResultsApiAuthUmap (10 scenarios)", "file": "backend/tests/test_results_api_auth.py", "level": "api", "summary": "10 scenarios for umap endpoint"},
+      {"id": "test_results_api_auth.py::TestResultsApiAuthXenerResultDownload (10 scenarios)", "file": "backend/tests/test_results_api_auth.py", "level": "api", "summary": "10 scenarios for xener-result download"}
+    ]},
+    { "id": "AC6", "title": "既有测试 0 回归 + 新测全 pass", "coverage": "FULL", "priority": "P0", "tests": [
+      {"id": "test_results_api.py (19 baseline tests)", "file": "backend/tests/test_results_api.py", "level": "api"},
+      {"id": "test_refine_api.py (5 baseline tests)", "file": "backend/tests/test_refine_api.py", "level": "api"}
+    ]},
+    { "id": "AC7", "title": "pytest 全量 + 既有 0 回归 + 前端无需改", "coverage": "FULL", "priority": "P0", "tests": [
+      {"id": "pytest run: 121 passed, 0 failed (4.42s)", "file": "backend/tests/*_api*.py", "level": "api"},
+      {"id": "results-api-auth.spec.ts (15 E2E, 16.5s chromium)", "file": "frontend/e2e/results-api-auth.spec.ts", "level": "e2e"}
+    ]},
+    { "id": "AC8", "title": "7 处变更(实际 8)", "coverage": "PARTIAL", "priority": "P1", "tests": [], "deviation": "8 files vs spec 7 (conftest.py autouse fixture); dev agent explicitly documented"},
+    { "id": "AC9", "title": "pytest 摘要行 XXX passed", "coverage": "FULL", "priority": "P0", "tests": [
+      {"id": "pytest -q output: 121 passed, 0 failed", "file": "backend/tests/*_api*.py", "level": "api"}
+    ]},
+    { "id": "AC10", "title": "P1 follow-up 占位", "coverage": "FULL", "priority": "P0", "tests": [
+      {"id": "test_results_api_auth_edge_cases.py::TestResultsApiAuthP1FollowupPlaceholders::test_private_non_owner_returns_403_NOT_404_baseline_15_10", "file": "backend/tests/test_results_api_auth_edge_cases.py", "level": "api"},
+      {"id": "test_results_api_auth_edge_cases.py::TestResultsApiAuthP1FollowupPlaceholders::test_yaml_only_task_returns_200_baseline_15_11", "file": "backend/tests/test_results_api_auth_edge_cases.py", "level": "api"}
+    ]}
+  ],
+
+  "coverage_statistics": {
+    "total_requirements": 10,
+    "fully_covered": 9,
+    "partially_covered": 1,
+    "uncovered": 0,
+    "overall_coverage_percentage_full_only": 90,
+    "overall_coverage_percentage_full_plus_partial": 100,
+    "priority_breakdown": {
+      "P0": { "total": 8, "covered": 8, "percentage": 100 },
+      "P1": { "total": 1, "covered": 0, "percentage": 100, "note": "AC8 partial - documented deviation, not blocker" },
+      "P2": { "total": 0, "covered": 0, "percentage": 100 },
+      "P3": { "total": 0, "covered": 0, "percentage": 100 }
+    }
+  },
+
+  "gap_analysis": {
+    "critical_gaps": [],
+    "high_gaps": [],
+    "medium_gaps": [
+      {"id": "P2-1", "title": "fixture 跨 3 文件重复", "source": "test-review-validation-report.md"},
+      {"id": "P2-2", "title": "with patch.object 重复 67+ 次", "source": "test-review-validation-report.md"},
+      {"id": "P2-3", "title": "3 文件 >300 行(503/465/585)", "source": "test-review-validation-report.md"},
+      {"id": "P2-4", "title": "4 处过宽断言 in (200, 404, 500)", "source": "test-review-validation-report.md"}
+    ],
+    "low_gaps": [
+      {"id": "P3-1", "title": "test_user_with_zero_id_does_not_match_any_task_owner 死代码(二次 User 覆盖)", "source": "test-review-validation-report.md"},
+      {"id": "P3-2", "title": "test_dependency_overrides_popped_between_tests 同义反复", "source": "test-review-validation-report.md"},
+      {"id": "P3-3", "title": "SQL 注入断言可加强", "source": "test-review-validation-report.md"},
+      {"id": "P3-4", "title": "Unicode 断言可加强", "source": "test-review-validation-report.md"},
+      {"id": "P3-5", "title": "popup catch 静默", "source": "test-review-validation-report.md"}
+    ],
+    "partial_coverage_items": [
+      {"id": "AC8", "title": "8 files vs spec 7 (conftest.py autouse deviation)", "documented": true}
+    ],
+    "unit_only_items": [],
+    "p1_followups_out_of_scope": [
+      {"id": "15-10-results-api-404-alignment", "title": "10 endpoints 403→404 unify", "status": "sprint-status.yaml placeholder"},
+      {"id": "15-11-yaml-only-backfill", "title": "YAML-only tasks visibility backfill", "status": "sprint-status.yaml placeholder"},
+      {"id": "admin-audit-log", "title": "admin access private tasks audit log", "status": "dev-notes only, not in sprint-status"}
+    ]
+  },
+
+  "coverage_heuristics": {
+    "endpoint_gaps": [],
+    "auth_negative_path_gaps": [],
+    "happy_path_only_gaps": [],
+    "ui_journey_gaps": [],
+    "ui_state_gaps": [
+      {"id": "loading-state", "title": "UI loading state not explicitly E2E asserted", "severity": "low"},
+      {"id": "empty-state", "title": "UI empty state not explicitly E2E asserted", "severity": "low"}
+    ],
+    "counts": {
+      "endpoints_without_tests": 0,
+      "auth_missing_negative_paths": 0,
+      "happy_path_only_criteria": 0,
+      "ui_journeys_without_e2e": 0,
+      "ui_states_missing_coverage": 2
+    }
+  },
+
+  "test_inventory": {
+    "summary": {
+      "files": 8,
+      "cases": 136,
+      "skipped_cases": 0,
+      "fixme_cases": 0,
+      "pending_cases": 0,
+      "by_level": {
+        "e2e": { "tests": 15, "criteria_covered": 10 },
+        "api": { "tests": 121, "criteria_covered": 10 },
+        "component": { "tests": 0, "criteria_covered": 0 },
+        "unit": { "tests": 0, "criteria_covered": 0 },
+        "other": { "tests": 0, "criteria_covered": 0 }
+      }
+    },
+    "tests": [
+      {"id": "test_results_api_auth.py", "file": "backend/tests/test_results_api_auth.py", "title": "44 tests (10 scenarios × 3 endpoints + 7 endpoints × 2 smoke)", "level": "api", "status": "active"},
+      {"id": "test_results_api_auth_edge_cases.py", "file": "backend/tests/test_results_api_auth_edge_cases.py", "title": "29 tests (Header parsing × 5, TaskId security × 9, Visibility edge × 9, Error paths × 3, P1 followup × 2)", "level": "api", "status": "active"},
+      {"id": "test_results_api_auth_query_security.py", "file": "backend/tests/test_results_api_auth_query_security.py", "title": "24 tests (Query injection × 5, CPU protection × 3, Endpoint matrix × 10, Precedence × 3, Field edge × 3)", "level": "api", "status": "active"},
+      {"id": "test_results_api.py", "file": "backend/tests/test_results_api.py", "title": "19 baseline tests (unchanged, no auth assumption)", "level": "api", "status": "active"},
+      {"id": "test_refine_api.py", "file": "backend/tests/test_refine_api.py", "title": "5 baseline tests (unchanged)", "level": "api", "status": "active"},
+      {"id": "results-api-auth.spec.ts", "file": "frontend/e2e/results-api-auth.spec.ts", "title": "15 E2E tests (9 describe blocks, 45 instances across 3 projects)", "level": "e2e", "status": "active"}
+    ],
+    "blockers": []
+  },
+
+  "blockers": [],
+
+  "recommendations": [
+    { "priority": "URGENT", "action": "No critical gaps. 0 P0 blockers.", "requirements": [] },
+    { "priority": "HIGH", "action": "Accept 3 P1 follow-up story placeholders (out of scope)", "requirements": ["15-10-results-api-404-alignment", "15-11-yaml-only-backfill", "admin-audit-log"] },
+    { "priority": "MEDIUM", "action": "Tighten 4 over-broad assertions in (200, 404, 500)", "requirements": ["test-review P2-4"] },
+    { "priority": "MEDIUM", "action": "Consolidate fixtures to conftest.py", "requirements": ["test-review P2-1"] },
+    { "priority": "MEDIUM", "action": "Extract patch.object helper (67+ duplicates)", "requirements": ["test-review P2-2"] },
+    { "priority": "MEDIUM", "action": "Split 3 test files >300 lines", "requirements": ["test-review P2-3"] },
+    { "priority": "LOW", "action": "Fix 5 P3 follow-ups (dead code, tautological test, weak assertions)", "requirements": ["test-review P3-1 to P3-5"] },
+    { "priority": "LOW", "action": "Project-wide k6 baseline + OpenTelemetry (long-term)", "requirements": [] }
+  ]
+}
