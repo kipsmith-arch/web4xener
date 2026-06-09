@@ -250,7 +250,10 @@ async function fetchViewData() {
 
   // Fetch evidence graph data once (for EvidenceTable)
   try {
-    const res = await apiClient.get(`/api/tasks/${props.taskId}/result/gene-graph`)
+    const res = await apiClient.get(
+      `/api/tasks/${props.taskId}/result/gene-graph`,
+      { params: { cluster: selectedCluster.value } }
+    )
     evidenceData.value = res.data
   } catch (err) {
     console.error('Failed to load evidence data:', err)
@@ -264,7 +267,7 @@ async function loadPageData() {
 
 onMounted(loadPageData)
 
-watch(() => props.taskId, () => {
+watch([() => props.taskId, () => selectedCluster.value], () => {
   loading.value = true
   loadPageData()
 })

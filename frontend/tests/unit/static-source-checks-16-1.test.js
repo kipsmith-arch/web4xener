@@ -109,3 +109,20 @@ describe('Task 2 联动: ResultPage 传 selectedCluster 给 FloatingPanel (AC2)'
     expect(rpTemplate).toMatch(/<FloatingPanel[\s\S]*?:selected-cluster=["']selectedCluster["']/)
   })
 })
+
+describe('Task 3: Table 视图数据流 (AC3)', () => {
+  let rpScript
+  beforeAll(() => { rpScript = scriptBlock(readSrc(RESULT_PAGE)) })
+
+  test('3.1 fetchViewData 中 gene-graph 调用带 cluster 必填参数 (params: { cluster: )', () => {
+    expect(rpScript).toMatch(
+      /\/api\/tasks\/\$\{props\.taskId\}\/result\/gene-graph`[\s\S]*?params\s*:\s*\{\s*cluster\s*:\s*selectedCluster\.value\s*,?\s*\}/
+    )
+  })
+
+  test('3.2 ResultPage watch 同时监听 taskId 和 selectedCluster, 触发 loadPageData', () => {
+    expect(rpScript).toMatch(
+      /watch\(\s*\[\s*\(\s*\)\s*=>\s*props\.taskId\s*,\s*\(\s*\)\s*=>\s*selectedCluster\.value\s*\][\s\S]*?loadPageData\(\)/
+    )
+  })
+})
