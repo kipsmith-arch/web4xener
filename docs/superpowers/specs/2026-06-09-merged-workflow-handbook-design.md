@@ -31,8 +31,8 @@
 | 流程推进 | BMAD | SP/CS/VS/ER | SOP 顺序 |
 | 文档/模板产出 | BMAD | PRD/CA/CU/CE | 模板强制 |
 | 需求风险定级 + NFR 标准 | BMAD | TD | 模板强制 |
-| 验收测试设计（**故事级**红阶段） | BMAD | `bmad-testarch-atdd` (AT) | 工作流顺序：AT 在 DS 之前 |
-| 单元 TDD 红绿（**函数级**红绿循环） | **Superpowers** | `test-driven-development` | **Skill 硬门：未红不许写实现** |
+| 验收测试设计（故事红阶段） | BMAD | `bmad-testarch-atdd` (AT) | 工作流顺序：AT 在 DS 之前 |
+| 单元 TDD 红绿（函数级） | **Superpowers** | `test-driven-development` | **Skill 硬门：未红不许写实现** |
 | 计划与任务拆解 | **Superpowers** | `writing-plans` | Skill 顺序（先计划后执行） |
 | 计划执行追踪 | **Superpowers** | `executing-plans` | Skill 顺序 |
 | 系统化调试 | **Superpowers** | `systematic-debugging` | **Skill 硬门：先复现再修根因** |
@@ -152,7 +152,7 @@
 - [ ] 每个 BMAD 命令都标了"主管是谁"
 - [ ] 每个 Superpowers skill 都标了"在哪个阶段挂"
 - [ ] 5 个阶段的纪律挂钩表覆盖完整
-- [ ] 至少含 1 张 mermaid 全流程图（建议放在第 2 章"5 阶段对接"末尾）
+- [ ] 至少含 1 张 mermaid 全流程图
 - [ ] 交叉引用速通手册 §位置 不空
 - [ ] 任何新团队（不熟 BMAD 也可）能照着手册走完 1 个 story
 
