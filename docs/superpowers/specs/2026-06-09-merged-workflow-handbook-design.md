@@ -1,10 +1,10 @@
 # Design: BMAD × Superpowers 合并工作流手册
 
 **Date:** 2026-06-09
-**Status:** Pending user review
+**Status:** Approved (user review passed 2026-06-09)
 **Source doc:** `BMAD-速通手册.md` (898 lines, v1.0)
 **Target deliverable:** `BMAD-Superpowers-合并工作流手册.md` (project root, parallel to source)
-**Next step:** writing-plans (after user approves this spec)
+**Next step:** writing-plans
 
 ## Purpose
 
