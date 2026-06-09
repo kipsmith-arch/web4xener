@@ -650,9 +650,17 @@ describe('UmapCanvas.vue production source — Story 15.6 integration', () => {
     expect(clearIdx).toBeLessThan(resetIdx)
   })
 
-  test('[P2] renderWithTransform has null-data early-return guard', () => {
+  test('[P2] renderWithTransform has split null-guard (fix pattern from 16-1.x)', () => {
+    // After fix: !ctx is its own early return (no body), separate from the
+    // data-empty branch (which is the only place that calls clearRect).
+    // The old combined-guard `if (!ctx || !data || ...)` would have caused
+    // null ctx → ctx.clearRect crash in resetZoom flow.
     const m = src.match(/function renderWithTransform\(ctx, data, transform, xScale, yScale, color\)\s*\{[\s\S]*?\n\}/)
     expect(m).toBeTruthy()
-    expect(m[0]).toMatch(/if\s*\(\s*!ctx\s*\|\|\s*!data\s*\|\|/)
+    const fn = m[0]
+    // !ctx early return (standalone, no clearRect in immediate vicinity)
+    expect(fn).toMatch(/if\s*\(\s*!ctx[\s\S]{0,80}?\)[\s\S]{0,40}?return/)
+    // data-empty branch with clearRect (legitimate use preserved)
+    expect(fn).toMatch(/data\.length\s*===\s*0[\s\S]{0,120}?clearRect[\s\S]{0,40}?return/)
   })
 })

@@ -130,7 +130,8 @@ function preprocessData(data) {
 }
 
 function renderWithTransform(ctx, data, transform, xScale, yScale, color) {
-  if (!ctx || !data || data.length === 0 || !xScale || !yScale) {
+  if (!ctx || !xScale || !yScale) return
+  if (!data || data.length === 0) {
     ctx.clearRect(0, 0, logicalW, logicalH)
     return
   }
