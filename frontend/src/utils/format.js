@@ -1,7 +1,8 @@
 export function formatTime(timeStr) {
   if (!timeStr) return '-'
+  const date = new Date(timeStr)
+  if (isNaN(date.getTime())) return '-'
   try {
-    const date = new Date(timeStr)
     return date.toLocaleString('zh-CN', {
       year: 'numeric',
       month: '2-digit',

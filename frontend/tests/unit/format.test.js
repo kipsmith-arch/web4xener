@@ -45,11 +45,11 @@ describe('formatTime', () => {
     expect(result).toContain('20')
   })
 
-  test('returns the Invalid Date string (toLocaleString behavior) for non-date strings', () => {
-    // new Date('not-a-date') becomes Invalid Date, and toLocaleString
-    // on Invalid Date returns the string "Invalid Date" — not caught by the try/catch
+  test('returns "-" for invalid date strings', () => {
+    // new Date('not-a-date') produces an Invalid Date object (does not throw).
+    // format.js guards with isNaN(date.getTime()) to return '-' defensively.
     const result = formatTime('not-a-date')
-    expect(result).toBe('Invalid Date')
+    expect(result).toBe('-')
   })
 })
 

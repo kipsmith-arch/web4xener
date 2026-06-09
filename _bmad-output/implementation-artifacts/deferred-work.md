@@ -437,3 +437,8 @@ Epic 10（配置集中化）后将路径解析从环境变量 `USER_DATA_PATH` �
 - **`get_refine_umap` 每次调 `load_task_config` 读盘** [`backend/api/routes/results.py:267, 87, 221`] — pre-existing 非本 story 引入；与新加的 `require_result_access` DB query 叠加，每个结果端点 2 round-trip + 1 磁盘读。
 - **Deviation 已记录：conftest.py autouse fixture 取代 spec Subtask 4.3 per-test fixture** [`backend/tests/conftest.py:112-132`] — dev 显式偏差（Completion Notes L482-488），接受；建议 `_default_no_pg_task` 加注释说明全局影响。
 
+## Deferred from: code review of 15-1-整理格式化函数重复 (2026-06-09)
+
+- **zh-CN ICU 环境依赖集中化风险** [`frontend/src/utils/format.js:5`] — 中央化 `toLocaleString('zh-CN', ...)` 后所有日期显示依赖 `zh-CN` ICU bundle。运行环境（CI、headless browser、某些 Android WebView）缺 ICU 时 `toLocaleString('zh-CN', ...)` 抛 `RangeError`，被 `try/catch` 静默吞掉，所有日期同时变 `'-'`。原本地函数也有相同行为但只影响单一组件；中央化使问题升级为项目级风险。建议：保留现有 `try/catch` 但考虑 fallback 链 `['zh-CN', 'zh', navigator.language, 'en-US']`。
+- **缺 LeftSidebar.vue 组件级 formatTime 回归测试** — `frontend/tests/unit/format.test.js` 已覆盖 `format.js` 各分支，但 LeftSidebar 组件本身没有针对模板中 `formatTime(task.submitTime)` 的渲染测试。中央化后如果该工具的 happy path 出问题，没有组件级 smoke 屏障。已有 e2e `left sidebar displays task date/time` (e2e/three-column-layout.spec.ts:115) 但仅用 `now.toISOString()` 验证 happy path，invalid input 未覆盖。
+
