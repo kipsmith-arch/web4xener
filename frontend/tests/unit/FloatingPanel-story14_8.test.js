@@ -52,11 +52,26 @@ vi.mock('axios', () => {
   }
 })
 
+// Story 16.1: 权重面板改用 @/api/results 的 getCelltypeWeight (不再裸调 apiClient)
+// 需 mock 该模块,返回受控响应
+const { mockGetCelltypeWeight, mockGetCelltypeWeightCalls } = vi.hoisted(() => ({
+  mockGetCelltypeWeight: vi.fn(),
+  mockGetCelltypeWeightCalls: [],
+}))
+
+vi.mock('@/api/results', () => ({
+  getCelltypeWeight: (...args) => {
+    mockGetCelltypeWeightCalls.push(args)
+    return mockGetCelltypeWeight(...args)
+  },
+}))
+
+// Story 16.1: 字段名由 `weight` 改为 `init_weight` (与后端响应字段对齐)
 const mockWeightsData = {
   weights: [
-    { celltype: 'Leaf', weight: 0.95 },
-    { celltype: 'Root', weight: 0.87 },
-    { celltype: 'Stem', weight: 0.72 }
+    { celltype: 'Leaf', init_weight: 0.95 },
+    { celltype: 'Root', init_weight: 0.87 },
+    { celltype: 'Stem', init_weight: 0.72 }
   ]
 }
 
@@ -99,6 +114,15 @@ describe('FloatingPanel.vue - Story 14.8', () => {
     mockPostResolve = { data: mockSubclusterData }
     mockGetReject = null
     mockPostReject = null
+    // Story 16.1: 重置 @/api/results mock 状态
+    mockGetCelltypeWeightCalls.length = 0
+    mockGetCelltypeWeight.mockReset()
+    // 默认让 getCelltypeWeight 走与 axios mock 一致的受控响应,
+    // 保持 AC4 既有 "用 axios.get 触发的行为" 测试不退化
+    mockGetCelltypeWeight.mockImplementation(() => {
+      if (mockGetReject) return Promise.reject(mockGetReject)
+      return Promise.resolve(mockGetResolve.data)
+    })
   })
 
   describe('AC1: FloatingPanel.vue 组件结构', () => {
@@ -229,69 +253,86 @@ describe('FloatingPanel.vue - Story 14.8', () => {
   })
 
   describe('AC4: 权重面板', () => {
-    it('[P0] Weights panel fetches from correct API endpoint', async () => {
-      mockGetResolve = { data: mockWeightsData }
-      
+    // Story 16.1: 改用 @/api/results.getCelltypeWeight (路径 /api/tasks/{id}/result/celltype-weight)
+    it('[P0] Weights panel calls getCelltypeWeight with (taskId, selectedCluster)', async () => {
+      mockGetCelltypeWeight.mockResolvedValue(mockWeightsData)
+
       const wrapper = await mountFloatingPanel({
         taskId: 1,
+        selectedCluster: 'cluster_0',
         celltypes: ['Leaf', 'Root', 'Stem']
       })
-      
+
       const weightsHeader = wrapper.find('[data-testid="panel-weights"] .section-header')
       await weightsHeader.trigger('click')
-      
+
       await wrapper.vm.$nextTick()
-      
-      const axios = (await import('axios')).default
-      expect(axios.get).toHaveBeenCalledWith('/api/tasks/1/result/weights')
+      await new Promise(r => setTimeout(r, 0))
+
+      // Story 16.1: 不再裸调 apiClient,改用 API 模块
+      expect(mockGetCelltypeWeight).toHaveBeenCalledWith(1, 'cluster_0')
     })
 
-    it('[P0] Weights table is sorted by weight descending', async () => {
-      mockGetResolve = { data: mockWeightsData }
-      
+    it('[P0] Weights table is sorted by init_weight descending', async () => {
+      // 故意打乱顺序,验证按 init_weight 降序排
+      mockGetCelltypeWeight.mockResolvedValue({
+        weights: [
+          { celltype: 'Stem', init_weight: 0.72 },
+          { celltype: 'Leaf', init_weight: 0.95 },
+          { celltype: 'Root', init_weight: 0.87 }
+        ]
+      })
+
       const wrapper = await mountFloatingPanel({
         taskId: 1,
+        selectedCluster: 'cluster_0',
         celltypes: []
       })
-      
+
       const weightsHeader = wrapper.find('[data-testid="panel-weights"] .section-header')
       await weightsHeader.trigger('click')
-      
+
       await wrapper.vm.$nextTick()
-      
+      await new Promise(r => setTimeout(r, 0))
+
       expect(wrapper.vm.weightsData[0].celltype).toBe('Leaf')
       expect(wrapper.vm.weightsData[1].celltype).toBe('Root')
       expect(wrapper.vm.weightsData[2].celltype).toBe('Stem')
     })
 
-    it('[P0] Fetches data from correct API endpoint with taskId', async () => {
-      mockGetResolve = { data: { weights: [] } }
-      
+    it('[P0] Fetches data with taskId and cluster params via getCelltypeWeight', async () => {
+      mockGetCelltypeWeight.mockResolvedValue({ weights: [] })
+
       const wrapper = await mountFloatingPanel({
         taskId: 999,
+        selectedCluster: 'cluster_42',
         celltypes: []
       })
-      
+
       const weightsHeader = wrapper.find('[data-testid="panel-weights"] .section-header')
       await weightsHeader.trigger('click')
-      
-      const axios = (await import('axios')).default
-      expect(axios.get).toHaveBeenCalledWith('/api/tasks/999/result/weights')
+
+      await wrapper.vm.$nextTick()
+      await new Promise(r => setTimeout(r, 0))
+
+      expect(mockGetCelltypeWeight).toHaveBeenCalledWith(999, 'cluster_42')
     })
 
     it('[P1] Error state handled when API fails', async () => {
-      mockGetReject = new Error('API Error')
-      
+      mockGetCelltypeWeight.mockRejectedValue(new Error('API Error'))
+
       const wrapper = await mountFloatingPanel({
         taskId: 2,
+        selectedCluster: 'cluster_0',
         celltypes: []
       })
-      
+
       const weightsHeader = wrapper.find('[data-testid="panel-weights"] .section-header')
       await weightsHeader.trigger('click')
-      
+
       await wrapper.vm.$nextTick()
-      
+      await new Promise(r => setTimeout(r, 0))
+
       expect(wrapper.vm.weightsError).toBeTruthy()
     })
   })

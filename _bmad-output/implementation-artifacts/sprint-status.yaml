@@ -237,7 +237,7 @@ development_status:
   # 故事总数 (planned): 1 (修 FloatingPanel 拖拽/权重和Table/Graph 视图)
   # 需求来源: bmad-investigate epic14-results-page-bugs-investigation.md
   epic-16: in-progress
-  16-1-epic14-results-page-bugfix: ready-for-dev
+  16-1-epic14-results-page-bugfix: review
 
   # Epic 15: 技术债整理与代码质量加固
   epic-15: in-progress

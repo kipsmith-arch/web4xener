@@ -87,7 +87,10 @@
             key="graph"
             class="view-pane"
           >
-            <GeneCelltypeGraph v-if="geneGraphXml" :data="geneGraphXml" />
+            <GeneCelltypeGraph
+              v-if="geneGraphXml"
+              :data="geneGraphXml"
+            />
             <el-empty
               v-else-if="!selectedCluster"
               description="请先选择簇"
@@ -139,6 +142,7 @@ import FloatingPanel from '@/components/result/FloatingPanel.vue'
 import ViewSwitcher from '@/components/common/ViewSwitcher.vue'
 import GeneCelltypeGraph from '@/components/GeneCelltypeGraph.vue'
 import { getGeneGraph } from '@/api/results'
+import { parseGeneGraphXml } from '@/utils/parse-gene-graph-xml.js'
 
 const props = defineProps({
   taskId: {
@@ -221,8 +225,14 @@ async function fetchClusters() {
     const res = await apiClient.get(`/api/tasks/${props.taskId}/result/clusters`)
     const clusterList = res.data?.clusters || []
     clusters.value = clusterList
+    // Solution B (defense-in-depth): only override selectedCluster if it is unset
+    // or no longer in the fetched list. This preserves user's manual cluster
+    // selection across watch re-triggers (e.g. taskId change) and prevents the
+    // pre-16.1 "user picks c1 → silently snaps back to c0" regression.
     if (clusterList.length > 0) {
-      selectedCluster.value = clusterList[0]
+      if (!selectedCluster.value || !clusterList.includes(selectedCluster.value)) {
+        selectedCluster.value = clusterList[0]
+      }
     }
   } catch (err) {
     console.error('Failed to load clusters:', err)
@@ -262,25 +272,21 @@ async function fetchViewData() {
     console.error('Failed to load UMAP data:', err)
   }
 
-  // Fetch evidence graph data once (for EvidenceTable)
-  try {
-    const res = await apiClient.get(
-      `/api/tasks/${props.taskId}/result/gene-graph`,
-      { params: { cluster: selectedCluster.value } }
-    )
-    evidenceData.value = res.data
-  } catch (err) {
-    console.error('Failed to load evidence data:', err)
-  }
-
-  // Fetch gene graph XML (for GeneCelltypeGraph)
+  // Fetch gene graph XML (single call, used for BOTH EvidenceTable + GeneCelltypeGraph)
+  // Story 16.1: 后端 /result/gene-graph 端点只返回 XML,EvidenceTable 契约需要 {nodes, edges} JSON
+  // 改用单次 getGeneGraph 拿 XML,然后:
+  //   - 解析 XML → evidenceData (JSON 形态) 给 EvidenceTable
+  //   - 原始 XML → geneGraphXml 给 GeneCelltypeGraph
+  // 这样避免重复请求 + 修复 Table 视图永远空态的 bug
   try {
     const xml = await getGeneGraph(props.taskId, selectedCluster.value)
     geneGraphXml.value = xml
+    evidenceData.value = parseGeneGraphXml(xml)
   } catch (err) {
     // 404 / 422 → empty data → 组件内部空态兜底
     console.error('Failed to load gene graph XML:', err)
     geneGraphXml.value = ''
+    evidenceData.value = { nodes: [], edges: [] }
   }
 }
 
@@ -291,9 +297,33 @@ async function loadPageData() {
 
 onMounted(loadPageData)
 
-watch([() => props.taskId, () => selectedCluster.value], () => {
+// Solution B (Kip 手动验证反馈, 2026-06-10):
+//   旧实现单 watch 监听 [taskId, selectedCluster] → 任一变化都触发整页 loadPageData
+//   (含 v-loading 闪烁) + 跑 fetchClusters (无条件覆盖 selectedCluster 回 clusterList[0])
+//   导致 2 个 P1 bug:
+//     1. 切 cluster 时整页明显加载 (用户感知是页面刷新了)
+//     2. 用户选 c1 后 200-500ms 内被静默覆盖回 c0
+//   拆成 2 个独立 watch:
+//     - taskId → 整页重载 (loadPageData, 含 v-loading)
+//     - selectedCluster → 静默重拉 view data (fetchViewData, 不闪 loading, 不重跑 fetchClusters)
+watch(() => props.taskId, () => {
   loading.value = true
   loadPageData()
+})
+
+watch(() => selectedCluster.value, (newCluster, oldCluster) => {
+  // 守卫: 跳过初始挂载 (oldCluster = undefined 与首调时一致) 与无变化 (new === old)
+  if (newCluster === oldCluster) return
+
+  // 当 cluster 变 null (用户切空 / 任务无 cluster) → 清空 view data
+  //   让 graph 分支显示 "请先选择簇" 空态,而不是渲染旧 cluster 的残留图
+  if (!newCluster) {
+    geneGraphXml.value = ''
+    evidenceData.value = null
+    return
+  }
+
+  fetchViewData()
 })
 </script>
 

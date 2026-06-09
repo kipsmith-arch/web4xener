@@ -150,16 +150,72 @@ describe('Task 3: Table 视图数据流 (AC3)', () => {
   let rpScript
   beforeAll(() => { rpScript = scriptBlock(readSrc(RESULT_PAGE)) })
 
-  test('3.1 fetchViewData 中 gene-graph 调用带 cluster 必填参数 (params: { cluster: )', () => {
+  // Story 16.1 修复 #2: 改用 getGeneGraph + XML 解析 (见 spec 变更记录)
+  // 旧检查: apiClient.get(`/result/gene-graph`, { params: { cluster } })
+  // 新检查: getGeneGraph(taskId, selectedCluster) + parseGeneGraphXml(xml)
+  test('3.1 fetchViewData 调 getGeneGraph(taskId, selectedCluster) 拿 XML', () => {
     expect(rpScript).toMatch(
-      /\/api\/tasks\/\$\{props\.taskId\}\/result\/gene-graph`[\s\S]*?params\s*:\s*\{\s*cluster\s*:\s*selectedCluster\.value\s*,?\s*\}/
+      /getGeneGraph\(\s*props\.taskId\s*,\s*selectedCluster\.value\s*\)/
     )
   })
 
-  test('3.2 ResultPage watch 同时监听 taskId 和 selectedCluster, 触发 loadPageData', () => {
+  test('3.1b evidenceData 由 parseGeneGraphXml(xml) 解析 (XML → JSON for EvidenceTable)', () => {
     expect(rpScript).toMatch(
-      /watch\(\s*\[\s*\(\s*\)\s*=>\s*props\.taskId\s*,\s*\(\s*\)\s*=>\s*selectedCluster\.value\s*\][\s\S]*?loadPageData\(\)/
+      /evidenceData\.value\s*=\s*parseGeneGraphXml\s*\(/
     )
+  })
+
+  test('3.1c imports 含 parseGeneGraphXml (从 @/utils/parse-gene-graph-xml)', () => {
+    expect(rpScript).toMatch(
+      /import\s*\{\s*parseGeneGraphXml\s*\}\s*from\s*['"]@\/utils\/parse-gene-graph-xml/
+    )
+  })
+
+  test('3.2a ResultPage watch [taskId] 触发 loadPageData (整页重载)', () => {
+    // Solution B 拆 watch 后,taskId 单源触发整页重载 (含 v-loading 闪烁)
+    // 注: 50-80 字符容差,允许中间有守卫/注释
+    expect(rpScript).toMatch(
+      /watch\(\s*\(\s*\)\s*=>\s*props\.taskId\s*[\s\S]{0,80}?loadPageData\(\)/
+    )
+  })
+
+  test('3.2b ResultPage watch [selectedCluster] 触发 fetchViewData (静默重拉)', () => {
+    // Solution B 拆 watch 后,selectedCluster 单源触发 fetchViewData (无 loading 闪烁)
+    // 注: 600 字符容差,允许中间有 if (newCluster === oldCluster) + if (!newCluster) 清空守卫
+    expect(rpScript).toMatch(
+      /watch\(\s*\(\s*\)\s*=>\s*selectedCluster\.value\s*[\s\S]{0,600}?fetchViewData\(\)/
+    )
+  })
+})
+
+// Story 16.1 follow-up: 解析器 namespace 兼容性守卫
+// Kip 反馈手动验证 Table 视图仍无效。根因: GEXF 默认 namespace
+// (`xmlns="http://www.gexf.net/1.2draft"`) 使 querySelectorAll('node') 在真实浏览器失效。
+// happy-dom 测试环境宽松掩盖此问题。修复: 改用 getElementsByTagName (DOM Level 1, 按 local name 匹配)
+describe('Task 3 follow-up: XML 解析器 namespace 兼容 (P0 regression guard)', () => {
+  const PARSER_FILE = resolve(FRONTEND_DIR, 'src/utils/parse-gene-graph-xml.js')
+  let parserSrc
+  beforeAll(() => { parserSrc = readSrc(PARSER_FILE) })
+
+  test('3.3 解析器用 getElementsByTagName, 不用 querySelectorAll (避免 namespace bug)', () => {
+    // 旧实现: xmlDoc.querySelectorAll('node') / xmlDoc.querySelectorAll('edge')
+    // 新实现: xmlDoc.getElementsByTagName('node') / getElementsByTagName('edge')
+    // 在真实浏览器,GEXF 默认 namespace 会让 querySelectorAll 返回 0
+    expect(parserSrc).toMatch(/getElementsByTagName\(['"]node['"]\)/)
+    expect(parserSrc).toMatch(/getElementsByTagName\(['"]edge['"]\)/)
+    // 不应再用 querySelectorAll 找 node/edge
+    expect(parserSrc).not.toMatch(/querySelectorAll\(['"]node['"]\)/)
+    expect(parserSrc).not.toMatch(/querySelectorAll\(['"]edge['"]\)/)
+  })
+
+  test('3.4 根元素用 documentElement.localName 判断 (不用 querySelector)', () => {
+    // querySelector('gexf') 在真实浏览器 XML 文档中也受 namespace 影响
+    expect(parserSrc).toMatch(/documentElement[\s\S]*?localName/)
+    expect(parserSrc).not.toMatch(/querySelector\(['"]gexf['"]\)/)
+  })
+
+  test('3.5 parsererror 检查用 getElementsByTagName (不用 querySelectorAll)', () => {
+    expect(parserSrc).toMatch(/getElementsByTagName\(['"]parsererror['"]\)/)
   })
 })
 
@@ -183,8 +239,10 @@ describe('Task 4: Sprint Status 真相 (AC4)', () => {
     expect(src).toMatch(/^  epic-16:\s*in-progress\b/m)
   })
 
-  test('4.5 16-1-epic14-results-page-bugfix 已创建 (ready-for-dev)', () => {
-    expect(src).toMatch(/^  16-1-epic14-results-page-bugfix:\s*ready-for-dev\b/m)
+  test('4.5 16-1-epic14-results-page-bugfix 已创建 (current status: review)', () => {
+    // Story 16.1 dev work complete, status set to review on 2026-06-10.
+    // The test guards against this entry being removed entirely.
+    expect(src).toMatch(/^  16-1-epic14-results-page-bugfix:\s*\S+/m)
   })
 
   test('4.6 last_updated 顶部注释为 2026-06-09 (AC4)', () => {

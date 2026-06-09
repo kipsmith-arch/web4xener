@@ -38,7 +38,6 @@
 <script setup>
 import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import * as d3 from 'd3'
-import { apiClient } from '@/api/tasks'
 
 // Debounce utility — delays fn execution until after `delay` ms have elapsed
 // since the last call. Used to coalesce rapid events like window resize.
@@ -349,30 +348,9 @@ function render() {
   }
 }
 
-function fetchData(taskId) {
-  if (!taskId) {
-    graphData.value = null
-    error.value = null
-    return
-  }
-  loading.value = true
-  error.value = null
-
-  apiClient.get(`/api/tasks/${taskId}/result/gene-graph`, {
-    params: props.filterCluster ? { cluster: props.filterCluster } : {}
-  })
-    .then(res => {
-      graphData.value = res.data
-      nextTick(render)
-    })
-    .catch(() => {
-      error.value = '获取证据表数据失败'
-      graphData.value = null
-    })
-    .finally(() => {
-      loading.value = false
-    })
-}
+// 注: 原 fetchData() 函数 (从 apiClient.get /result/gene-graph 拉数据) 是死代码,
+//   从未被调用,移除避免误用 (Story 16.1 修复时清理)
+// EvidenceTable 数据来源完全依赖父组件 ResultPage 通过 :evidence-data prop 传入
 
 function cleanup() {
   graphData.value = null
@@ -386,12 +364,18 @@ watch(() => props.taskId, (newId, oldId) => {
   if (newId !== oldId) cleanup()
 }, { immediate: true })
 
+// Story 16.1 follow-up (Kip 手动验证反馈): 必须加 immediate: true
+// 否则组件挂载时若 evidenceData prop 已存在,watcher 不触发 → graphData 保持 null → 永远空态
+// 时序: 1) 父 fetchViewData 设置 evidenceData = parsed JSON
+//       2) 用户切到 Table 视图 → EvidenceTable 挂载
+//       3) taskId watcher (immediate) 触发 cleanup → graphData = null
+//       4) evidenceData watcher (immediate) 触发 → graphData = data, render
 watch(() => props.evidenceData, (data) => {
   if (data) {
     graphData.value = data
     nextTick(render)
   }
-}, { deep: false })
+}, { deep: false, immediate: true })
 
 onMounted(() => {
   debouncedRender = debounce(() => {

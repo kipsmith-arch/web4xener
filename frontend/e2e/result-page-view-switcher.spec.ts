@@ -46,12 +46,12 @@ test.describe('Result Page — View Switcher', () => {
 
     // Assert: graph button highlighted as active
     await expect(page.getByTestId('view-btn-graph')).toHaveClass(/el-button--primary/);
-    // Assert: view content switched to graph placeholder
-    await expect(page.getByText('关系图视图将在后续迭代中实现')).toBeVisible();
+    // Story 16.1: Graph view now renders <GeneCelltypeGraph> with svg (no longer el-empty placeholder)
+    await expect(page.locator('svg.graph-svg').first()).toBeVisible();
   });
 
-  test('[P1] Graph mode shows placeholder', async ({ page, auth }) => {
-    const task = createTask({ task_id: 9, label: 'Graph Placeholder' });
+  test('[P1] Graph mode renders GeneCelltypeGraph component', async ({ page, auth }) => {
+    const task = createTask({ task_id: 9, label: 'Graph View' });
     await mockResultPageApi(page, 9, task, ['cluster_0']);
 
     await auth.loginViaEmail('e2e-14-5-graph@xener.dev');
@@ -59,7 +59,8 @@ test.describe('Result Page — View Switcher', () => {
     await page.waitForURL('/result/9');
 
     await page.getByTestId('view-btn-graph').click();
-    await expect(page.getByText('关系图视图将在后续迭代中实现')).toBeVisible();
+    // Story 16.1: 旧 el-empty placeholder 已被真实组件替代
+    await expect(page.locator('svg.graph-svg').first()).toBeVisible();
   });
 
   test('[P1] Table mode shows EvidenceTable component', async ({ page, auth }) => {

@@ -100,14 +100,77 @@ export function createGeneGraphData(): GeneGraphData {
   };
 }
 
+/**
+ * Create mock GEXF XML for the gene-graph endpoint.
+ * Story 16.1 (AC3 修复 #2): 后端只返回 XML,前端 parseGeneGraphXml 解析。
+ * E2E mock 必须返回真实 XML 格式,否则隐藏 Table 视图数据格式 bug。
+ */
+export function createGeneGraphXml(): string {
+  return `<?xml version="1.0" encoding="utf-8"?>
+<gexf xmlns="http://www.gexf.net/1.2draft" version="1.2">
+  <graph defaultedgetype="directed">
+    <nodes>
+      <node id="gene:AT1G01010" label="AT1G01010">
+        <attvalues>
+          <attvalue for="0" value="AT1G01010" />
+          <attvalue for="2" value="gene" />
+        </attvalues>
+      </node>
+      <node id="homolo:Os01g01010" label="Os01g01010">
+        <attvalues>
+          <attvalue for="0" value="Os01g01010" />
+          <attvalue for="2" value="homolo" />
+        </attvalues>
+      </node>
+      <node id="celltype:Leaf" label="Leaf">
+        <attvalues>
+          <attvalue for="0" value="Leaf" />
+          <attvalue for="2" value="celltype" />
+        </attvalues>
+      </node>
+      <node id="gene:AT1G01020" label="AT1G01020">
+        <attvalues>
+          <attvalue for="0" value="AT1G01020" />
+          <attvalue for="2" value="gene" />
+        </attvalues>
+      </node>
+      <node id="homolo:Os01g01020" label="Os01g01020">
+        <attvalues>
+          <attvalue for="0" value="Os01g01020" />
+          <attvalue for="2" value="homolo" />
+        </attvalues>
+      </node>
+      <node id="celltype:Root" label="Root">
+        <attvalues>
+          <attvalue for="0" value="Root" />
+          <attvalue for="2" value="celltype" />
+        </attvalues>
+      </node>
+    </nodes>
+    <edges>
+      <edge source="gene:AT1G01010" target="homolo:Os01g01010" id="0" />
+      <edge source="homolo:Os01g01010" target="celltype:Leaf" id="1" />
+      <edge source="gene:AT1G01020" target="homolo:Os01g01020" id="2" />
+      <edge source="homolo:Os01g01020" target="celltype:Root" id="3" />
+    </edges>
+  </graph>
+</gexf>`;
+}
+
 /** Mock gene-graph endpoint for EvidenceTable. */
 export async function mockGeneGraph(page: Page, taskId: number, data?: GeneGraphData) {
-  const graphData = data || createGeneGraphData();
+  // Story 16.1 修复 #2: mock 返回真实 GEXF XML (匹配后端契约),
+  // 不再返回 JSON — 之前的 JSON mock 隐藏了 Table 视图数据格式 bug
+  const _graphData = data || createGeneGraphData();  // kept for type compat, unused
+  const xml = createGeneGraphXml();
   await page.route(
     url => url.pathname === `/api/tasks/${taskId}/result/gene-graph`,
     async (route) => {
-      // Ignore query params (e.g., ?cluster=cluster_0) - return same data
-      await route.fulfill({ json: graphData });
+      // Ignore query params (e.g., ?cluster=cluster_0) - return same XML
+      await route.fulfill({
+        contentType: 'application/xml',
+        body: xml,
+      });
     },
   );
 }
