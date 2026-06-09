@@ -217,18 +217,27 @@ development_status:
   epic-13-retrospective: done
 
   # Epic 14: UI v2 全面重构
-  epic-14: done
+  # 2026-06-09 status reconciliation (re-applied): 14-7 / 14-8 story files show status: ready-for-dev with AC unchecked;
+  # sprint-status.yaml had falsely marked them done. Reverted to in-progress pending 16-1 completion.
+  epic-14: in-progress
   14-1-引入-vue-router-与页面框架: done
   14-2-主页面三栏布局: done
   14-3-右侧边栏-任务提交-任务详情: done
   14-4-中间区域-lab-装配线-整体-umap: done
   14-5-结果展示页-独立页面-视图切换: done
   14-6-d3-js-umap-迁移: done
-  14-7-evidence-table-模式: done
-  14-8-可隐藏侧边悬浮窗: done
+  14-7-evidence-table-模式: in-progress
+  14-8-可隐藏侧边悬浮窗: in-progress
   14-9-迁移并清理旧组件: done
   14-10-e2e-测试适配: done
   epic-14-retrospective: done
+
+  # Epic 16: Epic 14 遗留 Bug 修复 (2026-06-09)
+  # 目标: 关闭 Epic 14 真实未完成的工作 + 修复调查发现的 3 类 bug
+  # 故事总数 (planned): 1 (修 FloatingPanel 拖拽/权重和Table/Graph 视图)
+  # 需求来源: bmad-investigate epic14-results-page-bugs-investigation.md
+  epic-16: in-progress
+  16-1-epic14-results-page-bugfix: ready-for-dev
 
   # Epic 15: 技术债整理与代码质量加固
   epic-15: in-progress
