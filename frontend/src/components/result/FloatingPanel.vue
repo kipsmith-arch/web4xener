@@ -138,12 +138,12 @@
               label="Celltype"
             />
             <el-table-column
-              prop="weight"
+              prop="init_weight"
               label="Init_weight"
               sortable
             >
               <template #default="{ row: rowData }">
-                {{ rowData?.weight?.toFixed(4) || '-' }}
+                {{ rowData?.init_weight?.toFixed(4) || '-' }}
               </template>
             </el-table-column>
           </el-table>
@@ -228,6 +228,7 @@
 import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import * as d3 from 'd3'
 import { apiClient } from '@/api/tasks'
+import { getCelltypeWeight } from '@/api/results'
 import { formatSpecies } from '@/utils/format.js'
 
 const props = defineProps({
@@ -245,6 +246,10 @@ const props = defineProps({
   },
   selectedCelltype: {
     type: String,
+    default: null,
+  },
+  selectedCluster: {
+    type: [String, Number],
     default: null,
   },
 })
@@ -388,15 +393,16 @@ function stopDrag() {
 }
 
 function fetchWeights() {
-  if (!props.taskId) return
+  if (!props.taskId || !props.selectedCluster) return
   weightsLoading.value = true
   weightsError.value = null
 
-  apiClient.get(`/api/tasks/${props.taskId}/result/weights`)
-    .then(res => {
-      const data = res.data
-      // Sort by weight descending
-      weightsData.value = (data.weights || []).sort((a, b) => (b.weight || 0) - (a.weight || 0))
+  getCelltypeWeight(props.taskId, props.selectedCluster)
+    .then(data => {
+      // Sort by init_weight descending
+      weightsData.value = (data.weights || []).sort(
+        (a, b) => (b.init_weight || 0) - (a.init_weight || 0)
+      )
     })
     .catch(() => {
       weightsError.value = '获取权重数据失败'
@@ -474,8 +480,11 @@ function generateSubcluster() {
     })
 }
 
-watch(weightsOpen, (open) => {
-  if (open && weightsData.value.length === 0) {
+watch([weightsOpen, () => props.selectedCluster], (openOrCluster) => {
+  // 触发时先清空, 避免旧 cluster celltype 残留闪烁
+  weightsData.value = []
+  weightsError.value = null
+  if (openOrCluster[0] && openOrCluster[1]) {
     fetchWeights()
   }
 })

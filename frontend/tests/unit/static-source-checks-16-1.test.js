@@ -44,3 +44,68 @@ describe('Task 1: FloatingPanel 拖拽语义 (AC1)', () => {
     expect(fpScript).toMatch(/if\s*\(\s*isCollapsed\.value\s*\)\s*return/)
   })
 })
+
+describe('Task 2: FloatingPanel 权重 API + 模板字段 (AC2)', () => {
+  let fpScript, fpTemplate
+  beforeAll(() => {
+    fpScript = scriptBlock(readSrc(FLOATING_PANEL))
+    fpTemplate = templateBlock(readSrc(FLOATING_PANEL))
+  })
+
+  test('2.1 FloatingPanel.vue 从 @/api/results 导入 getCelltypeWeight', () => {
+    expect(fpScript).toMatch(
+      /import\s*\{[^}]*\bgetCelltypeWeight\b[^}]*\}\s*from\s*['"]@\/api\/results(?:\.js)?['"]/
+    )
+  })
+
+  test('2.2 fetchWeights 内部调 getCelltypeWeight(taskId, cluster), 不裸调 apiClient 写死错误路径', () => {
+    // 错误路径应消失
+    expect(fpScript).not.toMatch(/\/api\/tasks\/\$\{props\.taskId\}\/result\/weights['"`]/)
+    // 正确调用应出现
+    expect(fpScript).toMatch(/getCelltypeWeight\(\s*props\.taskId\s*,\s*props\.selectedCluster\s*\)/)
+  })
+
+  test('2.3 排序键为 init_weight (非 weight), 并对未定义值有兜底', () => {
+    expect(fpScript).toMatch(
+      /\(\s*b\.init_weight\s*\|\|\s*0\s*\)\s*-\s*\(\s*a\.init_weight\s*\|\|\s*0\s*\)/
+    )
+    expect(fpScript).not.toMatch(/\bb\.weight\b/)
+  })
+
+  test('2.4 props 增加 selectedCluster: [String, Number], default null', () => {
+    expect(fpScript).toMatch(
+      /selectedCluster\s*:\s*\{\s*type\s*:\s*\[String\s*,\s*Number\][\s\S]*?default\s*:\s*null\s*,?[\s\S]*?\}/
+    )
+  })
+
+  test('2.5 fetchWeights 顶部守卫: taskId 或 selectedCluster 缺失时直接返回', () => {
+    expect(fpScript).toMatch(
+      /function\s+fetchWeights\s*\(\s*\)\s*\{[\s\S]*?if\s*\(\s*!props\.taskId\s*\|\|\s*!props\.selectedCluster\s*\)\s*return/
+    )
+  })
+
+  test('2.6 watch 监听 weightsOpen 和 selectedCluster 双源, 触发时清空 weightsData + weightsError', () => {
+    expect(fpScript).toMatch(
+      /watch\(\s*\[\s*weightsOpen\s*,\s*\(\s*\)\s*=>\s*props\.selectedCluster\s*\][\s\S]*?weightsData\.value\s*=\s*\[\][\s\S]*?weightsError\.value\s*=\s*null/
+    )
+  })
+
+  test('2.7 el-table-column prop="init_weight" (非 prop="weight")', () => {
+    expect(fpTemplate).toMatch(/<el-table-column[^>]*\bprop=["']init_weight["']/)
+    expect(fpTemplate).not.toMatch(/<el-table-column[^>]*\bprop=["']weight["']/)
+  })
+
+  test('2.8 #default 插槽读 rowData?.init_weight?.toFixed(4) (非 rowData?.weight)', () => {
+    expect(fpTemplate).toMatch(/rowData\?\.init_weight\?\.toFixed\(4\)/)
+    expect(fpTemplate).not.toMatch(/rowData\?\.weight\?\.toFixed/)
+  })
+})
+
+describe('Task 2 联动: ResultPage 传 selectedCluster 给 FloatingPanel (AC2)', () => {
+  let rpTemplate
+  beforeAll(() => { rpTemplate = templateBlock(readSrc(RESULT_PAGE)) })
+
+  test('2.9 <FloatingPanel> 标签含 :selected-cluster="selectedCluster" 绑定', () => {
+    expect(rpTemplate).toMatch(/<FloatingPanel[\s\S]*?:selected-cluster=["']selectedCluster["']/)
+  })
+})

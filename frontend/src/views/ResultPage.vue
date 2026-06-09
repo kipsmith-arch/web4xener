@@ -113,6 +113,7 @@
           :task-id="taskId"
           :task-detail="taskDetail"
           :celltypes="celltypes"
+          :selected-cluster="selectedCluster"
           @highlight-change="handleHighlightChange"
         />
       </div>
