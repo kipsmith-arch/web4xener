@@ -256,12 +256,12 @@ const panelRef = ref(null)
 const isCollapsed = ref(false)
 
 // Drag state
-const panelX = ref(20)
+const panelRightOffset = ref(20)
 const panelY = ref(100)
 const isDragging = ref(false)
 const dragStartX = ref(0)
 const dragStartY = ref(0)
-const dragPanelStartX = ref(0)
+const dragStartRightOffset = ref(0)
 const dragPanelStartY = ref(0)
 
 // Section collapse state
@@ -287,7 +287,7 @@ const subclusterUmapData = ref(null)
 const subclusterCanvasRef = ref(null)
 
 const panelStyle = computed(() => ({
-  right: `${panelX.value}px`,
+  right: `${panelRightOffset.value}px`,
   top: `${panelY.value}px`,
 }))
 
@@ -356,7 +356,7 @@ function startDrag(e) {
 
   dragStartX.value = clientX
   dragStartY.value = clientY
-  dragPanelStartX.value = panelX.value
+  dragStartRightOffset.value = panelRightOffset.value
   dragPanelStartY.value = panelY.value
 
   document.addEventListener('mousemove', onDrag)
@@ -374,7 +374,8 @@ function onDrag(e) {
   const deltaX = clientX - dragStartX.value
   const deltaY = clientY - dragStartY.value
 
-  panelX.value = Math.max(0, dragPanelStartX.value + deltaX)
+  // 拖右 = 距右边缘减小 (同向)
+  panelRightOffset.value = Math.max(0, dragStartRightOffset.value - deltaX)
   panelY.value = Math.max(0, dragPanelStartY.value + deltaY)
 }
 
