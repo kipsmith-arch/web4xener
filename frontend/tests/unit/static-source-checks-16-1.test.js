@@ -2,6 +2,7 @@ import { describe, test, expect, beforeAll } from 'vitest'
 import { readFileSync } from 'fs'
 import { resolve, dirname } from 'path'
 import { fileURLToPath } from 'url'
+import { execFileSync } from 'child_process'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const FRONTEND_DIR = resolve(__dirname, '../..')
@@ -18,6 +19,41 @@ function templateBlock(src) {
   const m = src.match(/<template[^>]*>([\s\S]*?)<\/template>/)
   return m ? m[1] : ''
 }
+
+function rgAvailable() {
+  try {
+    execFileSync('rg', ['--version'], { stdio: 'ignore' })
+    return true
+  } catch {
+    return false
+  }
+}
+
+const RG_PRESENT = rgAvailable()
+
+function tryRg(pattern, globs) {
+  if (!RG_PRESENT) {
+    throw new Error('ripgrep (rg) not on PATH')
+  }
+  try {
+    const out = execFileSync('rg', ['-nU', '--no-heading', pattern, ...globs], {
+      cwd: FRONTEND_DIR,
+      encoding: 'utf-8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    })
+    return out.split('\n').filter(Boolean)
+  } catch (err) {
+    if (err.status === 1) return []
+    throw err
+  }
+}
+
+function isCommentLine(rgLine) {
+  const code = rgLine.replace(/^[^:]+:\d+:/, '').trimStart()
+  return code.startsWith('//') || code.startsWith('/*') || code.startsWith('*') || code.startsWith('-->') || code.startsWith('<!--')
+}
+
+const describeRg = RG_PRESENT ? describe : describe.skip
 
 describe('Task 1: FloatingPanel 拖拽语义 (AC1)', () => {
   let fpScript
@@ -188,5 +224,47 @@ describe('Task 3b: Graph 视图 wire-in (AC3b)', () => {
     expect(rpTemplate).toMatch(/<GeneCelltypeGraph\b[^>]*:data=["']geneGraphXml["']/)
     // 旧的 el-empty 占位应消失
     expect(rpTemplate).not.toMatch(/关系图视图将在后续迭代中实现/)
+  })
+})
+
+describeRg('Story 16.1 — live rg drift guards (regression safety net)', () => {
+  test('5.R1 FloatingPanel.vue 不含孤立 panelX 标识 (P11 multiline)', () => {
+    const hits = tryRg('\\bpanelX\\b', ['src/components/result/FloatingPanel.vue'])
+      .filter(l => !isCommentLine(l))
+    expect(hits).toEqual([])
+  })
+
+  test('5.R2 FloatingPanel.vue 不裸调 result/weights 端点', () => {
+    const hits = tryRg('/result/weights[`"]', ['src/components/result/FloatingPanel.vue'])
+    expect(hits).toEqual([])
+  })
+
+  test('5.R3 FloatingPanel.vue 排序键全部用 init_weight, 不含 b.weight', () => {
+    const hits = tryRg('\\bb\\.weight\\b', ['src/components/result/FloatingPanel.vue'])
+      .filter(l => !isCommentLine(l))
+    expect(hits).toEqual([])
+  })
+
+  test('5.R4 ResultPage.vue gene-graph 调用必带 cluster 参数', () => {
+    const hits = tryRg('/result/gene-graph', ['src/views/ResultPage.vue'])
+    // 至少一处出现, 且该处上下文应含 cluster
+    expect(hits.length).toBeGreaterThanOrEqual(1)
+    for (const h of hits) {
+      const block = readSrc(RESULT_PAGE)
+      // 简单上下文检查: gene-graph 字符串前后 200 字符内含 cluster
+      const idx = block.indexOf('/result/gene-graph')
+      const ctx = block.slice(Math.max(0, idx - 80), idx + 200)
+      expect(ctx).toMatch(/cluster\s*:/)
+    }
+  })
+
+  test('5.R5 ResultPage.vue graph 分支使用 <GeneCelltypeGraph> 标签', () => {
+    const hits = tryRg('<GeneCelltypeGraph', ['src/views/ResultPage.vue'])
+    expect(hits.length).toBeGreaterThanOrEqual(1)
+  })
+
+  test('5.R6 ResultPage.vue 不含 关系图视图将在后续迭代中实现 占位字符串', () => {
+    const hits = tryRg('关系图视图将在后续迭代中实现', ['src'])
+    expect(hits).toEqual([])
   })
 })
