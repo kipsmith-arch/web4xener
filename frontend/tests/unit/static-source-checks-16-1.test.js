@@ -127,6 +127,31 @@ describe('Task 3: Table 视图数据流 (AC3)', () => {
   })
 })
 
+describe('Task 4: Sprint Status 真相 (AC4)', () => {
+  let src
+  beforeAll(() => { src = readSrc(SPRINT_STATUS) })
+
+  test('4.1 epic-14 不为 done', () => {
+    expect(src).not.toMatch(/^  epic-14:\s*done\b/m)
+  })
+
+  test('4.2 14-7-evidence-table-模式 不为 done', () => {
+    expect(src).not.toMatch(/^  14-7-evidence-table-模式:\s*done\b/m)
+  })
+
+  test('4.3 14-8-可隐藏侧边悬浮窗 不为 done', () => {
+    expect(src).not.toMatch(/^  14-8-可隐藏侧边悬浮窗:\s*done\b/m)
+  })
+
+  test('4.4 epic-16 已创建且 in-progress', () => {
+    expect(src).toMatch(/^  epic-16:\s*in-progress\b/m)
+  })
+
+  test('4.5 16-1-epic14-results-page-bugfix 已创建 (ready-for-dev)', () => {
+    expect(src).toMatch(/^  16-1-epic14-results-page-bugfix:\s*ready-for-dev\b/m)
+  })
+})
+
 describe('Task 3b: Graph 视图 wire-in (AC3b)', () => {
   let rpScript, rpTemplate
   beforeAll(() => {
