@@ -126,3 +126,35 @@ describe('Task 3: Table 视图数据流 (AC3)', () => {
     )
   })
 })
+
+describe('Task 3b: Graph 视图 wire-in (AC3b)', () => {
+  let rpScript, rpTemplate
+  beforeAll(() => {
+    rpScript = scriptBlock(readSrc(RESULT_PAGE))
+    rpTemplate = templateBlock(readSrc(RESULT_PAGE))
+  })
+
+  test('3b.1 ResultPage imports 含 GeneCelltypeGraph 和 getGeneGraph', () => {
+    expect(rpScript).toMatch(
+      /import\s+GeneCelltypeGraph\s+from\s+['"]@\/components\/GeneCelltypeGraph\.vue['"]/
+    )
+    expect(rpScript).toMatch(
+      /import\s*\{[^}]*\bgetGeneGraph\b[^}]*\}\s*from\s*['"]@\/api\/results(?:\.js)?['"]/
+    )
+  })
+
+  test('3b.2 ResultPage 顶层声明 geneGraphXml ref (与 evidenceData 同级)', () => {
+    expect(rpScript).toMatch(/const\s+geneGraphXml\s*=\s*ref\(\s*['"]['"]?\s*\)/)
+  })
+
+  test('3b.3 fetchViewData 内调 getGeneGraph(taskId, selectedCluster) 且有 selectedCluster 守卫', () => {
+    expect(rpScript).toMatch(/getGeneGraph\(\s*props\.taskId\s*,\s*selectedCluster\.value\s*\)/)
+    expect(rpScript).toMatch(/if\s*\(\s*!selectedCluster\.value\s*\)\s*return/)
+  })
+
+  test('3b.4 graph 分支使用 <GeneCelltypeGraph :data="geneGraphXml" /> (非 el-empty 占位)', () => {
+    expect(rpTemplate).toMatch(/<GeneCelltypeGraph\b[^>]*:data=["']geneGraphXml["']/)
+    // 旧的 el-empty 占位应消失
+    expect(rpTemplate).not.toMatch(/关系图视图将在后续迭代中实现/)
+  })
+})

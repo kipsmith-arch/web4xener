@@ -85,9 +85,17 @@
           <div
             v-else-if="currentView === 'graph'"
             key="graph"
-            class="view-pane view-pane-empty"
+            class="view-pane"
           >
-            <el-empty description="关系图视图将在后续迭代中实现" />
+            <GeneCelltypeGraph v-if="geneGraphXml" :data="geneGraphXml" />
+            <el-empty
+              v-else-if="!selectedCluster"
+              description="请先选择簇"
+            />
+            <el-empty
+              v-else
+              description="暂无关系图数据"
+            />
           </div>
           <div
             v-else-if="currentView === 'table'"
@@ -129,6 +137,8 @@ import UmapCanvas from '@/components/result/UmapCanvas.vue'
 import EvidenceTable from '@/components/result/EvidenceTable.vue'
 import FloatingPanel from '@/components/result/FloatingPanel.vue'
 import ViewSwitcher from '@/components/common/ViewSwitcher.vue'
+import GeneCelltypeGraph from '@/components/GeneCelltypeGraph.vue'
+import { getGeneGraph } from '@/api/results'
 
 const props = defineProps({
   taskId: {
@@ -158,6 +168,7 @@ const celltypes = ref([])
 // UMAP and Evidence data (fetched once at parent level to avoid redundant fetches on view switch)
 const umapData = ref([])
 const evidenceData = ref(null)
+const geneGraphXml = ref('')
 
 function goBack() {
   router.replace({ path: '/', query: { selectTask: props.taskId } })
@@ -224,6 +235,9 @@ async function fetchClusters() {
 }
 
 async function fetchViewData() {
+  // Guard: no cluster selected → skip cluster-dependent fetches
+  if (!selectedCluster.value) return
+
   // Fetch UMAP data once (for both UmapCanvas and FloatingPanel)
   try {
     const res = await apiClient.get(`/api/tasks/${props.taskId}/result/umap`)
@@ -257,6 +271,16 @@ async function fetchViewData() {
     evidenceData.value = res.data
   } catch (err) {
     console.error('Failed to load evidence data:', err)
+  }
+
+  // Fetch gene graph XML (for GeneCelltypeGraph)
+  try {
+    const xml = await getGeneGraph(props.taskId, selectedCluster.value)
+    geneGraphXml.value = xml
+  } catch (err) {
+    // 404 / 422 → empty data → 组件内部空态兜底
+    console.error('Failed to load gene graph XML:', err)
+    geneGraphXml.value = ''
   }
 }
 
