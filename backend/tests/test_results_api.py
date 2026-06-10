@@ -66,8 +66,8 @@ def temp_workspace():
     weight_data = pd.DataFrame({
         'celltype': ['celltype_a', 'celltype_b', 'celltype_c', 'celltype_a'],
         'cluster': [0, 1, 2, 1],
-        'init_weight': [0.9, 0.7, 0.5, 0.3],
-        'cluster_count': [100, 80, 50, 30]
+        'weight': [1.8, 1.4, 1.0, 0.6],
+        'init_weight': [0.9, 0.7, 0.5, 0.3]
     })
     weight_data.to_csv(workspace_path / "output" / "celltype_weight.zip", index=False)
 
@@ -169,7 +169,6 @@ class TestGetCelltypeWeight:
         assert len(data['weights']) == 1
         assert data['weights'][0]['celltype'] == 'celltype_a'
         assert data['weights'][0]['init_weight'] == 0.9
-        assert data['weights'][0]['cluster_count'] == 100
 
     def test_get_celltype_weight_cluster_1(self, client_with_temp_workspace):
         """测试获取cluster=1的权重（应该有两个细胞类型，按init_weight降序）"""

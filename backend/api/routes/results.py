@@ -59,7 +59,6 @@ class CelltypesResponse(BaseModel):
 class CelltypeWeightItem(BaseModel):
     celltype: str
     init_weight: float
-    cluster_count: int
 
 
 class CelltypeWeightResponse(BaseModel):
@@ -167,8 +166,7 @@ async def get_celltype_weight(
         weights = [
             CelltypeWeightItem(
                 celltype=row.celltype,
-                init_weight=float(row.init_weight),
-                cluster_count=int(row.cluster_count)
+                init_weight=float(row.init_weight)
             )
             for row in cluster_df.itertuples(index=False)
         ]

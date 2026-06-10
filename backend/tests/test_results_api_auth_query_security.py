@@ -62,8 +62,8 @@ def temp_workspace(monkeypatch):
     weight_df = pd.DataFrame({
         "celltype": ["TypeA", "TypeB", "TypeA"],
         "cluster": ["c0", "c1", "c1"],
+        "weight": [1.8, 1.4, 0.6],
         "init_weight": [0.9, 0.7, 0.3],
-        "cluster_count": [100, 80, 30],
     })
     weight_df.to_csv(workspace / "output" / "celltype_weight.zip", index=False)
     (workspace / "output" / "annotation").mkdir()

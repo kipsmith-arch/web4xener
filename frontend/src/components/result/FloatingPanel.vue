@@ -352,7 +352,6 @@ function handleLegendClick(celltype) {
 
 // Drag functionality
 function startDrag(e) {
-  if (isCollapsed.value) return
   e.preventDefault()
   isDragging.value = true
 

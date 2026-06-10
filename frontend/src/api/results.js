@@ -28,7 +28,7 @@ export async function getCelltypes(taskId) {
  * 获取指定簇的细胞类型权重
  * @param {string} taskId - 任务ID
  * @param {string} cluster - 簇ID
- * @returns {Promise<{weights: Array<{celltype: string, init_weight: number, cluster_count: number}>}>}
+ * @returns {Promise<{weights: Array<{celltype: string, init_weight: number}>}>}
  */
 export async function getCelltypeWeight(taskId, cluster) {
   const response = await apiClient.get(`${BASE_URL}/tasks/${taskId}/result/celltype-weight`, {

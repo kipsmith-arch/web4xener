@@ -76,8 +76,8 @@ describe('Task 1: FloatingPanel 拖拽语义 (AC1)', () => {
     expect(fpScript).not.toMatch(/\bdragPanelStartX\b/)
   })
 
-  test('1.4 isCollapsed 守卫 (L350) 保持不变: 收起时不响应拖拽', () => {
-    expect(fpScript).toMatch(/if\s*\(\s*isCollapsed\.value\s*\)\s*return/)
+  test('1.4 isCollapsed 守卫已移除: 收起后仍可拖拽移位', () => {
+    expect(fpScript).not.toMatch(/if\s*\(\s*isCollapsed\.value\s*\)\s*return/)
   })
 })
 

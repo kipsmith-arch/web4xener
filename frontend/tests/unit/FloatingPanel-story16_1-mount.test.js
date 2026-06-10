@@ -213,7 +213,7 @@ describe('FloatingPanel.vue - Story 16.1 mount behavior', () => {
       document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }))
     })
 
-    it('[P0] isCollapsed = true 时不响应拖拽 (L350 守卫 by design)', async () => {
+    it('[P0] isCollapsed = true 时仍可拖拽 (收起后可移位)', async () => {
       const wrapper = await mountFloatingPanel({
         taskId: 1,
         selectedCluster: 'cluster_0',
@@ -229,16 +229,16 @@ describe('FloatingPanel.vue - Story 16.1 mount behavior', () => {
 
       // 触发 mousedown
       await header.trigger('mousedown', { clientX: 100, clientY: 100, touches: undefined })
-      // 尝试拖动
+      // 右拖 100px
       document.dispatchEvent(new MouseEvent('mousemove', {
         clientX: 200,
         clientY: 100,
         bubbles: true,
       }))
 
-      // 期望: isCollapsed 守卫返回,isDragging 不变 true
-      expect(wrapper.vm.isDragging).toBe(false)
-      expect(wrapper.vm.panelRightOffset).toBe(before)
+      // 期望: 收起态也能拖 → isDragging 为 true, 位置随右拖减小 (同向)
+      expect(wrapper.vm.isDragging).toBe(true)
+      expect(wrapper.vm.panelRightOffset).toBe(Math.max(0, before - 100))
       document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }))
     })
 
