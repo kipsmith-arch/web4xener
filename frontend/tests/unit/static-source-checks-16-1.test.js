@@ -120,9 +120,9 @@ describe('Task 2: FloatingPanel 权重 API + 模板字段 (AC2)', () => {
     )
   })
 
-  test('2.6 watch 监听 weightsOpen 和 selectedCluster 双源, 触发时清空 weightsData + weightsError', () => {
+  test('2.6 watch 监听 weightsOpen + subclusterOpen + selectedCluster 三源, 触发时清空 weightsData + weightsError', () => {
     expect(fpScript).toMatch(
-      /watch\(\s*\[\s*weightsOpen\s*,\s*\(\s*\)\s*=>\s*props\.selectedCluster\s*\][\s\S]*?weightsData\.value\s*=\s*\[\][\s\S]*?weightsError\.value\s*=\s*null/
+      /watch\(\s*\[\s*weightsOpen\s*,\s*subclusterOpen\s*,\s*\(\s*\)\s*=>\s*props\.selectedCluster\s*\][\s\S]*?weightsData\.value\s*=\s*\[\][\s\S]*?weightsError\.value\s*=\s*null/
     )
   })
 

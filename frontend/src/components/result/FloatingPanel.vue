@@ -227,8 +227,7 @@
 <script setup>
 import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import * as d3 from 'd3'
-import { apiClient } from '@/api/tasks'
-import { getCelltypeWeight } from '@/api/results'
+import { getCelltypeWeight, getRefineUmapData } from '@/api/results'
 import { formatSpecies } from '@/utils/format.js'
 
 const props = defineProps({
@@ -306,11 +305,9 @@ const legendItems = computed(() => {
 })
 
 const availableCelltypes = computed(() => {
-  // Use weights data celltypes or fallback to props celltypes
-  if (weightsData.value.length > 0) {
-    return weightsData.value.map(w => w.celltype)
-  }
-  return props.celltypes
+  // 细分候选 = 当前簇 celltype_weight 的 celltype (算法约束: refine 只支持当前簇候选)
+  // 不回退到 props.celltypes — 那是 UMAP 的全局注释结果, 非当前簇候选池
+  return weightsData.value.map(w => w.celltype)
 })
 
 const canGenerateSubcluster = computed(() => {
@@ -457,19 +454,23 @@ function renderSubclusterUmap(data) {
 }
 
 function generateSubcluster() {
-  if (!canGenerateSubcluster.value || !props.taskId) return
+  if (!canGenerateSubcluster.value || !props.taskId || !props.selectedCluster) return
 
   subclusterLoading.value = true
   subclusterError.value = null
   subclusterUmapData.value = null
 
-  apiClient.post(`/api/tasks/${props.taskId}/subcluster`, {
-    celltype1: subclusterCelltype1.value,
-    celltype2: subclusterCelltype2.value,
-  })
-    .then(res => {
-      subclusterUmapData.value = res.data
-      nextTick(() => renderSubclusterUmap(res.data))
+  // 复用 results API 模块: 正确传当前 cluster_id, 命中 GET /result/refine-umap
+  // (自动算-if-missing 并返回 {umap, celltypes, cluster})
+  return getRefineUmapData(
+    props.taskId,
+    props.selectedCluster,
+    subclusterCelltype1.value,
+    subclusterCelltype2.value,
+  )
+    .then(data => {
+      subclusterUmapData.value = data
+      nextTick(() => renderSubclusterUmap(data))
     })
     .catch(() => {
       subclusterError.value = '生成细分失败'
@@ -479,11 +480,13 @@ function generateSubcluster() {
     })
 }
 
-watch([weightsOpen, () => props.selectedCluster], (openOrCluster) => {
+watch([weightsOpen, subclusterOpen, () => props.selectedCluster], ([wOpen, sOpen, cluster]) => {
   // 触发时先清空, 避免旧 cluster celltype 残留闪烁
+  // 权重表与细分候选共用 weightsData (当前簇 celltype_weight 行),
+  // 任一小节展开 + 有 cluster 即加载
   weightsData.value = []
   weightsError.value = null
-  if (openOrCluster[0] && openOrCluster[1]) {
+  if ((wOpen || sOpen) && cluster) {
     fetchWeights()
   }
 })

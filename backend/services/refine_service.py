@@ -3,6 +3,7 @@ import logging
 from pathlib import Path
 from typing import Dict, Any, List
 import pandas as pd
+import networkx as nx
 
 from backend.core.config import settings
 
@@ -53,10 +54,11 @@ class RefineService:
             non_model_h5ad = config.get('non_model_h5ad', None)
             if not non_model_h5ad:
                 raise ValueError("配置文件缺少 non_model_h5ad 字段")
+            
+            outdir = settings.get_user_data_dir() / config['outdir']
+            self._validate_path(outdir, settings.get_user_data_dir(), 'outdir')
 
-            gene_homolo_weight_path = config.get('gene_homolo_weight', None)
-            if not gene_homolo_weight_path:
-                raise ValueError("配置文件缺少 gene_homolo_weight 字段")
+            gene_homolo_weight_path = outdir / 'gene_homolo_weight.zip'
 
             cluster_key = config.get('cluster_key', 'leiden')
             organ = config.get('organ', None)
@@ -74,8 +76,6 @@ class RefineService:
             if not gene_homolo_weight_path.exists():
                 raise FileNotFoundError(f"gene_homolo_weight文件不存在: {gene_homolo_weight_path}")
 
-            outdir = settings.get_user_data_dir() / config['outdir']
-            self._validate_path(outdir, settings.get_user_data_dir(), 'outdir')
 
             # 创建 refine_output 目录
             refine_output_path = outdir / 'refine_output'
@@ -108,12 +108,32 @@ class RefineService:
             # 读取 h5ad 文件
             logger.info(f"读取h5ad文件: {h5ad_path}")
             adata = xener_ann.read_h5ad(str(h5ad_path))
-            
+
+            # 注入 cluster_key 列到 adata.obs (方法2修复)
+            # 根因: 用户未填 cluster_key 时, 主注释流程在内存里 sc.tl.leiden(adata) 现算聚类,
+            #   仅写入 xener_result.zip, 未回写源 h5ad (design.md:267 write_h5ad 被注释)。
+            #   细分流程重新 read_h5ad 源文件 → obs 无 cluster_key 列 →
+            #   下游 xener.refine_single_cluster (core.py:853 `adata.obs[cluster_key]`) → KeyError。
+            # 修复: 以 xener_result.zip 的 cluster_key 列为权威来源 (UI 选簇依据, design.md:342),
+            #   按 obs_names (细胞ID) 对齐注入 adata.obs[cluster_key], 保证下游口径与用户所选簇一致。
+            if cluster_key not in umap_df.columns:
+                raise KeyError(
+                    f"xener_result.zip 缺少 cluster_key 列 '{cluster_key}', 无法注入细分所需的簇标签"
+                )
+            cluster_series = umap_df[cluster_key].reindex(adata.obs_names)
+            missing = int(cluster_series.isna().sum())
+            if missing > 0:
+                raise ValueError(
+                    f"{missing}/{adata.n_obs} 个细胞在 xener_result.zip 中无 '{cluster_key}' 标签 "
+                    f"(细胞ID与 h5ad obs_names 对不上), 无法对齐注入"
+                )
+            adata.obs[cluster_key] = cluster_series.values
+
             from xener.utils.logger import add_file_handler, logger as xener_logger
             log_file = outdir / "refine.log"
             add_file_handler(xener_logger, log_file, disable_console=True, overwrite=False)
 
-            _, _, refine_result = xener_ann.refine_single_cluster(
+            _, _, refine_result, gene2celltype_g = xener_ann.refine_single_cluster(
                 adata,
                 gene_homolo_weight,
                 cluster_key,
@@ -134,6 +154,7 @@ class RefineService:
 
             # 保存细分结果
             sub_cluster.to_csv(output_file)
+            nx.write_gexf(gene2celltype_g, refine_output_path / f"refine_{cluster_id}4{type_str}.xml")
             logger.info(f"细分结果已保存到: {output_file}")
 
             # 返回相对路径

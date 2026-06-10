@@ -53,16 +53,23 @@ vi.mock('axios', () => {
 })
 
 // Story 16.1: 权重面板改用 @/api/results 的 getCelltypeWeight (不再裸调 apiClient)
+// 细分动作改用 getRefineUmapData (不再裸调不存在的 /subcluster)
 // 需 mock 该模块,返回受控响应
-const { mockGetCelltypeWeight, mockGetCelltypeWeightCalls } = vi.hoisted(() => ({
+const { mockGetCelltypeWeight, mockGetCelltypeWeightCalls, mockGetRefineUmapData, mockGetRefineUmapDataCalls } = vi.hoisted(() => ({
   mockGetCelltypeWeight: vi.fn(),
   mockGetCelltypeWeightCalls: [],
+  mockGetRefineUmapData: vi.fn(),
+  mockGetRefineUmapDataCalls: [],
 }))
 
 vi.mock('@/api/results', () => ({
   getCelltypeWeight: (...args) => {
     mockGetCelltypeWeightCalls.push(args)
     return mockGetCelltypeWeight(...args)
+  },
+  getRefineUmapData: (...args) => {
+    mockGetRefineUmapDataCalls.push(args)
+    return mockGetRefineUmapData(...args)
   },
 }))
 
@@ -123,6 +130,10 @@ describe('FloatingPanel.vue - Story 14.8', () => {
       if (mockGetReject) return Promise.reject(mockGetReject)
       return Promise.resolve(mockGetResolve.data)
     })
+    // 细分动作 getRefineUmapData mock
+    mockGetRefineUmapDataCalls.length = 0
+    mockGetRefineUmapData.mockReset()
+    mockGetRefineUmapData.mockResolvedValue(mockSubclusterData)
   })
 
   describe('AC1: FloatingPanel.vue 组件结构', () => {
@@ -380,23 +391,20 @@ describe('FloatingPanel.vue - Story 14.8', () => {
     })
 
     it('[P1] Subcluster API is called with correct parameters', async () => {
-      mockPostResolve = { data: mockSubclusterData }
-      
       const wrapper = await mountFloatingPanel({
         taskId: 123,
+        selectedCluster: 'cluster_2',
         celltypes: ['Leaf', 'Root', 'Stem']
       })
-      
+
       wrapper.vm.subclusterCelltype1 = 'Leaf'
       wrapper.vm.subclusterCelltype2 = 'Root'
-      
+
       await wrapper.vm.generateSubcluster()
-      
-      const axios = (await import('axios')).default
-      expect(axios.post).toHaveBeenCalledWith('/api/tasks/123/subcluster', {
-        celltype1: 'Leaf',
-        celltype2: 'Root'
-      })
+
+      // Story 16.1: 改用 getRefineUmapData(taskId, cluster_id, ct1, ct2)
+      // 不再裸调不存在的 POST /subcluster, 且必须传当前 cluster_id
+      expect(mockGetRefineUmapData).toHaveBeenCalledWith(123, 'cluster_2', 'Leaf', 'Root')
     })
   })
 })

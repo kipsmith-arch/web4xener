@@ -132,9 +132,9 @@ test.describe('Story 14.8 - Floating Panel', () => {
     await mockResultPageApi(page, 486, task, ['cluster_0']);
     await mockWeights(page, 486, {
       weights: [
-        { celltype: 'Leaf', weight: 0.9523 },
-        { celltype: 'Root', weight: 0.8734 },
-        { celltype: 'Stem', weight: 0.7201 },
+        { celltype: 'Leaf', init_weight: 0.9523 },
+        { celltype: 'Root', init_weight: 0.8734 },
+        { celltype: 'Stem', init_weight: 0.7201 },
       ],
     });
 
@@ -172,9 +172,9 @@ test.describe('Story 14.8 - Floating Panel', () => {
     await mockResultPageApi(page, 487, task, ['cluster_0']);
     await mockWeights(page, 487, {
       weights: [
-        { celltype: 'Leaf', weight: 0.95 },
-        { celltype: 'Root', weight: 0.87 },
-        { celltype: 'Stem', weight: 0.72 },
+        { celltype: 'Leaf', init_weight: 0.95 },
+        { celltype: 'Root', init_weight: 0.87 },
+        { celltype: 'Stem', init_weight: 0.72 },
       ],
     });
 
@@ -197,8 +197,8 @@ test.describe('Story 14.8 - Floating Panel', () => {
     await mockResultPageApi(page, 488, task, ['cluster_0']);
     await mockWeights(page, 488, {
       weights: [
-        { celltype: 'Leaf', weight: 0.95 },
-        { celltype: 'Root', weight: 0.87 },
+        { celltype: 'Leaf', init_weight: 0.95 },
+        { celltype: 'Root', init_weight: 0.87 },
       ],
     });
 
@@ -219,15 +219,13 @@ test.describe('Story 14.8 - Floating Panel', () => {
     await expect(generateBtn).toBeDisabled();
 
     // Select first celltype.
-    // The available celltypes in the dropdown come from props.celltypes
-    // (extracted from UMAP data by ResultPage) since weightsOpen is false
-    // and weightsData is therefore empty. The mocked UMAP generates
-    // 'CellType_0' / 'CellType_1' / 'CellType_2'.
+    // Story 16.1: 细分候选来自当前簇 celltype_weight (打开细分小节即加载),
+    // 即 mockWeights 提供的 Leaf / Root, 而非 UMAP 的全局注释。
     const selects = subclusterSection.locator('.el-select');
     await selects.nth(0).click();
     // Wait for dropdown to be visible before filtering items
     await page.locator('.el-select-dropdown__item').first().waitFor({ state: 'visible' });
-    await page.locator('.el-select-dropdown__item').filter({ hasText: /CellType_0/ }).first().click();
+    await page.locator('.el-select-dropdown__item').filter({ hasText: /Leaf/ }).first().click();
     await page.waitForTimeout(200);
 
     // Button still disabled (need two different celltypes)
@@ -236,7 +234,7 @@ test.describe('Story 14.8 - Floating Panel', () => {
     // Select second celltype (different from first)
     await selects.nth(1).click();
     await page.waitForTimeout(200);
-    await page.locator('.el-select-dropdown__item').filter({ hasText: /CellType_1/ }).first().click();
+    await page.locator('.el-select-dropdown__item').filter({ hasText: /Root/ }).first().click();
     await page.waitForTimeout(200);
 
     // Now button should be enabled
@@ -248,8 +246,8 @@ test.describe('Story 14.8 - Floating Panel', () => {
     await mockResultPageApi(page, 489, task, ['cluster_0']);
     await mockWeights(page, 489, {
       weights: [
-        { celltype: 'Leaf', weight: 0.95 },
-        { celltype: 'Root', weight: 0.87 },
+        { celltype: 'Leaf', init_weight: 0.95 },
+        { celltype: 'Root', init_weight: 0.87 },
       ],
     });
     await mockSubcluster(page, 489);
@@ -265,17 +263,17 @@ test.describe('Story 14.8 - Floating Panel', () => {
     // when opened (see [P0] Generate button test for the same fix).
     await subclusterSection.scrollIntoViewIfNeeded();
 
-    // Select two celltypes (from UMAP-derived celltypes list, not weights).
+    // Select two celltypes (Story 16.1: 来自当前簇 celltype_weight, 即 mockWeights 的 Leaf / Root).
     const selects = subclusterSection.locator('.el-select');
     await selects.nth(0).click();
     // Wait for dropdown to be visible before filtering items
     await page.locator('.el-select-dropdown__item').first().waitFor({ state: 'visible' });
-    await page.locator('.el-select-dropdown__item').filter({ hasText: /CellType_0/ }).first().click();
+    await page.locator('.el-select-dropdown__item').filter({ hasText: /Leaf/ }).first().click();
     await page.waitForTimeout(200);
 
     await selects.nth(1).click();
     await page.locator('.el-select-dropdown__item').first().waitFor({ state: 'visible' });
-    await page.locator('.el-select-dropdown__item').filter({ hasText: /CellType_1/ }).first().click();
+    await page.locator('.el-select-dropdown__item').filter({ hasText: /Root/ }).first().click();
     await page.waitForTimeout(200);
 
     // Click generate

@@ -72,7 +72,7 @@ export interface GeneGraphData {
 }
 
 export interface WeightsResponse {
-  weights: Array<{ celltype: string; weight: number }>;
+  weights: Array<{ celltype: string; init_weight: number }>;
 }
 
 export interface SubclusterResponse {
@@ -179,18 +179,20 @@ export async function mockGeneGraph(page: Page, taskId: number, data?: GeneGraph
 export async function mockWeights(page: Page, taskId: number, weights?: WeightsResponse) {
   const weightsData = weights || {
     weights: [
-      { celltype: 'Leaf', weight: 0.9523 },
-      { celltype: 'Root', weight: 0.8734 },
-      { celltype: 'Stem', weight: 0.7201 },
+      { celltype: 'Leaf', init_weight: 0.9523 },
+      { celltype: 'Root', init_weight: 0.8734 },
+      { celltype: 'Stem', init_weight: 0.7201 },
     ],
   };
+  // Story 16.1: 端点为 /result/celltype-weight (旧 /result/weights 已废弃),
+  // 字段为 init_weight (旧 weight 已废弃)。按 pathname 路由, 忽略 ?cluster= query。
   await page.route(
-    url => url.pathname === `/api/tasks/${taskId}/result/weights`,
+    url => url.pathname === `/api/tasks/${taskId}/result/celltype-weight`,
     async (route) => { await route.fulfill({ json: weightsData }); },
   );
 }
 
-/** Mock subcluster endpoint for FloatingPanel. */
+/** Mock subcluster (refine-umap) endpoint for FloatingPanel. */
 export async function mockSubcluster(page: Page, taskId: number, response?: SubclusterResponse) {
   const subclusterData = response || {
     umap: {
@@ -199,8 +201,10 @@ export async function mockSubcluster(page: Page, taskId: number, response?: Subc
     },
     celltypes: ['Leaf', 'Leaf', 'Root', 'Root', 'Leaf', 'Root'],
   };
+  // Story 16.1: 细分动作改用 GET /result/refine-umap (旧硬编码 POST /subcluster 端点不存在)。
+  // 按 pathname 路由, 忽略 ?cluster_id=&type_str= query。
   await page.route(
-    url => url.pathname === `/api/tasks/${taskId}/subcluster`,
+    url => url.pathname === `/api/tasks/${taskId}/result/refine-umap`,
     async (route) => { await route.fulfill({ json: subclusterData }); },
   );
 }

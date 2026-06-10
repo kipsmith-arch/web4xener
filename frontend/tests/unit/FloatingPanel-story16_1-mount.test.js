@@ -43,14 +43,20 @@ vi.mock('axios', () => ({
 }))
 
 // Mock @/api/results - Story 16.1 改用此模块的 getCelltypeWeight
-const { mockGetCelltypeWeight, mockGetCelltypeWeightCalls } = vi.hoisted(() => ({
+const { mockGetCelltypeWeight, mockGetCelltypeWeightCalls, mockGetRefineUmapData, mockGetRefineUmapDataCalls } = vi.hoisted(() => ({
   mockGetCelltypeWeight: vi.fn(),
   mockGetCelltypeWeightCalls: [],
+  mockGetRefineUmapData: vi.fn(),
+  mockGetRefineUmapDataCalls: [],
 }))
 vi.mock('@/api/results', () => ({
   getCelltypeWeight: (...args) => {
     mockGetCelltypeWeightCalls.push(args)
     return mockGetCelltypeWeight(...args)
+  },
+  getRefineUmapData: (...args) => {
+    mockGetRefineUmapDataCalls.push(args)
+    return mockGetRefineUmapData(...args)
   },
 }))
 
@@ -85,6 +91,9 @@ describe('FloatingPanel.vue - Story 16.1 mount behavior', () => {
     mockGetCelltypeWeightCalls.length = 0
     mockGetCelltypeWeight.mockReset()
     mockGetCelltypeWeight.mockResolvedValue({ weights: [] })
+    mockGetRefineUmapDataCalls.length = 0
+    mockGetRefineUmapData.mockReset()
+    mockGetRefineUmapData.mockResolvedValue({ umap: { UMAP_1: [], UMAP_2: [] }, celltypes: [], cluster: 'cluster_0' })
   })
 
   // ================================================================
@@ -461,6 +470,101 @@ describe('FloatingPanel.vue - Story 16.1 mount behavior', () => {
       // 注: 实际清空发生在 watch 同步, 但 setProps 后 nextTick 之前可能已经发生
       // 我们的重点是 watch 行为存在,不是具体时序
       expect(wrapper.vm.weightsData).toBeDefined()
+    })
+  })
+
+  // ================================================================
+  // 细分小节: 候选类型 (缺陷 A) + 生成动作 (缺陷 B)
+  // ================================================================
+  describe('细分小节修复', () => {
+
+    it('[P0][缺陷A] 打开细分小节 → 调 getCelltypeWeight(taskId, cluster) 加载当前簇候选', async () => {
+      mockGetCelltypeWeight.mockResolvedValue({
+        weights: [
+          { celltype: 'BundleSheath', init_weight: 0.9 },
+          { celltype: 'GuardCell', init_weight: 0.6 },
+        ]
+      })
+
+      const wrapper = await mountFloatingPanel({
+        taskId: 7,
+        selectedCluster: 'cluster_3',
+        // 传入"全局" celltypes — 修复后不应再被当作候选兜底
+        celltypes: ['GlobalWrongA', 'GlobalWrongB'],
+      })
+
+      // 仅打开细分小节 (不碰权重小节)
+      const subclusterHeader = wrapper.find('[data-testid="panel-subcluster"] .section-header')
+      await subclusterHeader.trigger('click')
+      await wrapper.vm.$nextTick()
+      await new Promise(r => setTimeout(r, 0))
+
+      expect(mockGetCelltypeWeight).toHaveBeenCalledWith(7, 'cluster_3')
+    })
+
+    it('[P0][缺陷A] availableCelltypes 反映当前簇 celltype, 不回退到全局 props.celltypes', async () => {
+      mockGetCelltypeWeight.mockResolvedValue({
+        weights: [
+          { celltype: 'BundleSheath', init_weight: 0.9 },
+          { celltype: 'GuardCell', init_weight: 0.6 },
+        ]
+      })
+
+      const wrapper = await mountFloatingPanel({
+        taskId: 7,
+        selectedCluster: 'cluster_3',
+        celltypes: ['GlobalWrongA', 'GlobalWrongB'],
+      })
+
+      const subclusterHeader = wrapper.find('[data-testid="panel-subcluster"] .section-header')
+      await subclusterHeader.trigger('click')
+      await wrapper.vm.$nextTick()
+      await new Promise(r => setTimeout(r, 0))
+
+      // 期望: 当前簇候选, 而非 props.celltypes 的全局值
+      expect(wrapper.vm.availableCelltypes).toEqual(['BundleSheath', 'GuardCell'])
+    })
+
+    it('[P0][缺陷A] 无权重数据时候选为空, 不暴露全局 props.celltypes', async () => {
+      const wrapper = await mountFloatingPanel({
+        taskId: 7,
+        selectedCluster: 'cluster_3',
+        celltypes: ['GlobalWrongA', 'GlobalWrongB'],
+      })
+      // 未打开任何小节 → 无 weightsData → 候选应为空 (而非全局兜底)
+      expect(wrapper.vm.availableCelltypes).toEqual([])
+    })
+
+    it('[P0][缺陷B] generateSubcluster → 调 getRefineUmapData(taskId, selectedCluster, ct1, ct2)', async () => {
+      const wrapper = await mountFloatingPanel({
+        taskId: 123,
+        selectedCluster: 'cluster_5',
+        celltypes: [],
+      })
+
+      wrapper.vm.subclusterCelltype1 = 'Leaf'
+      wrapper.vm.subclusterCelltype2 = 'Root'
+
+      await wrapper.vm.generateSubcluster()
+      await wrapper.vm.$nextTick()
+
+      expect(mockGetRefineUmapData).toHaveBeenCalledWith(123, 'cluster_5', 'Leaf', 'Root')
+    })
+
+    it('[P0][缺陷B] selectedCluster 缺失时 generateSubcluster 不发起请求', async () => {
+      const wrapper = await mountFloatingPanel({
+        taskId: 123,
+        // 不传 selectedCluster
+        celltypes: [],
+      })
+
+      wrapper.vm.subclusterCelltype1 = 'Leaf'
+      wrapper.vm.subclusterCelltype2 = 'Root'
+
+      await wrapper.vm.generateSubcluster()
+      await wrapper.vm.$nextTick()
+
+      expect(mockGetRefineUmapData).not.toHaveBeenCalled()
     })
   })
 })
