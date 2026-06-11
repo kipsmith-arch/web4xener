@@ -132,6 +132,8 @@
             max-height="200"
             style="width: 100%"
             data-testid="weight-table"
+            :row-class-name="weightRowClassName"
+            @row-click="handleWeightRowClick"
           >
             <el-table-column
               prop="celltype"
@@ -258,9 +260,16 @@ const props = defineProps({
     type: String,
     default: null,
   },
+  // Externally-driven graph expansion target (single source of truth lives in
+  // ResultPage as graphUpstreamCelltype, also set by graph node clicks). Used to
+  // reflect the currently-expanded celltype as the active weight-table row.
+  graphUpstream: {
+    type: String,
+    default: null,
+  },
 })
 
-const emit = defineEmits(['celltype-click', 'highlight-change'])
+const emit = defineEmits(['celltype-click', 'highlight-change', 'graph-expand-change'])
 
 // Panel state
 const panelRef = ref(null)
@@ -352,6 +361,21 @@ function handleLegendClick(celltype) {
     highlightedCelltype.value = celltype
   }
   emit('highlight-change', highlightedCelltype.value)
+}
+
+// Weight-table row click → drive graph expansion only (NOT UMAP highlight).
+// Pure forwarder: the parent owns the toggle on graphUpstreamCelltype, so a
+// click on the already-active row collapses it. Mirrors the legend/highlight
+// channel but lands on the graph instead of the UMAP.
+function handleWeightRowClick(row) {
+  if (!row || !row.celltype) return
+  emit('graph-expand-change', row.celltype)
+}
+
+// Active-row class: reflect the externally-driven graphUpstream (graph node
+// clicks set it too) as the selected weight-table row.
+function weightRowClassName({ row }) {
+  return row && row.celltype === props.graphUpstream ? 'weight-row-active' : ''
 }
 
 // Sync externally-driven highlight (canvas legend / parent) into internal state.
@@ -672,5 +696,21 @@ onUnmounted(() => {
 
 .error-text {
   color: #E53E3E;
+}
+
+/* Weight-table rows are clickable (drive graph expansion); show pointer + active row. */
+:deep([data-testid='weight-table'] .el-table__row) {
+  cursor: pointer;
+}
+
+/* Active row = currently-expanded celltype. Use high specificity + !important so the
+   selection stays visible even while the pointer hovers the row (el-table's own
+   hover rule would otherwise override the background right where the user clicked). */
+:deep(.el-table__body tr.weight-row-active > td.el-table__cell) {
+  background-color: #E6F0FA !important;
+}
+
+:deep(.el-table__body tr.weight-row-active:hover > td.el-table__cell) {
+  background-color: #D6E6F5 !important;
 }
 </style>

@@ -130,7 +130,9 @@
           :celltypes="celltypes"
           :selected-cluster="selectedCluster"
           :highlight="activeHighlight"
+          :graph-upstream="graphUpstreamCelltype"
           @highlight-change="handleHighlightChange"
+          @graph-expand-change="handleGraphExpandChange"
         />
       </div>
     </template>
@@ -211,6 +213,13 @@ function handleGraphNodeClick(node) {
   if (!node || node.type !== 'celltype') return
   const name = node.name
   graphUpstreamCelltype.value = graphUpstreamCelltype.value === name ? null : name
+}
+
+// FloatingPanel weight-table row click → same single source of truth as graph
+// node clicks. Toggle: same celltype collapses, a different one switches.
+function handleGraphExpandChange(celltype) {
+  if (!celltype) return
+  graphUpstreamCelltype.value = graphUpstreamCelltype.value === celltype ? null : celltype
 }
 
 function handleHighlightChange(celltype) {
