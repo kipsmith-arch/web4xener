@@ -83,9 +83,15 @@ const props = defineProps({
     type: [String, Number],
     default: null,
   },
+  // Controlled highlight (e.g. driven by FloatingPanel legend on ResultPage).
+  // When unbound (LabDashboard), the component self-manages highlight internally.
+  highlight: {
+    type: String,
+    default: null,
+  },
 })
 
-const emit = defineEmits(['export'])
+const emit = defineEmits(['export', 'update:highlight'])
 
 const containerRef = ref(null)
 const canvasRef = ref(null)
@@ -99,9 +105,25 @@ let quadtree = null
 let resizeObserver = null
 let debouncedRender = null
 let legendItems = []  // [{celltype, x, y, w, h}] for click detection
+let legendOffset = { x: 0, y: 0 }  // user-dragged offset applied to legend position
+let legendRect = null  // {x, y, w, h} current legend bounds for zoom-filter + drag hit-test
+let draggingLegend = false  // true while the legend itself is being dragged
+let legendDragMoved = false  // true once a legend drag passes the move threshold
+let zoomMoved = false  // true when the current zoom/pan gesture actually moved
+let suppressClick = false  // swallow the click that trails a real drag/pan
 
 const colorScale = d3.scaleOrdinal(d3.schemeCategory10)
 const highlightCelltype = ref(null)  // null = normal, set = highlighted celltype
+
+// Single entry point for highlight changes: updates internal state, repaints,
+// and notifies the parent (controlled mode). Guards against redundant emits.
+function setHighlight(celltype) {
+  const next = celltype || null
+  if (highlightCelltype.value === next) return
+  highlightCelltype.value = next
+  redraw()
+  emit('update:highlight', next)
+}
 
 const displayPoints = computed(() => {
   if (props.filterCluster == null) return points.value
@@ -159,15 +181,26 @@ function renderWithTransform(ctx, data, transform, xScale, yScale, color) {
 
 function drawLegend(ctx, data, color, width, height) {
   const celltypes = [...new Set(data.map(d => d.celltype).filter(Boolean))]
-  if (celltypes.length === 0) return
+  if (celltypes.length === 0) {
+    legendRect = null
+    return
+  }
 
   const maxItems = 10
   const displayTypes = celltypes.slice(0, maxItems)
   const overflow = celltypes.length - maxItems
   const totalRows = displayTypes.length + (overflow > 0 ? 1 : 0)
   const legendH = totalRows * 20 + 10
-  const legendX = width - 160
-  const legendY = Math.max(10, height - 20 - legendH)
+  // Base position (bottom-right) plus user drag offset, clamped to stay on-canvas.
+  const baseX = width - 160
+  const baseY = Math.max(10, height - 20 - legendH)
+  const legendX = Math.min(Math.max(0, baseX + legendOffset.x), Math.max(0, width - 150))
+  const legendY = Math.min(Math.max(0, baseY + legendOffset.y), Math.max(0, height - legendH))
+
+  // Record bounds for the zoom .filter() and drag hit-test.
+  legendRect = { x: legendX, y: legendY, w: 150, h: legendH }
+  // Snap stored offset to the clamped position so it can't drift off-canvas.
+  legendOffset = { x: legendX - baseX, y: legendY - baseY }
 
   ctx.fillStyle = 'rgba(255, 255, 255, 0.85)'
   ctx.fillRect(legendX, legendY, 150, legendH)
@@ -204,6 +237,70 @@ function drawLegend(ctx, data, color, width, height) {
     ctx.textAlign = 'left'
     ctx.fillText(`+${overflow} more...`, legendX + 10, y + 8)
   }
+}
+
+// Map a mouse/touch event to canvas-local logical coordinates.
+function getCanvasPoint(event) {
+  const canvas = canvasRef.value
+  if (!canvas) return null
+  const r = canvas.getBoundingClientRect()
+  const src = event.touches?.[0] || event.changedTouches?.[0] || event
+  return { x: src.clientX - r.left, y: src.clientY - r.top }
+}
+
+function insideRect(x, y, rect) {
+  return rect && x >= rect.x && x <= rect.x + rect.w && y >= rect.y && y <= rect.y + rect.h
+}
+
+// Repaint with the current transform/data (used after legend drag & highlight changes).
+function redraw() {
+  if (!_renderCtx || _renderData.length === 0) return
+  renderWithTransform(_renderCtx, _renderData, currentTransform, _renderXScale, _renderYScale, colorScale)
+}
+
+// ── Legend drag (hoisted to setup scope so listeners are stable & cleanable) ──
+// mousedown/touchstart on the legend box starts a drag that moves the whole
+// legend. The zoom .filter() already prevents pan/zoom from starting here.
+let legendDragStart = null  // {mx, my, ox, oy}
+
+function onLegendDragMove(e) {
+  if (!draggingLegend || !legendDragStart) return
+  if (e.cancelable) e.preventDefault()  // stop page scroll/zoom during touch drag
+  const p = getCanvasPoint(e)
+  if (!p) return
+  const dx = p.x - legendDragStart.mx
+  const dy = p.y - legendDragStart.my
+  if (Math.abs(dx) > 3 || Math.abs(dy) > 3) legendDragMoved = true
+  legendOffset = { x: legendDragStart.ox + dx, y: legendDragStart.oy + dy }
+  redraw()  // drawLegend re-clamps the offset against canvas bounds
+}
+
+function detachLegendDragListeners() {
+  document.removeEventListener('mousemove', onLegendDragMove)
+  document.removeEventListener('mouseup', onLegendDragEnd)
+  document.removeEventListener('touchmove', onLegendDragMove)
+  document.removeEventListener('touchend', onLegendDragEnd)
+  document.removeEventListener('touchcancel', onLegendDragEnd)
+}
+
+function onLegendDragEnd() {
+  if (!draggingLegend) return
+  draggingLegend = false
+  if (legendDragMoved) suppressClick = true  // swallow trailing click
+  detachLegendDragListeners()
+}
+
+function onLegendDragStart(event) {
+  const p = getCanvasPoint(event)
+  if (!p || !insideRect(p.x, p.y, legendRect)) return
+  draggingLegend = true
+  legendDragMoved = false
+  legendDragStart = { mx: p.x, my: p.y, ox: legendOffset.x, oy: legendOffset.y }
+  document.addEventListener('mousemove', onLegendDragMove)
+  document.addEventListener('mouseup', onLegendDragEnd)
+  document.addEventListener('touchmove', onLegendDragMove, { passive: false })
+  document.addEventListener('touchend', onLegendDragEnd)
+  document.addEventListener('touchcancel', onLegendDragEnd)
 }
 
 function render() {
@@ -244,21 +341,50 @@ function render() {
 
   if (!zoomBehavior) {
       zoomBehavior = d3.zoom()
-        .scaleExtent([1, 10])
+        .scaleExtent([0.2, 10])
+        // Block zoom/pan gestures that START on the legend so the legend's
+        // own drag handler can take over. Wheel-zoom stays allowed everywhere.
+        .filter((event) => {
+          if ((event.ctrlKey && event.type !== 'wheel') || event.button) return false
+          if (legendRect && (event.type === 'mousedown' || event.type === 'touchstart')) {
+            const p = getCanvasPoint(event)
+            if (p && insideRect(p.x, p.y, legendRect)) return false
+          }
+          return true
+        })
+        .on('start', () => { zoomMoved = false })
         .on('zoom', (event) => {
+          zoomMoved = true
           currentTransform = event.transform
           renderWithTransform(_renderCtx, _renderData, currentTransform, _renderXScale, _renderYScale, colorScale)
         })
+        .on('end', (event) => {
+          // Only a real drag-pan is followed by a click that must be swallowed.
+          // Wheel zoom fires no trailing click, so arming suppressClick there
+          // would eat the user's NEXT genuine click. Restrict to pointer drags.
+          const t = event.sourceEvent?.type
+          if (zoomMoved && (t === 'mousemove' || t === 'touchmove')) suppressClick = true
+        })
       d3.select(canvas).call(zoomBehavior)
+      // Replace native double-click-to-zoom with a view reset.
+      d3.select(canvas).on('dblclick.zoom', null)
     }
-    zoomBehavior.translateExtent([[0, 0], [logicalW, logicalH]])
+    // Free panning: no translateExtent — outliers can be panned away from.
 
     // Throttled mousemove handler for hover tooltip
     const handleMouseMove = (event) => {
+      if (draggingLegend) return  // suppress tooltip while dragging the legend
       if (!quadtree || displayPoints.value.length === 0) return
       const rect_ = canvas.getBoundingClientRect()
       const mouseX = event.clientX - rect_.left
       const mouseY = event.clientY - rect_.top
+
+      // Don't show point tooltip when hovering over the legend box.
+      if (insideRect(mouseX, mouseY, legendRect)) {
+        const tooltip = document.getElementById('umap-tooltip')
+        if (tooltip) tooltip.style.display = 'none'
+        return
+      }
 
       const invX = (mouseX - currentTransform.x) / currentTransform.k
       const invY = (mouseY - currentTransform.y) / currentTransform.k
@@ -284,8 +410,13 @@ function render() {
       if (tooltip) tooltip.style.display = 'none'
     }
 
+    // Legend drag start — hoisted handler keeps document listeners cleanable.
+    canvas.onmousedown = onLegendDragStart
+    canvas.ontouchstart = onLegendDragStart
+
     // Canvas click for legend item highlight toggle
     canvas.onclick = (event) => {
+      if (suppressClick) { suppressClick = false; return }  // ignore click after a drag/pan
       const rect_ = canvas.getBoundingClientRect()
       const mouseX = event.clientX - rect_.left
       const mouseY = event.clientY - rect_.top
@@ -295,15 +426,18 @@ function render() {
       )
       if (clickedItem) {
         // Toggle: if already highlighted, clear; otherwise highlight it
-        highlightCelltype.value = highlightCelltype.value === clickedItem.celltype
-          ? null
-          : clickedItem.celltype
+        setHighlight(highlightCelltype.value === clickedItem.celltype ? null : clickedItem.celltype)
+      } else if (insideRect(mouseX, mouseY, legendRect)) {
+        // Click on legend background (not a row) — keep current highlight, do nothing
+        return
       } else {
-        // Click on blank area clears highlight
-        highlightCelltype.value = null
+        // Click on blank plot area clears highlight
+        setHighlight(null)
       }
-      render()
     }
+
+    // Double-click anywhere resets zoom/pan to the initial fit.
+    canvas.ondblclick = () => { resetView() }
 
     renderWithTransform(ctx, data, currentTransform, xScale, yScale, colorScale)
 }
@@ -352,6 +486,12 @@ function cleanup() {
   points.value = []
   highlightCelltype.value = null
   legendItems.length = 0
+  legendOffset = { x: 0, y: 0 }
+  legendRect = null
+  draggingLegend = false
+  legendDragMoved = false
+  suppressClick = false
+  detachLegendDragListeners()  // drop any document listeners left by an active drag
   quadtree = null
   currentTransform = d3.zoomIdentity
   const canvas = canvasRef.value
@@ -360,6 +500,9 @@ function cleanup() {
     canvas.onmousemove = null
     canvas.onmouseleave = null
     canvas.onclick = null
+    canvas.onmousedown = null
+    canvas.ontouchstart = null
+    canvas.ondblclick = null
     const ctx = canvas.getContext('2d')
     ctx.clearRect(0, 0, canvas.width, canvas.height)
   }
@@ -390,6 +533,16 @@ function resetZoom() {
   sel.call(zoomBehavior)
 }
 
+// Reset view to the initial fit WITHOUT discarding render state, then repaint.
+// Used by the double-click handler so the canvas doesn't go blank.
+function resetView() {
+  const canvas = canvasRef.value
+  if (!zoomBehavior || !canvas) return
+  currentTransform = d3.zoomIdentity
+  d3.select(canvas).call(zoomBehavior.transform, d3.zoomIdentity)
+  redraw()
+}
+
 function cancelPendingRender() {
   if (renderRaf) {
     cancelAnimationFrame(renderRaf)
@@ -398,6 +551,17 @@ function cancelPendingRender() {
 }
 
 let renderRaf = 0
+
+// Controlled mode: parent (ResultPage) drives highlight via the `highlight` prop.
+// Sync incoming value into internal state and repaint. No emit here (would loop).
+// immediate: the canvas is unmounted on view switch (v-if) and remounted later —
+// without immediate, a highlight set while away would be lost on remount.
+watch(() => props.highlight, (val) => {
+  const next = val || null
+  if (highlightCelltype.value === next) return
+  highlightCelltype.value = next
+  redraw()
+}, { immediate: true })
 
 watch(() => props.taskId, (newId, oldId) => {
   if (newId !== oldId) {
@@ -415,9 +579,15 @@ watch(() => props.taskId, (newId, oldId) => {
 }, { immediate: true })
 
 watch(() => props.filterCluster, () => {
-  highlightCelltype.value = null
+  if (highlightCelltype.value !== null) {
+    highlightCelltype.value = null
+    emit('update:highlight', null)  // keep parent (controlled mode) in sync
+  }
   fetchId++
   currentTransform = d3.zoomIdentity
+  legendOffset = { x: 0, y: 0 }  // reset legend position on cluster change
+  legendRect = null  // invalidate stale bounds until the next paint re-records them
+  onLegendDragEnd()  // abort any in-progress legend drag (detaches document listeners)
 
   clearCanvas()
   resetZoom()

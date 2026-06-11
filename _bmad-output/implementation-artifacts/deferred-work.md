@@ -442,3 +442,7 @@ Epic 10（配置集中化）后将路径解析从环境变量 `USER_DATA_PATH` �
 - **zh-CN ICU 环境依赖集中化风险** [`frontend/src/utils/format.js:5`] — 中央化 `toLocaleString('zh-CN', ...)` 后所有日期显示依赖 `zh-CN` ICU bundle。运行环境（CI、headless browser、某些 Android WebView）缺 ICU 时 `toLocaleString('zh-CN', ...)` 抛 `RangeError`，被 `try/catch` 静默吞掉，所有日期同时变 `'-'`。原本地函数也有相同行为但只影响单一组件；中央化使问题升级为项目级风险。建议：保留现有 `try/catch` 但考虑 fallback 链 `['zh-CN', 'zh', navigator.language, 'en-US']`。
 - **缺 LeftSidebar.vue 组件级 formatTime 回归测试** — `frontend/tests/unit/format.test.js` 已覆盖 `format.js` 各分支，但 LeftSidebar 组件本身没有针对模板中 `formatTime(task.submitTime)` 的渲染测试。中央化后如果该工具的 happy path 出问题，没有组件级 smoke 屏障。已有 e2e `left sidebar displays task date/time` (e2e/three-column-layout.spec.ts:115) 但仅用 `now.toISOString()` 验证 happy path，invalid input 未覆盖。
 
+## Deferred from: code review of umap-interaction-polish (2026-06-11)
+
+- **FloatingPanel 头部折叠按钮 `@click.stop` 不阻止 `mousedown` → 顺带进入面板拖拽态** [`frontend/src/components/result/FloatingPanel.vue:11,19`] — `panel-header` 上 `@mousedown="startDrag"`，折叠 `el-button` 用 `@click.stop`，但 `.stop` 只挡 click 不挡 mousedown。点"展开/收起"会同时触发 `startDrag`（preventDefault + 注册 document 监听），按钮仍正常切换，但每次切换都白白进入拖拽态直到下次 mouseup。预存问题（非本次 UMAP 交互变更引入），低风险。修复方案：折叠按钮的 `@mousedown.stop`，或 `startDrag` 内判断 `e.target.closest('button')` 时跳过。
+

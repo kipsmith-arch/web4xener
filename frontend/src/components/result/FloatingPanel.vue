@@ -251,6 +251,13 @@ const props = defineProps({
     type: [String, Number],
     default: null,
   },
+  // Externally-driven highlight (single source of truth lives in ResultPage).
+  // Synced into internal highlightedCelltype so canvas-originated highlights
+  // reflect as the active legend row here.
+  highlight: {
+    type: String,
+    default: null,
+  },
 })
 
 const emit = defineEmits(['celltype-click', 'highlight-change'])
@@ -346,6 +353,13 @@ function handleLegendClick(celltype) {
   }
   emit('highlight-change', highlightedCelltype.value)
 }
+
+// Sync externally-driven highlight (canvas legend / parent) into internal state.
+// Set-only — never emit here, or it would loop with the parent's binding.
+watch(() => props.highlight, (val) => {
+  const next = val || null
+  if (highlightedCelltype.value !== next) highlightedCelltype.value = next
+})
 
 // Drag functionality
 function startDrag(e) {

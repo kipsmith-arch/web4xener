@@ -80,7 +80,9 @@
             :task-id="taskId"
             :umap-data="umapData"
             :filter-cluster="selectedCluster"
+            :highlight="activeHighlight"
             class="view-pane"
+            @update:highlight="activeHighlight = $event"
           />
           <div
             v-else-if="currentView === 'graph'"
@@ -125,6 +127,7 @@
           :task-detail="taskDetail"
           :celltypes="celltypes"
           :selected-cluster="selectedCluster"
+          :highlight="activeHighlight"
           @highlight-change="handleHighlightChange"
         />
       </div>
@@ -169,6 +172,10 @@ const currentView = ref('umap')
 // Celltypes from UMAP data (for floating panel legend)
 const celltypes = ref([])
 
+// Single source of truth for legend highlight, shared by UmapCanvas (canvas legend)
+// and FloatingPanel (panel legend). Either can drive it; both reflect it.
+const activeHighlight = ref(null)
+
 // UMAP and Evidence data (fetched once at parent level to avoid redundant fetches on view switch)
 const umapData = ref([])
 const evidenceData = ref(null)
@@ -192,8 +199,8 @@ function handleCelltypeClick(celltype) {
 }
 
 function handleHighlightChange(celltype) {
-  console.log('Highlight changed:', celltype)
-  // Future: communicate to UmapCanvas to highlight points
+  // FloatingPanel legend → single source of truth → flows into UmapCanvas via :highlight
+  activeHighlight.value = celltype || null
 }
 
 // Cluster selector state machine
