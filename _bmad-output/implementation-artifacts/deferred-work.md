@@ -446,3 +446,7 @@ Epic 10（配置集中化）后将路径解析从环境变量 `USER_DATA_PATH` �
 
 - **FloatingPanel 头部折叠按钮 `@click.stop` 不阻止 `mousedown` → 顺带进入面板拖拽态** [`frontend/src/components/result/FloatingPanel.vue:11,19`] — `panel-header` 上 `@mousedown="startDrag"`，折叠 `el-button` 用 `@click.stop`，但 `.stop` 只挡 click 不挡 mousedown。点"展开/收起"会同时触发 `startDrag`（preventDefault + 注册 document 监听），按钮仍正常切换，但每次切换都白白进入拖拽态直到下次 mouseup。预存问题（非本次 UMAP 交互变更引入），低风险。修复方案：折叠按钮的 `@mousedown.stop`，或 `startDrag` 内判断 `e.target.closest('button')` 时跳过。
 
+
+## Deferred from: code review of graph-node-click-and-layout (2026-06-11)
+
+- **GeneCelltypeGraph 首帧零尺寸容器 → 图永久空白（ResizeObserver 不会重跑 initGraph）** [`frontend/src/components/GeneCelltypeGraph.vue:240,743-748`] — 若 `initGraph` 首次运行时容器 `clientWidth/clientHeight` 为 0（祖先 `display:none` / 折叠 flex / out-in 过渡瞬间），则在 L240 提前返回，`svg/g` 保持 null；ResizeObserver 回调里 `zoomToFit` 又因 `!svg` 提前返回，且**没有任何路径在 resize 时重跑 `initGraph`**，于是直到某个 prop（data/showAllUpstream）变化前图都不渲染。预存问题（早退 + resize-only-zoomToFit 均早于本次改动），实际触发窄（`.view-pane` 为 `position:absolute;inset:0`，切到 graph tab 时通常已布局）。修复方案：ResizeObserver 回调中 `if (!svg && c.clientWidth && c.clientHeight) { initGraph(); return }`，顺带刷新 `viewWidth/viewHeight` 再 `zoomToFit`。

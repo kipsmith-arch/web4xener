@@ -64,6 +64,11 @@ let nodeGroup = null
 let zoomBehavior = null
 let resizeObserver = null
 let maxLinkWeight = 1
+// Actual rendered viewBox dimensions (container-based, not the 600/400 prop
+// defaults). Forces + zoomToFit must use these so centering targets the real
+// coordinate space. Set in initGraph.
+let viewWidth = 0
+let viewHeight = 0
 
 // Get edge color based on weight (higher weight = darker color)
 function getEdgeColor(weight) {
@@ -234,6 +239,10 @@ function initGraph() {
   const containerHeight = container ? container.clientHeight : props.height
   if (!containerWidth || !containerHeight) return
 
+  // Record actual viewBox dims for forces + zoomToFit (NOT the prop defaults).
+  viewWidth = containerWidth
+  viewHeight = containerHeight
+
   svg = d3.select(svgRef.value)
     .attr('width', '100%')
     .attr('height', '100%')
@@ -268,19 +277,26 @@ function initGraph() {
   const { visibleNodes, visibleLinks } = getVisibleElements()
 
   // Create simulation
+  // cx/cy use the ACTUAL viewBox center so the layout sits in the visible space.
+  // distanceMax bounds the repulsion so disconnected components don't get shoved
+  // to the edges; a persistent weak forceX/Y pulls every node (even unconnected
+  // ones, which forceCenter alone can't corral) back toward the center.
+  const cx = viewWidth / 2
+  const cy = viewHeight / 2
   simulation = d3.forceSimulation(visibleNodes)
     .force('link', d3.forceLink(visibleLinks).id(d => d.id).distance(100))
-    .force('charge', d3.forceManyBody().strength(-300))
-    .force('center', d3.forceCenter(props.width / 2, props.height / 2))
+    .force('charge', d3.forceManyBody().strength(-300).distanceMax(280))
+    .force('center', d3.forceCenter(cx, cy))
     .force('collision', d3.forceCollide().radius(d => getNodeRadius(d) + 5))
+    .force('x', d3.forceX(cx).strength(0.05))
+    .force('y', d3.forceY(cy).strength(0.05))
 
-  // Apply centering force if showAllUpstream is set
+  // Tighter centering pull when a celltype is expanded (showAllUpstream).
   if (props.showAllUpstream) {
-    // Match by id (XML node id) or name (display name)
     const centerNode = visibleNodes.find(n => n.id === props.showAllUpstream || n.name === props.showAllUpstream)
     if (centerNode) {
-      simulation.force('x', d3.forceX(props.width / 2).strength(0.1))
-      simulation.force('y', d3.forceY(props.height / 2).strength(0.1))
+      simulation.force('x', d3.forceX(cx).strength(0.1))
+      simulation.force('y', d3.forceY(cy).strength(0.1))
     }
   }
 
@@ -339,6 +355,18 @@ function initGraph() {
     nodeGroup.selectAll('text')
       .attr('x', d => d.x)
       .attr('y', d => d.y)
+  })
+
+  // Once the layout settles, fit the whole graph into view so disconnected
+  // components that drifted outward are brought back on-screen. (Previously
+  // zoomToFit only ran on resize, so the initial render was never fitted.)
+  // Guard: fit only on the FIRST settle per render — drag-end also cools the
+  // simulation and re-fires 'end', and re-fitting after every drag is jarring.
+  let hasFitted = false
+  simulation.on('end', () => {
+    if (hasFitted) return
+    hasFitted = true
+    zoomToFit()
   })
 }
 
@@ -561,7 +589,9 @@ function handleMouseOut() {
 
 // Handle click
 function handleClick(event, d) {
-  emit('node-click', { id: d.name, name: d.name, weight: d.weight })
+  // Include `type` so the parent can act only on celltype nodes (expand upstream)
+  // and ignore gene/homolo clicks. id/name/weight kept for backward compatibility.
+  emit('node-click', { id: d.name, name: d.name, weight: d.weight, type: d.type })
 }
 
 // Tooltip functions
@@ -684,8 +714,10 @@ function zoomToFit() {
   if (!svg || !g || !zoomBehavior) return
 
   const bounds = g.node().getBBox()
-  const fullWidth = props.width
-  const fullHeight = props.height
+  // Use the actual viewBox dims (matches the forces' coordinate space), falling
+  // back to props only before the first render set them.
+  const fullWidth = viewWidth || props.width
+  const fullHeight = viewHeight || props.height
   const width = bounds.width
   const height = bounds.height
   const midX = bounds.x + width / 2

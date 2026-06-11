@@ -92,6 +92,8 @@
             <GeneCelltypeGraph
               v-if="geneGraphXml"
               :data="geneGraphXml"
+              :show-all-upstream="graphUpstreamCelltype"
+              @node-click="handleGraphNodeClick"
             />
             <el-empty
               v-else-if="!selectedCluster"
@@ -181,6 +183,10 @@ const umapData = ref([])
 const evidenceData = ref(null)
 const geneGraphXml = ref('')
 
+// Graph view: which celltype's upstream paths (homolo/gene) are expanded.
+// Drives GeneCelltypeGraph's :show-all-upstream. Null = default State1 (celltype-only).
+const graphUpstreamCelltype = ref(null)
+
 function goBack() {
   router.replace({ path: '/', query: { selectTask: props.taskId } })
 }
@@ -196,6 +202,15 @@ function handleDownload() {
 function handleCelltypeClick(celltype) {
   console.log('Celltype clicked:', celltype)
   // Future: trigger floating panel to show weights for this celltype
+}
+
+// Graph view: clicking a celltype node toggles its upstream expansion.
+// Same celltype → collapse (back to State1); a different one → switch.
+// Non-celltype nodes (gene/homolo) are ignored so they don't collapse the view.
+function handleGraphNodeClick(node) {
+  if (!node || node.type !== 'celltype') return
+  const name = node.name
+  graphUpstreamCelltype.value = graphUpstreamCelltype.value === name ? null : name
 }
 
 function handleHighlightChange(celltype) {
@@ -321,6 +336,9 @@ watch(() => props.taskId, () => {
 watch(() => selectedCluster.value, (newCluster, oldCluster) => {
   // 守卫: 跳过初始挂载 (oldCluster = undefined 与首调时一致) 与无变化 (new === old)
   if (newCluster === oldCluster) return
+
+  // 簇变更 → graph 展开态失效 (旧簇的 celltype 不属于新簇),清空回默认 State1
+  graphUpstreamCelltype.value = null
 
   // 当 cluster 变 null (用户切空 / 任务无 cluster) → 清空 view data
   //   让 graph 分支显示 "请先选择簇" 空态,而不是渲染旧 cluster 的残留图
