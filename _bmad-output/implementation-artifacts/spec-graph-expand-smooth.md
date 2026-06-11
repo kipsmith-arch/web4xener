@@ -71,6 +71,10 @@ context: ['{project-root}/_bmad-output/project-context.md']
 
 KEEP（重新派生时必须保留）：①`preserve` 时 `force('center', null)` + `alpha(0.3)`；②快照 x&y 双 finite 过滤（load-bearing：剔除从未仿真的节点）；③重 parse 仍生成全新 node/link 对象，仅按 id 回填位置；④`.join` 即设 cx/cy/x/y（消除首帧 (0,0)）；⑤fit 仅 data/初次触发（`if (fit)` 门控 'end' handler）。
 
+### Iteration 2 — post-ship defect (user feedback: 点击后整图瞬移到下方、拖动瞬移回来)
+
+延迟已消除，但仍瞬移。根因与 Iteration 1 不同：`initGraph` 的 `selectAll('*').remove()` 销毁旧 `<g>`（连同其 zoom transform），而 `svg.call(zoomBehavior)` 会**保留** `svg.__zoom`（`zoomToFit` 经 `zoomBehavior.transform` 设过的变换）；新 `g = svg.append('g')` 却是 identity → 图按原始坐标渲染（瞬移到下方），首次 pan 时 d3.zoom 把 `__zoom` 应用到新 `g` → 瞬移回来。**fix**（已修，+4 行）：`g = svg.append('g')` 后立即 `g.attr('transform', d3.zoomTransform(svg.node()))`，使重建的 `<g>` 与 `svg.__zoom` 一致。`d3.zoomTransform` 已由 `import * as d3` 提供，构建/lint/28 单测全绿。属 #1「消除瞬移」目标的遗漏分支，非新目标。KEEP：重建 `<g>` 后必须回填 `d3.zoomTransform(svg.node())`。
+
 ## Design Notes
 
 关键：重渲染时**重 parse 仍生成全新 node/link 对象**（避免 d3.forceLink 把 link.source/target 从 id 改写成 node 引用后跨次复用的脏引用问题），只把**位置**按 id 从快照回填到新节点 —— 既保留位置又规避 d3 原地变异陷阱。

@@ -269,6 +269,10 @@ function initGraph({ preserve = false, fit = true } = {}) {
 
   // Create main container
   g = svg.append('g')
+  // The svg node retains its zoom transform (__zoom) across re-renders, but a
+  // freshly-appended <g> starts at identity -- re-apply the current transform so
+  // the graph doesn't jump to raw coords on re-render (and snap back on first pan).
+  g.attr('transform', d3.zoomTransform(svg.node()))
 
   // Add arrow marker for directed edges
   svg.append('defs').append('marker')
