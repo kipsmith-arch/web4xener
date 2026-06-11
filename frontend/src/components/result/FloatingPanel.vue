@@ -152,6 +152,56 @@
         </div>
       </div>
 
+      <!-- Best Homolo Panel -->
+      <div
+        class="panel-section"
+        data-testid="panel-best-homolo"
+      >
+        <div
+          class="section-header"
+          @click="toggleSection('bestHomolo')"
+        >
+          <span>基因 → 最佳同源</span>
+          <span class="section-toggle">{{ bestHomoloOpen ? '−' : '+' }}</span>
+        </div>
+        <div
+          v-show="bestHomoloOpen"
+          class="section-content"
+        >
+          <div
+            v-if="!graphUpstream"
+            class="empty-text"
+          >
+            请先选择细胞类型
+          </div>
+          <div
+            v-else-if="bestHomoloList.length === 0"
+            class="empty-text"
+          >
+            无上游基因
+          </div>
+          <el-table
+            v-else
+            :data="bestHomoloList"
+            size="small"
+            max-height="200"
+            style="width: 100%"
+            data-testid="best-homolo-table"
+            :row-class-name="bestHomoloRowClassName"
+            @row-click="handleBestHomoloRowClick"
+          >
+            <el-table-column
+              prop="gene"
+              label="Gene"
+            />
+            <el-table-column
+              prop="homolo"
+              label="Best Homolo"
+            />
+          </el-table>
+        </div>
+      </div>
+
       <!-- Subcluster Panel -->
       <div
         class="panel-section"
@@ -267,9 +317,21 @@ const props = defineProps({
     type: String,
     default: null,
   },
+  // Best-homolo rows for the currently-expanded celltype (computed in ResultPage
+  // from the gene-graph XML). Display-only; row clicks drive graph State3 via emit.
+  bestHomoloList: {
+    type: Array,
+    default: () => [],
+  },
+  // Externally-driven State3 path target {gene, homolo, celltype} (single source of
+  // truth in ResultPage). Used to reflect the active best-homolo row.
+  highlightPath: {
+    type: Object,
+    default: null,
+  },
 })
 
-const emit = defineEmits(['celltype-click', 'highlight-change', 'graph-expand-change'])
+const emit = defineEmits(['celltype-click', 'highlight-change', 'graph-expand-change', 'highlight-path-change'])
 
 // Panel state
 const panelRef = ref(null)
@@ -289,6 +351,7 @@ const legendOpen = ref(true)
 const paramsOpen = ref(true)
 const weightsOpen = ref(false)
 const subclusterOpen = ref(false)
+const bestHomoloOpen = ref(true)
 
 // Legend state
 const highlightedCelltype = ref(null)
@@ -351,6 +414,7 @@ function toggleSection(name) {
     case 'params': paramsOpen.value = !paramsOpen.value; break
     case 'weights': weightsOpen.value = !weightsOpen.value; break
     case 'subcluster': subclusterOpen.value = !subclusterOpen.value; break
+    case 'bestHomolo': bestHomoloOpen.value = !bestHomoloOpen.value; break
   }
 }
 
@@ -376,6 +440,22 @@ function handleWeightRowClick(row) {
 // clicks set it too) as the selected weight-table row.
 function weightRowClassName({ row }) {
   return row && row.celltype === props.graphUpstream ? 'weight-row-active' : ''
+}
+
+// Best-homolo row click → drive graph State3 path highlight only. Pure forwarder:
+// the parent owns the toggle on highlightPath (clicking the active row clears it).
+function handleBestHomoloRowClick(row) {
+  if (!row || !row.gene || !row.homolo) return
+  emit('highlight-path-change', { gene: row.gene, homolo: row.homolo })
+}
+
+// Active-row class: reflect the externally-driven highlightPath (gene+homolo match;
+// celltype is implied by the current expansion).
+function bestHomoloRowClassName({ row }) {
+  const hp = props.highlightPath
+  return hp && row && row.gene === hp.gene && row.homolo === hp.homolo
+    ? 'best-homolo-row-active'
+    : ''
 }
 
 // Sync externally-driven highlight (canvas legend / parent) into internal state.
@@ -711,6 +791,20 @@ onUnmounted(() => {
 }
 
 :deep(.el-table__body tr.weight-row-active:hover > td.el-table__cell) {
+  background-color: #D6E6F5 !important;
+}
+
+/* Best-homolo rows are clickable (drive graph State3 path highlight); same
+   pointer + active-row treatment as the weight table above. */
+:deep([data-testid='best-homolo-table'] .el-table__row) {
+  cursor: pointer;
+}
+
+:deep(.el-table__body tr.best-homolo-row-active > td.el-table__cell) {
+  background-color: #E6F0FA !important;
+}
+
+:deep(.el-table__body tr.best-homolo-row-active:hover > td.el-table__cell) {
   background-color: #D6E6F5 !important;
 }
 </style>

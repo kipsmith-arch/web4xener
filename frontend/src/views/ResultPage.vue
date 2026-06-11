@@ -93,6 +93,7 @@
               v-if="geneGraphXml"
               :data="geneGraphXml"
               :show-all-upstream="graphUpstreamCelltype"
+              :highlight-path="highlightPath"
               @node-click="handleGraphNodeClick"
             />
             <el-empty
@@ -131,8 +132,11 @@
           :selected-cluster="selectedCluster"
           :highlight="activeHighlight"
           :graph-upstream="graphUpstreamCelltype"
+          :best-homolo-list="bestHomoloList"
+          :highlight-path="highlightPath"
           @highlight-change="handleHighlightChange"
           @graph-expand-change="handleGraphExpandChange"
+          @highlight-path-change="handleHighlightPathChange"
         />
       </div>
     </template>
@@ -150,6 +154,7 @@ import ViewSwitcher from '@/components/common/ViewSwitcher.vue'
 import GeneCelltypeGraph from '@/components/GeneCelltypeGraph.vue'
 import { getGeneGraph } from '@/api/results'
 import { parseGeneGraphXml } from '@/utils/parse-gene-graph-xml.js'
+import { parseWeightedGraph, computeBestHomolo } from '@/utils/compute-best-homolo.js'
 
 const props = defineProps({
   taskId: {
@@ -189,6 +194,31 @@ const geneGraphXml = ref('')
 // Drives GeneCelltypeGraph's :show-all-upstream. Null = default State1 (celltype-only).
 const graphUpstreamCelltype = ref(null)
 
+// Graph view State3: which gene→homolo→celltype path is highlighted (rest dim).
+// Single source of truth, mirrors graphUpstreamCelltype. Set by FloatingPanel's
+// best-homolo row click; cleared whenever the expanded celltype changes (watch below).
+const highlightPath = ref(null)
+
+// Best-homolo list for the currently-expanded celltype, computed from the full
+// gene-graph XML (relation_confidence per homolo→celltype edge). Drives the
+// FloatingPanel "基因 → 最佳同源" section. Parse is memoized separately so it only
+// re-runs when the XML changes, not on every celltype switch. Empty until a
+// celltype is expanded.
+const weightedGraph = computed(() => parseWeightedGraph(geneGraphXml.value))
+const bestHomoloList = computed(() =>
+  graphUpstreamCelltype.value
+    ? computeBestHomolo(weightedGraph.value, graphUpstreamCelltype.value)
+    : []
+)
+
+// Switching/collapsing the expanded celltype invalidates any path highlight (it
+// references the old celltype). Covers weight-row toggle, graph node click, and
+// cluster reset (which nulls graphUpstreamCelltype). A best-homolo row click sets
+// highlightPath WITHOUT changing graphUpstreamCelltype, so this never clobbers it.
+watch(graphUpstreamCelltype, () => {
+  highlightPath.value = null
+})
+
 function goBack() {
   router.replace({ path: '/', query: { selectTask: props.taskId } })
 }
@@ -220,6 +250,19 @@ function handleGraphNodeClick(node) {
 function handleGraphExpandChange(celltype) {
   if (!celltype) return
   graphUpstreamCelltype.value = graphUpstreamCelltype.value === celltype ? null : celltype
+}
+
+// FloatingPanel best-homolo row click → graph State3 path highlight (single source
+// of truth here, mirrors handleGraphExpandChange). The celltype is the currently
+// expanded one; toggle: clicking the already-active gene+homolo row clears it.
+function handleHighlightPathChange({ gene, homolo }) {
+  const celltype = graphUpstreamCelltype.value
+  if (!celltype || !gene || !homolo) return
+  const p = highlightPath.value
+  highlightPath.value =
+    p && p.gene === gene && p.homolo === homolo && p.celltype === celltype
+      ? null
+      : { gene, homolo, celltype }
 }
 
 function handleHighlightChange(celltype) {
