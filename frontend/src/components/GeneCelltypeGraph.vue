@@ -215,8 +215,18 @@ function getNodeColor(type) {
 }
 
 // Initialize graph
-function initGraph() {
+//   preserve=true  (expand/collapse): carry over existing node positions so the
+//                  layout doesn't jump, settle gently from a low alpha.
+//   fit=true       (initial / data change): fit-to-view once on settle.
+function initGraph({ preserve = false, fit = true } = {}) {
   if (!svgRef.value || !props.data) return
+
+  // Snapshot current node positions by id BEFORE re-parsing (re-parse yields
+  // fresh node objects with no x/y). Only nodes that were actually simulated
+  // have finite positions; others fall through to a center seed below.
+  const prevPos = preserve
+    ? new Map(nodes.filter(n => Number.isFinite(n.x) && Number.isFinite(n.y)).map(n => [n.id, { x: n.x, y: n.y }]))
+    : null
 
   // Clear previous content
   d3.select(svgRef.value).selectAll('*').remove()
@@ -283,6 +293,18 @@ function initGraph() {
   // ones, which forceCenter alone can't corral) back toward the center.
   const cx = viewWidth / 2
   const cy = viewHeight / 2
+
+  // Restore preserved positions onto matching nodes; seed everything else at
+  // center. Must run BEFORE forceSimulation() so it keeps these coordinates
+  // (forceSimulation only auto-seeds nodes that lack finite x/y).
+  if (prevPos) {
+    nodes.forEach(n => {
+      const p = prevPos.get(n.id)
+      n.x = p ? p.x : cx
+      n.y = p ? p.y : cy
+    })
+  }
+
   simulation = d3.forceSimulation(visibleNodes)
     .force('link', d3.forceLink(visibleLinks).id(d => d.id).distance(100))
     .force('charge', d3.forceManyBody().strength(-300).distanceMax(280))
@@ -298,6 +320,16 @@ function initGraph() {
       simulation.force('x', d3.forceX(cx).strength(0.1))
       simulation.force('y', d3.forceY(cy).strength(0.1))
     }
+  }
+
+  // Expand/collapse re-render: keep existing nodes put and settle gently.
+  // Drop the rigid forceCenter — it re-centers the centroid every tick (not
+  // alpha-damped), so when the visible set shrinks on collapse it would
+  // translate the whole preserved layout (a visible jump). The weak forceX/Y
+  // springs still prevent long-term drift without that rigid shift.
+  if (preserve) {
+    simulation.force('center', null)
+    simulation.alpha(0.3)
   }
 
   // Draw links (directed with arrow)
@@ -317,6 +349,8 @@ function initGraph() {
     .data(visibleNodes)
     .join('circle')
     .attr('class', 'node')
+    .attr('cx', d => d.x)
+    .attr('cy', d => d.y)
     .attr('r', d => isHighlightedNode(d) ? getNodeRadius(d) * 1.3 : getNodeRadius(d))
     .attr('fill', d => getNodeColor(d.type))
     .attr('stroke', d => isHighlightedNode(d) ? '#333' : '#fff')
@@ -332,6 +366,8 @@ function initGraph() {
     .data(visibleNodes)
     .join('text')
     .attr('class', 'node-label')
+    .attr('x', d => d.x)
+    .attr('y', d => d.y)
     .text(d => d.name)
     .attr('font-size', d => isHighlightedNode(d) ? '12px' : '10px')
     .attr('fill', d => isDimmedNode(d) ? '#999' : '#333')
@@ -357,17 +393,18 @@ function initGraph() {
       .attr('y', d => d.y)
   })
 
-  // Once the layout settles, fit the whole graph into view so disconnected
-  // components that drifted outward are brought back on-screen. (Previously
-  // zoomToFit only ran on resize, so the initial render was never fitted.)
+  // Fit-to-view only when requested (initial render / data change). Expand and
+  // collapse pass fit:false so the view never jarringly rescales on a click.
   // Guard: fit only on the FIRST settle per render — drag-end also cools the
   // simulation and re-fires 'end', and re-fitting after every drag is jarring.
-  let hasFitted = false
-  simulation.on('end', () => {
-    if (hasFitted) return
-    hasFitted = true
-    zoomToFit()
-  })
+  if (fit) {
+    let hasFitted = false
+    simulation.on('end', () => {
+      if (hasFitted) return
+      hasFitted = true
+      zoomToFit()
+    })
+  }
 }
 
 // Get visible elements based on display state
@@ -639,7 +676,7 @@ watch(
   },
 )
 
-// Watch for showAllUpstream changes (re-render graph with new centering)
+// Watch for showAllUpstream changes (expand/collapse — preserve positions, no re-fit)
 watch(
   () => props.showAllUpstream,
   async () => {
@@ -648,11 +685,11 @@ watch(
       simulation = null
     }
     if (!props.data) return
-    await initGraph()
+    await initGraph({ preserve: true, fit: false })
   }
 )
 
-// Watch for highlightPath changes (re-render graph with new highlight)
+// Watch for highlightPath changes (path highlight — preserve positions, no re-fit)
 watch(
   () => props.highlightPath,
   async () => {
@@ -661,7 +698,7 @@ watch(
       simulation = null
     }
     if (!props.data) return
-    await initGraph()
+    await initGraph({ preserve: true, fit: false })
   }
 )
 

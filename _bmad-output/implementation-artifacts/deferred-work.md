@@ -450,3 +450,14 @@ Epic 10（配置集中化）后将路径解析从环境变量 `USER_DATA_PATH` �
 ## Deferred from: code review of graph-node-click-and-layout (2026-06-11)
 
 - **GeneCelltypeGraph 首帧零尺寸容器 → 图永久空白（ResizeObserver 不会重跑 initGraph）** [`frontend/src/components/GeneCelltypeGraph.vue:240,743-748`] — 若 `initGraph` 首次运行时容器 `clientWidth/clientHeight` 为 0（祖先 `display:none` / 折叠 flex / out-in 过渡瞬间），则在 L240 提前返回，`svg/g` 保持 null；ResizeObserver 回调里 `zoomToFit` 又因 `!svg` 提前返回，且**没有任何路径在 resize 时重跑 `initGraph`**，于是直到某个 prop（data/showAllUpstream）变化前图都不渲染。预存问题（早退 + resize-only-zoomToFit 均早于本次改动），实际触发窄（`.view-pane` 为 `position:absolute;inset:0`，切到 graph tab 时通常已布局）。修复方案：ResizeObserver 回调中 `if (!svg && c.clientWidth && c.clientHeight) { initGraph(); return }`，顺带刷新 `viewWidth/viewHeight` 再 `zoomToFit`。
+
+## Deferred goals from: graph 交互完整恢复 planning round (2026-06-11)
+
+用户确认"拆分按序"——先做 #1（见 spec-graph-expand-smooth），以下两项为后续 spec：
+
+- **#2 恢复「权重表 ↔ graph」联动** — 旧 `ResultDisplayModal` 的 Cell Type Weight 表行点击会 `showAllUpstreamCelltype = celltype` 驱动 graph 展开。新布局里权重表在 `FloatingPanel`（`weight-table`），目前点击只 `emit('highlight-change')` 驱动 UMAP 高亮。需让权重表 celltype 选择**同时**驱动 graph 展开（复用 ResultPage 已有的 `graphUpstreamCelltype`）。小改动，依赖 #1 先落地（展开要顺滑）。产品决策：weight-table 点击是否应同时驱动 UMAP 高亮 + graph 展开两者。
+- **#3 恢复「Gene → Best Homolo」表 + 路径高亮** — 旧 modal 有 `computeBestHomoloList`（对每个 gene 取 `relation_confidence` 最高的 homolo，从 graph 数据算）展示在 celltype 激活后的右侧表；点其行 → `highlightPath = {gene, homolo, celltype}` 驱动 graph 的 State3 路径高亮（组件机制仍在）。当前 `src/` 完全无 best-homolo（grep 确认）。**产品决策（规划 #3 前必须先定）**：这张表放哪——FloatingPanel 新折叠区（celltype 展开时出现）/ graph 视图侧栏 / EvidenceTable 视图？最大的一项。
+
+## Deferred from: code review of graph-expand-smooth (2026-06-11)
+
+- **切簇时双 watcher 触发：`preserve:true` 折叠渲染跑在旧数据上、随后被异步 data 重渲染覆盖（浪费渲染 + 短暂闪烁）** [`ResultPage.vue:341,351` + `GeneCelltypeGraph.vue` showAllUpstream watch] — 切簇时父级同步 `graphUpstreamCelltype.value=null`（触发 showAllUpstream watch → `initGraph({preserve:true,fit:false})` 跑在**旧** `props.data` 上），约 200-500ms 后 `geneGraphXml` 异步更新（触发 data watch → 全量重渲染+fit）。**双重渲染是预存的**（旧簇切换逻辑来自 spec-graph-node-click-and-layout；改动前两次都是 full render，本次把第一次变轻）。非本 spec 引入的回归，且修复点在 `ResultPage` 排序（本 spec 冻结边界"不动 ResultPage"之外），宜与 #2（需动 ResultPage/FloatingPanel↔graph）一并处理：切簇时先清 `geneGraphXml`（卸载组件）再清展开态，或在 data 重载在途时跳过 preserve 渲染。
