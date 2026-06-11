@@ -38,6 +38,7 @@
 <script setup>
 import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import * as d3 from 'd3'
+import { computeTableHighlight, nextSelectedGene } from '@/utils/compute-table-highlight.js'
 
 // Debounce utility — delays fn execution until after `delay` ms have elapsed
 // since the last call. Used to coalesce rapid events like window resize.
@@ -64,6 +65,18 @@ const props = defineProps({
     type: Object,
     default: null,
   },
+  // Shared interaction channels (mirror graph view). Drive highlight+dim of the
+  // static table layout — they NEVER add/remove rows.
+  //   graphUpstream  : the expanded celltype name (State2: highlight its upstream fan)
+  //   highlightPath  : {gene, homolo, celltype} (State3: highlight that single path)
+  graphUpstream: {
+    type: String,
+    default: null,
+  },
+  highlightPath: {
+    type: Object,
+    default: null,
+  },
 })
 
 const emit = defineEmits(['celltype-click'])
@@ -73,6 +86,12 @@ const svgRef = ref(null)
 const graphData = ref(null)
 const loading = ref(false)
 const error = ref(null)
+
+// Table-specific local interaction: clicking a gene node highlights its downstream
+// fan (gene→homolo→celltype). Local-only — does NOT touch shared state or the graph
+// (the table has no edge confidence, so it can't pick a single "best" path for
+// highlightPath). Cleared whenever shared state or data changes (see watchers).
+const selectedGene = ref(null)
 
 // Column layout constants
 const COL_WIDTHS = { gene: 0.30, homolo: 0.30, celltype: 0.40 }
@@ -86,6 +105,10 @@ let resizeObserver = null
 let debouncedRender = null
 let svgSelection = null
 let currentLayout = { nodes: [], links: [] }
+// Holds the latest render()'s applyHighlight closure (captures live D3 selections).
+// Lets prop/selectedGene watchers re-apply highlight WITHOUT a full re-render
+// (the static layout is unchanged — only opacity/stroke shift). Null before first render.
+let applyHighlightRef = null
 
 const hasData = computed(() => {
   return graphData.value && 
@@ -300,23 +323,44 @@ function render() {
     .attr('font-weight', 'bold')
     .text(d => d.label.length > 10 ? d.label.substring(0, 10) + '…' : d.label)
 
-  // Hover interactions for gene nodes - highlight path
+  // ---- Persistent highlight (shared interaction model, mirrors graph view) ----
+  // Single source of resting visual truth. Reads live props + local selectedGene,
+  // computes the highlight set, and applies highlight+dim. Empty set ⇒ everything
+  // at normal opacity (no dimming). Dimming uses node-group + link opacity (NOT
+  // row add/remove). Re-callable cheaply on gene-click / mouseleave.
+  function applyHighlight() {
+    const hl = computeTableHighlight(graphData.value, {
+      selectedGene: selectedGene.value,
+      highlightPath: props.highlightPath,
+      graphUpstream: props.graphUpstream,
+    })
+    const active = hl.nodes.size > 0 || hl.links.size > 0
+    const linkKey = l => `${l.source.id}->${l.target.id}`
+
+    nodes
+      .attr('opacity', n => (!active || hl.nodes.has(n.id)) ? 1 : 0.3)
+    nodes.select('circle').attr('r', NODE_RADIUS)
+    links
+      .attr('stroke-width', l => (active && hl.links.has(linkKey(l))) ? 4 : 2)
+      .attr('opacity', l => !active ? 0.7 : (hl.links.has(linkKey(l)) ? 1 : 0.2))
+  }
+
+  // Hover preview (gene nodes): ephemeral emphasis of this gene's downstream fan.
+  // Operates on the SAME node-group opacity channel as applyHighlight so they don't
+  // compound; mouseleave restores the persistent highlight (not a hard reset).
   nodes.on('mouseenter', function(event, d) {
     if (d.type !== 'gene') return
 
     const geneId = d.id
-    // Find homolo nodes connected to this gene
     const connectedHomolos = layout.links
       .filter(l => l.source.id === geneId)
       .map(l => l.target.id)
-    // Find celltype nodes connected to those homolos
     const connectedCelltypes = layout.links
       .filter(l => connectedHomolos.includes(l.source.id))
       .map(l => l.target.id)
 
     const highlightIds = new Set([geneId, ...connectedHomolos, ...connectedCelltypes])
 
-    // Highlight path links
     links
       .attr('stroke-width', l => {
         if (l.source.id === geneId || connectedHomolos.includes(l.source.id)) return 4
@@ -327,25 +371,37 @@ function render() {
         return 0.2
       })
 
-    // Highlight nodes
-    nodes.select('circle')
-      .attr('opacity', n => highlightIds.has(n.id) ? 1 : 0.3)
-      .attr('r', n => highlightIds.has(n.id) ? NODE_RADIUS * 1.2 : NODE_RADIUS)
+    nodes.attr('opacity', n => highlightIds.has(n.id) ? 1 : 0.3)
+    nodes.select('circle').attr('r', n => highlightIds.has(n.id) ? NODE_RADIUS * 1.2 : NODE_RADIUS)
 
   }).on('mouseleave', function() {
-    // Reset all highlights
-    links.attr('stroke-width', 2).attr('opacity', 0.7)
-    nodes.select('circle').attr('opacity', 1).attr('r', NODE_RADIUS)
+    // Restore the persistent (shared-state / selectedGene driven) highlight.
+    applyHighlight()
   })
 
-  // Click on celltype node
-  if (props.filterCluster !== undefined) {
-    nodes.on('click', function(event, d) {
-      if (d.type === 'celltype') {
-        emit('celltype-click', d.label)
-      }
-    })
-  }
+  // Click interactions.
+  //   celltype node → emit celltype-click (parent toggles the SHARED graphUpstream,
+  //     same single source of truth as graph node clicks). Gated on filterCluster
+  //     to preserve the story14_7 contract.
+  //   gene node     → toggle the table-LOCAL selectedGene highlight. Never emits,
+  //     never touches shared state / the graph (table-specific affordance).
+  nodes.on('click', function(event, d) {
+    if (d.type === 'celltype') {
+      if (props.filterCluster !== undefined) emit('celltype-click', d.label)
+      return
+    }
+    if (d.type === 'gene') {
+      selectedGene.value = nextSelectedGene(selectedGene.value, d.label)
+      applyHighlight()
+    }
+  })
+
+  // Apply the initial resting highlight (reflects any shared state present at render).
+  applyHighlight()
+
+  // Expose the latest closure so prop/selectedGene watchers can re-apply highlight
+  // without re-rendering the whole layout.
+  applyHighlightRef = applyHighlight
 }
 
 // 注: 原 fetchData() 函数 (从 apiClient.get /result/gene-graph 拉数据) 是死代码,
@@ -355,6 +411,8 @@ function render() {
 function cleanup() {
   graphData.value = null
   error.value = null
+  selectedGene.value = null
+  applyHighlightRef = null
   if (svgRef.value) {
     d3.select(svgRef.value).selectAll('*').remove()
   }
@@ -371,11 +429,21 @@ watch(() => props.taskId, (newId, oldId) => {
 //       3) taskId watcher (immediate) 触发 cleanup → graphData = null
 //       4) evidenceData watcher (immediate) 触发 → graphData = data, render
 watch(() => props.evidenceData, (data) => {
+  // Data swap invalidates any local gene selection (ids/labels belong to old data).
+  selectedGene.value = null
   if (data) {
     graphData.value = data
     nextTick(render)
   }
 }, { deep: false, immediate: true })
+
+// Shared interaction channels change (celltype expanded elsewhere, or a best-homolo
+// path highlighted): a local gene selection must yield to the shared state, then the
+// table re-reflects it. No full re-render — just re-apply highlight on the live layout.
+watch(() => [props.graphUpstream, props.highlightPath], () => {
+  selectedGene.value = null
+  if (applyHighlightRef) applyHighlightRef()
+}, { deep: true })
 
 onMounted(() => {
   debouncedRender = debounce(() => {

@@ -115,6 +115,8 @@
               :task-id="taskId"
               :filter-cluster="selectedCluster"
               :evidence-data="evidenceData"
+              :graph-upstream="graphUpstreamCelltype"
+              :highlight-path="highlightPath"
               @celltype-click="handleCelltypeClick"
             />
           </div>
@@ -231,9 +233,12 @@ function handleDownload() {
   a.click()
 }
 
+// Table view celltype node click → SAME single source of truth as graph node clicks
+// and weight-table rows. Toggle: same celltype collapses, a different one switches.
+// (Was a no-op stub before; the Table view shared none of the graph's interaction.)
 function handleCelltypeClick(celltype) {
-  console.log('Celltype clicked:', celltype)
-  // Future: trigger floating panel to show weights for this celltype
+  if (!celltype) return
+  graphUpstreamCelltype.value = graphUpstreamCelltype.value === celltype ? null : celltype
 }
 
 // Graph view: clicking a celltype node toggles its upstream expansion.
