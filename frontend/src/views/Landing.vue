@@ -9,7 +9,13 @@
       <nav class="top">
         <div class="wrap row">
           <span class="logo">
-            <span class="box">X</span>
+            <img
+              class="mark"
+              src="@/assets/logo.svg"
+              alt=""
+              width="28"
+              height="28"
+            >
             <span class="name">xener</span>
           </span>
           <span class="links">
@@ -20,7 +26,7 @@
             <a href="#how">how</a>
             <a href="#cite">cite</a>
           </span>
-          <span class="spacer"></span>
+          <span class="spacer" />
           <span class="nav-right">
             <router-link
               to="/try"
@@ -37,9 +43,14 @@
 
     <main>
       <!-- ============== HERO ============== -->
-      <section id="hero" tabindex="-1">
+      <section
+        id="hero"
+        tabindex="-1"
+      >
         <div class="wrap">
-          <div class="eyebrow">#hero &nbsp; / &nbsp; cross-species single-cell annotation &nbsp; / &nbsp; bgi-research</div>
+          <div class="eyebrow">
+            #hero &nbsp; / &nbsp; cross-species single-cell annotation &nbsp; / &nbsp; bgi-research
+          </div>
           <h1>Xener</h1>
           <p class="tag">
             Cross-species single-cell cell-type annotation, grounded in a knowledge graph.
@@ -63,18 +74,20 @@
                   class="pill done"
                   role="status"
                   aria-label="done, status indicator green"
-                ><span class="dot"></span>done</span>
+                ><span class="dot" />done</span>
               </div>
               <div
                 class="body"
                 aria-hidden="true"
               >
-                <div class="cmd"><span class="prompt">$</span>xener init</div>
+                <div class="cmd">
+                  <span class="prompt">$</span>xener init
+                </div>
                 <div class="out">
-                  <span class="k">load</span>     <span class="n">.h5ad + .fasta</span><br />
-                  <span class="k">build</span>    <span class="n">data_info.yaml</span><br />
-                  <span class="k">cluster</span>  <span class="n">leiden &middot; neighbors</span><br />
-                  <span class="k">project</span>  <span class="n">umap &middot; 2-D</span><br />
+                  <span class="k">load</span>     <span class="n">.h5ad + .fasta</span><br>
+                  <span class="k">build</span>    <span class="n">data_info.yaml</span><br>
+                  <span class="k">cluster</span>  <span class="n">leiden &middot; neighbors</span><br>
+                  <span class="k">project</span>  <span class="n">umap &middot; 2-D</span><br>
                   <span class="ok">ok</span> <span class="meta">data_info.yaml written</span>
                 </div>
               </div>
@@ -96,16 +109,18 @@
                   class="pill done"
                   role="status"
                   aria-label="done, status indicator green"
-                ><span class="dot"></span>done</span>
+                ><span class="dot" />done</span>
               </div>
               <div
                 class="body"
                 aria-hidden="true"
               >
-                <div class="cmd"><span class="prompt">$</span>xener markers</div>
+                <div class="cmd">
+                  <span class="prompt">$</span>xener markers
+                </div>
                 <div class="out">
-                  <span class="k">rank</span>   <span class="n">per cluster</span><br />
-                  <span class="k">keep</span>   <span class="n">top_n=30</span><br />
+                  <span class="k">rank</span>   <span class="n">per cluster</span><br>
+                  <span class="k">keep</span>   <span class="n">top_n=30</span><br>
                   <span class="ok">ok</span> <span class="meta">markers.csv written</span>
                 </div>
               </div>
@@ -127,16 +142,18 @@
                   class="pill run"
                   role="status"
                   aria-label="running, status indicator amber, pulsing"
-                ><span class="dot"></span>running</span>
+                ><span class="dot" />running</span>
               </div>
               <div
                 class="body"
                 aria-hidden="true"
               >
-                <div class="cmd"><span class="prompt">$</span>xener weights --homolo</div>
+                <div class="cmd">
+                  <span class="prompt">$</span>xener weights --homolo
+                </div>
                 <div class="out">
-                  <span class="k">gene</span>     <span class="n">&rarr; homologs</span><br />
-                  <span class="k">weight</span>   <span class="w">= decay_factor^0.7</span><br />
+                  <span class="k">gene</span>     <span class="n">&rarr; homologs</span><br>
+                  <span class="k">weight</span>   <span class="w">= decay_factor^0.7</span><br>
                   <span class="k">progress</span> <span class="cursor">&#9612;</span>
                 </div>
               </div>
@@ -158,16 +175,18 @@
                   class="pill queue"
                   role="status"
                   aria-label="queued, status indicator muted"
-                ><span class="dot"></span>queued</span>
+                ><span class="dot" />queued</span>
               </div>
               <div
                 class="body"
                 aria-hidden="true"
               >
-                <div class="cmd"><span class="prompt">$</span>xener annotation --mode path</div>
+                <div class="cmd">
+                  <span class="prompt">$</span>xener annotation --mode path
+                </div>
                 <div class="out">
-                  <span class="k">resolve</span>  <span class="n">cluster &rarr; celltype</span><br />
-                  <span class="k">weight</span>   <span class="n">&ge; 0.6</span><br />
+                  <span class="k">resolve</span>  <span class="n">cluster &rarr; celltype</span><br>
+                  <span class="k">weight</span>   <span class="n">&ge; 0.6</span><br>
                   <span class="k">queued</span>   <span class="n">awaiting step 3</span>
                 </div>
               </div>
@@ -264,7 +283,91 @@
                   fill-opacity="0.85"
                 >
                   <title>cluster_1, the largest cluster</title>
-                  <circle cx="180" cy="200" r="3.2" /><circle cx="195" cy="210" r="3.2" /><circle cx="210" cy="195" r="3.2" /><circle cx="170" cy="215" r="3.2" /><circle cx="225" cy="205" r="3.2" /><circle cx="240" cy="220" r="3.2" /><circle cx="155" cy="195" r="3.2" /><circle cx="200" cy="230" r="3.2" /><circle cx="215" cy="175" r="3.2" /><circle cx="185" cy="185" r="3.2" /><circle cx="230" cy="240" r="3.2" /><circle cx="165" cy="235" r="3.2" /><circle cx="250" cy="200" r="3.2" /><circle cx="190" cy="245" r="3.2" /><circle cx="175" cy="170" r="3.2" /><circle cx="220" cy="160" r="3.2" /><circle cx="205" cy="260" r="3.2" /><circle cx="265" cy="195" r="3.2" /><circle cx="150" cy="220" r="3.2" /><circle cx="195" cy="155" r="3.2" /><circle cx="240" cy="170" r="3.2" />
+                  <circle
+                    cx="180"
+                    cy="200"
+                    r="3.2"
+                  /><circle
+                    cx="195"
+                    cy="210"
+                    r="3.2"
+                  /><circle
+                    cx="210"
+                    cy="195"
+                    r="3.2"
+                  /><circle
+                    cx="170"
+                    cy="215"
+                    r="3.2"
+                  /><circle
+                    cx="225"
+                    cy="205"
+                    r="3.2"
+                  /><circle
+                    cx="240"
+                    cy="220"
+                    r="3.2"
+                  /><circle
+                    cx="155"
+                    cy="195"
+                    r="3.2"
+                  /><circle
+                    cx="200"
+                    cy="230"
+                    r="3.2"
+                  /><circle
+                    cx="215"
+                    cy="175"
+                    r="3.2"
+                  /><circle
+                    cx="185"
+                    cy="185"
+                    r="3.2"
+                  /><circle
+                    cx="230"
+                    cy="240"
+                    r="3.2"
+                  /><circle
+                    cx="165"
+                    cy="235"
+                    r="3.2"
+                  /><circle
+                    cx="250"
+                    cy="200"
+                    r="3.2"
+                  /><circle
+                    cx="190"
+                    cy="245"
+                    r="3.2"
+                  /><circle
+                    cx="175"
+                    cy="170"
+                    r="3.2"
+                  /><circle
+                    cx="220"
+                    cy="160"
+                    r="3.2"
+                  /><circle
+                    cx="205"
+                    cy="260"
+                    r="3.2"
+                  /><circle
+                    cx="265"
+                    cy="195"
+                    r="3.2"
+                  /><circle
+                    cx="150"
+                    cy="220"
+                    r="3.2"
+                  /><circle
+                    cx="195"
+                    cy="155"
+                    r="3.2"
+                  /><circle
+                    cx="240"
+                    cy="170"
+                    r="3.2"
+                  />
                 </g>
                 <!-- cluster 2  (blue) -->
                 <g
@@ -272,7 +375,67 @@
                   fill-opacity="0.85"
                 >
                   <title>cluster_2</title>
-                  <circle cx="360" cy="120" r="3.2" /><circle cx="375" cy="135" r="3.2" /><circle cx="390" cy="115" r="3.2" /><circle cx="345" cy="135" r="3.2" /><circle cx="380" cy="150" r="3.2" /><circle cx="405" cy="130" r="3.2" /><circle cx="365" cy="105" r="3.2" /><circle cx="395" cy="160" r="3.2" /><circle cx="420" cy="140" r="3.2" /><circle cx="350" cy="115" r="3.2" /><circle cx="415" cy="115" r="3.2" /><circle cx="380" cy="95" r="3.2" /><circle cx="430" cy="125" r="3.2" /><circle cx="355" cy="155" r="3.2" /><circle cx="405" cy="100" r="3.2" />
+                  <circle
+                    cx="360"
+                    cy="120"
+                    r="3.2"
+                  /><circle
+                    cx="375"
+                    cy="135"
+                    r="3.2"
+                  /><circle
+                    cx="390"
+                    cy="115"
+                    r="3.2"
+                  /><circle
+                    cx="345"
+                    cy="135"
+                    r="3.2"
+                  /><circle
+                    cx="380"
+                    cy="150"
+                    r="3.2"
+                  /><circle
+                    cx="405"
+                    cy="130"
+                    r="3.2"
+                  /><circle
+                    cx="365"
+                    cy="105"
+                    r="3.2"
+                  /><circle
+                    cx="395"
+                    cy="160"
+                    r="3.2"
+                  /><circle
+                    cx="420"
+                    cy="140"
+                    r="3.2"
+                  /><circle
+                    cx="350"
+                    cy="115"
+                    r="3.2"
+                  /><circle
+                    cx="415"
+                    cy="115"
+                    r="3.2"
+                  /><circle
+                    cx="380"
+                    cy="95"
+                    r="3.2"
+                  /><circle
+                    cx="430"
+                    cy="125"
+                    r="3.2"
+                  /><circle
+                    cx="355"
+                    cy="155"
+                    r="3.2"
+                  /><circle
+                    cx="405"
+                    cy="100"
+                    r="3.2"
+                  />
                 </g>
                 <!-- cluster 3  (teal-green) -->
                 <g
@@ -280,7 +443,47 @@
                   fill-opacity="0.9"
                 >
                   <title>cluster_3</title>
-                  <circle cx="90" cy="80" r="3.2" /><circle cx="110" cy="70" r="3.2" /><circle cx="125" cy="90" r="3.2" /><circle cx="100" cy="100" r="3.2" /><circle cx="135" cy="75" r="3.2" /><circle cx="115" cy="115" r="3.2" /><circle cx="145" cy="95" r="3.2" /><circle cx="80" cy="95" r="3.2" /><circle cx="130" cy="115" r="3.2" /><circle cx="155" cy="80" r="3.2" />
+                  <circle
+                    cx="90"
+                    cy="80"
+                    r="3.2"
+                  /><circle
+                    cx="110"
+                    cy="70"
+                    r="3.2"
+                  /><circle
+                    cx="125"
+                    cy="90"
+                    r="3.2"
+                  /><circle
+                    cx="100"
+                    cy="100"
+                    r="3.2"
+                  /><circle
+                    cx="135"
+                    cy="75"
+                    r="3.2"
+                  /><circle
+                    cx="115"
+                    cy="115"
+                    r="3.2"
+                  /><circle
+                    cx="145"
+                    cy="95"
+                    r="3.2"
+                  /><circle
+                    cx="80"
+                    cy="95"
+                    r="3.2"
+                  /><circle
+                    cx="130"
+                    cy="115"
+                    r="3.2"
+                  /><circle
+                    cx="155"
+                    cy="80"
+                    r="3.2"
+                  />
                 </g>
                 <!-- cluster 4  (orange) -->
                 <g
@@ -288,7 +491,63 @@
                   fill-opacity="0.9"
                 >
                   <title>cluster_4</title>
-                  <circle cx="500" cy="250" r="3.2" /><circle cx="515" cy="265" r="3.2" /><circle cx="530" cy="245" r="3.2" /><circle cx="485" cy="265" r="3.2" /><circle cx="520" cy="280" r="3.2" /><circle cx="545" cy="260" r="3.2" /><circle cx="510" cy="295" r="3.2" /><circle cx="535" cy="290" r="3.2" /><circle cx="495" cy="295" r="3.2" /><circle cx="525" cy="310" r="3.2" /><circle cx="555" cy="280" r="3.2" /><circle cx="475" cy="280" r="3.2" /><circle cx="500" cy="320" r="3.2" /><circle cx="545" cy="310" r="3.2" />
+                  <circle
+                    cx="500"
+                    cy="250"
+                    r="3.2"
+                  /><circle
+                    cx="515"
+                    cy="265"
+                    r="3.2"
+                  /><circle
+                    cx="530"
+                    cy="245"
+                    r="3.2"
+                  /><circle
+                    cx="485"
+                    cy="265"
+                    r="3.2"
+                  /><circle
+                    cx="520"
+                    cy="280"
+                    r="3.2"
+                  /><circle
+                    cx="545"
+                    cy="260"
+                    r="3.2"
+                  /><circle
+                    cx="510"
+                    cy="295"
+                    r="3.2"
+                  /><circle
+                    cx="535"
+                    cy="290"
+                    r="3.2"
+                  /><circle
+                    cx="495"
+                    cy="295"
+                    r="3.2"
+                  /><circle
+                    cx="525"
+                    cy="310"
+                    r="3.2"
+                  /><circle
+                    cx="555"
+                    cy="280"
+                    r="3.2"
+                  /><circle
+                    cx="475"
+                    cy="280"
+                    r="3.2"
+                  /><circle
+                    cx="500"
+                    cy="320"
+                    r="3.2"
+                  /><circle
+                    cx="545"
+                    cy="310"
+                    r="3.2"
+                  />
                 </g>
                 <!-- cluster 5  (ochre) -->
                 <g
@@ -296,7 +555,51 @@
                   fill-opacity="0.9"
                 >
                   <title>cluster_5</title>
-                  <circle cx="320" cy="320" r="3.2" /><circle cx="335" cy="335" r="3.2" /><circle cx="350" cy="315" r="3.2" /><circle cx="305" cy="335" r="3.2" /><circle cx="340" cy="350" r="3.2" /><circle cx="365" cy="325" r="3.2" /><circle cx="315" cy="360" r="3.2" /><circle cx="355" cy="365" r="3.2" /><circle cx="380" cy="340" r="3.2" /><circle cx="295" cy="320" r="3.2" /><circle cx="335" cy="375" r="3.2" />
+                  <circle
+                    cx="320"
+                    cy="320"
+                    r="3.2"
+                  /><circle
+                    cx="335"
+                    cy="335"
+                    r="3.2"
+                  /><circle
+                    cx="350"
+                    cy="315"
+                    r="3.2"
+                  /><circle
+                    cx="305"
+                    cy="335"
+                    r="3.2"
+                  /><circle
+                    cx="340"
+                    cy="350"
+                    r="3.2"
+                  /><circle
+                    cx="365"
+                    cy="325"
+                    r="3.2"
+                  /><circle
+                    cx="315"
+                    cy="360"
+                    r="3.2"
+                  /><circle
+                    cx="355"
+                    cy="365"
+                    r="3.2"
+                  /><circle
+                    cx="380"
+                    cy="340"
+                    r="3.2"
+                  /><circle
+                    cx="295"
+                    cy="320"
+                    r="3.2"
+                  /><circle
+                    cx="335"
+                    cy="375"
+                    r="3.2"
+                  />
                 </g>
                 <!-- cluster 6  (dark teal) -->
                 <g
@@ -304,7 +607,43 @@
                   fill-opacity="0.95"
                 >
                   <title>cluster_6</title>
-                  <circle cx="450" cy="60" r="3.2" /><circle cx="465" cy="75" r="3.2" /><circle cx="480" cy="55" r="3.2" /><circle cx="435" cy="75" r="3.2" /><circle cx="470" cy="90" r="3.2" /><circle cx="495" cy="70" r="3.2" /><circle cx="455" cy="45" r="3.2" /><circle cx="490" cy="95" r="3.2" /><circle cx="510" cy="80" r="3.2" />
+                  <circle
+                    cx="450"
+                    cy="60"
+                    r="3.2"
+                  /><circle
+                    cx="465"
+                    cy="75"
+                    r="3.2"
+                  /><circle
+                    cx="480"
+                    cy="55"
+                    r="3.2"
+                  /><circle
+                    cx="435"
+                    cy="75"
+                    r="3.2"
+                  /><circle
+                    cx="470"
+                    cy="90"
+                    r="3.2"
+                  /><circle
+                    cx="495"
+                    cy="70"
+                    r="3.2"
+                  /><circle
+                    cx="455"
+                    cy="45"
+                    r="3.2"
+                  /><circle
+                    cx="490"
+                    cy="95"
+                    r="3.2"
+                  /><circle
+                    cx="510"
+                    cy="80"
+                    r="3.2"
+                  />
                 </g>
                 <!-- low-confidence dots: var(--text-mute) at 0.5 opacity, never a palette color -->
                 <g
@@ -312,9 +651,41 @@
                   fill-opacity="0.5"
                 >
                   <title>low-confidence dots, not assigned to a cluster</title>
-                  <circle cx="280" cy="80" r="2.6" /><circle cx="295" cy="60" r="2.6" /><circle cx="265" cy="65" r="2.6" /><circle cx="310" cy="75" r="2.6" />
-                  <circle cx="420" cy="320" r="2.6" /><circle cx="435" cy="340" r="2.6" />
-                  <circle cx="60" cy="350" r="2.6" /><circle cx="80" cy="365" r="2.6" />
+                  <circle
+                    cx="280"
+                    cy="80"
+                    r="2.6"
+                  /><circle
+                    cx="295"
+                    cy="60"
+                    r="2.6"
+                  /><circle
+                    cx="265"
+                    cy="65"
+                    r="2.6"
+                  /><circle
+                    cx="310"
+                    cy="75"
+                    r="2.6"
+                  />
+                  <circle
+                    cx="420"
+                    cy="320"
+                    r="2.6"
+                  /><circle
+                    cx="435"
+                    cy="340"
+                    r="2.6"
+                  />
+                  <circle
+                    cx="60"
+                    cy="350"
+                    r="2.6"
+                  /><circle
+                    cx="80"
+                    cy="365"
+                    r="2.6"
+                  />
                 </g>
 
                 <!-- 6 ellipses for cluster centers (annotation rings) -->
@@ -324,12 +695,42 @@
                   stroke-opacity="0.18"
                   stroke-dasharray="3 3"
                 >
-                  <ellipse cx="200" cy="200" rx="60" ry="55" />
-                  <ellipse cx="385" cy="125" rx="50" ry="40" />
-                  <ellipse cx="115" cy="92" rx="45" ry="30" />
-                  <ellipse cx="515" cy="285" rx="45" ry="40" />
-                  <ellipse cx="335" cy="340" rx="50" ry="35" />
-                  <ellipse cx="475" cy="72" rx="40" ry="30" />
+                  <ellipse
+                    cx="200"
+                    cy="200"
+                    rx="60"
+                    ry="55"
+                  />
+                  <ellipse
+                    cx="385"
+                    cy="125"
+                    rx="50"
+                    ry="40"
+                  />
+                  <ellipse
+                    cx="115"
+                    cy="92"
+                    rx="45"
+                    ry="30"
+                  />
+                  <ellipse
+                    cx="515"
+                    cy="285"
+                    rx="45"
+                    ry="40"
+                  />
+                  <ellipse
+                    cx="335"
+                    cy="340"
+                    rx="50"
+                    ry="35"
+                  />
+                  <ellipse
+                    cx="475"
+                    cy="72"
+                    rx="40"
+                    ry="30"
+                  />
                 </g>
               </svg>
             </div>
@@ -338,39 +739,63 @@
               <div class="legend">
                 <h3>cluster &rarr; label</h3>
                 <ul>
-                  <li><span class="sw"><i
-                    class="cluster-1"
-                    style="background:#E63946"
-                  ></i><span class="ct">cluster_1</span></span></li>
-                  <li><span class="sw"><i
-                    class="cluster-2"
-                    style="background:#457B9D"
-                  ></i><span class="ct">cluster_2</span></span></li>
-                  <li><span class="sw"><i
-                    class="cluster-3"
-                    style="background:#2A9D8F"
-                  ></i><span class="ct">cluster_3</span></span></li>
-                  <li><span class="sw"><i
-                    class="cluster-4"
-                    style="background:#F4A261"
-                  ></i><span class="ct">cluster_4</span></span></li>
-                  <li><span class="sw"><i
-                    class="cluster-5"
-                    style="background:#D4A437"
-                  ></i><span class="ct">cluster_5</span></span></li>
-                  <li><span class="sw"><i
-                    class="cluster-6"
-                    style="background:#264653"
-                  ></i><span class="ct">cluster_6</span></span></li>
+                  <li>
+                    <span class="sw"><i
+                      class="cluster-1"
+                      style="background:#E63946"
+                    /><span class="ct">cluster_1</span></span>
+                  </li>
+                  <li>
+                    <span class="sw"><i
+                      class="cluster-2"
+                      style="background:#457B9D"
+                    /><span class="ct">cluster_2</span></span>
+                  </li>
+                  <li>
+                    <span class="sw"><i
+                      class="cluster-3"
+                      style="background:#2A9D8F"
+                    /><span class="ct">cluster_3</span></span>
+                  </li>
+                  <li>
+                    <span class="sw"><i
+                      class="cluster-4"
+                      style="background:#F4A261"
+                    /><span class="ct">cluster_4</span></span>
+                  </li>
+                  <li>
+                    <span class="sw"><i
+                      class="cluster-5"
+                      style="background:#D4A437"
+                    /><span class="ct">cluster_5</span></span>
+                  </li>
+                  <li>
+                    <span class="sw"><i
+                      class="cluster-6"
+                      style="background:#264653"
+                    /><span class="ct">cluster_6</span></span>
+                  </li>
                 </ul>
               </div>
               <div class="csv-preview">
-                <div class="head">xener_result.csv &middot; head 4 rows (schematic)</div>
-                <div class="row"><span class="c0">UMAP_1,UMAP_2,seurat_clusters,xener</span></div>
-                <div class="row"><span class="c1">&ndash;,</span><span class="c0"> &ndash;,</span><span class="c0"> &ndash;,</span><span class="c3"> &lt;label&gt;</span></div>
-                <div class="row"><span class="c1">&ndash;,</span><span class="c0"> &ndash;,</span><span class="c0"> &ndash;,</span><span class="c3"> &lt;label&gt;</span></div>
-                <div class="row"><span class="c1">&ndash;,</span><span class="c0"> &ndash;,</span><span class="c0"> &ndash;,</span><span class="c3"> &lt;label&gt;</span></div>
-                <div class="row"><span class="c1">&ndash;,</span><span class="c0"> &ndash;,</span><span class="c0"> &ndash;,</span><span class="c3"> &lt;label&gt;</span></div>
+                <div class="head">
+                  xener_result.csv &middot; head 4 rows (schematic)
+                </div>
+                <div class="row">
+                  <span class="c0">UMAP_1,UMAP_2,seurat_clusters,xener</span>
+                </div>
+                <div class="row">
+                  <span class="c1">&ndash;,</span><span class="c0"> &ndash;,</span><span class="c0"> &ndash;,</span><span class="c3"> &lt;label&gt;</span>
+                </div>
+                <div class="row">
+                  <span class="c1">&ndash;,</span><span class="c0"> &ndash;,</span><span class="c0"> &ndash;,</span><span class="c3"> &lt;label&gt;</span>
+                </div>
+                <div class="row">
+                  <span class="c1">&ndash;,</span><span class="c0"> &ndash;,</span><span class="c0"> &ndash;,</span><span class="c3"> &lt;label&gt;</span>
+                </div>
+                <div class="row">
+                  <span class="c1">&ndash;,</span><span class="c0"> &ndash;,</span><span class="c0"> &ndash;,</span><span class="c3"> &lt;label&gt;</span>
+                </div>
               </div>
             </div>
           </div>
@@ -497,12 +922,30 @@
                   font-size="10"
                   fill="var(--text-mute)"
                 >
-                  <text x="120" y="78">w 0.X</text>
-                  <text x="120" y="158">w 0.X</text>
-                  <text x="120" y="238">w 0.X</text>
-                  <text x="320" y="118">homolo 0.X</text>
-                  <text x="320" y="172">homolo 0.X</text>
-                  <text x="320" y="240">homolo 0.X</text>
+                  <text
+                    x="120"
+                    y="78"
+                  >w 0.X</text>
+                  <text
+                    x="120"
+                    y="158"
+                  >w 0.X</text>
+                  <text
+                    x="120"
+                    y="238"
+                  >w 0.X</text>
+                  <text
+                    x="320"
+                    y="118"
+                  >homolo 0.X</text>
+                  <text
+                    x="320"
+                    y="172"
+                  >homolo 0.X</text>
+                  <text
+                    x="320"
+                    y="240"
+                  >homolo 0.X</text>
                 </g>
 
                 <!-- node: species root -->
@@ -669,7 +1112,10 @@
                     fill="none"
                     stroke="var(--accent)"
                   />
-                  <text x="46" y="329">species</text>
+                  <text
+                    x="46"
+                    y="329"
+                  >species</text>
                   <circle
                     cx="120"
                     cy="325"
@@ -677,7 +1123,10 @@
                     fill="none"
                     stroke="var(--accent-2)"
                   />
-                  <text x="132" y="329">gene</text>
+                  <text
+                    x="132"
+                    y="329"
+                  >gene</text>
                   <rect
                     x="180"
                     y="320"
@@ -687,7 +1136,10 @@
                     stroke="var(--warn)"
                     stroke-dasharray="2 2"
                   />
-                  <text x="196" y="329">homolo</text>
+                  <text
+                    x="196"
+                    y="329"
+                  >homolo</text>
                   <rect
                     x="250"
                     y="320"
@@ -696,7 +1148,10 @@
                     fill="none"
                     stroke="var(--accent)"
                   />
-                  <text x="266" y="329">celltype</text>
+                  <text
+                    x="266"
+                    y="329"
+                  >celltype</text>
                 </g>
               </svg>
             </div>
@@ -742,7 +1197,9 @@
                 <li><span class="name">organ</span><span class="badge">free text</span></li>
                 <li><span class="name">max upload</span><span class="badge">&le; 1 GB</span></li>
               </ul>
-              <p class="desc">A drop of single-cell counts and the matching sequences. Nothing else.</p>
+              <p class="desc">
+                A drop of single-cell counts and the matching sequences. Nothing else.
+              </p>
             </div>
 
             <div class="box-col">
@@ -754,7 +1211,9 @@
                 <li><span class="name">annotation</span><span class="badge">cluster &rarr; celltype</span></li>
                 <li><span class="name">refine</span><span class="badge">per-cluster deepening</span></li>
               </ul>
-              <p class="desc">Each step is checkpointed to <code>data_info.yaml</code>, so a rerun picks up where it stopped.</p>
+              <p class="desc">
+                Each step is checkpointed to <code>data_info.yaml</code>, so a rerun picks up where it stopped.
+              </p>
             </div>
 
             <div class="box-col">
@@ -766,7 +1225,9 @@
                 <li><span class="name">refine_output/*.zip</span><span class="badge">per-cluster</span></li>
                 <li><span class="name">xener.log</span><span class="badge">text</span></li>
               </ul>
-              <p class="desc">Every <code>.zip</code> wraps a single <code>.csv</code>. The XML keeps the reasoning trail.</p>
+              <p class="desc">
+                Every <code>.zip</code> wraps a single <code>.csv</code>. The XML keeps the reasoning trail.
+              </p>
             </div>
           </div>
         </div>
@@ -824,12 +1285,18 @@
           </div>
           <div class="cite">
             <div class="bib">
-              <div class="t">[author names withheld &mdash; paper under review]</div>
+              <div class="t">
+                [author names withheld &mdash; paper under review]
+              </div>
               <div style="margin-top:6px">
                 <em>Xener: cross-species single-cell annotation through knowledge-graph propagation of marker orthologs.</em>
               </div>
-              <div style="margin-top:10px; color:var(--text-mute)">BGI Research Group &middot; preprint forthcoming &middot; 2026</div>
-              <div style="margin-top:6px; color:var(--text-mute)">Subjects: cross-species single-cell annotation, plant model species, knowledge-graph propagation.</div>
+              <div style="margin-top:10px; color:var(--text-mute)">
+                BGI Research Group &middot; preprint forthcoming &middot; 2026
+              </div>
+              <div style="margin-top:6px; color:var(--text-mute)">
+                Subjects: cross-species single-cell annotation, plant model species, knowledge-graph propagation.
+              </div>
             </div>
             <div class="links">
               <a
@@ -885,6 +1352,12 @@
     </footer>
   </div>
 </template>
+
+<script>
+// 页面级路由 view 命名为多词，满足 vue/multi-word-component-names。
+// 该组件仅由 router 按 name 加载，不会作为 <Landing /> 标签出现。
+export default { name: 'LandingPage' }
+</script>
 
 <script setup>
 function scrollToTop() {
@@ -1034,16 +1507,10 @@ function scrollToTop() {
   font-size: 13px;
   color: var(--text);
 }
-.landing-page .logo .box {
+.landing-page .logo .mark {
   width: 28px;
   height: 28px;
-  border: 1px solid var(--border-strong);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--text-dim);
-  font-size: 13px;
-  line-height: 1;
+  display: block;
 }
 .landing-page .logo .name {
   letter-spacing: 0.02em;

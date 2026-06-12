@@ -77,11 +77,8 @@
           v-if="task.status === 'finished'"
           class="download-buttons"
         >
-          <el-button @click="downloadFile('xener_result.zip')">
-            下载 xener_result.zip
-          </el-button>
-          <el-button @click="downloadFile('celltype_weight.zip')">
-            下载 celltype_weight.zip
+          <el-button @click="downloadFile('xener-result')">
+            下载 xener_result
           </el-button>
         </div>
       </div>
@@ -150,7 +147,7 @@ function downloadFile(filename) {
   if (!props.task) return
   const taskId = props.task.task_id || props.task.label
   if (!taskId) return
-  const url = `/api/tasks/${taskId}/result/download/${filename}`
+  const url = `/api/tasks/${taskId}/download/${filename}`
   window.open(url, '_blank')
 }
 

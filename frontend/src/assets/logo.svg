@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-labelledby="title desc">
+  <title id="title">Xener</title>
+  <desc id="desc">Cross-species gene handoff: a plum hexagon (plant cell, with offset cream nucleus) at top-left and a coral pentagon (nucleotide, with offset plum base near the 1'-carbon) at bottom-right, joined by a thick plum line and a thin coral line meeting at a coral resolve bead at the crossing. Inner detail is offset and substantive so the shapes read as cells and nucleotides, not as hollow nuts.</desc>
+
+  <!--
+    Xener visual identity · primary mark · light background.
+    Tokens:  plum #2D1B3D · coral #FF6B6B · cream #FAF3EC · paper #FBF8F4
+    Element count: 8.
+    Inner detail: the hex carries a substantive, off-centre cream nucleus
+    (the hex's biological reading); the pent carries a smaller element
+    near its top vertex (a base attached to the 1'-carbon of the pentose).
+    Both are offset from geometric centre so they do not read as bolt-holes.
+  -->
+
+  <g id="xener-mark">
+    <!-- Hexagon (plant cell) at TL — pointy-top, r=24, solid plum -->
+    <polygon points="40,16 60.78,28 60.78,52 40,64 19.22,52 19.22,28" fill="#2D1B3D"/>
+    <!-- Plant-cell nucleus: substantive, offset toward the X centre (lower-right of hex interior) -->
+    <circle cx="44" cy="44" r="10" fill="#FAF3EC"/>
+
+    <!-- Pentagon (nucleotide / pentose ring) at BR — pointy-top, r=24, solid coral -->
+    <polygon points="160,136 182.83,152.58 174.11,179.42 145.89,179.42 137.17,152.58" fill="#FF6B6B"/>
+    <!-- Nitrogenous base: small element at the pentagon's geometric centre -->
+    <circle cx="160" cy="160" r="6" fill="#2D1B3D"/>
+
+    <!-- Thick arm: model-species marker gene (strong evidence) — hex → pent -->
+    <line x1="60" y1="60" x2="140" y2="140" stroke="#2D1B3D" stroke-width="9" stroke-linecap="round"/>
+
+    <!-- Thin arm: query-side matched marker (secondary evidence) — secondary diagonal -->
+    <line x1="140" y1="60" x2="60" y2="140" stroke="#FF6B6B" stroke-width="3" stroke-linecap="round"/>
+
+    <!-- Center resolve: paper-punch with coral core — the cell-type annotation output -->
+    <circle cx="100" cy="100" r="11" fill="#FBF8F4"/>
+    <circle cx="100" cy="100" r="5" fill="#FF6B6B"/>
+  </g>
+</svg>
+
+

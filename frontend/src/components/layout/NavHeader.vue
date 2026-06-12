@@ -11,6 +11,14 @@
         >
           ← 返回
         </el-button>
+        <span class="brand-mark">
+          <img
+            src="@/assets/logo.svg"
+            alt="Xener"
+            width="24"
+            height="24"
+          >
+        </span>
         <h1>Xenologous Evidence-based Network Resolver</h1>
       </div>
       <div class="user-area">
@@ -63,6 +71,21 @@ function goBack() {
   display: flex;
   align-items: center;
   gap: 12px;
+}
+
+.brand-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  background: #fff;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+
+.brand-mark img {
+  display: block;
 }
 
 .back-btn {
