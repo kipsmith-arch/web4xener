@@ -467,3 +467,9 @@ Epic 10（配置集中化）后将路径解析从环境变量 `USER_DATA_PATH` �
 - **SPA history-mode server fallback** — Vue Router uses `createWebHistory()`. Hard-refreshing `/try`, `/result/:id`, `/admin` requires the web server to serve `index.html` for unknown paths. Confirm `nginx.conf` (repo root, untracked) has `try_files $uri $uri/ /index.html;`. Outside the landing diff; deployment infra.
 - **Spine doc drift (light-only)** — `DESIGN.md` (`default_mode: dark`) and `EXPERIENCE.md` (C-08 mode toggle) under `ux-designs/ux-web4xener-2026-06-08-landing/` still describe the dark theme + toggle that the approved spec removed (Kip's instruction). Code follows the spec; update the spine docs for consistency when convenient.
 - **Landing anchor smooth-scroll** — `Landing.vue` sets `scroll-behavior: smooth` on `.landing-page`, but the scroll container for in-page `#anchor` jumps is the document root, so nav-anchor jumps are instant rather than smooth. Functionally reduced-motion-safe; cosmetic polish only.
+
+## Deferred goal from: multi-goal split (2026-06-12)
+
+用户在一条 `/bmad-quick-dev` 指令里提了两个独立目标,确认拆分、先做"首页页眉/页脚样式打磨"(见 spec-landing-header-footer-polish),以下为后续独立 spec:
+
+- **全站中文 → 英文 (i18n)** — `Landing.vue` 本身已全英文;中文 UI 文案集中在其余 ~20 个组件(`NavHeader` 返回/登出/登录、`LoginModal`、`TaskForm`、`TaskDetail`、`FloatingPanel`、`ResultPage`、`EvidenceTable`、`AdminPage`、`LeftSidebar` 等),`Grep [一-鿿]` 共 323 处跨 23 文件(含**代码注释 + 用户可见文案混杂**)。**规划前必须先定的产品决策:**(1) 范围 = 仅用户可见 UI 文案,还是连代码注释一起译?(2) 是否引入 vue-i18n 框架(支持未来多语言切换)还是直接硬编码英文?(3) 是否需保留中文作为可切换语言?(4) 后端错误文案(如 `'任务数量已达上限'`,前端有 `detail?.includes('任务数量已达上限')` 字符串匹配依赖,见本文件 story 12.11 defer)是否同步改英文 —— 涉及前后端协同。大爆炸半径,建议独立 epic/story 处理。

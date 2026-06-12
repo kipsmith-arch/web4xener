@@ -6,7 +6,10 @@
     >Skip to main content</a>
 
     <header role="banner">
-      <nav class="top">
+      <nav
+        class="top"
+        aria-label="Primary"
+      >
         <div class="wrap row">
           <span class="logo">
             <img
@@ -34,7 +37,10 @@
               data-testid="nav-try"
               aria-label="Try — open the lab dashboard and start a task"
             >
-              Try
+              Try <span
+                class="arrow"
+                aria-hidden="true"
+              >&rarr;</span>
             </router-link>
           </span>
         </div>
@@ -1330,15 +1336,29 @@
     </main>
 
     <footer role="contentinfo">
-      <div class="wrap row">
-        <div>
-          xener &middot; bgi-research
-          <span class="dot">&middot;</span>
-          /landing is for visitors
-          <span class="dot">&middot;</span>
-          built 2026-06-08
-        </div>
-        <div>
+      <div class="wrap">
+        <div class="foot-main">
+          <span class="foot-brand">
+            <img
+              class="mark"
+              src="@/assets/logo.svg"
+              alt=""
+              width="22"
+              height="22"
+            >
+            <span class="name">xener</span>
+          </span>
+          <nav
+            class="foot-links"
+            aria-label="Footer"
+          >
+            <a href="#hero">hero</a>
+            <a href="#schematic">schematic</a>
+            <a href="#graph">graph</a>
+            <a href="#box">box</a>
+            <a href="#how">how</a>
+            <a href="#cite">cite</a>
+          </nav>
           <button
             class="top-btn"
             type="button"
@@ -1347,6 +1367,14 @@
           >
             &uarr; top
           </button>
+        </div>
+        <div class="foot-meta">
+          <div class="copyright">
+            &copy; 2026 BGI Research Group. All rights reserved.
+          </div>
+          <div class="build">
+            xener &middot; cross-species single-cell annotation &middot; built 2026-06-08
+          </div>
         </div>
       </div>
     </footer>
@@ -1395,7 +1423,7 @@ function scrollToTop() {
   min-height: 100vh;
   scroll-behavior: smooth;
   /* nav is fixed; pad the page so the hero isn't hidden under it (D-L14) */
-  padding-top: 56px;
+  padding-top: 60px;
 }
 
 .landing-page * {
@@ -1497,14 +1525,14 @@ function scrollToTop() {
   display: flex;
   align-items: center;
   gap: 24px;
-  height: 56px;
+  height: 60px;
 }
 .landing-page .logo {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 11px;
   font-family: var(--mono);
-  font-size: 13px;
+  font-size: 15px;
   color: var(--text);
 }
 .landing-page .logo .mark {
@@ -1513,13 +1541,15 @@ function scrollToTop() {
   display: block;
 }
 .landing-page .logo .name {
+  font-size: 15.5px;
+  font-weight: 600;
   letter-spacing: 0.02em;
 }
 .landing-page nav .links {
   display: flex;
-  gap: 18px;
+  gap: 22px;
   font-family: var(--mono);
-  font-size: 12.5px;
+  font-size: 13.5px;
 }
 .landing-page nav .links a {
   color: var(--accent-2);
@@ -1536,14 +1566,32 @@ function scrollToTop() {
   align-items: center;
   gap: 16px;
   font-family: var(--mono);
-  font-size: 12.5px;
+  font-size: 13.5px;
 }
 .landing-page .nav-right a.try-link {
-  color: var(--accent-2);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 18px;
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 3px;
+  color: #fff;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  transition: background-color 160ms, border-color 160ms;
 }
 .landing-page .nav-right a.try-link:hover {
-  color: var(--text);
+  background: color-mix(in srgb, var(--accent) 85%, #000);
+  border-color: color-mix(in srgb, var(--accent) 85%, #000);
+  color: #fff;
   text-decoration: none;
+}
+.landing-page .nav-right a.try-link .arrow {
+  transition: transform 160ms;
+}
+.landing-page .nav-right a.try-link:hover .arrow {
+  transform: translateX(2px);
 }
 
 /* ---------- HERO ---------- */
@@ -2053,21 +2101,45 @@ function scrollToTop() {
 /* ---------- FOOTER ---------- */
 .landing-page footer {
   border-top: 1px solid var(--border);
-  padding: 28px 0 36px;
+  background: var(--bg-elev);
+  padding: 36px 0 40px;
   color: var(--text-mute);
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: 13px;
 }
-.landing-page footer .row {
+.landing-page footer .foot-main {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  gap: 16px;
+  gap: 24px;
   flex-wrap: wrap;
 }
-.landing-page footer .dot {
-  color: var(--text-mute);
-  margin: 0 8px;
+.landing-page footer .foot-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text);
+}
+.landing-page footer .foot-brand .mark {
+  width: 22px;
+  height: 22px;
+  display: block;
+}
+.landing-page footer .foot-brand .name {
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.landing-page footer .foot-links {
+  display: flex;
+  gap: 20px;
+  font-size: 13px;
+}
+.landing-page footer .foot-links a {
+  color: var(--accent-2);
+}
+.landing-page footer .foot-links a:hover {
+  color: var(--text);
+  text-decoration: none;
 }
 .landing-page footer .top-btn {
   appearance: none;
@@ -2077,10 +2149,27 @@ function scrollToTop() {
   font: inherit;
   cursor: pointer;
   padding: 4px 0;
+  margin-left: auto;
 }
 .landing-page footer .top-btn:hover {
   color: var(--text);
   text-decoration: underline;
+}
+.landing-page footer .foot-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+.landing-page footer .foot-meta .copyright {
+  color: var(--text-dim);
+}
+.landing-page footer .foot-meta .build {
+  color: var(--text-mute);
 }
 
 /* ---------- RESPONSIVE (down to 1024) ---------- */
