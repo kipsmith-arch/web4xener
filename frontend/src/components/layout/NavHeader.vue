@@ -21,7 +21,6 @@
         </span>
         <h1>Xenologous Evidence-based Network Resolver</h1>
       </div>
-      <LanguageSwitcher />
       <div class="user-area">
         <template v-if="isLoggedIn">
           <span
@@ -54,7 +53,12 @@
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuth } from '@/composables/useAuth'
-import LanguageSwitcher from '@/components/common/LanguageSwitcher.vue'
+
+// LanguageSwitcher is intentionally NOT rendered here. The product
+// decision is to ship an English-only UI; the i18n infrastructure
+// (LanguageSwitcher.vue, useLocale, en-US/zh-CN catalogs) remains in
+// place so the locale can be flipped via `localStorage.setItem('locale',
+// 'zh-CN')` + reload, but there is no in-UI affordance to do so.
 
 const emit = defineEmits(['login-click', 'logout'])
 const route = useRoute()
