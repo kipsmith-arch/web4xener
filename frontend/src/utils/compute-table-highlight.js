@@ -4,10 +4,10 @@
  * 让 Table 视图与 graph 视图共享同一套交互语义（spec-evidence-table-interaction）：
  *   - graphUpstream (State2): 高亮某 celltype 及其上游 gene/homolo 扇形
  *   - highlightPath  (State3): 仅高亮单条 gene→homolo→celltype 路径
- *   - selectedGene  (表特有): 高亮某 gene 的下游 gene→homolo→celltype 扇形
+ *   - selectedNode  (表特有): gene → 下游扇形；homolo → 两头邻域（上游 gene + 下游 celltype）
  *
- * 优先级 selectedGene > highlightPath > graphUpstream > 无。三者实际互斥
- * （EvidenceTable 在共享态变化时清空 selectedGene），优先级仅为防御。
+ * 优先级 selectedNode > highlightPath > graphUpstream > 无。三者实际互斥
+ * （EvidenceTable 在共享态变化时清空 selectedNode），优先级仅为防御。
  *
  * 数据来源 parseGeneGraphXml 的输出：
  *   { nodes: [{ id, type, label }], edges: [{ source, target }] }
@@ -37,7 +37,7 @@ function indexById(nodes) {
 }
 
 /**
- * 某 gene 的下游扇形：gene → homolo → celltype（表特有 selectedGene 高亮）。
+ * 某 gene 的下游扇形：gene → homolo → celltype（表特有 selectedNode=gene 高亮）。
  * @param {{nodes:Array, edges:Array}} graph
  * @param {string} geneLabel
  */
@@ -70,6 +70,46 @@ function fanFromGene(graph, geneLabel) {
     if (homoloIds.has(e.source) && tgt && tgt.type === 'celltype') {
       hl.nodes.add(e.target)
       hl.links.add(linkKey(e.source, e.target))
+    }
+  }
+
+  return hl
+}
+
+/**
+ * 某 homolo 的完整邻域：上游 gene + 下游 celltype（表特有 homolo 点击高亮，两头都亮）。
+ * 镜像 fanFromGene/fanToCelltype 的 type 门控结构。
+ * @param {{nodes:Array, edges:Array}} graph
+ * @param {string} homoloLabel
+ */
+function fanFromHomolo(graph, homoloLabel) {
+  const { nodes, edges } = graph
+  const byId = indexById(nodes)
+  const hl = emptyHighlight()
+
+  // homolo 节点（type 门控）
+  const homoloIds = new Set(
+    nodes.filter(n => n.type === 'homolo' && n.label === homoloLabel).map(n => n.id)
+  )
+  if (homoloIds.size === 0) return hl
+  homoloIds.forEach(id => hl.nodes.add(id))
+
+  for (const e of edges) {
+    // gene → homolo（上游）
+    if (homoloIds.has(e.target)) {
+      const src = byId.get(e.source)
+      if (src && src.type === 'gene') {
+        hl.nodes.add(e.source)
+        hl.links.add(linkKey(e.source, e.target))
+      }
+    }
+    // homolo → celltype（下游）
+    if (homoloIds.has(e.source)) {
+      const tgt = byId.get(e.target)
+      if (tgt && tgt.type === 'celltype') {
+        hl.nodes.add(e.target)
+        hl.links.add(linkKey(e.source, e.target))
+      }
     }
   }
 
@@ -153,14 +193,18 @@ function singlePath(graph, { gene, homolo, celltype }) {
 /**
  * 主入口：按优先级算出 Table 视图应高亮的节点/边集合。
  * @param {{nodes:Array, edges:Array}} graph  parseGeneGraphXml 的输出
- * @param {{selectedGene?:string, highlightPath?:object, graphUpstream?:string}} state
+ * @param {{selectedNode?:{type:string,label:string}, highlightPath?:object, graphUpstream?:string}} state
  * @returns {{nodes:Set<string>, links:Set<string>}}
  */
 export function computeTableHighlight(graph, state = {}) {
   if (!graph || !Array.isArray(graph.nodes) || !Array.isArray(graph.edges)) return emptyHighlight()
-  const { selectedGene, highlightPath, graphUpstream } = state
+  const { selectedNode, highlightPath, graphUpstream } = state
 
-  if (selectedGene) return fanFromGene(graph, selectedGene)
+  // 表本地选中（最高优先级）：gene → 下游扇形；homolo → 两头邻域。
+  if (selectedNode && selectedNode.label) {
+    if (selectedNode.type === 'gene') return fanFromGene(graph, selectedNode.label)
+    if (selectedNode.type === 'homolo') return fanFromHomolo(graph, selectedNode.label)
+  }
 
   const hp = highlightPath
   if (hp && hp.gene && hp.homolo && hp.celltype) return singlePath(graph, hp)
@@ -171,7 +215,108 @@ export function computeTableHighlight(graph, state = {}) {
 }
 
 /**
- * 表特有的 gene 点击 toggle：同 → 取消，异 → 切换，falsy → 保持。
- * 镜像 #2/#3 的 toggle 语义（celltype/path），但作用于本地 selectedGene。
+ * 表特有的 gene/homolo 点击 toggle：点同一节点 → 取消(null)，点别的 → 切换，
+ * falsy → 保持。本地选中 = {type, label}。
  */
-export const nextSelectedGene = (cur, label) => (label && cur === label ? null : label || cur)
+export const nextSelectedNode = (cur, type, label) => {
+  if (!label) return cur
+  return (cur && cur.type === type && cur.label === label) ? null : { type, label }
+}
+
+/**
+ * 选中态下的「聚拢」重排：把某一列里命中高亮的节点挪到该列**中间**，
+ * 未命中的均分到上/下两侧。配合各列垂直居中，三列的高亮块都落在内容中心
+ * 附近 → 形成一条对齐的紧凑高亮带（其余节点仍在、靠淡出区分；不删行）。
+ * 无高亮 → 原序返回。
+ * @param {Array<{id:string}>} colNodes  某一列的节点（原序）
+ * @param {Set<string>} highlightNodeIds  高亮节点 id 集
+ * @returns {Array} 重排后的列节点
+ */
+export function orderColumnForFocus(colNodes, highlightNodeIds) {
+  if (!Array.isArray(colNodes)) return []
+  if (!highlightNodeIds || highlightNodeIds.size === 0) return colNodes.slice()
+  const H = []
+  const D = []
+  for (const n of colNodes) (highlightNodeIds.has(n.id) ? H : D).push(n)
+  if (H.length === 0) return colNodes.slice()
+  const above = Math.floor(D.length / 2)
+  return [...D.slice(0, above), ...H, ...D.slice(above)]
+}
+
+// 稳定排序：按 keyFn 升序，key 相等时保持当前相对顺序（避免抖动）。
+function stableSortBy(arr, keyFn) {
+  return arr
+    .map((n, i) => ({ n, i, k: keyFn(n) }))
+    .sort((a, b) => (a.k - b.k) || (a.i - b.i))
+    .map(o => o.n)
+}
+
+/**
+ * 连边感知的列内排序：用重心(barycenter)启发式减少 gene→homolo→celltype 三层间的
+ * 连线交叉（经典分层图 crossing reduction）。来回扫 `sweeps` 遍：
+ *   前扫：homolo 按其相连 celltype 的平均行号排、gene 按其相连 homolo 排；
+ *   后扫：celltype 按其相连 homolo 排、homolo 按其相连 gene 排。
+ * 孤立(无连边)节点用其原始行号兜底，保持稳定不乱跳。
+ * @param {Array<{id:string,type:string}>} nodes
+ * @param {Array<{source:string,target:string}>} edges  source/target 为 node id
+ * @returns {{gene:Array, homolo:Array, celltype:Array}} 每列排好序的节点
+ */
+export function orderColumnsByBarycenter(nodes, edges, { sweeps = 3 } = {}) {
+  const safeNodes = Array.isArray(nodes) ? nodes : []
+  const safeEdges = Array.isArray(edges) ? edges : []
+  const byId = indexById(safeNodes)
+  const typeOf = id => { const n = byId.get(id); return n ? n.type : null }
+
+  let gene = safeNodes.filter(n => n.type === 'gene')
+  let homolo = safeNodes.filter(n => n.type === 'homolo')
+  let celltype = safeNodes.filter(n => n.type === 'celltype')
+
+  // 邻接（按 id）：gene→homolo、homolo→celltype（type 门控）
+  const geneToHomolo = new Map() // geneId -> [homoloId]
+  const homoloToGene = new Map() // homoloId -> [geneId]
+  const homoloToCelltype = new Map() // homoloId -> [celltypeId]
+  const celltypeToHomolo = new Map() // celltypeId -> [homoloId]
+  const push = (m, k, v) => { if (!m.has(k)) m.set(k, []); m.get(k).push(v) }
+  for (const e of safeEdges) {
+    const st = typeOf(e.source)
+    const tt = typeOf(e.target)
+    if (st === 'gene' && tt === 'homolo') {
+      push(geneToHomolo, e.source, e.target)
+      push(homoloToGene, e.target, e.source)
+    } else if (st === 'homolo' && tt === 'celltype') {
+      push(homoloToCelltype, e.source, e.target)
+      push(celltypeToHomolo, e.target, e.source)
+    }
+  }
+
+  const indexMap = arr => new Map(arr.map((n, i) => [n.id, i]))
+  // 重心 = 相连节点平均行号；无相连 → 原始行号兜底（保持稳定）
+  const bary = (neighborIds, idxMap, fallbackIdx) => {
+    if (!neighborIds || !neighborIds.length) return fallbackIdx
+    let sum = 0
+    let cnt = 0
+    for (const id of neighborIds) {
+      const v = idxMap.get(id)
+      if (v != null) { sum += v; cnt++ }
+    }
+    return cnt ? sum / cnt : fallbackIdx
+  }
+  const origGene = indexMap(gene)
+  const origHomolo = indexMap(homolo)
+  const origCelltype = indexMap(celltype)
+
+  for (let s = 0; s < sweeps; s++) {
+    // 前扫
+    let cIdx = indexMap(celltype)
+    homolo = stableSortBy(homolo, h => bary(homoloToCelltype.get(h.id), cIdx, origHomolo.get(h.id)))
+    let hIdx = indexMap(homolo)
+    gene = stableSortBy(gene, g => bary(geneToHomolo.get(g.id), hIdx, origGene.get(g.id)))
+    // 后扫
+    hIdx = indexMap(homolo)
+    celltype = stableSortBy(celltype, c => bary(celltypeToHomolo.get(c.id), hIdx, origCelltype.get(c.id)))
+    const gIdx = indexMap(gene)
+    homolo = stableSortBy(homolo, h => bary(homoloToGene.get(h.id), gIdx, origHomolo.get(h.id)))
+  }
+
+  return { gene, homolo, celltype }
+}

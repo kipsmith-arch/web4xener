@@ -13,6 +13,7 @@
 <script setup>
 import { ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import * as d3 from 'd3'
+import { getNodeColor, getNodeRadius, nodeTooltipHtml, createNodeTooltip } from '@/utils/node-display.js'
 
 // Props
 const props = defineProps({
@@ -79,10 +80,9 @@ function getEdgeColor(weight) {
   return `rgb(${r}, ${g}, ${b})`
 }
 
-// Get node radius based on weight
-function getNodeRadius(d) {
-  return Math.max(5, Math.min(20, d.weight * 30))
-}
+// Node radius (getNodeRadius) and color (getNodeColor) come from the shared
+// node-display module — see import above. graph nodes carry a weight, so radius
+// scales with it; identical to the previous local clamp(weight*30, 5, 20).
 
 // Parse GEXF XML to graph data (keeps all node types and all edges)
 function parseXmlToGraph(xmlString) {
@@ -200,18 +200,6 @@ function drag(simulation) {
     .on('start', dragstarted)
     .on('drag', dragged)
     .on('end', dragended)
-}
-
-// Node colors by type
-const NODE_COLORS = {
-  gene: '#A8DADC',    // light cyan
-  homolo: '#F4A261',  // orange
-  celltype: '#E63946' // red
-}
-
-// Get node color based on type
-function getNodeColor(type) {
-  return NODE_COLORS[type] || props.baseColor
 }
 
 // Initialize graph
@@ -356,12 +344,13 @@ function initGraph({ preserve = false, fit = true } = {}) {
     .attr('cx', d => d.x)
     .attr('cy', d => d.y)
     .attr('r', d => isHighlightedNode(d) ? getNodeRadius(d) * 1.3 : getNodeRadius(d))
-    .attr('fill', d => getNodeColor(d.type))
+    .attr('fill', d => getNodeColor(d.type, props.baseColor))
     .attr('stroke', d => isHighlightedNode(d) ? '#333' : '#fff')
     .attr('stroke-width', d => isHighlightedNode(d) ? 3 : 1.5)
     .attr('opacity', d => isDimmedNode(d) ? 0.3 : 1)
     .call(drag(simulation))
     .on('mouseover', handleMouseOver)
+    .on('mousemove', (event) => tooltip.move(event))
     .on('mouseout', handleMouseOut)
     .on('click', handleClick)
 
@@ -600,32 +589,25 @@ function isHighlightedLink(d) {
   return isGeneToHomolo || isHomoloToCelltype
 }
 
-// Handle mouse over
+// Handle mouse over → shared tooltip (unified format: name + type + weight + related).
 function handleMouseOver(event, d) {
-  const relatedLinks = links.filter(l =>
-    (l.source.name === d.name || l.source === d.name) ||
-    (l.target.name === d.name || l.target === d.name)
-  )
-
-  const relatedInfo = relatedLinks
+  const related = links
     .map(l => {
-      const otherNode = l.source.name === d.name ? l.target : l.source
-      return `${otherNode}: ${l.weight.toFixed(3)}`
+      const sName = (l.source && l.source.name) || l.source
+      const tName = (l.target && l.target.name) || l.target
+      if (sName === d.name) return { label: tName, weight: l.weight }
+      if (tName === d.name) return { label: sName, weight: l.weight }
+      return null
     })
-    .join('<br>')
+    .filter(Boolean)
 
-  showTooltip(event, `
-    <strong>${d.name}</strong><br>
-    Weight: ${d.weight.toFixed(3)}<br>
-    ${relatedInfo ? 'Related:<br>' + relatedInfo : ''}
-  `)
-
+  tooltip.show(event, nodeTooltipHtml({ name: d.name, type: d.type, weight: d.weight, related }))
   emit('node-hover', { id: d.name, name: d.name, weight: d.weight })
 }
 
 // Handle mouse out
 function handleMouseOut() {
-  hideTooltip()
+  tooltip.hide()
 }
 
 // Handle click
@@ -635,37 +617,8 @@ function handleClick(event, d) {
   emit('node-click', { id: d.name, name: d.name, weight: d.weight, type: d.type })
 }
 
-// Tooltip functions
-let tooltip = null
-
-function showTooltip(event, html) {
-  if (!tooltip) {
-    tooltip = d3.select('body')
-      .append('div')
-      .attr('class', 'graph-tooltip')
-      .style('position', 'absolute')
-      .style('visibility', 'hidden')
-      .style('background', 'rgba(0,0,0,0.8)')
-      .style('color', '#fff')
-      .style('padding', '8px 12px')
-      .style('border-radius', '4px')
-      .style('font-size', '12px')
-      .style('pointer-events', 'none')
-      .style('z-index', '1000')
-  }
-
-  tooltip
-    .html(html)
-    .style('visibility', 'visible')
-    .style('left', (event.pageX + 10) + 'px')
-    .style('top', (event.pageY - 10) + 'px')
-}
-
-function hideTooltip() {
-  if (tooltip) {
-    tooltip.style('visibility', 'hidden')
-  }
-}
+// Shared hover tooltip controller (node-display module). Removed on unmount.
+const tooltip = createNodeTooltip()
 
 // Watch for data changes
 watch(
@@ -794,10 +747,7 @@ onBeforeUnmount(() => {
   if (simulation) {
     simulation.stop()
   }
-  if (tooltip) {
-    tooltip.remove()
-    tooltip = null
-  }
+  tooltip.remove()
   if (resizeObserver) {
     resizeObserver.disconnect()
   }
