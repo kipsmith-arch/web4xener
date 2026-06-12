@@ -417,6 +417,11 @@ Epic 10（配置集中化）后将路径解析从环境变量 `USER_DATA_PATH` �
 - **Guard test `find` 调用无显式 cwd 锚定 + 漏掉 `*.tmp` 目录与大小写** [`frontend/tests/unit/story15_8-no-tmp-files.test.js:56,63`] — `execFileSync('find', ['src', '-name', '*.tmp'])` 依赖 vitest 隐式 cwd = `frontend/`;若未来 vitest config 改 cwd 或在 repo root 跑,会 ENOENT 失败且提示不清;`find -name '*.tmp'` 不加 `-type f` 可能误中目录(实际不太可能但未排除);`-name` 默认 case-sensitive,漏 `.TMP` / `.Tmp`。建议下一轮 guard test 升级时加 `cwd: resolve(import.meta.dirname, '../..')` 显式锚定 + `-type f -iname` 表达式。Spec AC11 收窄范围外;非本 story 阻塞项。
 - **FloatingPanel mock data `model_species` 边界值未覆盖** [`frontend/tests/unit/FloatingPanel-story14_8.test.js:62-67, 200-202`] — mock `mockTaskDetail.model_species = ['Oryza_sativa']` 仅覆盖单元素 happy path;`formatSpecies` 的空数组 / `null` / 非数组 / ALLOWED_SPECIES 之外的 species fallback(`'-'`)路径未回归测试;`toContain('Oryza sativa')` 是 substring 匹配,若 DOM 其他位置含此串会假阳。Mock data 是 story 14.8 范围,本 story 仅在 mock 工厂修复后顺带暴露;留待后续 FloatingPanel 测试覆盖强化时一并补。
 
+## Deferred from: code review of i18n 1A (2026-06-12)
+
+- **`router-convergence.test.js` 3 用例因 LandingPage 路由重排失败 (pre-existing on baseline `7c6af30`,非 i18n 1A 引入)** — 断言 `"/"` 路由名是 `"LabDashboard"`(现为 `"Landing"`)与路由表只有 4 条(现为 5 条),反映目标 A landing 提交后未跟进更新。`tests/unit/NavHeader.test.js:85` 同源(断言 `router.push('/')` 应为 `'/try'`,i18n 1A 顺手补对;余 3 个仍 pre-existing 待修)。
+- **vitest 全量模式下 4 个 mount 测试偶发 timeout (pre-existing,非 i18n 1A 引入)** — `UmapCanvas.test.js` / `ResultPage-story16_1-mount.test.js` / `FloatingPanel-story14_8.test.js` / `AssemblyLine.test.js` 各自在 4 mount/12 装配线测试中**单跑或小批量跑全过**(51/51、104/104),全量 vitest 进程池下超时(P15 CI 已收窄 scope)。P15 根因 fix 仍挂 epic 15-8。
+
 ## Deferred from: code review of 15-9-results-api权限检查 (2026-06-08)
 
 - **403 vs 404 信息泄露** [`backend/middleware/auth.py:129`] — 403 暴露任务存在给匿名用户；spec AC10 显式选择 403，P1 follow-up `15-10-results-api-404-alignment`（已存）将统一改 404 对齐 `tasks.py` 模式。
@@ -470,6 +475,10 @@ Epic 10（配置集中化）后将路径解析从环境变量 `USER_DATA_PATH` �
 
 ## Deferred goal from: multi-goal split (2026-06-12)
 
-用户在一条 `/bmad-quick-dev` 指令里提了两个独立目标,确认拆分、先做"首页页眉/页脚样式打磨"(见 spec-landing-header-footer-polish),以下为后续独立 spec:
+用户在一条 `/bmad-quick-dev` 指令里提了两个独立目标,确认拆分、先做"首页页眉/页脚样式打磨"(见 spec-landing-header-footer-polish),"全站中文→英文"作为后续目标。
 
-- **全站中文 → 英文 (i18n)** — `Landing.vue` 本身已全英文;中文 UI 文案集中在其余 ~20 个组件(`NavHeader` 返回/登出/登录、`LoginModal`、`TaskForm`、`TaskDetail`、`FloatingPanel`、`ResultPage`、`EvidenceTable`、`AdminPage`、`LeftSidebar` 等),`Grep [一-鿿]` 共 323 处跨 23 文件(含**代码注释 + 用户可见文案混杂**)。**规划前必须先定的产品决策:**(1) 范围 = 仅用户可见 UI 文案,还是连代码注释一起译?(2) 是否引入 vue-i18n 框架(支持未来多语言切换)还是直接硬编码英文?(3) 是否需保留中文作为可切换语言?(4) 后端错误文案(如 `'任务数量已达上限'`,前端有 `detail?.includes('任务数量已达上限')` 字符串匹配依赖,见本文件 story 12.11 defer)是否同步改英文 —— 涉及前后端协同。大爆炸半径,建议独立 epic/story 处理。
+**决策已锁定(2026-06-12):** ① 前端用 **vue-i18n,中/英可切换**;② 范围 **仅用户可见 UI 文案**(不动代码注释);③ **后端只改英文**(单语言),不做 Accept-Language 双语。该目标再次按层拆为两份独立 spec:
+
+- **[进行中] 前端 i18n 1A (基础设施 + pilot)** — 见 `spec-i18n-frontend-vue-i18n-1a.md`(vue-i18n 接入 + 中英切换器 + EP locale 联动 + NavHeader pilot 验证 + 测试 mount helper)。
+- **[待 1A 落地] 前端 i18n 1B (批量迁移)** — 把 1A 之外的 15 文件(~80 串,集中于 `LoginModal`/`FloatingPanel`/`ResultPage`/`TaskDetail`/`LabDashboard`/`AdminPage`/`LeftSidebar`/`RightSidebar`/`UmapCanvas`/`EvidenceTable`/`AssemblyLine` + `node-display.js` + `api/client.js` + `api/upload.js`)的 UI 文案改 `t()` key、补全两个 catalog 命名空间;e2e 改英文基线(排除后端中文断言)。依赖 1A 的 mount helper 和 locale 切换器。
+- **[本条] 后端中文 → 英文(单语言)** — 后端 ~80 条 ad-hoc `HTTPException(detail="中文")` / JSON message 改英文,跨 ~10 文件(`api/routes/auth.py`、`tasks.py`、`kg.py`、`public_file.py`、`middleware/auth.py`、`services/file_handler.py`、`config_service.py`、`task_service.py`、`cleanup_service.py` 等)。**无 error-code 体系**(全是 ad-hoc 串);本轮按用户决策做纯英文替换、不引入 code。**唯一前后端耦合:** `frontend/src/components/task/TaskForm.vue:398` 的 `detail?.includes('任务数量已达上限')` —— 后端改英文时必须同步把该 substring 匹配改成新英文串(并把展示用的 `ElMessage.error('任务数量已达上限…')` 走前端 i18n key)。建议:前端 i18n spec 落地后再做本条,届时该耦合点连同后端一并改英文。`cleanup_service.py` 的邮件主题/正文(`【Xener】任务…将于 3 天后过期`)亦在范围内。

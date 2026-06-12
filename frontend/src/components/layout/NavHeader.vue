@@ -9,7 +9,7 @@
           data-testid="back-btn"
           @click="goBack"
         >
-          ← 返回
+          <span class="back-arrow">←</span> {{ $t('nav.back') }}
         </el-button>
         <span class="brand-mark">
           <img
@@ -21,6 +21,7 @@
         </span>
         <h1>Xenologous Evidence-based Network Resolver</h1>
       </div>
+      <LanguageSwitcher />
       <div class="user-area">
         <template v-if="isLoggedIn">
           <span
@@ -32,7 +33,7 @@
             data-testid="logout-btn"
             @click="emit('logout')"
           >
-            登出
+            {{ $t('nav.logout') }}
           </button>
         </template>
         <template v-else>
@@ -41,7 +42,7 @@
             data-testid="login-trigger"
             @click="emit('login-click')"
           >
-            登录
+            {{ $t('nav.login') }}
           </button>
         </template>
       </div>
@@ -53,6 +54,7 @@
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuth } from '@/composables/useAuth'
+import LanguageSwitcher from '@/components/common/LanguageSwitcher.vue'
 
 const emit = defineEmits(['login-click', 'logout'])
 const route = useRoute()
@@ -91,6 +93,10 @@ function goBack() {
 .back-btn {
   color: white;
   font-size: 14px;
+}
+
+.back-arrow {
+  margin-right: 2px;
 }
 
 .el-header {

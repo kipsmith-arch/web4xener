@@ -9,7 +9,6 @@
  */
 
 import { describe, test, expect, vi, beforeEach } from 'vitest'
-import { mount } from '@vue/test-utils'
 import { ref } from 'vue'
 
 // ==================== Mocks ====================
@@ -39,11 +38,12 @@ vi.mock('@/composables/useAuth', () => ({
 }))
 
 import NavHeader from '@/components/layout/NavHeader.vue'
+import { mountWithI18n } from './_helpers/mountWithI18n'
 
 // ==================== Helpers ====================
 
 function createWrapper() {
-  return mount(NavHeader, {
+  return mountWithI18n(NavHeader, {
     global: {
       stubs: {
         'el-header': { template: '<header><slot /></header>' },
@@ -76,11 +76,11 @@ describe('NavHeader - Story 14.1', () => {
       expect(wrapper.find('[data-testid="back-btn"]').exists()).toBe(true)
     })
 
-    test('should call router.push("/") when back button is clicked', () => {
+    test('should call router.push("/try") when back button is clicked', () => {
       mockRoute.name = 'ResultPage'
       const wrapper = createWrapper()
       wrapper.find('[data-testid="back-btn"]').trigger('click')
-      expect(mockPush).toHaveBeenCalledWith('/')
+      expect(mockPush).toHaveBeenCalledWith('/try')
     })
   })
 
