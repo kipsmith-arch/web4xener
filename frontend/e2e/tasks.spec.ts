@@ -23,7 +23,7 @@ test.describe('Task management', () => {
     await page.getByTestId('sidebar-submit-btn').click();
     // TaskForm appears inline in sidebar instead of modal
     await expect(page.getByTestId('task-form')).toBeVisible();
-    await expect(page.getByTestId('task-form').getByText('提交新任务')).toBeVisible();
+    await expect(page.getByTestId('task-form').getByText('Submit New Task')).toBeVisible();
   });
 
   test('should show visibility toggle for logged-in user in TaskForm', async ({ page, auth }) => {
@@ -50,7 +50,7 @@ test.describe('Task management', () => {
 
     // Public hint should be visible
     await expect(page.getByTestId('public-task-hint')).toBeVisible();
-    await expect(page.getByTestId('public-task-hint')).toContainText('公共任务');
+    await expect(page.getByTestId('public-task-hint')).toContainText('public and can be submitted');
 
     // Visibility toggle should NOT be visible for public user (12.11-AC1)
     await expect(page.getByTestId('submit-visibility-section')).not.toBeVisible();
@@ -75,8 +75,8 @@ test.describe('Task management', () => {
     await page.getByTestId('submit-visibility-switch').click();
 
     // 确认弹窗应包含标题和提示文本
-    await expect(page.getByText('确定切换为公开？')).toBeVisible();
-    await expect(page.getByText('该任务将向所有人展示')).toBeVisible();
+    await expect(page.getByText('Switch to public?')).toBeVisible();
+    await expect(page.getByText('This task will be visible to everyone')).toBeVisible();
   });
 
   // --- 12.11-AC5: 配额超出错误提示 ---
@@ -125,11 +125,14 @@ test.describe('Task management', () => {
     await page.locator('.el-upload__input').first().setInputFiles({ name: 'test.h5ad', mimeType: 'application/octet-stream', buffer: Buffer.from('test') });
     await page.locator('.el-upload__input').nth(1).setInputFiles({ name: 'test.fasta', mimeType: 'application/octet-stream', buffer: Buffer.from('>test\nATCG') });
 
-    // 点击提交任务按钮
-    await page.getByRole('button', { name: '提交任务' }).click();
+    // Click the submit task button
+    await page.getByRole('button', { name: 'Submit Task' }).click();
 
-    // 验证配额错误提示
-    await expect(page.getByText('任务数量已达上限（10个）')).toBeVisible();
+    // Verify the quota error message (user-facing text is now i18n'd English;
+    // the backend's Chinese `detail` field is preserved verbatim on the wire
+    // and matched verbatim by the .includes() substring check, but the
+    // user-facing ElMessage text is `task.error.quotaExceeded`).
+    await expect(page.getByText('You have reached the task limit (10). Please delete some tasks before submitting a new one.')).toBeVisible();
   });
 });
 
@@ -176,9 +179,9 @@ test.describe('Public task submission', () => {
     await page.locator('.el-upload__input').nth(1).setInputFiles({ name: 'test.fasta', mimeType: 'application/octet-stream', buffer: Buffer.from('>test\nATCG') });
 
     // 提交
-    await page.getByRole('button', { name: '提交任务' }).click();
+    await page.getByRole('button', { name: 'Submit Task' }).click();
 
-    // 验证自动清理提示
-    await expect(page.getByText('旧任务已自动清理')).toBeVisible();
+    // 验证自动清理提示 (user-facing i18n message; backend message field is ignored)
+    await expect(page.getByText('Old tasks have been automatically cleaned up, new task submitted successfully')).toBeVisible();
   });
 });

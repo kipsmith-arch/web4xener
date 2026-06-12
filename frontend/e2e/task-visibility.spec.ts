@@ -52,7 +52,7 @@ test.describe('Task visibility (Epic 12 / Phase 2)', () => {
     await page.getByTestId('user-email').waitFor({ state: 'visible' });
     await taskRes;
 
-    await expect(page.getByTestId('visibility-tag').first()).toHaveText('公开');
+    await expect(page.getByTestId('visibility-tag').first()).toHaveText('Public');
     // Use Promise.all to register waitForResponse before click — prevents race where
     // the route handler fulfills the PATCH instantly (local CDP) before the listener
     // is set up on the next line
@@ -61,8 +61,8 @@ test.describe('Task visibility (Epic 12 / Phase 2)', () => {
       page.getByTestId('visibility-switch').first().click(),
     ]);
 
-    // After toggle, tag should update to 私有
-    await expect(page.getByTestId('visibility-tag').first()).toHaveText('私有');
+    // After toggle, tag should update to Private
+    await expect(page.getByTestId('visibility-tag').first()).toHaveText('Private');
   });
 
   test('should toggle task visibility from private to public', async ({ page, auth }) => {
@@ -97,15 +97,15 @@ test.describe('Task visibility (Epic 12 / Phase 2)', () => {
     await taskRes;
 
     // After sorting: first card is public (Task 1), second card is private (Task 2)
-    await expect(page.getByTestId('visibility-tag').nth(1)).toHaveText('私有');
+    await expect(page.getByTestId('visibility-tag').nth(1)).toHaveText('Private');
     // Use Promise.all to register waitForResponse before click
     await Promise.all([
       page.waitForResponse('**/api/tasks/*/visibility'),
       page.getByTestId('visibility-switch').nth(1).click(),
     ]);
 
-    // Tag should now show 公开
-    await expect(page.getByTestId('visibility-tag').nth(1)).toHaveText('公开');
+    // Tag should now show Public
+    await expect(page.getByTestId('visibility-tag').nth(1)).toHaveText('Public');
   });
 
   test('should display visibility tags on task cards', async ({ page, auth }) => {
@@ -113,7 +113,7 @@ test.describe('Task visibility (Epic 12 / Phase 2)', () => {
     await expect(page.getByTestId('visibility-tag').first()).toBeVisible();
     // Verify tag text content
     const tagText = await page.getByTestId('visibility-tag').first().textContent();
-    expect(['公开', '私有']).toContain(tagText?.trim());
+    expect(['Public', 'Private']).toContain(tagText?.trim());
   });
 
   test('should show public/private tag on each task card', async ({ page, auth }) => {
@@ -124,7 +124,7 @@ test.describe('Task visibility (Epic 12 / Phase 2)', () => {
 
     for (let i = 0; i < mockTasks.length; i++) {
       await expect(tags.nth(i)).toBeVisible();
-      const expected = mockTasks[i].visibility === 'public' ? '公开' : '私有';
+      const expected = mockTasks[i].visibility === 'public' ? 'Public' : 'Private';
       await expect(tags.nth(i)).toHaveText(expected);
     }
   });
@@ -172,7 +172,7 @@ test.describe('Task visibility (Epic 12 / Phase 2)', () => {
 
     // First card starts as public
     await expect(page.locator('.task-card').first()).toHaveClass(/task-card--public/);
-    await expect(page.getByTestId('visibility-tag').first()).toHaveText('公开');
+    await expect(page.getByTestId('visibility-tag').first()).toHaveText('Public');
 
     // Toggle to private
     await Promise.all([
@@ -181,7 +181,7 @@ test.describe('Task visibility (Epic 12 / Phase 2)', () => {
     ]);
 
     // After toggle, tag should update (color tone is visual-only, tag change is the proxy)
-    await expect(page.getByTestId('visibility-tag').first()).toHaveText('私有');
+    await expect(page.getByTestId('visibility-tag').first()).toHaveText('Private');
   });
 
   test('should not show visibility toggle for tasks owned by other users (12.10-AC7)', async ({ page }) => {
@@ -205,6 +205,6 @@ test.describe('Task visibility (Epic 12 / Phase 2)', () => {
       await route.fulfill({ json: { tasks: [], total: 0 } });
     });
     await page.goto('/try');
-    await expect(page.getByText('暂无任务')).toBeVisible();
+    await expect(page.getByText('No tasks')).toBeVisible();
   });
 });

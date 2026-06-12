@@ -122,7 +122,7 @@ test.describe('Center-Area AssemblyLine & UMAP Preview (Story 14.4)', () => {
 
     // Should show empty state
     const centerArea = page.getByTestId('center-area');
-    await expect(centerArea.getByText('提交任务开始分析')).toBeVisible();
+    await expect(centerArea.getByText('Submit a task to start analysis')).toBeVisible();
 
     // AssemblyLine should NOT be rendered
     await expect(centerArea.getByTestId('assembly-line')).not.toBeVisible();
@@ -248,7 +248,7 @@ test.describe('Center-Area AssemblyLine & UMAP Preview (Story 14.4)', () => {
     await page.waitForURL('/');
 
     // Center-area should return to idle (no task selected)
-    await expect(page.getByText('提交任务开始分析')).toBeVisible();
+    await expect(page.getByText('Submit a task to start analysis')).toBeVisible();
   });
 
   // ============================================================

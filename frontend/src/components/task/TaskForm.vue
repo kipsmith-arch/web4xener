@@ -4,7 +4,7 @@
     data-testid="task-form"
   >
     <h3 class="form-title">
-      提交新任务
+      {{ t('task.form.title') }}
     </h3>
 
     <el-form
@@ -120,7 +120,7 @@
           Visibility
         </div>
         <div class="visibility-toggle">
-          <span class="visibility-label">可见性:</span>
+          <span class="visibility-label">{{ t('task.form.visibilityLabel') }}</span>
           <el-switch
             :model-value="form.visibility"
             active-value="private"
@@ -131,7 +131,7 @@
             @change="handleVisibilityChange"
           />
           <span class="visibility-text">
-            {{ form.visibility === 'private' ? '私有' : '公开' }}
+            {{ form.visibility === 'private' ? t('common.private') : t('common.public') }}
           </span>
         </div>
       </div>
@@ -141,7 +141,7 @@
         class="public-hint"
         data-testid="public-task-hint"
       >
-        未登录状态下提交的任务为公共任务，无需登录即可提交
+        {{ t('task.form.publicHint') }}
       </div>
 
       <div class="form-actions">
@@ -149,14 +149,14 @@
           :disabled="submitting"
           @click="handleCancel"
         >
-          取消
+          {{ t('common.cancel') }}
         </el-button>
         <el-button
           type="primary"
           :loading="submitting"
           @click="handleSubmit"
         >
-          提交任务
+          {{ t('task.form.submit') }}
         </el-button>
       </div>
     </el-form>
@@ -165,6 +165,7 @@
 
 <script setup>
 import { ref, reactive, onMounted, onUnmounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import FileUpload from '@/components/FileUpload.vue'
 import { uploadFiles } from '@/api/upload.js'
@@ -172,6 +173,7 @@ import { getConfigOptions, validateLabel } from '@/api/config.js'
 import { createTask } from '@/api/tasks.js'
 
 const emit = defineEmits(['submit-success', 'cancel'])
+const { t } = useI18n()
 
 const props = defineProps({
   isLoggedIn: {
@@ -231,7 +233,7 @@ async function loadConfigOptions() {
     }
   } catch (error) {
     console.error('Failed to load config options:', error)
-    ElMessage.error('Failed to load config options')
+    ElMessage.error(t('task.error.loadConfig'))
   } finally {
     loadingOptions.value = false
   }
@@ -243,7 +245,7 @@ function validateLabelUnique(rule, value, callback) {
   }
 
   if (!value) {
-    callback(new Error('Please enter a task label'))
+    callback(new Error(t('task.form.labelEmpty')))
     return
   }
 
@@ -257,7 +259,7 @@ function validateLabelUnique(rule, value, callback) {
         callback()
       }
     } catch (error) {
-      callback(new Error('Failed to validate label'))
+      callback(new Error(t('task.form.labelValidateFailed')))
     } finally {
       validatingLabel.value = false
     }
@@ -270,9 +272,9 @@ async function handleVisibilityChange(newVal) {
     confirming.value = true
     try {
       await ElMessageBox.confirm(
-        '确定切换为公开？',
-        '该任务将向所有人展示',
-        { confirmButtonText: '确定', cancelButtonText: '取消', type: 'warning' }
+        t('task.form.confirmQuestion'),
+        t('task.form.confirmStatement'),
+        { confirmButtonText: t('task.form.confirmOk'), cancelButtonText: t('task.form.confirmCancel'), type: 'warning' }
       )
       form.visibility = 'public'
     } catch {
@@ -287,13 +289,13 @@ async function handleVisibilityChange(newVal) {
 
 const rules = {
   organ: [
-    { required: true, message: 'Please select organ type', trigger: 'change' },
+    { required: true, message: t('task.form.organRequired'), trigger: 'change' },
   ],
   modelSpecies: [
-    { required: true, message: 'Please select at least one reference species', trigger: 'change' },
+    { required: true, message: t('task.form.speciesRequired'), trigger: 'change' },
   ],
   label: [
-    { required: true, message: 'Please enter task label', trigger: 'blur' },
+    { required: true, message: t('task.form.labelRequired'), trigger: 'blur' },
     { validator: validateLabelUnique, trigger: 'blur' },
   ],
 }
@@ -335,12 +337,12 @@ function handleCancel() {
 async function handleSubmit() {
   if (!isMounted) return
   if (!form.h5adFile) {
-    ElMessage.error('Please upload h5ad file')
+    ElMessage.error(t('task.error.uploadH5adMissing'))
     return
   }
 
   if (!form.fastaFile) {
-    ElMessage.error('Please upload fasta file')
+    ElMessage.error(t('task.error.uploadFastaMissing'))
     return
   }
 
@@ -383,9 +385,9 @@ async function handleSubmit() {
     }
 
     if (taskResponse.purged_oldest) {
-      ElMessage.success('旧任务已自动清理，新任务提交成功')
+      ElMessage.success(t('task.status.purged'))
     } else {
-      ElMessage.success('Task submitted successfully')
+      ElMessage.success(t('task.status.submitted'))
     }
 
     resetForm()
@@ -396,10 +398,10 @@ async function handleSubmit() {
     if (error !== false) {
       const detail = error.response?.data?.detail || error.message
       if (detail?.includes('任务数量已达上限')) {
-        ElMessage.error('任务数量已达上限（10个），请删除部分任务后再提交')
+        ElMessage.error(t('task.error.quotaExceeded'))
         return
       }
-      ElMessage.error(detail || 'Failed to submit task')
+      ElMessage.error(detail || t('task.error.submitGeneric'))
       console.error('Submission failed:', error)
     }
   } finally {

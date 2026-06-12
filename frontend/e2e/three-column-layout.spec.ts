@@ -210,8 +210,8 @@ test.describe('Story 14.2 - Three-Column Layout', () => {
     // Right sidebar should show detail
     await expect(page.locator('[data-testid="right-sidebar"]').getByText('Submit Button Test')).toBeVisible();
 
-    // Now click [+提交] button
-    const submitButton = page.getByRole('button', { name: /提交/i });
+    // Now click [Submit New Task] button (English text)
+    const submitButton = page.getByRole('button', { name: /Submit New Task/i });
     await submitButton.click();
 
     // Selection should be cleared, right sidebar shows form (no task selected state)
@@ -242,7 +242,7 @@ test.describe('Story 14.2 - Three-Column Layout', () => {
   // ============================================================
   // [P1] AC5: Empty state when no tasks
   // ============================================================
-  test('[P1] left sidebar shows "暂无任务" when no tasks exist', async ({ page, auth }) => {
+  test('[P1] left sidebar shows "No tasks" when no tasks exist', async ({ page, auth }) => {
     await page.route('**/api/tasks', async (route) => {
       await route.fulfill({ json: { tasks: [] } });
     });
@@ -251,7 +251,7 @@ test.describe('Story 14.2 - Three-Column Layout', () => {
     await page.waitForURL('/');
 
     // Empty state message should be visible
-    await expect(page.getByText('暂无任务')).toBeVisible();
+    await expect(page.getByText('No tasks')).toBeVisible();
   });
 
   // ============================================================

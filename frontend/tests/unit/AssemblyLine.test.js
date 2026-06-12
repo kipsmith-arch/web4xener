@@ -52,14 +52,14 @@ function isStationFinished(index, taskStatus, stepName) {
 
 async function createWrapper(props = {}) {
   const mod = await import('@/components/common/AssemblyLine.vue')
-  const { mount } = await import('@vue/test-utils')
+  const { mountWithI18n } = await import('./_helpers/mountWithI18n')
   const { default: ElementPlus } = await import('element-plus')
-  return mount(mod.default, {
+  return mountWithI18n(mod.default, {
     props,
     global: {
       plugins: [ElementPlus],
       stubs: {
-        'el-empty': { template: '<div class="el-empty"><span>提交任务开始分析</span></div>' },
+        'el-empty': { template: '<div class="el-empty"><span>Submit a task to start analysis</span></div>' },
       },
     },
   })
@@ -252,7 +252,7 @@ describe('AssemblyLine.vue mounted - Story 14.4', () => {
   test('shows idle state when no task is selected', async () => {
     const wrapper = await createWrapper({ taskStatus: null })
     expect(wrapper.find('.assembly-empty').exists()).toBe(true)
-    expect(wrapper.text()).toContain('提交任务开始分析')
+    expect(wrapper.text()).toContain('Submit a task to start analysis')
   })
 
   test('displays correct station names and icons', async () => {

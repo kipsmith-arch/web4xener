@@ -10,13 +10,13 @@
         data-testid="sidebar-submit-btn"
         @click="emit('submit-click')"
       >
-        + 提交新任务
+        {{ t('task.list.submitNew') }}
       </el-button>
     </div>
     <div
       v-loading="loading"
       class="task-list"
-      element-loading-text="加载中..."
+      :element-loading-text="t('common.loading')"
     >
       <div
         v-if="!loading && tasks.length === 0"
@@ -24,7 +24,7 @@
       >
         <el-empty
           :image-size="60"
-          description="暂无任务"
+          :description="t('task.list.empty')"
         />
       </div>
       <div
@@ -55,7 +55,7 @@
               :class="'visibility-' + task.visibility"
               data-testid="visibility-tag"
             >
-              {{ task.visibility === 'private' ? '私有' : '公开' }}
+              {{ task.visibility === 'private' ? t('common.private') : t('common.public') }}
             </span>
           </div>
         </div>
@@ -66,6 +66,7 @@
 
 <script setup>
 import { ref, onMounted, onUnmounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { formatTime } from '@/utils/format.js'
 
 const props = defineProps({
@@ -75,6 +76,7 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['task-select', 'submit-click'])
+const { t } = useI18n()
 
 const isMounted = ref(false)
 

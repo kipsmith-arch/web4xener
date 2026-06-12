@@ -15,7 +15,7 @@
         v-if="!selectedTask"
         class="center-empty"
       >
-        <el-empty description="提交任务开始分析" />
+        <el-empty :description="t('assembly.emptyHint')" />
       </div>
       <template v-else>
         <el-button
@@ -58,6 +58,7 @@
 
 <script setup>
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import { apiClient } from '@/api/tasks'
 import { websocketService } from '@/services/websocketService'
@@ -70,6 +71,7 @@ import UmapCanvas from '@/components/result/UmapCanvas.vue'
 import { isRunningStatus } from '@/utils/format.js'
 
 const taskList = ref([])
+const { t } = useI18n()
 const loadingTasks = ref(false)
 const toggleLoading = ref({})
 const selectedTaskId = ref(null)
@@ -163,7 +165,7 @@ async function loadTaskList() {
     }
   } catch (error) {
     console.error('Failed to load task list:', error)
-    ElMessage.error('Failed to load task list. Please try again later.')
+    ElMessage.error(t('task.error.loadTaskList'))
     taskList.value = []
   } finally {
     loadingTasks.value = false
@@ -192,15 +194,15 @@ async function handleVisibilityChange(task, newVal) {
   } catch (err) {
     console.error('Failed to toggle visibility:', err)
     if (err.response?.status === 401) {
-      ElMessage.error('请先登录')
+      ElMessage.error(t('task.error.authRequired'))
     } else if (err.response?.status === 403) {
-      ElMessage.error('无操作权限')
+      ElMessage.error(t('task.error.noPermission'))
     } else if (err.response?.status === 404) {
-      ElMessage.error('任务不存在')
+      ElMessage.error(t('task.error.taskNotFound'))
     } else if (err.response?.status === 400 || err.response?.status === 422) {
-      ElMessage.error('请求参数错误')
+      ElMessage.error(t('task.error.badRequest'))
     } else {
-      ElMessage.error('网络异常，请稍后重试')
+      ElMessage.error(t('task.error.networkError'))
     }
   } finally {
     delete toggleLoading.value[task.task_id]

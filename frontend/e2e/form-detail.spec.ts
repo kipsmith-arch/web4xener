@@ -16,9 +16,9 @@ test.describe('RightSidebar TaskForm & TaskDetail (Story 14.3)', () => {
     // RightSidebar should show task-form (not empty state placeholder)
     await expect(page.getByTestId('task-form')).toBeVisible();
     // Should contain form title
-    await expect(page.getByTestId('task-form').getByText('提交新任务')).toBeVisible();
+    await expect(page.getByTestId('task-form').getByText('Submit New Task')).toBeVisible();
     // Should NOT contain empty state text
-    await expect(page.getByText('选择任务以查看详情')).not.toBeVisible();
+    await expect(page.getByText('No task selected')).not.toBeVisible();
   });
 
   // ============================================================
@@ -39,14 +39,14 @@ test.describe('RightSidebar TaskForm & TaskDetail (Story 14.3)', () => {
     await page.getByTestId('task-item-1').click();
     await expect(page.getByTestId('task-item-1')).toHaveClass(/task-item--selected/);
 
-    // Click [+提交新任务]
+    // Click [Submit New Task] (sidebar submit button)
     await page.getByTestId('sidebar-submit-btn').click();
 
     // Selection should be cleared
     await expect(page.getByTestId('task-item-1')).not.toHaveClass(/task-item--selected/);
     // RightSidebar should show TaskForm (not the old empty placeholder)
     await expect(page.getByTestId('task-form')).toBeVisible();
-    await expect(page.getByTestId('right-sidebar').getByText('提交新任务')).toBeVisible();
+    await expect(page.getByTestId('right-sidebar').getByText('Submit New Task')).toBeVisible();
   });
 
   // ============================================================
@@ -71,7 +71,7 @@ test.describe('RightSidebar TaskForm & TaskDetail (Story 14.3)', () => {
     await expect(rightSidebar.getByTestId('task-detail')).toBeVisible();
     await expect(rightSidebar.getByText('Detail Test Task')).toBeVisible();
     // Should show detail title
-    await expect(rightSidebar.getByText('任务详情')).toBeVisible();
+    await expect(rightSidebar.getByText('Task Details')).toBeVisible();
   });
 
   // ============================================================
@@ -95,7 +95,7 @@ test.describe('RightSidebar TaskForm & TaskDetail (Story 14.3)', () => {
     await page.getByTestId('task-item-42').click();
 
     // Browse button should be visible and navigate correctly
-    const browseBtn = page.getByTestId('right-sidebar').getByRole('button', { name: '浏览结果' });
+    const browseBtn = page.getByTestId('right-sidebar').getByRole('button', { name: 'Browse Results' });
     await expect(browseBtn).toBeVisible();
 
     // Click and verify navigation
@@ -154,7 +154,7 @@ test.describe('RightSidebar TaskForm & TaskDetail (Story 14.3)', () => {
     await page.locator('.el-upload__input').nth(1).setInputFiles({ name: 'test.fasta', mimeType: 'application/octet-stream', buffer: Buffer.from('test') });
 
     // Submit
-    await page.getByRole('button', { name: '提交任务' }).click();
+    await page.getByRole('button', { name: 'Submit Task' }).click();
 
     // Verify actual success — ElMessage.success appears
     await expect(page.getByText('Task submitted successfully')).toBeVisible({ timeout: 5000 });
@@ -177,7 +177,7 @@ test.describe('RightSidebar TaskForm & TaskDetail (Story 14.3)', () => {
 
     // Toggle from private to public should show confirmation dialog
     await page.getByTestId('submit-visibility-switch').click();
-    await expect(page.getByText('确定切换为公开？')).toBeVisible();
+    await expect(page.getByText('Switch to public?')).toBeVisible();
   });
 
   // ============================================================
@@ -193,7 +193,7 @@ test.describe('RightSidebar TaskForm & TaskDetail (Story 14.3)', () => {
     // TaskForm should show public hint
     await expect(page.getByTestId('task-form')).toBeVisible();
     await expect(page.getByTestId('public-task-hint')).toBeVisible();
-    await expect(page.getByTestId('public-task-hint')).toContainText('公共任务');
+    await expect(page.getByTestId('public-task-hint')).toContainText('public and can be submitted');
 
     // Visibility toggle should NOT be visible
     await expect(page.getByTestId('submit-visibility-section')).not.toBeVisible();
@@ -217,7 +217,7 @@ test.describe('RightSidebar TaskForm & TaskDetail (Story 14.3)', () => {
     await page.getByPlaceholder('Please enter a unique label').fill('test-label');
 
     // Click cancel
-    await page.getByRole('button', { name: '取消' }).click();
+    await page.getByRole('button', { name: 'Cancel' }).click();
 
     // Form should reset (label should be empty)
     await expect(page.getByPlaceholder('Please enter a unique label')).toHaveValue('');
@@ -269,7 +269,7 @@ test.describe('RightSidebar TaskForm & TaskDetail (Story 14.3)', () => {
 
     // Download buttons should be visible
     const detail = page.getByTestId('task-detail');
-    await expect(detail.getByRole('button', { name: /下载/i }).first()).toBeVisible();
+    await expect(detail.getByRole('button', { name: /Download/i }).first()).toBeVisible();
   });
 
   // ============================================================
@@ -488,7 +488,7 @@ test.describe('RightSidebar TaskForm & TaskDetail (Story 14.3)', () => {
     await expect(page.getByTestId('task-form')).toBeVisible();
 
     // Click submit without any files or form fields
-    await page.getByRole('button', { name: '提交任务' }).click();
+    await page.getByRole('button', { name: 'Submit Task' }).click();
 
     // Should show h5ad file missing error
     await expect(page.getByText('Please upload h5ad file')).toBeVisible();
@@ -526,7 +526,7 @@ test.describe('RightSidebar TaskForm & TaskDetail (Story 14.3)', () => {
     await page.getByPlaceholder('Please enter a unique label').fill('e2e-no-fasta-test');
 
     // Submit without FASTA
-    await page.getByRole('button', { name: '提交任务' }).click();
+    await page.getByRole('button', { name: 'Submit Task' }).click();
 
     // Should show fasta file missing error
     await expect(page.getByText('Please upload fasta file')).toBeVisible();
@@ -553,7 +553,7 @@ test.describe('RightSidebar TaskForm & TaskDetail (Story 14.3)', () => {
     // Type a label and trigger blur
     await page.getByPlaceholder('Please enter a unique label').fill('duplicate-label');
     // Click elsewhere to trigger blur event
-    await page.getByTestId('task-form').getByText('提交新任务').click();
+    await page.getByTestId('task-form').getByText('Submit New Task').click();
 
     // Wait for the async validation debounce (500ms) + render
     await expect(page.getByText('Label already exists')).toBeVisible({ timeout: 3000 });
@@ -624,7 +624,7 @@ test.describe('RightSidebar TaskForm & TaskDetail (Story 14.3)', () => {
     await expect(page.getByTestId('task-detail').getByText('Timeout', { exact: true })).toBeVisible();
     await expect(page.getByTestId('task-detail').getByText('Job exceeded time limit')).toBeVisible();
     // Should NOT have browse or download buttons for non-finished tasks
-    await expect(page.getByTestId('task-detail').getByRole('button', { name: '浏览结果' })).not.toBeVisible();
+    await expect(page.getByTestId('task-detail').getByRole('button', { name: 'Browse Results' })).not.toBeVisible();
     // Should NOT show progress bar
     await expect(page.getByTestId('task-detail').locator('.el-progress')).not.toBeVisible();
   });
@@ -650,7 +650,7 @@ test.describe('RightSidebar TaskForm & TaskDetail (Story 14.3)', () => {
     await expect(page.getByTestId('task-detail').getByText('Queued', { exact: true })).toBeVisible();
     // Should NOT have progress bar (queued is running-status but not yet started — depends on isRunningStatus)
     // isRunningStatus includes 'queued', so progress may show with 0%. Let's just verify no browse button.
-    await expect(page.getByTestId('task-detail').getByRole('button', { name: '浏览结果' })).not.toBeVisible();
+    await expect(page.getByTestId('task-detail').getByRole('button', { name: 'Browse Results' })).not.toBeVisible();
   });
 
   // ============================================================
@@ -793,7 +793,7 @@ test.describe('RightSidebar TaskForm & TaskDetail (Story 14.3)', () => {
     await expect(page.getByTestId('task-detail')).toBeVisible();
 
     // Click the first download button (xener_result.zip)
-    await page.getByTestId('task-detail').getByRole('button', { name: '下载 xener_result.zip' }).click();
+    await page.getByTestId('task-detail').getByRole('button', { name: 'Download xener_result.zip' }).click();
 
     // Verify window.open was called with the correct URL
     const openUrls = await page.evaluate(() => (window as any).__openUrls);
@@ -824,7 +824,7 @@ test.describe('RightSidebar TaskForm & TaskDetail (Story 14.3)', () => {
     await expect(detail.locator('.el-progress')).toBeVisible();
     await expect(detail.getByText('Initializing environment')).toBeVisible();
     // No browse/download buttons for non-finished tasks
-    await expect(detail.getByRole('button', { name: '浏览结果' })).not.toBeVisible();
+    await expect(detail.getByRole('button', { name: 'Browse Results' })).not.toBeVisible();
   });
 
   // ============================================================

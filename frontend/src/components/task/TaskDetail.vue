@@ -4,32 +4,32 @@
     data-testid="task-detail"
   >
     <h3 class="detail-title">
-      任务详情
+      {{ t('task.detail.title') }}
     </h3>
 
     <div
       v-if="!task"
       class="detail-empty"
     >
-      <p>未选择任务</p>
+      <p>{{ t('task.detail.empty') }}</p>
     </div>
 
     <template v-else>
       <div class="detail-section info-section">
         <div class="detail-row">
-          <label>Label</label>
+          <label>{{ t('task.detail.labelLabel') }}</label>
           <span>{{ task.label ?? '-' }}</span>
         </div>
         <div class="detail-row">
-          <label>提交时间</label>
+          <label>{{ t('task.detail.submitTimeLabel') }}</label>
           <span>{{ formatTime(task.submitTime) }}</span>
         </div>
         <div class="detail-row">
-          <label>组织</label>
+          <label>{{ t('task.detail.organLabel') }}</label>
           <span>{{ formatOrgan(task.organ) }}</span>
         </div>
         <div class="detail-row">
-          <label>物种</label>
+          <label>{{ t('task.detail.speciesLabel') }}</label>
           <span>{{ formatSpecies(task.model_species) }}</span>
         </div>
       </div>
@@ -70,7 +70,7 @@
           data-testid="browse-result-btn"
           @click="handleBrowse"
         >
-          浏览结果
+          {{ t('task.detail.browseButton') }}
         </el-button>
 
         <div
@@ -78,7 +78,7 @@
           class="download-buttons"
         >
           <el-button @click="downloadFile('xener-result')">
-            下载 xener_result
+            {{ t('task.detail.downloadResult') }}
           </el-button>
         </div>
       </div>
@@ -88,7 +88,7 @@
         class="detail-section visibility-section"
       >
         <div class="visibility-toggle">
-          <span class="visibility-label">可见性:</span>
+          <span class="visibility-label">{{ t('task.detail.visibilityLabel') }}</span>
           <el-switch
             :model-value="task.visibility"
             active-value="private"
@@ -103,7 +103,7 @@
             class="visibility-text"
             data-testid="visibility-tag"
           >
-            {{ task.visibility === 'private' ? '私有' : '公开' }}
+            {{ task.visibility === 'private' ? t('common.private') : t('common.public') }}
           </span>
         </div>
       </div>
@@ -113,6 +113,7 @@
 
 <script setup>
 import { useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import {
   formatTime,
@@ -134,6 +135,7 @@ const props = defineProps({
 const emit = defineEmits(['visibility-change'])
 
 const router = useRouter()
+const { t } = useI18n()
 
 function handleBrowse() {
   if (!props.task) return

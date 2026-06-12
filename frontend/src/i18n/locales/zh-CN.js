@@ -1,17 +1,98 @@
 /**
  * Simplified Chinese (zh-CN) locale messages
  *
- * Pilot scope (spec 1A): only the `nav` namespace.
- * Other components' strings are intentionally left here as a minimal
- * `common` namespace to support the language switcher label.
+ * Spec 1A (NavHeader pilot) + spec 1B-1 (/try page batch migration).
+ *
+ * Mirrors the structure of en-US.js. The zh-CN values are the original
+ * Chinese strings that previously lived in component templates, faithfully
+ * translated back so the catalog is a complete drop-in replacement.
  */
 export default {
   common: {
     language: '语言',
+    private: '私有',
+    public: '公开',
+    submit: '提交',
+    cancel: '取消',
+    confirm: '确定',
+    loading: '加载中...',
   },
   nav: {
     back: '返回',
     logout: '登出',
     login: '登录',
+  },
+  task: {
+    // 列表 / 侧边栏
+    list: {
+      submitNew: '+ 提交新任务',
+      empty: '暂无任务',
+      loading: '加载中...',
+    },
+    // 表单
+    form: {
+      title: '提交新任务',
+      sectionUpload: 'Upload Files',
+      sectionParameters: 'Task Parameters',
+      sectionVisibility: 'Visibility',
+      h5adTitle: 'H5AD File',
+      fastaTitle: 'FASTA File',
+      organLabel: 'Organ Type',
+      organPlaceholder: 'Please select organ type',
+      speciesLabel: 'Reference Species',
+      speciesPlaceholder: 'Please select reference species (at least 1)',
+      clusterKeyLabel: 'Cluster Key',
+      clusterKeyPlaceholder: 'leiden',
+      labelLabel: 'Task Label',
+      labelPlaceholder: 'Please enter a unique label',
+      visibilityLabel: '可见性:',
+      cancel: '取消',
+      submit: '提交任务',
+      publicHint: '未登录状态下提交的任务为公共任务，无需登录即可提交',
+      organRequired: 'Please select organ type',
+      speciesRequired: 'Please select at least one reference species',
+      labelRequired: 'Please enter task label',
+      labelEmpty: 'Please enter a task label',
+      labelValidateFailed: 'Failed to validate label',
+      // 与 en-US.js 对齐: confirmQuestion = 弹出框正文(问句),
+      // confirmStatement = 标题(陈述句). 原始中文里"该任务将向所有人展示"
+      // 出现位置是 title, "确定切换为公开?" 是 body;名字按 role 命名.
+      confirmQuestion: '确定切换为公开？',
+      confirmStatement: '该任务将向所有人展示',
+      confirmOk: '确定',
+      confirmCancel: '取消',
+    },
+    // 详情
+    detail: {
+      title: '任务详情',
+      empty: '未选择任务',
+      labelLabel: 'Label',
+      submitTimeLabel: '提交时间',
+      organLabel: '组织',
+      speciesLabel: '物种',
+      browseButton: '浏览结果',
+      downloadResult: '下载 xener_result',
+      visibilityLabel: '可见性:',
+    },
+    status: {
+      submitted: 'Task submitted successfully',
+      purged: '旧任务已自动清理，新任务提交成功',
+    },
+    error: {
+      loadTaskList: 'Failed to load task list. Please try again later.',
+      loadConfig: 'Failed to load config options',
+      quotaExceeded: '任务数量已达上限（10个），请删除部分任务后再提交',
+      submitGeneric: 'Failed to submit task',
+      uploadH5adMissing: 'Please upload h5ad file',
+      uploadFastaMissing: 'Please upload fasta file',
+      authRequired: '请先登录',
+      noPermission: '无操作权限',
+      taskNotFound: '任务不存在',
+      badRequest: '请求参数错误',
+      networkError: '网络异常，请稍后重试',
+    },
+  },
+  assembly: {
+    emptyHint: '提交任务开始分析',
   },
 }

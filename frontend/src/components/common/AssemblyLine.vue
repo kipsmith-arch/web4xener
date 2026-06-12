@@ -7,7 +7,7 @@
       v-if="taskStatus === null"
       class="assembly-empty"
     >
-      <el-empty description="提交任务开始分析" />
+      <el-empty :description="t('assembly.emptyHint')" />
     </div>
     <div
       v-else
@@ -61,6 +61,10 @@
 </template>
 
 <script setup>
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
+
 const props = defineProps({
   taskStatus: {
     type: String,

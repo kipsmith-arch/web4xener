@@ -54,7 +54,7 @@ test.describe('Router convergence (Epic 14)', () => {
     // Route guard must intercept and redirect to the workbench /try
     await page.waitForURL('/try');
     // Wait for LabDashboard loading to complete (empty state appears)
-    await expect(page.getByText('暂无任务')).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText('No tasks')).toBeVisible({ timeout: 10000 });
   });
 
   // ============================================================
