@@ -6,7 +6,7 @@ test.describe('Login flow (Epic 12)', () => {
   test('should show login trigger when unauthenticated', async ({ page }) => {
     await page.goto('/try');
     await expect(page.getByTestId('login-trigger')).toBeVisible();
-    await expect(page.getByTestId('login-trigger')).toHaveText('登录');
+    await expect(page.getByTestId('login-trigger')).toHaveText('Login');
   });
 
   // @smoke
@@ -15,7 +15,7 @@ test.describe('Login flow (Epic 12)', () => {
     await page.getByTestId('login-trigger').click();
     await expect(page.getByTestId('email-input')).toBeVisible();
     await expect(page.getByTestId('send-code-btn')).toBeVisible();
-    await expect(page.getByTestId('send-code-btn')).toHaveText('发送验证码');
+    await expect(page.getByTestId('send-code-btn')).toHaveText('Send Code');
   });
 
   test('should accept email and show verification step', async ({ page }) => {
@@ -57,7 +57,7 @@ test.describe('Login flow (Epic 12)', () => {
     await page.getByTestId('send-code-btn').click();
 
     // Front-end validation, no API call made
-    await expect(page.getByTestId('email-error')).toHaveText('邮箱格式无效');
+    await expect(page.getByTestId('email-error')).toHaveText('Invalid email format');
   });
 
   test('should show error for empty email', async ({ page }) => {
@@ -85,7 +85,7 @@ test.describe('Login flow (Epic 12)', () => {
     // Mock send-code to return success (use Promise.all to avoid race: route.fulfill
     // is synchronous, so waitForResponse must register BEFORE click)
     await page.route('**/api/auth/send-code', async (route) => {
-      await route.fulfill({ json: { success: true, message: '验证码已发送' } });
+      await route.fulfill({ json: { success: true, message: 'Verification code sent' } });
     });
     await Promise.all([
       page.waitForResponse('**/api/auth/send-code'),
@@ -101,7 +101,7 @@ test.describe('Login flow (Epic 12)', () => {
     await page.route('**/api/auth/login', async (route) => {
       await route.fulfill({
         status: 401,
-        json: { detail: '验证码错误或已过期' },
+        json: { detail: 'Wrong or expired verification code' },
       });
     });
     await Promise.all([
@@ -109,7 +109,7 @@ test.describe('Login flow (Epic 12)', () => {
       page.getByTestId('login-btn').click(),
     ]);
 
-    await expect(page.getByTestId('code-error')).toHaveText('验证码错误或已过期');
+    await expect(page.getByTestId('code-error')).toHaveText('Wrong or expired verification code');
   });
 
   test('should complete full login flow end-to-end', async ({ page }) => {
@@ -158,7 +158,7 @@ test.describe('Login flow (Epic 12)', () => {
     await page.route('**/api/auth/send-code', async (route) => {
       await route.fulfill({
         status: 400,
-        json: { detail: '请稍后再试' },
+        json: { detail: 'Please try again later' },
       });
     });
     await Promise.all([
@@ -166,7 +166,7 @@ test.describe('Login flow (Epic 12)', () => {
       page.getByTestId('send-code-btn').click(),
     ]);
 
-    await expect(page.getByTestId('email-error')).toHaveText('请稍后再试');
+    await expect(page.getByTestId('email-error')).toHaveText('Please try again later');
   });
 
   test('should show send-code server error below email input (12.9-AC8)', async ({ page }) => {
@@ -178,7 +178,7 @@ test.describe('Login flow (Epic 12)', () => {
     await page.route('**/api/auth/send-code', async (route) => {
       await route.fulfill({
         status: 500,
-        json: { detail: '邮件发送失败，请稍后重试' },
+        json: { detail: 'Email delivery failed, please try again later' },
       });
     });
     await Promise.all([
@@ -186,7 +186,7 @@ test.describe('Login flow (Epic 12)', () => {
       page.getByTestId('send-code-btn').click(),
     ]);
 
-    await expect(page.getByTestId('email-error')).toHaveText('邮件发送失败，请稍后重试');
+    await expect(page.getByTestId('email-error')).toHaveText('Email delivery failed, please try again later');
   });
 
   test('should show network error when send-code has no response (12.9-AC8)', async ({ page }) => {
@@ -205,7 +205,7 @@ test.describe('Login flow (Epic 12)', () => {
     await page.getByTestId('send-code-btn').click();
 
     // Should show generic network error
-    await expect(page.getByTestId('email-error')).toHaveText('网络异常，请稍后重试');
+    await expect(page.getByTestId('email-error')).toHaveText('Network error, please try again later');
   });
 
   test('should show countdown after send-code succeeds', async ({ page }) => {
@@ -215,7 +215,7 @@ test.describe('Login flow (Epic 12)', () => {
 
     // Mock send-code to return success
     await page.route('**/api/auth/send-code', async (route) => {
-      await route.fulfill({ json: { success: true, message: '验证码已发送' } });
+      await route.fulfill({ json: { success: true, message: 'Verification code sent' } });
     });
     await Promise.all([
       page.waitForResponse('**/api/auth/send-code'),
@@ -228,7 +228,7 @@ test.describe('Login flow (Epic 12)', () => {
     // Resend area should show disabled button with countdown (12.9-AC2)
     const resendDisabled = page.getByTestId('resend-btn-disabled');
     await expect(resendDisabled).toBeVisible();
-    await expect(resendDisabled).toContainText(/重新发送 \(\d+s\)/);
+    await expect(resendDisabled).toContainText(/Resend \(\d+s\)/);
   });
 
   test('should close modal on ESC key press', async ({ page }) => {
@@ -245,8 +245,8 @@ test.describe('Login flow (Epic 12)', () => {
     await page.getByTestId('login-trigger').click();
     await expect(page.getByTestId('email-input')).toBeVisible();
 
-    // X button has aria-label "关闭"
-    await page.getByRole('button', { name: '关闭' }).click();
+    // X button has aria-label "Close"
+    await page.getByRole('button', { name: 'Close' }).click();
     await expect(page.getByTestId('email-input')).not.toBeVisible();
   });
 });

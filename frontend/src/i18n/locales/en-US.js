@@ -2,7 +2,8 @@
  * English (en-US) locale messages
  *
  * Spec 1A (NavHeader pilot) + spec 1B-1 (/try page batch migration) +
- * spec 1B-2 (/result page batch migration).
+ * spec 1B-2 (/result page batch migration) + spec 1C (LoginModal +
+ * node-display + AdminPage).
  *
  * Conventions:
  *   - Title Case for buttons/labels ("Submit Task").
@@ -152,5 +153,46 @@ export default {
     subclusterGenerate: 'Generate Subcluster',
     weightsLoadFailed: 'Failed to load weight data',
     subclusterGenerateFailed: 'Failed to generate subcluster',
+  },
+  // LoginModal.vue — auth modal (email + verification code flow)
+  login: {
+    closeAria: 'Close',
+    title: 'Login',
+    subtitle: 'First-time users will be registered automatically.',
+    emailLabel: 'Email',
+    sendCode: 'Send Code',
+    sending: 'Sending...',
+    step2Title: 'Enter Verification Code',
+    modify: 'Modify',
+    login: 'Login',
+    loggingIn: 'Logging in...',
+    resendCountdown: 'Resend ({{countdown}}s)',
+    resend: 'Resend',
+    errorBadRequest: 'Invalid request parameters',
+    errorNetwork: 'Network error, please try again later',
+    errorInvalidEmail: 'Invalid email format',
+    successCodeSent: 'Verification code has been sent to your email',
+  },
+  // utils/node-display.js — node tooltip (Graph + Table views share)
+  nodeDisplay: {
+    typeLabels: {
+      gene: 'Gene',
+      homolo: 'Homolo',
+      celltype: 'Cell Type',
+    },
+    typeLabel: 'Type',
+    weightLabel: 'Weight',
+    related: 'Related',
+    noRelated: 'No related nodes',
+    empty: '—',
+  },
+  // AdminPage.vue — admin landing
+  admin: {
+    title: 'Admin Panel',
+    cardStatus: 'System Status',
+    cardUsers: 'User Management',
+    cardTasks: 'Task Management',
+    placeholder: 'Specific admin features will be implemented in upcoming iterations',
+    // backHome is reused from result.* — no separate key
   },
 }

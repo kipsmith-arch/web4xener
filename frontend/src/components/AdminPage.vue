@@ -1,17 +1,20 @@
 <script setup>
 import { ref, watch, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Monitor, User, Setting } from '@element-plus/icons-vue'
 import { useRouter } from 'vue-router'
 import { useAuth } from '../composables/useAuth'
+
+const { t } = useI18n()
 
 const router = useRouter()
 const authReady = ref(false)
 const { isAdmin, checkAuth } = useAuth()
 
 const adminCards = [
-  { icon: Monitor, title: '系统状态', testid: 'admin-card-status' },
-  { icon: User, title: '用户管理', testid: 'admin-card-users' },
-  { icon: Setting, title: '任务管理', testid: 'admin-card-tasks' },
+  { icon: Monitor, titleKey: 'admin.cardStatus', testid: 'admin-card-status' },
+  { icon: User, titleKey: 'admin.cardUsers', testid: 'admin-card-users' },
+  { icon: Setting, titleKey: 'admin.cardTasks', testid: 'admin-card-tasks' },
 ]
 
 onMounted(async () => {
@@ -33,12 +36,12 @@ watch(isAdmin, (val) => {
     data-testid="admin-page"
   >
     <h2 class="admin-title">
-      管理后台
+      {{ t('admin.title') }}
     </h2>
     <div class="admin-cards">
       <el-card
         v-for="card in adminCards"
-        :key="card.title"
+        :key="card.testid"
         class="admin-card"
         :data-testid="card.testid"
       >
@@ -47,11 +50,11 @@ watch(isAdmin, (val) => {
             <el-icon :size="24">
               <component :is="card.icon" />
             </el-icon>
-            <span>{{ card.title }}</span>
+            <span>{{ t(card.titleKey) }}</span>
           </div>
         </template>
         <p class="admin-card-placeholder">
-          具体管理功能将在后续迭代中实现
+          {{ t('admin.placeholder') }}
         </p>
       </el-card>
     </div>
@@ -61,7 +64,7 @@ watch(isAdmin, (val) => {
       data-testid="back-btn"
       @click="router.push('/try')"
     >
-      ← 返回主页
+      ← {{ t('result.backHome') }}
     </el-button>
   </div>
 </template>

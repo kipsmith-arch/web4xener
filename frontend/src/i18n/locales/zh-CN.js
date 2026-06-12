@@ -2,7 +2,8 @@
  * Simplified Chinese (zh-CN) locale messages
  *
  * Spec 1A (NavHeader pilot) + spec 1B-1 (/try page batch migration) +
- * spec 1B-2 (/result page batch migration).
+ * spec 1B-2 (/result page batch migration) + spec 1C (LoginModal +
+ * node-display + AdminPage).
  *
  * Mirrors the structure of en-US.js. The zh-CN values are the original
  * Chinese strings that previously lived in component templates, faithfully
@@ -145,5 +146,46 @@ export default {
     subclusterGenerate: '生成细分',
     weightsLoadFailed: '获取权重数据失败',
     subclusterGenerateFailed: '生成细分失败',
+  },
+  // LoginModal.vue — 认证弹窗 (邮箱 + 验证码两步)
+  login: {
+    closeAria: '关闭',
+    title: '登录',
+    subtitle: '首次使用将自动创建账户',
+    emailLabel: '邮箱',
+    sendCode: '发送验证码',
+    sending: '发送中...',
+    step2Title: '输入验证码',
+    modify: '修改',
+    login: '登录',
+    loggingIn: '登录中...',
+    resendCountdown: '重新发送 ({{countdown}}s)',
+    resend: '重新发送',
+    errorBadRequest: '请求参数错误',
+    errorNetwork: '网络异常，请稍后重试',
+    errorInvalidEmail: '邮箱格式无效',
+    successCodeSent: '验证码已发送至您的邮箱',
+  },
+  // utils/node-display.js — 节点 tooltip (Graph + Table 视图共用)
+  nodeDisplay: {
+    typeLabels: {
+      gene: '基因',
+      homolo: '同源',
+      celltype: '细胞类型',
+    },
+    typeLabel: '类型',
+    weightLabel: '权重',
+    related: '相连',
+    noRelated: '无相连节点',
+    empty: '—',
+  },
+  // AdminPage.vue — 管理员着陆页
+  admin: {
+    title: '管理后台',
+    cardStatus: '系统状态',
+    cardUsers: '用户管理',
+    cardTasks: '任务管理',
+    placeholder: '具体管理功能将在后续迭代中实现',
+    // 返回主页复用 result.* — 不另设 key
   },
 }

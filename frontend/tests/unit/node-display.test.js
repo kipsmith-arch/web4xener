@@ -1,15 +1,19 @@
 /**
- * 节点展示公共模块 — Unit Tests (spec-node-display-unify)
+ * Node display module — Unit Tests (spec-node-display-unify)
  *
- * 覆盖 graph 与 table 共用的纯函数：getNodeColor / getNodeRadius / nodeTooltipHtml /
- * TYPE_LABEL。createNodeTooltip 依赖 d3 DOM，仅做存在性 / 不抛错的轻量校验。
+ * Covers the pure helpers shared by graph + table views: getNodeColor /
+ * getNodeRadius / nodeTooltipHtml / getTypeLabel. createNodeTooltip
+ * depends on a d3-managed DOM node; we only assert it doesn't throw.
+ *
+ * Spec 1C: typeLabel + tooltip text now read from i18n. Tests rely on
+ * the default en-US locale (deterministic; no localStorage seed).
  */
 import { describe, test, expect } from 'vitest'
 import {
   NODE_COLORS,
-  TYPE_LABEL,
   getNodeColor,
   getNodeRadius,
+  getTypeLabel,
   nodeTooltipHtml,
   createNodeTooltip,
 } from '@/utils/node-display.js'
@@ -41,55 +45,66 @@ describe('getNodeRadius', () => {
   })
 })
 
-describe('nodeTooltipHtml — 统一格式', () => {
-  test('[P0] graph 风格：含 weight + 带权重的 related', () => {
+describe('getTypeLabel', () => {
+  test('[P0] 按类型取本地化名（en-US 默认）', () => {
+    expect(getTypeLabel('gene')).toBe('Gene')
+    expect(getTypeLabel('homolo')).toBe('Homolo')
+    expect(getTypeLabel('celltype')).toBe('Cell Type')
+  })
+  test('[P1] 未知类型 → 原始串', () => {
+    expect(getTypeLabel('weird')).toBe('weird')
+  })
+})
+
+describe('nodeTooltipHtml — unified format', () => {
+  test('[P0] graph style: with weight + related with weight', () => {
     const html = nodeTooltipHtml({
       name: 'CD3D', type: 'gene', weight: 0.875,
       related: [{ label: 'homolo_1', weight: 0.4 }],
     })
     expect(html).toContain('<strong>CD3D</strong>')
-    expect(html).toContain('类型: 基因')
-    expect(html).toContain('权重: 0.875')
-    expect(html).toContain('相连(1): homolo_1: 0.400')
+    expect(html).toContain('Type: Gene')
+    expect(html).toContain('Weight: 0.875')
+    expect(html).toContain('Related(1): homolo_1: 0.400')
   })
 
-  test('[P0] table 风格：无 weight、related 无权重', () => {
+  test('[P0] table style: no weight, related without weight', () => {
     const html = nodeTooltipHtml({
       label: 'Leaf', type: 'celltype',
       related: [{ label: 'hmA' }, { label: 'hmB' }],
     })
     expect(html).toContain('<strong>Leaf</strong>')
-    expect(html).toContain('类型: 细胞类型')
-    expect(html).not.toContain('权重')
-    expect(html).toContain('相连(2): hmA、hmB')
+    expect(html).toContain('Type: Cell Type')
+    expect(html).not.toContain('Weight')
+    expect(html).toContain('Related(2): hmA, hmB')
   })
 
-  test('[P0] 相连>8 → 截断并提示剩余数', () => {
+  test('[P0] related>8 → truncate and show remaining count', () => {
     const related = Array.from({ length: 11 }, (_, i) => ({ label: `n${i}` }))
     const html = nodeTooltipHtml({ label: 'x', type: 'homolo', related })
-    expect(html).toContain('相连(11):')
-    expect(html).toContain('…(+3)') // 显示 8，剩 3
+    expect(html).toContain('Related(11):')
+    expect(html).toContain('…(+3)') // shows 8, 3 remaining
   })
 
-  test('[P1] 无相连 → 提示', () => {
-    expect(nodeTooltipHtml({ label: 'x', type: 'gene', related: [] })).toContain('无相连节点')
+  test('[P1] no related → shows empty hint', () => {
+    expect(nodeTooltipHtml({ label: 'x', type: 'gene', related: [] })).toContain('No related nodes')
   })
 
-  test('[P1] label 优先于 name；缺类型不抛错', () => {
+  test('[P1] label takes precedence over name; missing type does not throw', () => {
     const html = nodeTooltipHtml({ label: 'L', name: 'N', type: undefined })
     expect(html).toContain('<strong>L</strong>')
-    expect(html).toContain('类型: —')
+    expect(html).toContain('Type: —')
   })
 
-  test('[P1] 空入参不抛错', () => {
+  test('[P1] empty args does not throw', () => {
     expect(() => nodeTooltipHtml()).not.toThrow()
   })
 
-  test('[P1] 名称含 HTML 特殊字符 → 转义（防破版/注入）', () => {
+  test('[P1] name contains HTML special chars → escaped (layout + injection guard)', () => {
     const html = nodeTooltipHtml({ label: 'a<b>&c', type: 'gene', related: [{ label: 'x<y' }] })
     expect(html).toContain('a&lt;b&gt;&amp;c')
     expect(html).toContain('x&lt;y')
-    expect(html).not.toContain('<b>') // 原始标签未被注入
+    expect(html).not.toContain('<b>') // raw tag not injected
   })
 })
 

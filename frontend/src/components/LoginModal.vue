@@ -17,7 +17,7 @@
         >
           <button
             class="modal-close"
-            aria-label="关闭"
+            :aria-label="t('login.closeAria')"
             @click="handleClose"
           >
             &times;
@@ -29,14 +29,14 @@
             class="modal-body"
           >
             <h2 class="modal-title">
-              登录
+              {{ t('login.title') }}
             </h2>
             <p class="modal-subtitle">
-              首次使用将自动创建账户
+              {{ t('login.subtitle') }}
             </p>
 
             <div class="form-group">
-              <label class="form-label">邮箱</label>
+              <label class="form-label">{{ t('login.emailLabel') }}</label>
               <input
                 ref="emailInputRef"
                 v-model="email"
@@ -66,7 +66,7 @@
                 v-if="loading"
                 class="btn-loading"
               />
-              {{ loading ? '发送中...' : '发送验证码' }}
+              {{ loading ? t('login.sending') : t('login.sendCode') }}
             </button>
           </div>
 
@@ -76,7 +76,7 @@
             class="modal-body"
           >
             <h2 class="modal-title">
-              输入验证码
+              {{ t('login.step2Title') }}
             </h2>
 
             <div class="email-display">
@@ -85,7 +85,7 @@
                 class="link-btn"
                 @click="handleModify"
               >
-                修改
+                {{ t('login.modify') }}
               </button>
             </div>
 
@@ -133,7 +133,7 @@
                 v-if="loading"
                 class="btn-loading"
               />
-              {{ loading ? '登录中...' : '登录' }}
+              {{ loading ? t('login.loggingIn') : t('login.login') }}
             </button>
 
             <div
@@ -146,7 +146,7 @@
                 data-testid="resend-btn-disabled"
                 disabled
               >
-                重新发送 ({{ countdown }}s)
+                {{ t('login.resendCountdown', { countdown }) }}
               </button>
               <button
                 v-else
@@ -154,7 +154,7 @@
                 data-testid="resend-btn"
                 @click="handleResend"
               >
-                重新发送
+                {{ t('login.resend') }}
               </button>
             </div>
           </div>
@@ -166,8 +166,11 @@
 
 <script setup>
 import { ref, watch, nextTick, onUnmounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import * as authApi from '../api/auth'
 import { useAuth } from '../composables/useAuth'
+
+const { t } = useI18n()
 
 const props = defineProps({
   visible: {
@@ -245,9 +248,9 @@ function resetState() {
 function getErrorMessage(err) {
   if (err.response?.data?.detail) {
     const detail = err.response.data.detail
-    return Array.isArray(detail) ? '请求参数错误' : detail
+    return Array.isArray(detail) ? t('login.errorBadRequest') : detail
   }
-  return '网络异常，请稍后重试'
+  return t('login.errorNetwork')
 }
 
 function validateEmail(value) {
@@ -257,7 +260,7 @@ function validateEmail(value) {
 async function handleSendCode() {
   if (!email.value.trim()) return
   if (!validateEmail(email.value.trim())) {
-    error.value = '邮箱格式无效'
+    error.value = t('login.errorInvalidEmail')
     return
   }
 
@@ -266,7 +269,7 @@ async function handleSendCode() {
   error.value = ''
   try {
     await authApi.sendCode(email.value)
-    successMessage.value = '验证码已发送至您的邮箱'
+    successMessage.value = t('login.successCodeSent')
     step.value = 2
     startCountdown()
     nextTick(() => {
@@ -287,7 +290,7 @@ async function handleResend() {
   successMessage.value = ''
   try {
     await authApi.sendCode(email.value.trim())
-    successMessage.value = '验证码已发送至您的邮箱'
+    successMessage.value = t('login.successCodeSent')
     codeFields.value = ['', '', '', '', '', '']
     startCountdown()
     nextTick(() => {

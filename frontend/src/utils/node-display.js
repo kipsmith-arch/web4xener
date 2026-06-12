@@ -1,37 +1,55 @@
 /**
- * 节点展示公共模块 — graph 与 table 两个视图共用，统一节点的颜色 / 半径 / 类型名 /
- * 悬浮 tooltip 的展示风格（spec-node-display-unify）。
+ * Node display module — shared by graph and table views; centralises node
+ * colour, radius, type name, and tooltip rendering (spec-node-display-unify).
  *
- * 设计要点：
- *   - 颜色 / 类型名是单一来源；两视图本就用同一套颜色，集中于此避免再漂移。
- *   - 半径 `getNodeRadius` 按 weight 计算（graph 节点有 weight → 大小随权重变化）；
- *     无 weight（table 的 parseGeneGraphXml 输出丢弃了权重）→ 退回固定值。
- *     代码统一，输出因各自数据而异。
- *   - tooltip 文案统一格式：名称 / 类型 / 权重(有则显) / 相连节点(相连项有权重则附)。
- *   - `createNodeTooltip` 是一个 body 上绝对定位 div 的生命周期控制器，替换两组件各自
- *     重复的 tooltip show/hide/move 代码。
+ * Design notes:
+ *   - Colour and type label are single-sourced; both views already used the
+ *     same colour palette, consolidating here prevents drift.
+ *   - Radius `getNodeRadius` scales with weight (graph nodes have weight →
+ *     size varies); table's parseGeneGraphXml drops weight, so it falls
+ *     back to a fixed radius. One code path, two outputs.
+ *   - Tooltip text unified: name / type / weight (if present) / related
+ *     (with weight appended when present on each entry).
+ *   - `createNodeTooltip` is a lifecycle controller for an absolutely-
+ *     positioned div on <body>, replacing the duplicated show/hide/move
+ *     code that used to live in both views.
+ *
+ * Spec 1C: type label + tooltip text migrated to i18n (nodeDisplay.*).
+ * TYPE_LABEL was previously a const map of Chinese strings; now read from
+ * the i18n singleton at call time so locale switches (en-US ⇄ zh-CN)
+ * take effect on the next tooltip render. Callers (GeneCelltypeGraph +
+ * EvidenceTable) invoke `nodeTooltipHtml(...)` as before — only the
+ * internals changed.
  */
 import * as d3 from 'd3'
+import i18n from '@/i18n'
 
-// 节点类型 → 颜色（gene 浅青 / homolo 橙 / celltype 红）
+// Node type → colour (gene light teal / homolo orange / celltype red)
 export const NODE_COLORS = {
   gene: '#A8DADC',
   homolo: '#F4A261',
   celltype: '#E63946',
 }
 
-// 节点类型 → 中文展示名
-export const TYPE_LABEL = {
-  gene: '基因',
-  homolo: '同源',
-  celltype: '细胞类型',
+// Node type → localised display name. Reads from i18n at call time so the
+// tooltip reflects the current locale (en-US shows "Gene", zh-CN shows
+// "基因", etc.). Falls back to the raw type string when the type isn't in
+// the catalog (vue-i18n returns the key path itself on miss, so we detect
+// that and substitute the input), then to the configured empty placeholder.
+export function getTypeLabel(type) {
+  const t = i18n.global.t
+  const key = `nodeDisplay.typeLabels.${type}`
+  const label = t(key)
+  if (label && label !== key) return label
+  return type || t('nodeDisplay.empty')
 }
 
 export function getNodeColor(type, fallback = '#2A9D8F') {
   return NODE_COLORS[type] || fallback
 }
 
-// 转义注入 tooltip innerHTML 的文本（名称可能含 & < > 等字符），防破版/注入。
+// Escape text injected into tooltip innerHTML (names may contain & < >),
+// both for layout integrity and XSS hardening.
 function escapeHtml(s) {
   return String(s == null ? '' : s)
     .replace(/&/g, '&amp;')
@@ -40,8 +58,8 @@ function escapeHtml(s) {
 }
 
 /**
- * 节点半径：有 weight → clamp(weight*30, min, max)（与 graph 既有行为一致）；
- * 无 weight → 固定值 fixed（table 用）。
+ * Node radius: with weight → clamp(weight*30, min, max) (matches graph's
+ * existing behaviour); without weight → fixed value (used by table).
  * @param {{weight?:number}} node
  * @param {{min?:number, max?:number, fixed?:number}} opts
  */
@@ -52,23 +70,26 @@ export function getNodeRadius(node, { min = 5, max = 20, fixed = 20 } = {}) {
 }
 
 /**
- * 统一的 tooltip HTML。两视图都调用：graph 传 weight + 带权重的 related，table 传不带
- * 权重的 related —— 有则显、无则省，格式一致。
+ * Unified tooltip HTML. Both views call this: graph passes weight + related
+ * with weight, table passes weightless related — show when present,
+ * omit when absent, same format.
  * @param {{label?:string, name?:string, type?:string, weight?:number,
  *          related?:Array<{label:string, weight?:number}>}} node
  */
 export function nodeTooltipHtml({ label, name, type, weight, related = [] } = {}) {
+  const t = i18n.global.t
   const title = escapeHtml(label || name || '')
-  const lines = [`<strong>${title}</strong>`, `类型: ${TYPE_LABEL[type] || escapeHtml(type) || '—'}`]
-  if (Number.isFinite(weight)) lines.push(`权重: ${weight.toFixed(3)}`)
+  const typeDisplay = getTypeLabel(type) || escapeHtml(type) || t('nodeDisplay.empty')
+  const lines = [`<strong>${title}</strong>`, `${t('nodeDisplay.typeLabel')}: ${typeDisplay}`]
+  if (Number.isFinite(weight)) lines.push(`${t('nodeDisplay.weightLabel')}: ${weight.toFixed(3)}`)
   if (related && related.length) {
     const shown = related.slice(0, 8).map(r =>
       Number.isFinite(r.weight) ? `${escapeHtml(r.label)}: ${r.weight.toFixed(3)}` : escapeHtml(r.label)
     )
     const more = related.length > shown.length ? ` …(+${related.length - shown.length})` : ''
-    lines.push(`相连(${related.length}): ${shown.join('、')}${more}`)
+    lines.push(`${t('nodeDisplay.related')}(${related.length}): ${shown.join(', ')}${more}`)
   } else {
-    lines.push('无相连节点')
+    lines.push(t('nodeDisplay.noRelated'))
   }
   return lines.join('<br>')
 }
