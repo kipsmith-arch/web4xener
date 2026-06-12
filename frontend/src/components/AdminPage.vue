@@ -18,12 +18,12 @@ onMounted(async () => {
   await checkAuth()
   authReady.value = true
   if (!isAdmin.value) {
-    router.push('/')
+    router.push('/try')
   }
 })
 
 watch(isAdmin, (val) => {
-  if (authReady.value && !val) router.push('/')
+  if (authReady.value && !val) router.push('/try')
 })
 </script>
 
@@ -59,7 +59,7 @@ watch(isAdmin, (val) => {
       class="back-btn"
       text
       data-testid="back-btn"
-      @click="router.push('/')"
+      @click="router.push('/try')"
     >
       ← 返回主页
     </el-button>

@@ -11,7 +11,7 @@ test.describe('RightSidebar TaskForm & TaskDetail (Story 14.3)', () => {
       await route.fulfill({ json: { tasks: [] } });
     });
 
-    await page.goto('/');
+    await page.goto('/try');
 
     // RightSidebar should show task-form (not empty state placeholder)
     await expect(page.getByTestId('task-form')).toBeVisible();
@@ -188,7 +188,7 @@ test.describe('RightSidebar TaskForm & TaskDetail (Story 14.3)', () => {
       await route.fulfill({ json: { tasks: [] } });
     });
 
-    await page.goto('/');
+    await page.goto('/try');
 
     // TaskForm should show public hint
     await expect(page.getByTestId('task-form')).toBeVisible();
@@ -210,7 +210,7 @@ test.describe('RightSidebar TaskForm & TaskDetail (Story 14.3)', () => {
       await route.fulfill({ json: { success: true, data: { organs: ['Leaf'], species: ['Arabidopsis_thaliana'] } } });
     });
 
-    await page.goto('/');
+    await page.goto('/try');
     await expect(page.getByTestId('task-form')).toBeVisible();
 
     // Fill a field
@@ -374,7 +374,7 @@ test.describe('RightSidebar TaskForm & TaskDetail (Story 14.3)', () => {
     });
 
     // Start as unauthenticated
-    await page.goto('/');
+    await page.goto('/try');
     await expect(page.getByTestId('task-form')).toBeVisible();
 
     // Login
@@ -484,7 +484,7 @@ test.describe('RightSidebar TaskForm & TaskDetail (Story 14.3)', () => {
       await route.fulfill({ json: { success: true, data: { organs: ['Leaf'], species: ['Arabidopsis_thaliana'] } } });
     });
 
-    await page.goto('/');
+    await page.goto('/try');
     await expect(page.getByTestId('task-form')).toBeVisible();
 
     // Click submit without any files or form fields
@@ -508,7 +508,7 @@ test.describe('RightSidebar TaskForm & TaskDetail (Story 14.3)', () => {
       await route.fulfill({ json: { tasks: [] } });
     });
 
-    await page.goto('/');
+    await page.goto('/try');
     await expect(page.getByTestId('task-form')).toBeVisible();
 
     // Upload H5AD file only
@@ -547,7 +547,7 @@ test.describe('RightSidebar TaskForm & TaskDetail (Story 14.3)', () => {
       await route.fulfill({ json: { valid: false, message: 'Label already exists' } });
     });
 
-    await page.goto('/');
+    await page.goto('/try');
     await expect(page.getByTestId('task-form')).toBeVisible();
 
     // Type a label and trigger blur
@@ -570,7 +570,7 @@ test.describe('RightSidebar TaskForm & TaskDetail (Story 14.3)', () => {
       await route.fulfill({ json: { success: true, data: { organs: ['Leaf'], species: ['Arabidopsis_thaliana'] } } });
     });
 
-    await page.goto('/');
+    await page.goto('/try');
     await expect(page.getByTestId('task-form')).toBeVisible();
 
     // Cluster Key input should have default value 'leiden'
@@ -589,7 +589,7 @@ test.describe('RightSidebar TaskForm & TaskDetail (Story 14.3)', () => {
       await route.fulfill({ json: { success: true, data: { organs: ['Leaf', 'Root', 'unknown'], species: ['Arabidopsis_thaliana'] } } });
     });
 
-    await page.goto('/');
+    await page.goto('/try');
     await expect(page.getByTestId('task-form')).toBeVisible();
 
     // Open organ dropdown
@@ -701,7 +701,7 @@ test.describe('RightSidebar TaskForm & TaskDetail (Story 14.3)', () => {
     });
 
     // Stay unauthenticated — no login
-    await page.goto('/');
+    await page.goto('/try');
     await expect(page.getByTestId('task-form')).toBeVisible();
 
     // Select the public task

@@ -4,14 +4,14 @@ import { createUser } from './support/fixtures/factories';
 test.describe('Login flow (Epic 12)', () => {
   // @smoke
   test('should show login trigger when unauthenticated', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/try');
     await expect(page.getByTestId('login-trigger')).toBeVisible();
     await expect(page.getByTestId('login-trigger')).toHaveText('登录');
   });
 
   // @smoke
   test('should open login modal when trigger clicked', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/try');
     await page.getByTestId('login-trigger').click();
     await expect(page.getByTestId('email-input')).toBeVisible();
     await expect(page.getByTestId('send-code-btn')).toBeVisible();
@@ -19,7 +19,7 @@ test.describe('Login flow (Epic 12)', () => {
   });
 
   test('should accept email and show verification step', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/try');
     await page.getByTestId('login-trigger').click();
     await page.getByTestId('email-input').fill('test@xener.dev');
     await Promise.all([
@@ -32,7 +32,7 @@ test.describe('Login flow (Epic 12)', () => {
   });
 
   test('should fill all 6 code digits and enable login button', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/try');
     await page.getByTestId('login-trigger').click();
     await page.getByTestId('email-input').fill('test@xener.dev');
     await Promise.all([
@@ -51,7 +51,7 @@ test.describe('Login flow (Epic 12)', () => {
   });
 
   test('should validate email format before sending code', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/try');
     await page.getByTestId('login-trigger').click();
     await page.getByTestId('email-input').fill('invalid-email');
     await page.getByTestId('send-code-btn').click();
@@ -61,7 +61,7 @@ test.describe('Login flow (Epic 12)', () => {
   });
 
   test('should show error for empty email', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/try');
     await page.getByTestId('login-trigger').click();
     await page.getByTestId('email-input').fill('');
     // send-code-btn should be disabled when email is empty
@@ -69,7 +69,7 @@ test.describe('Login flow (Epic 12)', () => {
   });
 
   test('should close modal on overlay click', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/try');
     await page.getByTestId('login-trigger').click();
     await expect(page.getByTestId('email-input')).toBeVisible();
 
@@ -78,7 +78,7 @@ test.describe('Login flow (Epic 12)', () => {
   });
 
   test('should show error message when verification code is wrong', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/try');
     await page.getByTestId('login-trigger').click();
     await page.getByTestId('email-input').fill('test@xener.dev');
 
@@ -114,7 +114,7 @@ test.describe('Login flow (Epic 12)', () => {
 
   test('should complete full login flow end-to-end', async ({ page }) => {
     const email = `e2e-full-login-${Date.now()}@xener.dev`;
-    await page.goto('/');
+    await page.goto('/try');
     await page.getByTestId('login-trigger').click();
     await page.getByTestId('email-input').fill(email);
 
@@ -150,7 +150,7 @@ test.describe('Login flow (Epic 12)', () => {
   });
 
   test('should show rate limit error on too many send-code attempts', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/try');
     await page.getByTestId('login-trigger').click();
     await page.getByTestId('email-input').fill('test@xener.dev');
 
@@ -170,7 +170,7 @@ test.describe('Login flow (Epic 12)', () => {
   });
 
   test('should show send-code server error below email input (12.9-AC8)', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/try');
     await page.getByTestId('login-trigger').click();
     await page.getByTestId('email-input').fill('test@xener.dev');
 
@@ -190,7 +190,7 @@ test.describe('Login flow (Epic 12)', () => {
   });
 
   test('should show network error when send-code has no response (12.9-AC8)', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/try');
     await page.getByTestId('login-trigger').click();
     await page.getByTestId('email-input').fill('test@xener.dev');
 
@@ -209,7 +209,7 @@ test.describe('Login flow (Epic 12)', () => {
   });
 
   test('should show countdown after send-code succeeds', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/try');
     await page.getByTestId('login-trigger').click();
     await page.getByTestId('email-input').fill('test@xener.dev');
 
@@ -232,7 +232,7 @@ test.describe('Login flow (Epic 12)', () => {
   });
 
   test('should close modal on ESC key press', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/try');
     await page.getByTestId('login-trigger').click();
     await expect(page.getByTestId('email-input')).toBeVisible();
 
@@ -241,7 +241,7 @@ test.describe('Login flow (Epic 12)', () => {
   });
 
   test('should close modal on X button click', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/try');
     await page.getByTestId('login-trigger').click();
     await expect(page.getByTestId('email-input')).toBeVisible();
 

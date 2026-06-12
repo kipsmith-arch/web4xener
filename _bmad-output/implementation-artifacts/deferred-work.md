@@ -461,3 +461,9 @@ Epic 10（配置集中化）后将路径解析从环境变量 `USER_DATA_PATH` �
 ## Deferred from: code review of graph-expand-smooth (2026-06-11)
 
 - **切簇时双 watcher 触发：`preserve:true` 折叠渲染跑在旧数据上、随后被异步 data 重渲染覆盖（浪费渲染 + 短暂闪烁）** [`ResultPage.vue:341,351` + `GeneCelltypeGraph.vue` showAllUpstream watch] — 切簇时父级同步 `graphUpstreamCelltype.value=null`（触发 showAllUpstream watch → `initGraph({preserve:true,fit:false})` 跑在**旧** `props.data` 上），约 200-500ms 后 `geneGraphXml` 异步更新（触发 data watch → 全量重渲染+fit）。**双重渲染是预存的**（旧簇切换逻辑来自 spec-graph-node-click-and-layout；改动前两次都是 full render，本次把第一次变轻）。非本 spec 引入的回归，且修复点在 `ResultPage` 排序（本 spec 冻结边界"不动 ResultPage"之外），宜与 #2（需动 ResultPage/FloatingPanel↔graph）一并处理：切簇时先清 `geneGraphXml`（卸载组件）再清展开态，或在 data 重载在途时跳过 preserve 渲染。
+
+## Deferred from spec-landing-homepage (2026-06-12 review)
+
+- **SPA history-mode server fallback** — Vue Router uses `createWebHistory()`. Hard-refreshing `/try`, `/result/:id`, `/admin` requires the web server to serve `index.html` for unknown paths. Confirm `nginx.conf` (repo root, untracked) has `try_files $uri $uri/ /index.html;`. Outside the landing diff; deployment infra.
+- **Spine doc drift (light-only)** — `DESIGN.md` (`default_mode: dark`) and `EXPERIENCE.md` (C-08 mode toggle) under `ux-designs/ux-web4xener-2026-06-08-landing/` still describe the dark theme + toggle that the approved spec removed (Kip's instruction). Code follows the spec; update the spine docs for consistency when convenient.
+- **Landing anchor smooth-scroll** — `Landing.vue` sets `scroll-behavior: smooth` on `.landing-page`, but the scroll container for in-page `#anchor` jumps is the document root, so nav-anchor jumps are instant rather than smooth. Functionally reduced-motion-safe; cosmetic polish only.

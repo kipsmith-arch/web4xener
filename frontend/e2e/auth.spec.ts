@@ -56,7 +56,7 @@ test.describe('Authentication state (Epic 12)', () => {
     expect(token).toBeFalsy();
 
     // Navigating back to home should still show logged-out state
-    await page.goto('/');
+    await page.goto('/try');
     await expect(page.getByTestId('login-trigger')).toBeVisible();
   });
 });

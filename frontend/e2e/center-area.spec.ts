@@ -118,7 +118,7 @@ test.describe('Center-Area AssemblyLine & UMAP Preview (Story 14.4)', () => {
   test('[P0] center-area shows idle state when no task is selected', async ({ page }) => {
     await mockTaskList(page, []);
 
-    await page.goto('/');
+    await page.goto('/try');
 
     // Should show empty state
     const centerArea = page.getByTestId('center-area');

@@ -40,10 +40,10 @@ async function handleLogout() {
   try {
     await logout()
     clearCachedTasks()
-    router.push('/')
+    router.push('/try')
   } catch (err) {
     console.error('Logout failed:', err)
-    router.push('/')
+    router.push('/try')
   }
 }
 </script>

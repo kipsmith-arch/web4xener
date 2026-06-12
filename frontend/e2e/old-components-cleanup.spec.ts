@@ -139,7 +139,7 @@ test.describe('Story 14.9 - Old Components Cleanup', () => {
       await route.fulfill({ json: { tasks: [] } });
     });
 
-    await page.goto('/');
+    await page.goto('/try');
     await page.waitForTimeout(1000);
 
     // Login page should render

@@ -18,7 +18,7 @@
       <el-empty description="任务未找到">
         <el-button
           type="primary"
-          @click="router.push('/')"
+          @click="router.push('/try')"
         >
           返回主页
         </el-button>
@@ -222,7 +222,7 @@ watch(graphUpstreamCelltype, () => {
 })
 
 function goBack() {
-  router.replace({ path: '/', query: { selectTask: props.taskId } })
+  router.replace({ path: '/try', query: { selectTask: props.taskId } })
 }
 
 function handleDownload() {

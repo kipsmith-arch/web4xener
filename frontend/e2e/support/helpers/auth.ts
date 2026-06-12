@@ -14,7 +14,7 @@ export class AuthFixture {
    * Asserts success and returns the obtained token.
    */
   async loginViaEmail(email: string): Promise<string> {
-    await this.page.goto('/');
+    await this.page.goto('/try');
     await this.page.getByTestId('login-trigger').click();
     await this.page.getByTestId('email-input').waitFor({ state: 'visible' });
     await this.page.getByTestId('email-input').fill(email);

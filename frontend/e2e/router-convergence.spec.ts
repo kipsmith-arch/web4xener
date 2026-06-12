@@ -12,38 +12,38 @@ test.describe('Router convergence (Epic 14)', () => {
     await page.waitForURL('/admin');
     await expect(page.getByTestId('admin-page')).toBeVisible();
 
-    // "返回主页" button should navigate back to /
+    // "返回主页" button should navigate back to the workbench (/try)
     await page.getByTestId('back-btn').click();
-    await page.waitForURL('/');
+    await page.waitForURL('/try');
     await expect(page.getByTestId('left-sidebar')).toBeVisible();
   });
 
   // ============================================================
-  // [P0] Non-admin stays on / after login (no redirect)
+  // [P0] Non-admin stays on /try after login (no redirect)
   // ============================================================
-  test('[P0] non-admin stays on / after login', async ({ page, auth }) => {
+  test('[P0] non-admin stays on /try after login', async ({ page, auth }) => {
     await auth.loginViaEmail('user@xener.dev');
-    // Non-admin user must remain on / — no redirect to /admin
-    await expect(page).toHaveURL('/');
+    // Non-admin user must remain on the workbench /try — no redirect to /admin
+    await expect(page).toHaveURL('/try');
     await expect(page.getByTestId('user-email')).toBeVisible();
   });
 
   // ============================================================
   // [P1] Logout redirect
   // ============================================================
-  test('[P1] logout redirects to /', async ({ page, auth }) => {
+  test('[P1] logout redirects to /try', async ({ page, auth }) => {
     await auth.loginViaEmail('e2e-logout-redirect@xener.dev');
     await auth.logout();
-    // After logout the app should return to /
-    await expect(page).toHaveURL('/');
+    // After logout the app should return to the workbench /try (public state)
+    await expect(page).toHaveURL('/try');
     await expect(page.getByTestId('login-trigger')).toBeVisible();
   });
 
   // ============================================================
-  // [P1] Route guard: /admin redirects non-admin to /
+  // [P1] Route guard: /admin redirects non-admin to /try
   // ============================================================
   test('[P1] /admin route guard redirects non-admin', async ({ page, auth }) => {
-    // Mock tasks endpoint so the non-admin landing page loads cleanly
+    // Mock tasks endpoint so the non-admin workbench loads cleanly
     await page.route('**/api/tasks', async (route) => {
       await route.fulfill({ json: { tasks: [] } });
     });
@@ -51,8 +51,8 @@ test.describe('Router convergence (Epic 14)', () => {
     await auth.loginViaEmail('user@xener.dev');
     // Attempt to navigate to /admin while non-admin
     await page.goto('/admin');
-    // Route guard must intercept and redirect to /
-    await page.waitForURL('/');
+    // Route guard must intercept and redirect to the workbench /try
+    await page.waitForURL('/try');
     // Wait for LabDashboard loading to complete (empty state appears)
     await expect(page.getByText('暂无任务')).toBeVisible({ timeout: 10000 });
   });
@@ -96,19 +96,19 @@ test.describe('Router convergence (Epic 14)', () => {
     await page.goto(`/result/${taskId}`);
     await expect(page.getByTestId('navbar-back-btn')).toBeVisible();
 
-    // Click back button and verify navigation to /
+    // Click back button and verify navigation to the workbench /try
     await page.getByTestId('navbar-back-btn').click();
-    await page.waitForURL('/');
+    await page.waitForURL('/try');
     await expect(page.getByTestId('left-sidebar')).toBeVisible();
   });
 
   // ============================================================
-  // [P1] NavHeader (login/logout controls) on every route
+  // [P1] NavHeader (login/logout controls) on app routes
   // ============================================================
-  test('[P1] NavHeader visible on all routes', async ({ page, auth }) => {
-    // --- Route: / (unauthenticated) ---
-    await page.goto('/');
-    // The NavHeader (with the app title) is always visible, regardless of login state.
+  test('[P1] NavHeader visible on app routes', async ({ page, auth }) => {
+    // --- Route: /try (unauthenticated) ---
+    await page.goto('/try');
+    // The NavHeader (with the app title) is visible on the workbench, regardless of login state.
     await expect(page.locator('.el-header')).toBeVisible();
 
     // --- Route: /result/:taskId (may be authenticated from a prior test) ---
@@ -129,13 +129,15 @@ test.describe('Router convergence (Epic 14)', () => {
   });
 
   // ============================================================
-  // [P2] Unknown / nonexistent route -> redirect to /
+  // [P2] Unknown / nonexistent route -> redirect to / (Landing)
   // ============================================================
-  test('[P2] unknown route redirects to /', async ({ page }) => {
+  test('[P2] unknown route redirects to / (Landing)', async ({ page }) => {
     await page.goto('/nonexistent-route');
-    // The catch-all route should redirect to /
+    // The catch-all route redirects to / — which is now the Landing homepage.
     await page.waitForURL('/');
-    await expect(page.getByTestId('login-trigger')).toBeVisible();
+    // Landing renders its own nav with a Try link; the app NavHeader is absent.
+    await expect(page.getByTestId('nav-try')).toBeVisible();
+    await expect(page.locator('.el-header')).toHaveCount(0);
   });
 
   // ============================================================
@@ -148,7 +150,7 @@ test.describe('Router convergence (Epic 14)', () => {
     });
 
     await auth.loginViaEmail('e2e-router-submit@xener.dev');
-    // / must still render LabDashboard with submit button
+    // /try must still render LabDashboard with submit button
     await expect(page.getByTestId('sidebar-submit-btn')).toBeVisible();
     await page.getByTestId('sidebar-submit-btn').click();
     // TaskForm must appear in sidebar (no regression)

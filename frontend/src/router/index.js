@@ -4,6 +4,12 @@ import { useAuth } from '@/composables/useAuth'
 const routes = [
   {
     path: '/',
+    name: 'Landing',
+    component: () => import('@/views/Landing.vue'),
+    meta: { hideNavHeader: true },
+  },
+  {
+    path: '/try',
     name: 'LabDashboard',
     component: () => import('@/views/LabDashboard.vue'),
   },
@@ -39,7 +45,7 @@ router.beforeEach((to, from) => {
   if (to.meta.requiresAdmin) {
     const { currentUser } = useAuth()
     if (!currentUser.value || !currentUser.value.is_admin) {
-      return '/'
+      return '/try'
     }
   }
 })

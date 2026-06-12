@@ -54,7 +54,7 @@ const { currentUser, isLoggedIn } = useAuth()
 const showBack = computed(() => route.name === 'ResultPage')
 
 function goBack() {
-  router.push('/')
+  router.push('/try')
 }
 </script>
 

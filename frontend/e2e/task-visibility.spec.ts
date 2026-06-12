@@ -192,7 +192,7 @@ test.describe('Task visibility (Epic 12 / Phase 2)', () => {
     await page.route('**/api/tasks', async (route) => {
       await route.fulfill({ json: { tasks: otherUserTasks } });
     });
-    await page.goto('/');
+    await page.goto('/try');
 
     // Task card should exist
     await expect(page.locator('.task-card')).toBeVisible();
@@ -204,7 +204,7 @@ test.describe('Task visibility (Epic 12 / Phase 2)', () => {
     await page.route('**/api/tasks', async (route) => {
       await route.fulfill({ json: { tasks: [], total: 0 } });
     });
-    await page.goto('/');
+    await page.goto('/try');
     await expect(page.getByText('暂无任务')).toBeVisible();
   });
 });

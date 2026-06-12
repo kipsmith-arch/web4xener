@@ -44,7 +44,7 @@ test.describe('Task management', () => {
 
   test('should show public task hint for unauthenticated user in TaskForm (12.11-AC2)', async ({ page }) => {
     // Do NOT login — stay as public user
-    await page.goto('/');
+    await page.goto('/try');
     // TaskForm is visible directly in sidebar for unauthenticated users
     await expect(page.getByTestId('task-form')).toBeVisible();
 
@@ -105,7 +105,7 @@ test.describe('Task management', () => {
     });
 
     // Re-navigate to get fresh page state with new routes
-    await page.goto('/');
+    await page.goto('/try');
     // TaskForm is visible directly in sidebar (no modal to open)
     await expect(page.getByTestId('task-form')).toBeVisible();
 
@@ -157,7 +157,7 @@ test.describe('Public task submission', () => {
       }
     });
 
-    await page.goto('/');
+    await page.goto('/try');
     // TaskForm is visible directly in sidebar (no modal)
     await expect(page.getByTestId('task-form')).toBeVisible();
     await expect(page.getByTestId('public-task-hint')).toBeVisible();
