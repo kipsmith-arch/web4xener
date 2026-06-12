@@ -1,7 +1,8 @@
 /**
  * English (en-US) locale messages
  *
- * Spec 1A (NavHeader pilot) + spec 1B-1 (/try page batch migration).
+ * Spec 1A (NavHeader pilot) + spec 1B-1 (/try page batch migration) +
+ * spec 1B-2 (/result page batch migration).
  *
  * Conventions:
  *   - Title Case for buttons/labels ("Submit Task").
@@ -101,5 +102,55 @@ export default {
   },
   assembly: {
     emptyHint: 'Submit a task to start analysis',
+  },
+  // /result page (ResultPage.vue) — top-level page chrome
+  result: {
+    loading: 'Loading...',
+    notFound: 'Task not found',
+    backHome: 'Back to Home',
+    backToList: '← Back to Task List',
+    navbarTitlePrefix: 'Results - ',
+    downloadZip: 'Download Results.zip',
+    // Graph view empty states
+    graphEmptySelectCluster: 'Please select a cluster first',
+    graphEmptyNoData: 'No relationship graph data',
+    // Cluster selector placeholder states (state machine)
+    clusterLoading: 'Loading clusters...',
+    clusterLoadFailed: 'Failed to load clusters',
+    clusterEmpty: 'No cluster data',
+    clusterPlaceholder: 'Select a cluster',
+  },
+  // UmapCanvas.vue — UMAP view states
+  umap: {
+    emptyForCluster: 'No UMAP data for this cluster',
+    empty: 'No UMAP data',
+    loadFailed: 'Failed to load UMAP data',
+  },
+  // EvidenceTable.vue — Table view states
+  evidenceTable: {
+    empty: 'No evidence table data',
+  },
+  // FloatingPanel.vue — right-side floating panel
+  floatingPanel: {
+    title: 'Info Panel',
+    expand: 'Expand',
+    collapse: 'Collapse',
+    legend: 'Legend',
+    legendEmpty: 'No legend data',
+    params: 'Parameters',
+    paramsOrgan: 'Organ:',
+    paramsSpecies: 'Species:',
+    paramsClusterKey: 'Cluster Key:',
+    paramsSubmitTime: 'Submit Time:',
+    weights: 'Weights',
+    bestHomolo: 'Gene → Best Homolo',
+    bestHomoloEmptySelect: 'Please select a cell type first',
+    bestHomoloEmptyNoUpstream: 'No upstream genes',
+    subcluster: 'Subcluster',
+    subclusterPlaceholder1: 'Select cell type 1',
+    subclusterPlaceholder2: 'Select cell type 2',
+    subclusterGenerate: 'Generate Subcluster',
+    weightsLoadFailed: 'Failed to load weight data',
+    subclusterGenerateFailed: 'Failed to generate subcluster',
   },
 }

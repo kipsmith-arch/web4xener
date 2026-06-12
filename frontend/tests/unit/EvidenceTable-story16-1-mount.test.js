@@ -24,10 +24,11 @@ async function mountEvidenceTable(props = {}) {
   const { mount } = await import('@vue/test-utils')
   const { default: ElementPlus } = await import('element-plus')
   const { default: EvidenceTable } = await import('@/components/result/EvidenceTable.vue')
+  const { default: i18n } = await import('@/i18n')
   return mount(EvidenceTable, {
     props,
     global: {
-      plugins: [ElementPlus],
+      plugins: [ElementPlus, i18n],
       stubs: {
         'el-skeleton': true,
         'el-empty': true,

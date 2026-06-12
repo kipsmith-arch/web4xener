@@ -12,13 +12,13 @@
       @mousedown="startDrag"
       @touchstart="startDrag"
     >
-      <span class="panel-title">信息面板</span>
+      <span class="panel-title">{{ t('floatingPanel.title') }}</span>
       <el-button
         size="small"
         text
         @click.stop="toggleCollapse"
       >
-        {{ isCollapsed ? '展开' : '收起' }}
+        {{ isCollapsed ? t('floatingPanel.expand') : t('floatingPanel.collapse') }}
       </el-button>
     </div>
 
@@ -36,7 +36,7 @@
           class="section-header"
           @click="toggleSection('legend')"
         >
-          <span>图例</span>
+          <span>{{ t('floatingPanel.legend') }}</span>
           <span class="section-toggle">{{ legendOpen ? '−' : '+' }}</span>
         </div>
         <div
@@ -60,7 +60,7 @@
             v-if="legendItems.length === 0"
             class="empty-text"
           >
-            暂无图例数据
+            {{ t('floatingPanel.legendEmpty') }}
           </div>
         </div>
       </div>
@@ -74,7 +74,7 @@
           class="section-header"
           @click="toggleSection('params')"
         >
-          <span>参数</span>
+          <span>{{ t('floatingPanel.params') }}</span>
           <span class="section-toggle">{{ paramsOpen ? '−' : '+' }}</span>
         </div>
         <div
@@ -94,7 +94,7 @@
             <span class="param-value">{{ taskDetail?.cluster_key || '-' }}</span>
           </div>
           <div class="param-row">
-            <span class="param-label">提交时间:</span>
+            <span class="param-label">{{ t('floatingPanel.paramsSubmitTime') }}</span>
             <span class="param-value">{{ formatDate(taskDetail?.created_at) }}</span>
           </div>
         </div>
@@ -109,7 +109,7 @@
           class="section-header"
           @click="toggleSection('weights')"
         >
-          <span>权重</span>
+          <span>{{ t('floatingPanel.weights') }}</span>
           <span class="section-toggle">{{ weightsOpen ? '−' : '+' }}</span>
         </div>
         <div
@@ -161,7 +161,7 @@
           class="section-header"
           @click="toggleSection('bestHomolo')"
         >
-          <span>基因 → 最佳同源</span>
+          <span>{{ t('floatingPanel.bestHomolo') }}</span>
           <span class="section-toggle">{{ bestHomoloOpen ? '−' : '+' }}</span>
         </div>
         <div
@@ -172,13 +172,13 @@
             v-if="!graphUpstream"
             class="empty-text"
           >
-            请先选择细胞类型
+            {{ t('floatingPanel.bestHomoloEmptySelect') }}
           </div>
           <div
             v-else-if="bestHomoloList.length === 0"
             class="empty-text"
           >
-            无上游基因
+            {{ t('floatingPanel.bestHomoloEmptyNoUpstream') }}
           </div>
           <el-table
             v-else
@@ -211,7 +211,7 @@
           class="section-header"
           @click="toggleSection('subcluster')"
         >
-          <span>细分</span>
+          <span>{{ t('floatingPanel.subcluster') }}</span>
           <span class="section-toggle">{{ subclusterOpen ? '−' : '+' }}</span>
         </div>
         <div
@@ -221,7 +221,7 @@
           <div class="subcluster-controls">
             <el-select
               v-model="subclusterCelltype1"
-              placeholder="选择细胞类型1"
+              :placeholder="t('floatingPanel.subclusterPlaceholder1')"
               size="small"
               style="width: 100%; margin-bottom: 8px"
               :disabled="subclusterLoading"
@@ -235,7 +235,7 @@
             </el-select>
             <el-select
               v-model="subclusterCelltype2"
-              placeholder="选择细胞类型2"
+              :placeholder="t('floatingPanel.subclusterPlaceholder2')"
               size="small"
               style="width: 100%; margin-bottom: 8px"
               :disabled="subclusterLoading"
@@ -255,7 +255,7 @@
               style="width: 100%"
               @click="generateSubcluster"
             >
-              生成细分
+              {{ t('floatingPanel.subclusterGenerate') }}
             </el-button>
           </div>
           <div
@@ -278,9 +278,12 @@
 
 <script setup>
 import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
+import { useI18n } from 'vue-i18n'
 import * as d3 from 'd3'
 import { getCelltypeWeight, getRefineUmapData } from '@/api/results'
 import { formatSpecies } from '@/utils/format.js'
+
+const { t } = useI18n()
 
 const props = defineProps({
   taskId: {
@@ -519,7 +522,7 @@ function fetchWeights() {
       )
     })
     .catch(() => {
-      weightsError.value = '获取权重数据失败'
+      weightsError.value = t('floatingPanel.weightsLoadFailed')
     })
     .finally(() => {
       weightsLoading.value = false
@@ -591,7 +594,7 @@ function generateSubcluster() {
       nextTick(() => renderSubclusterUmap(data))
     })
     .catch(() => {
-      subclusterError.value = '生成细分失败'
+      subclusterError.value = t('floatingPanel.subclusterGenerateFailed')
     })
     .finally(() => {
       subclusterLoading.value = false

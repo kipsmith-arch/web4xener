@@ -93,8 +93,8 @@ describe('UmapCanvas filterCluster - Story 14.5', () => {
 
   // ============== Empty Filter State ==============
 
-  test('[P1] shows "该 cluster 无 UMAP 数据" when filter produces empty result', () => {
-    const emptyMessage = '该 cluster 无 UMAP 数据'
+  test('[P1] shows "No UMAP data for this cluster" when filter produces empty result', () => {
+    const emptyMessage = 'No UMAP data for this cluster'
     const result = filterPointsByCluster(samplePoints, 'no-such-cluster')
     expect(result).toHaveLength(0)
     // Component should render this message when displayPoints is empty and filterCluster is set

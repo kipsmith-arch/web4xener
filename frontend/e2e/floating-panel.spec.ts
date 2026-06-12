@@ -215,7 +215,7 @@ test.describe('Story 14.8 - Floating Panel', () => {
     await subclusterSection.scrollIntoViewIfNeeded();
 
     // Generate button should be disabled initially
-    const generateBtn = subclusterSection.locator('button:has-text("生成细分")');
+    const generateBtn = subclusterSection.locator('button:has-text("Generate Subcluster")');
     await expect(generateBtn).toBeDisabled();
 
     // Select first celltype.
@@ -277,7 +277,7 @@ test.describe('Story 14.8 - Floating Panel', () => {
     await page.waitForTimeout(200);
 
     // Click generate
-    const generateBtn = subclusterSection.locator('button:has-text("生成细分")');
+    const generateBtn = subclusterSection.locator('button:has-text("Generate Subcluster")');
     await generateBtn.click();
     await page.waitForTimeout(1000);
 

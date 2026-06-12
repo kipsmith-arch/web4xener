@@ -101,10 +101,11 @@ async function mountFloatingPanel(props = {}) {
   const mod = await import('@/components/result/FloatingPanel.vue')
   const { mount } = await import('@vue/test-utils')
   const { default: ElementPlus } = await import('element-plus')
+  const { default: i18n } = await import('@/i18n')
   return mount(mod.default, {
     props,
     global: {
-      plugins: [ElementPlus],
+      plugins: [ElementPlus, i18n],
       stubs: {
         'el-table': true,
         'el-table-column': true,

@@ -25,13 +25,13 @@
       class="umap-state"
       data-testid="umap-empty-filter"
     >
-      <el-empty description="该 cluster 无 UMAP 数据" />
+      <el-empty :description="t('umap.emptyForCluster')" />
     </div>
     <div
       v-else-if="points.length === 0"
       class="umap-state"
     >
-      <el-empty description="暂无UMAP数据" />
+      <el-empty :description="t('umap.empty')" />
     </div>
     <canvas
       v-show="!loading && !error && displayPoints.length > 0"
@@ -43,8 +43,11 @@
 
 <script setup>
 import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
+import { useI18n } from 'vue-i18n'
 import * as d3 from 'd3'
 import { apiClient } from '@/api/tasks'
+
+const { t } = useI18n()
 
 // Throttle utility — limits fn calls to once per `delay` ms
 function throttle(fn, delay) {
@@ -461,7 +464,7 @@ function fetchData(taskId) {
     })
     .catch(() => {
       if (id !== fetchId) return
-      error.value = '获取UMAP数据失败'
+      error.value = t('umap.loadFailed')
       points.value = []
     })
     .finally(() => {

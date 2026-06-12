@@ -72,10 +72,11 @@ async function mountFloatingPanel(props = {}) {
   const mod = await import('@/components/result/FloatingPanel.vue')
   const { mount } = await import('@vue/test-utils')
   const { default: ElementPlus } = await import('element-plus')
+  const { default: i18n } = await import('@/i18n')
   return mount(mod.default, {
     props,
     global: {
-      plugins: [ElementPlus],
+      plugins: [ElementPlus, i18n],
       stubs: {
         'el-table': true,
         'el-table-column': true,
@@ -388,7 +389,7 @@ describe('FloatingPanel.vue - Story 16.1 mount behavior', () => {
       expect(wrapper.vm.weightsData[2].celltype).toBe('Stem')
     })
 
-    it('[P0] API 失败时 weightsError 设置为 "获取权重数据失败"', async () => {
+    it('[P0] API 失败时 weightsError 设置为 "Failed to load weight data"', async () => {
       mockGetCelltypeWeight.mockRejectedValue(new Error('Network Error'))
 
       const wrapper = await mountFloatingPanel({
@@ -402,7 +403,7 @@ describe('FloatingPanel.vue - Story 16.1 mount behavior', () => {
       await wrapper.vm.$nextTick()
       await new Promise(r => setTimeout(r, 0))
 
-      expect(wrapper.vm.weightsError).toBe('获取权重数据失败')
+      expect(wrapper.vm.weightsError).toBe('Failed to load weight data')
     })
 
     it('[P0] API 失败后 loading 状态被清理 (finally 块)', async () => {

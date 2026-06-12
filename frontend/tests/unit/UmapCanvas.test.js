@@ -164,10 +164,11 @@ async function mountUmapCanvas(props = {}) {
   const mod = await import('@/components/result/UmapCanvas.vue')
   const { mount } = await import('@vue/test-utils')
   const { default: ElementPlus } = await import('element-plus')
+  const { default: i18n } = await import('@/i18n')
   return mount(mod.default, {
     props,
     global: {
-      plugins: [ElementPlus],
+      plugins: [ElementPlus, i18n],
       stubs: {
         'el-skeleton': { template: '<div class="el-skeleton" />' },
         'el-empty': { template: '<div class="el-empty" />' },
@@ -186,18 +187,18 @@ describe('UmapCanvas.vue mounted - Story 14.4', () => {
 
   test('[P0] error state with failure message shows el-empty with that description', async () => {
     const wrapper = await mountUmapCanvas()
-    await wrapper.setData({ loading: false, error: '获取UMAP数据失败', points: [] })
+    await wrapper.setData({ loading: false, error: 'Failed to load UMAP data', points: [] })
     const empty = wrapper.find('.el-empty')
     expect(empty.exists()).toBe(true)
-    expect(empty.attributes('description')).toBe('获取UMAP数据失败')
+    expect(empty.attributes('description')).toBe('Failed to load UMAP data')
   })
 
-  test('[P0] empty data state shows "暂无UMAP数据" el-empty', async () => {
+  test('[P0] empty data state shows "No UMAP data" el-empty', async () => {
     const wrapper = await mountUmapCanvas()
     await wrapper.setData({ loading: false, error: null, points: [] })
     const empty = wrapper.find('.el-empty')
     expect(empty.exists()).toBe(true)
-    expect(empty.attributes('description')).toBe('暂无UMAP数据')
+    expect(empty.attributes('description')).toBe('No UMAP data')
   })
 
   test('[P0] data present renders canvas element and hides state divs', async () => {

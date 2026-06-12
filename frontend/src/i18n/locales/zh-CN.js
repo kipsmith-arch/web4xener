@@ -1,7 +1,8 @@
 /**
  * Simplified Chinese (zh-CN) locale messages
  *
- * Spec 1A (NavHeader pilot) + spec 1B-1 (/try page batch migration).
+ * Spec 1A (NavHeader pilot) + spec 1B-1 (/try page batch migration) +
+ * spec 1B-2 (/result page batch migration).
  *
  * Mirrors the structure of en-US.js. The zh-CN values are the original
  * Chinese strings that previously lived in component templates, faithfully
@@ -94,5 +95,55 @@ export default {
   },
   assembly: {
     emptyHint: '提交任务开始分析',
+  },
+  // /result 页面 (ResultPage.vue) — 顶层页面框架
+  result: {
+    loading: '加载中...',
+    notFound: '任务未找到',
+    backHome: '返回主页',
+    backToList: '← 返回任务列表',
+    navbarTitlePrefix: '结果展示 - ',
+    downloadZip: '下载结果.zip',
+    // Graph 视图空态
+    graphEmptySelectCluster: '请先选择簇',
+    graphEmptyNoData: '暂无关系图数据',
+    // 簇选择器 placeholder 状态(状态机)
+    clusterLoading: '加载簇列表中...',
+    clusterLoadFailed: '获取簇列表失败',
+    clusterEmpty: '暂无簇数据',
+    clusterPlaceholder: '选择簇',
+  },
+  // UmapCanvas.vue — UMAP 视图状态
+  umap: {
+    emptyForCluster: '该 cluster 无 UMAP 数据',
+    empty: '暂无UMAP数据',
+    loadFailed: '获取UMAP数据失败',
+  },
+  // EvidenceTable.vue — Table 视图状态
+  evidenceTable: {
+    empty: '暂无证据表数据',
+  },
+  // FloatingPanel.vue — 右侧浮动面板
+  floatingPanel: {
+    title: '信息面板',
+    expand: '展开',
+    collapse: '收起',
+    legend: '图例',
+    legendEmpty: '暂无图例数据',
+    params: '参数',
+    paramsOrgan: 'Organ:',
+    paramsSpecies: 'Species:',
+    paramsClusterKey: 'Cluster Key:',
+    paramsSubmitTime: '提交时间:',
+    weights: '权重',
+    bestHomolo: '基因 → 最佳同源',
+    bestHomoloEmptySelect: '请先选择细胞类型',
+    bestHomoloEmptyNoUpstream: '无上游基因',
+    subcluster: '细分',
+    subclusterPlaceholder1: '选择细胞类型1',
+    subclusterPlaceholder2: '选择细胞类型2',
+    subclusterGenerate: '生成细分',
+    weightsLoadFailed: '获取权重数据失败',
+    subclusterGenerateFailed: '生成细分失败',
   },
 }

@@ -67,7 +67,7 @@ test.describe('Result Page — Cluster Selection', () => {
     await page.goto('/result/13');
 
     // Page-level loading should show (entire page loads until clusters resolve)
-    await expect(page.getByText('加载中...')).toBeVisible();
+    await expect(page.getByText('Loading...')).toBeVisible();
 
     // Release the cluster response — expect().toBeVisible() implicitly waits
     resolveClusterRoute!();
@@ -113,7 +113,7 @@ test.describe('Result Page — Cluster Selection', () => {
     const selector = page.getByTestId('cluster-selector');
     await expect(selector).toBeVisible();
     await expect(selector.locator('.el-select__wrapper')).toHaveClass(/is-disabled/);
-    await expect(selector).toContainText('暂无簇数据');
+    await expect(selector).toContainText('No cluster data');
   });
 
   test('[P2] UMAP shows empty-filter message when cluster has no data points', async ({ page, auth }) => {
@@ -143,7 +143,7 @@ test.describe('Result Page — Cluster Selection', () => {
 
     // Default cluster c0 has data — empty state should NOT appear
     await expect(page.getByTestId('umap-canvas')).toBeVisible();
-    await expect(page.getByText('该 cluster 无 UMAP 数据')).not.toBeVisible();
+    await expect(page.getByText('No UMAP data for this cluster')).not.toBeVisible();
 
     // Switch to cluster c1 which has no data points
     const selector = page.getByTestId('cluster-selector');
@@ -151,6 +151,6 @@ test.describe('Result Page — Cluster Selection', () => {
     await page.locator('.el-select-dropdown__item').filter({ hasText: 'c1' }).first().click();
 
     // Should show empty filter message
-    await expect(page.getByText('该 cluster 无 UMAP 数据')).toBeVisible();
+    await expect(page.getByText('No UMAP data for this cluster')).toBeVisible();
   });
 });

@@ -8,19 +8,19 @@
       v-loading="loading"
       class="result-page-loading"
     >
-      <span>加载中...</span>
+      <span>{{ t('result.loading') }}</span>
     </div>
 
     <div
       v-else-if="error"
       class="result-page-error"
     >
-      <el-empty description="任务未找到">
+      <el-empty :description="t('result.notFound')">
         <el-button
           type="primary"
           @click="router.push('/try')"
         >
-          返回主页
+          {{ t('result.backHome') }}
         </el-button>
       </el-empty>
     </div>
@@ -34,11 +34,11 @@
             size="small"
             @click="goBack"
           >
-            ← 返回任务列表
+            {{ t('result.backToList') }}
           </el-button>
         </div>
         <div class="navbar-center">
-          <span class="navbar-title">结果展示 - {{ taskDetail?.label || '' }}</span>
+          <span class="navbar-title">{{ t('result.navbarTitlePrefix') }}{{ taskDetail?.label || '' }}</span>
         </div>
         <div class="navbar-right">
           <el-select
@@ -63,7 +63,7 @@
             type="primary"
             @click="handleDownload"
           >
-            下载结果.zip
+            {{ t('result.downloadZip') }}
           </el-button>
         </div>
       </div>
@@ -98,11 +98,11 @@
             />
             <el-empty
               v-else-if="!selectedCluster"
-              description="请先选择簇"
+              :description="t('result.graphEmptySelectCluster')"
             />
             <el-empty
               v-else
-              description="暂无关系图数据"
+              :description="t('result.graphEmptyNoData')"
             />
           </div>
           <div
@@ -147,6 +147,7 @@
 
 <script setup>
 import { ref, computed, watch, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { apiClient } from '@/api/tasks'
 import UmapCanvas from '@/components/result/UmapCanvas.vue'
@@ -167,6 +168,7 @@ const props = defineProps({
 
 const route = useRoute()
 const router = useRouter()
+const { t } = useI18n()
 const taskDetail = ref(null)
 const loading = ref(true)
 const error = ref(false)
@@ -281,10 +283,10 @@ const clusterDisabled = computed(() => {
 })
 
 const clusterPlaceholder = computed(() => {
-  if (loadingClusters.value) return '加载簇列表中...'
-  if (clusterError.value) return '获取簇列表失败'
-  if (!clusters.value || clusters.value.length === 0) return '暂无簇数据'
-  return '选择簇'
+  if (loadingClusters.value) return t('result.clusterLoading')
+  if (clusterError.value) return t('result.clusterLoadFailed')
+  if (!clusters.value || clusters.value.length === 0) return t('result.clusterEmpty')
+  return t('result.clusterPlaceholder')
 })
 
 async function fetchTaskDetail() {
@@ -315,7 +317,7 @@ async function fetchClusters() {
     }
   } catch (err) {
     console.error('Failed to load clusters:', err)
-    clusterError.value = '获取簇列表失败'
+    clusterError.value = t('result.clusterLoadFailed')
     clusters.value = []
     selectedCluster.value = null
   } finally {

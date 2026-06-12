@@ -11,6 +11,7 @@
 
 import { describe, test, expect, vi, beforeEach } from 'vitest'
 import { mount } from '@vue/test-utils'
+import { mountWithI18n } from './_helpers/mountWithI18n'
 
 // ==================== Mocks ====================
 
@@ -57,7 +58,7 @@ function createMockTaskDetail(overrides = {}) {
 }
 
 async function mountWithTaskId(taskId, overrides = {}) {
-  const wrapper = mount(ResultPage, {
+  const wrapper = mountWithI18n(ResultPage, {
     props: { taskId },
     global: {
       stubs: {
@@ -100,7 +101,7 @@ describe('ResultPage - Story 14.1/14.5', () => {
     test('should show loading indicator while fetching', () => {
       // Keep the promise pending so loading stays true
       mockGet.mockReturnValue(new Promise(() => {}))
-      const wrapper = mount(ResultPage, {
+      const wrapper = mountWithI18n(ResultPage, {
         props: { taskId: 'task-001' },
         global: {
           stubs: {
@@ -116,7 +117,7 @@ describe('ResultPage - Story 14.1/14.5', () => {
           },
         },
       })
-      expect(wrapper.text()).toContain('加载中')
+      expect(wrapper.text()).toContain('Loading...')
     })
   })
 
@@ -127,7 +128,7 @@ describe('ResultPage - Story 14.1/14.5', () => {
     test('should show error state when API call fails', async () => {
       mockGet.mockRejectedValue(new Error('Network error'))
       const wrapper = await mountWithTaskId('task-001')
-      expect(wrapper.text()).toContain('任务未找到')
+      expect(wrapper.text()).toContain('Task not found')
     })
 
     test('should show back-to-home button on error', async () => {
@@ -156,14 +157,14 @@ describe('ResultPage - Story 14.1/14.5', () => {
       const taskDetail = createMockTaskDetail()
       mockGet.mockResolvedValue({ data: taskDetail })
       const wrapper = await mountWithTaskId('task-001')
-      expect(wrapper.text()).toContain('← 返回任务列表')
+      expect(wrapper.text()).toContain('← Back to Task List')
     })
 
     test('should render download button', async () => {
       const taskDetail = createMockTaskDetail()
       mockGet.mockResolvedValue({ data: taskDetail })
       const wrapper = await mountWithTaskId('task-001')
-      expect(wrapper.text()).toContain('下载结果.zip')
+      expect(wrapper.text()).toContain('Download Results.zip')
     })
   })
 

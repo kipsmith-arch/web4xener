@@ -121,8 +121,8 @@ test.describe('Result Page — Routing & Navigation', () => {
     await page.waitForURL('/result/401');
 
     // Should show error state (not hang on loading)
-    await expect(page.getByText('任务未找到')).toBeVisible();
-    await expect(page.getByText('返回主页')).toBeVisible();
+    await expect(page.getByText('Task not found')).toBeVisible();
+    await expect(page.getByText('Back to Home')).toBeVisible();
   });
 
   test('[P1] unauthorized (403) private task shows error state', async ({ page, auth }) => {
@@ -144,8 +144,8 @@ test.describe('Result Page — Routing & Navigation', () => {
     await page.goto('/result/403');
     await page.waitForURL('/result/403');
 
-    await expect(page.getByText('任务未找到')).toBeVisible();
-    await expect(page.getByText('返回主页')).toBeVisible();
+    await expect(page.getByText('Task not found')).toBeVisible();
+    await expect(page.getByText('Back to Home')).toBeVisible();
   });
 
   test('[P1] non-existent task shows error state', async ({ page, auth }) => {
@@ -166,7 +166,7 @@ test.describe('Result Page — Routing & Navigation', () => {
     await page.goto('/result/999');
     await page.waitForURL('/result/999');
 
-    await expect(page.getByText('任务未找到')).toBeVisible();
-    await expect(page.getByText('返回主页')).toBeVisible();
+    await expect(page.getByText('Task not found')).toBeVisible();
+    await expect(page.getByText('Back to Home')).toBeVisible();
   });
 });

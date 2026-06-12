@@ -25,7 +25,7 @@
       class="evidence-state"
       data-testid="evidence-empty"
     >
-      <el-empty description="暂无证据表数据" />
+      <el-empty :description="t('evidenceTable.empty')" />
     </div>
     <svg
       v-show="!loading && !error && hasData"
@@ -37,9 +37,12 @@
 
 <script setup>
 import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
+import { useI18n } from 'vue-i18n'
 import * as d3 from 'd3'
 import { computeTableHighlight, nextSelectedNode, orderColumnForFocus, orderColumnsByBarycenter } from '@/utils/compute-table-highlight.js'
 import { getNodeColor, getNodeRadius, nodeTooltipHtml, createNodeTooltip } from '@/utils/node-display.js'
+
+const { t } = useI18n()
 
 // Debounce utility — delays fn execution until after `delay` ms have elapsed
 // since the last call. Used to coalesce rapid events like window resize.

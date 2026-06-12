@@ -99,11 +99,12 @@ const FloatingPanelStub = {
 async function mountResultPage() {
   const { mount } = await import('@vue/test-utils')
   const { default: ElementPlus } = await import('element-plus')
+  const { default: i18n } = await import('@/i18n')
   const { default: ResultPage } = await import('@/views/ResultPage.vue')
   return mount(ResultPage, {
     props: { taskId: '1' },
     global: {
-      plugins: [ElementPlus],
+      plugins: [ElementPlus, i18n],
       stubs: {
         UmapCanvas: UmapCanvasStub,
         GeneCelltypeGraph: GeneCelltypeGraphStub,

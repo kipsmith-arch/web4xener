@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
+import { mountWithI18n } from './_helpers/mountWithI18n'
 import EvidenceTable from '@/components/result/EvidenceTable.vue'
 
 // --- Realistic D3 mock that supports method chaining ---
@@ -150,7 +151,7 @@ describe('EvidenceTable.vue', () => {
   describe('AC1: EvidenceTable.vue 组件结构', () => {
     it('[P0] Component renders D3 SVG container', async () => {
       mockAxiosGet.mockResolvedValue({ data: mockGraphData })
-      wrapper = mount(EvidenceTable, {
+      wrapper = mountWithI18n(EvidenceTable, {
         props: { taskId: 'task123' },
         global: { stubs: { 'el-skeleton': true, 'el-empty': true } }
       })
@@ -163,7 +164,7 @@ describe('EvidenceTable.vue', () => {
 
     it('[P0] Receives taskId and filterCluster props', async () => {
       mockAxiosGet.mockResolvedValue({ data: mockGraphData })
-      wrapper = mount(EvidenceTable, {
+      wrapper = mountWithI18n(EvidenceTable, {
         props: { taskId: 'task123', filterCluster: 1 },
         global: { stubs: { 'el-skeleton': true, 'el-empty': true } }
       })
@@ -174,7 +175,7 @@ describe('EvidenceTable.vue', () => {
 
     it('[P0] SVG container has correct dimensions', async () => {
       mockAxiosGet.mockResolvedValue({ data: mockGraphData })
-      wrapper = mount(EvidenceTable, {
+      wrapper = mountWithI18n(EvidenceTable, {
         props: { taskId: 'task123' },
         global: { stubs: { 'el-skeleton': true, 'el-empty': true } }
       })
@@ -190,7 +191,7 @@ describe('EvidenceTable.vue', () => {
     it('[P1] Shows empty state when evidenceData is null (parent hasn\'t passed data yet)', async () => {
       // After refactor: component does NOT fetch data itself - parent passes via evidenceData prop
       // When evidenceData is null, hasData computed returns false and shows empty state
-      wrapper = mount(EvidenceTable, {
+      wrapper = mountWithI18n(EvidenceTable, {
         props: { taskId: 'task123', evidenceData: null },
         global: { stubs: { 'el-skeleton': true, 'el-empty': true } }
       })
@@ -203,7 +204,7 @@ describe('EvidenceTable.vue', () => {
     it('[P1] Shows error state when passed error-like null data', async () => {
       // When evidenceData is explicitly set to null, component shows empty state (not error)
       // Error state occurs when API call fails internally - but that's now handled by parent
-      wrapper = mount(EvidenceTable, {
+      wrapper = mountWithI18n(EvidenceTable, {
         props: { taskId: 'task123', evidenceData: null },
         global: { stubs: { 'el-skeleton': true, 'el-empty': true } }
       })
@@ -220,7 +221,7 @@ describe('EvidenceTable.vue', () => {
   describe('AC2: 三列分层布局', () => {
     it('[P0] Three columns render at correct X positions', async () => {
       mockAxiosGet.mockResolvedValue({ data: mockGraphData })
-      wrapper = mount(EvidenceTable, {
+      wrapper = mountWithI18n(EvidenceTable, {
         props: { taskId: 'task123' },
         global: { stubs: { 'el-skeleton': true, 'el-empty': true } }
       })
@@ -236,7 +237,7 @@ describe('EvidenceTable.vue', () => {
 
     it('[P0] Nodes within same column are vertically distributed', async () => {
       mockAxiosGet.mockResolvedValue({ data: mockGraphData })
-      wrapper = mount(EvidenceTable, {
+      wrapper = mountWithI18n(EvidenceTable, {
         props: { taskId: 'task123' },
         global: { stubs: { 'el-skeleton': true, 'el-empty': true } }
       })
@@ -251,7 +252,7 @@ describe('EvidenceTable.vue', () => {
 
     it('[P0] Column headers show (Gene, Homolo, Celltype)', async () => {
       mockAxiosGet.mockResolvedValue({ data: mockGraphData })
-      wrapper = mount(EvidenceTable, {
+      wrapper = mountWithI18n(EvidenceTable, {
         props: { taskId: 'task123' },
         global: { stubs: { 'el-skeleton': true, 'el-empty': true } }
       })
@@ -267,7 +268,7 @@ describe('EvidenceTable.vue', () => {
   describe('AC3: 有向边渲染', () => {
     it('[P0] Gene → Homolo edges render with blue color (#457B9D)', async () => {
       mockAxiosGet.mockResolvedValue({ data: mockGraphData })
-      wrapper = mount(EvidenceTable, {
+      wrapper = mountWithI18n(EvidenceTable, {
         props: { taskId: 'task123' },
         global: { stubs: { 'el-skeleton': true, 'el-empty': true } }
       })
@@ -280,7 +281,7 @@ describe('EvidenceTable.vue', () => {
 
     it('[P0] Homolo → Celltype edges render with orange color (#F4A261)', async () => {
       mockAxiosGet.mockResolvedValue({ data: mockGraphData })
-      wrapper = mount(EvidenceTable, {
+      wrapper = mountWithI18n(EvidenceTable, {
         props: { taskId: 'task123' },
         global: { stubs: { 'el-skeleton': true, 'el-empty': true } }
       })
@@ -292,7 +293,7 @@ describe('EvidenceTable.vue', () => {
 
     it('[P0] Edges have arrow markers defined in SVG defs', async () => {
       mockAxiosGet.mockResolvedValue({ data: mockGraphData })
-      wrapper = mount(EvidenceTable, {
+      wrapper = mountWithI18n(EvidenceTable, {
         props: { taskId: 'task123' },
         global: { stubs: { 'el-skeleton': true, 'el-empty': true } }
       })
@@ -310,7 +311,7 @@ describe('EvidenceTable.vue', () => {
       // Edges array only contains gene-homolo and homolo-celltype edges
       // No celltype-celltype edges exist in mockGraphData
       mockAxiosGet.mockResolvedValue({ data: mockGraphData })
-      wrapper = mount(EvidenceTable, {
+      wrapper = mountWithI18n(EvidenceTable, {
         props: { taskId: 'task123' },
         global: { stubs: { 'el-skeleton': true, 'el-empty': true } }
       })
@@ -330,7 +331,7 @@ describe('EvidenceTable.vue', () => {
   describe('AC4: 路径高亮交互', () => {
     it('[P0] Hovering gene node triggers mouseenter handler', async () => {
       mockAxiosGet.mockResolvedValue({ data: mockGraphData })
-      wrapper = mount(EvidenceTable, {
+      wrapper = mountWithI18n(EvidenceTable, {
         props: { taskId: 'task123' },
         global: { stubs: { 'el-skeleton': true, 'el-empty': true } }
       })
@@ -343,7 +344,7 @@ describe('EvidenceTable.vue', () => {
 
     it('[P0] Highlighted edges have thicker stroke', async () => {
       mockAxiosGet.mockResolvedValue({ data: mockGraphData })
-      wrapper = mount(EvidenceTable, {
+      wrapper = mountWithI18n(EvidenceTable, {
         props: { taskId: 'task123' },
         global: { stubs: { 'el-skeleton': true, 'el-empty': true } }
       })
@@ -355,7 +356,7 @@ describe('EvidenceTable.vue', () => {
 
     it('[P0] Highlighted nodes become larger (radius 1.2x)', async () => {
       mockAxiosGet.mockResolvedValue({ data: mockGraphData })
-      wrapper = mount(EvidenceTable, {
+      wrapper = mountWithI18n(EvidenceTable, {
         props: { taskId: 'task123' },
         global: { stubs: { 'el-skeleton': true, 'el-empty': true } }
       })
@@ -367,7 +368,7 @@ describe('EvidenceTable.vue', () => {
 
     it('[P1] Non-highlighted elements fade appropriately', async () => {
       mockAxiosGet.mockResolvedValue({ data: mockGraphData })
-      wrapper = mount(EvidenceTable, {
+      wrapper = mountWithI18n(EvidenceTable, {
         props: { taskId: 'task123' },
         global: { stubs: { 'el-skeleton': true, 'el-empty': true } }
       })
@@ -382,7 +383,7 @@ describe('EvidenceTable.vue', () => {
   describe('AC5: Celltype 点击交互', () => {
     it('[P0] Clicking celltype node emits celltype-click event with celltype name', async () => {
       mockAxiosGet.mockResolvedValue({ data: mockGraphData })
-      wrapper = mount(EvidenceTable, {
+      wrapper = mountWithI18n(EvidenceTable, {
         props: { taskId: 'task123', filterCluster: 1 },
         global: { stubs: { 'el-skeleton': true, 'el-empty': true } }
       })
@@ -398,7 +399,7 @@ describe('EvidenceTable.vue', () => {
 
     it('[P0] Clicked celltype has visual feedback', async () => {
       mockAxiosGet.mockResolvedValue({ data: mockGraphData })
-      wrapper = mount(EvidenceTable, {
+      wrapper = mountWithI18n(EvidenceTable, {
         props: { taskId: 'task123', filterCluster: 1 },
         global: { stubs: { 'el-skeleton': true, 'el-empty': true } }
       })
@@ -410,7 +411,7 @@ describe('EvidenceTable.vue', () => {
 
     it('[P0] No celltype-click when filterCluster is undefined', async () => {
       mockAxiosGet.mockResolvedValue({ data: mockGraphData })
-      wrapper = mount(EvidenceTable, {
+      wrapper = mountWithI18n(EvidenceTable, {
         props: { taskId: 'task123', filterCluster: undefined },
         global: { stubs: { 'el-skeleton': true, 'el-empty': true } }
       })
@@ -428,7 +429,7 @@ describe('EvidenceTable.vue', () => {
   describe('AC6: 集成到 ResultPage', () => {
     it('[P0] Table view receives correct taskId and filterCluster', async () => {
       mockAxiosGet.mockResolvedValue({ data: mockGraphData })
-      wrapper = mount(EvidenceTable, {
+      wrapper = mountWithI18n(EvidenceTable, {
         props: { taskId: 'task456', filterCluster: 3 },
         global: { stubs: { 'el-skeleton': true, 'el-empty': true } }
       })

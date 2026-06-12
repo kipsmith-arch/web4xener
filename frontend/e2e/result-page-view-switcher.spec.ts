@@ -141,7 +141,7 @@ test.describe('Result Page — View Switcher', () => {
     await page.waitForURL('/result/17');
 
     await expect(page.getByTestId('umap-canvas')).toBeVisible();
-    await expect(page.getByText('获取UMAP数据失败')).toBeVisible();
+    await expect(page.getByText('Failed to load UMAP data')).toBeVisible();
   });
 
   test('[P2] page navigation elements render within acceptable time', async ({ page, auth }) => {
