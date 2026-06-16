@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-labelledby="title desc">
+  <title id="title">Xener (monochrome, on light)</title>
+  <desc id="desc">Single-ink (black) version for true B&amp;W print. Hexagon and pentagon species distinction survives in shape; the inner detail is paper-punch so the bolt-hole reading is broken.</desc>
+
+  <g id="xener-mark-mono" fill="#15091F">
+    <polygon points="40,16 60.78,28 60.78,52 40,64 19.22,52 19.22,28"/>
+    <polygon points="160,136 182.83,152.58 174.11,179.42 145.89,179.42 137.17,152.58"/>
+    <line x1="60" y1="60" x2="140" y2="140" stroke="#15091F" stroke-width="9" stroke-linecap="round"/>
+    <line x1="140" y1="60" x2="60" y2="140" stroke="#15091F" stroke-width="3" stroke-linecap="round"/>
+  </g>
+  <g fill="#FBF8F4">
+    <circle cx="44" cy="44" r="10"/>
+    <circle cx="160" cy="160" r="6"/>
+    <circle cx="100" cy="100" r="11"/>
+  </g>
+  <g fill="#15091F">
+    <circle cx="100" cy="100" r="5"/>
+  </g>
+</svg>

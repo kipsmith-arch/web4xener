@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-labelledby="title desc">
+  <title id="title">Xener (favicon)</title>
+  <desc id="desc">Favicon-optimised variant: hexagon and pentagon enlarged, inner nuclei removed, center simplified. Hex/pent shape distinction survives at 16-32 px.</desc>
+
+  <g id="xener-mark-favicon">
+    <polygon points="42,14 65.21,27 65.21,53 42,66 18.79,53 18.79,27" fill="#2D1B3D"/>
+    <polygon points="158,132 181.21,145.95 172.05,173.91 143.95,173.91 134.79,145.95" fill="#FF6B6B"/>
+    <line x1="60" y1="60" x2="140" y2="140" stroke="#2D1B3D" stroke-width="11" stroke-linecap="round"/>
+    <line x1="140" y1="60" x2="60" y2="140" stroke="#FF6B6B" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="100" cy="100" r="6" fill="#FF6B6B"/>
+  </g>
+</svg>

@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Xener — Logo v3 · Gene Handoff</title>
+<style>
+  :root {
+    --plum:   #2D1B3D;
+    --plum-2: #1B0E27;
+    --coral:  #FF6B6B;
+    --cream:  #FAF3EC;
+    --ink:    #15091F;
+    --paper:  #FBF8F4;
+    --rule:   #E3DDD3;
+    --rule-2: #C8BCAB;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Inter, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    color: var(--ink);
+    background: var(--paper);
+    padding: 56px 48px 96px;
+    max-width: 1240px;
+    margin: 0 auto;
+  }
+  h1 {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    margin: 0 0 6px;
+  }
+  h1 .accent { color: var(--coral); }
+  h2 {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #6b6b66;
+    margin: 64px 0 18px;
+    border-top: 1px solid var(--rule);
+    padding-top: 18px;
+  }
+  h3 {
+    font-size: 17px;
+    font-weight: 600;
+    margin: 0 0 4px;
+    letter-spacing: -0.005em;
+  }
+  p.lede { font-size: 15px; color: #4a4a45; margin: 0 0 8px; max-width: 64ch; }
+  .meta {
+    font: 12px/1.5 ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, monospace;
+    color: #6b6b66;
+    letter-spacing: 0.02em;
+  }
+  .meta b { color: var(--ink); font-weight: 600; }
+
+  /* ---- Hero ---- */
+  .hero {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 32px;
+    margin: 32px 0 16px;
+  }
+  .hero .stage {
+    border: 1px solid var(--rule);
+    border-radius: 18px;
+    background: #fff;
+    aspect-ratio: 1 / 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10%;
+  }
+  .hero .stage svg { width: 100%; height: 100%; }
+  .hero .notes { padding-top: 4px; }
+  .hero .notes h3 { margin-top: 0; }
+  .hero .notes ul {
+    padding-left: 18px;
+    margin: 8px 0 0;
+    color: #4a4a45;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .hero .notes ul li { margin: 4px 0; }
+  .hero .notes ul li b { color: var(--plum); }
+
+  /* ---- Semantic legend ---- */
+  .legend {
+    margin-top: 16px;
+    border: 1px solid var(--rule);
+    border-radius: 14px;
+    overflow: hidden;
+    background: #fff;
+  }
+  .legend table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .legend th, .legend td { padding: 10px 14px; text-align: left; border-bottom: 1px solid var(--rule); }
+  .legend th { background: #FAF6EC; font: 600 11px/1 ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, monospace; letter-spacing: 0.12em; text-transform: uppercase; color: #6b6b66; }
+  .legend td.glyph { width: 84px; }
+  .legend td.glyph svg { width: 64px; height: 64px; }
+  .legend td.meaning b { color: var(--plum); }
+  .legend tr:last-child td { border-bottom: 0; }
+
+  /* ---- Variants grid ---- */
+  .variants {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 18px;
+    margin-top: 14px;
+  }
+  .tile {
+    border: 1px solid var(--rule);
+    border-radius: 14px;
+    overflow: hidden;
+    background: #fff;
+  }
+  .tile .frame {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    aspect-ratio: 1 / 1;
+    padding: 14%;
+  }
+  .tile.dark { background: var(--ink); }
+  .tile.dark .frame { background: var(--ink); }
+  .tile.light .frame { background: var(--paper); }
+  .tile .caption {
+    border-top: 1px solid var(--rule);
+    padding: 10px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font: 12px/1.4 ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, monospace;
+    color: #4a4a45;
+  }
+  .tile.dark .caption { border-top-color: #2a1c3a; color: #c8b8d4; background: #1a0e29; }
+
+  /* ---- Scale row ---- */
+  .scale-row {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    padding: 22px 18px;
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    border-radius: 14px;
+    margin-top: 18px;
+  }
+  .scale-row .scale-label {
+    font: 11px/1 ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, monospace;
+    color: #6b6b66;
+    letter-spacing: 0.1em;
+    width: 80px;
+  }
+  .scale-row svg { display: block; }
+  .scale-row .s-128 { width: 128px; height: 128px; }
+  .scale-row .s-64  { width: 64px;  height: 64px; }
+  .scale-row .s-32  { width: 32px;  height: 32px; }
+  .scale-row .s-16  { width: 16px;  height: 16px; }
+
+  footer {
+    margin-top: 64px;
+    padding-top: 18px;
+    border-top: 1px solid var(--rule);
+    color: #6b6b66;
+    font-size: 12px;
+  }
+</style>
+</head>
+<body>
+
+<h1>Xener — Logo <span class="accent">v3</span> · Gene Handoff</h1>
+<p class="lede">
+  Single composition. The X is the literal cross-species gene handoff: two cells at opposite corners, each exporting a marker gene, the two chains crossing at the resolve point. Every element maps to a real Xener concept.
+</p>
+<p class="meta">
+  viewBox <b>0 0 200 200</b> · plum <b>#2D1B3D</b> · coral <b>#FF6B6B</b> · cream <b>#FAF3EC</b> · safe-area <b>10%</b>
+</p>
+
+<!-- Reusable inline definition -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="gene-handoff" viewBox="0 0 200 200">
+      <!-- Cell A (model species) at TL: plum with cream nucleus -->
+      <circle cx="40" cy="40" r="22" fill="var(--plum)"/>
+      <circle cx="36" cy="36" r="6" fill="var(--cream)"/>
+      <!-- Cell A marker dot on its edge (the marker being exported) -->
+      <circle cx="58" cy="58" r="4" fill="var(--coral)"/>
+
+      <!-- Cell B (query species) at BR: coral with plum inner ring + cream nucleus -->
+      <circle cx="160" cy="160" r="22" fill="var(--coral)"/>
+      <circle cx="160" cy="160" r="13" fill="none" stroke="var(--plum)" stroke-width="2"/>
+      <circle cx="164" cy="164" r="5" fill="var(--cream)"/>
+      <!-- Cell B marker dot on its edge -->
+      <circle cx="142" cy="142" r="4" fill="var(--plum)"/>
+
+      <!-- Echo markers at TR / BL (smaller, simpler — the "other evidence") -->
+      <circle cx="160" cy="40" r="9" fill="var(--plum)"/>
+      <circle cx="40" cy="160" r="9" fill="var(--coral)"/>
+
+      <!-- Plum gene chain (model species, THICK evidence) — TL → center → BR -->
+      <line x1="55" y1="55" x2="100" y2="100" stroke="var(--plum)" stroke-width="6" stroke-linecap="round"/>
+      <line x1="100" y1="100" x2="145" y2="145" stroke="var(--coral)" stroke-width="3.5" stroke-linecap="round"/>
+      <circle cx="66"  cy="66"  r="3.5" fill="var(--plum)"/>
+      <circle cx="80"  cy="80"  r="3.5" fill="var(--plum)"/>
+      <circle cx="92"  cy="92"  r="3.5" fill="var(--plum)"/>
+      <circle cx="108" cy="108" r="3"   fill="var(--coral)"/>
+      <circle cx="120" cy="120" r="3"   fill="var(--coral)"/>
+      <circle cx="132" cy="132" r="3"   fill="var(--coral)"/>
+
+      <!-- Coral echo chain (TR → center → BL) — secondary, THIN -->
+      <line x1="151" y1="49" x2="100" y2="100" stroke="var(--coral)" stroke-width="2" stroke-dasharray="2 3" opacity="0.7"/>
+      <line x1="100" y1="100" x2="49" y2="151" stroke="var(--plum)"   stroke-width="2" stroke-dasharray="2 3" opacity="0.7"/>
+      <circle cx="135" cy="65"  r="2.5" fill="var(--coral)"/>
+      <circle cx="118" cy="82"  r="2.5" fill="var(--coral)"/>
+      <circle cx="82"  cy="118" r="2.5" fill="var(--plum)"/>
+      <circle cx="65"  cy="135" r="2.5" fill="var(--plum)"/>
+
+      <!-- Center resolve: punch-through compound bead -->
+      <circle cx="100" cy="100" r="11" fill="var(--paper)"/>
+      <circle cx="100" cy="100" r="7" fill="var(--coral)"/>
+      <circle cx="100" cy="100" r="3" fill="var(--cream)"/>
+    </symbol>
+
+    <!-- Dark-bg variant: remap colors -->
+    <symbol id="gene-handoff-dark" viewBox="0 0 200 200">
+      <circle cx="40" cy="40" r="22" fill="var(--cream)"/>
+      <circle cx="36" cy="36" r="6" fill="var(--ink)"/>
+      <circle cx="58" cy="58" r="4" fill="var(--coral)"/>
+
+      <circle cx="160" cy="160" r="22" fill="var(--coral)"/>
+      <circle cx="160" cy="160" r="13" fill="none" stroke="var(--cream)" stroke-width="2"/>
+      <circle cx="164" cy="164" r="5" fill="var(--ink)"/>
+      <circle cx="142" cy="142" r="4" fill="var(--cream)"/>
+
+      <circle cx="160" cy="40" r="9" fill="var(--cream)"/>
+      <circle cx="40" cy="160" r="9" fill="var(--coral)"/>
+
+      <line x1="55" y1="55" x2="100" y2="100" stroke="var(--cream)" stroke-width="6" stroke-linecap="round"/>
+      <line x1="100" y1="100" x2="145" y2="145" stroke="var(--coral)" stroke-width="3.5" stroke-linecap="round"/>
+      <circle cx="66"  cy="66"  r="3.5" fill="var(--cream)"/>
+      <circle cx="80"  cy="80"  r="3.5" fill="var(--cream)"/>
+      <circle cx="92"  cy="92"  r="3.5" fill="var(--cream)"/>
+      <circle cx="108" cy="108" r="3"   fill="var(--coral)"/>
+      <circle cx="120" cy="120" r="3"   fill="var(--coral)"/>
+      <circle cx="132" cy="132" r="3"   fill="var(--coral)"/>
+
+      <line x1="151" y1="49" x2="100" y2="100" stroke="var(--coral)" stroke-width="2" stroke-dasharray="2 3" opacity="0.6"/>
+      <line x1="100" y1="100" x2="49" y2="151" stroke="var(--cream)" stroke-width="2" stroke-dasharray="2 3" opacity="0.6"/>
+      <circle cx="135" cy="65"  r="2.5" fill="var(--coral)"/>
+      <circle cx="118" cy="82"  r="2.5" fill="var(--coral)"/>
+      <circle cx="82"  cy="118" r="2.5" fill="var(--cream)"/>
+      <circle cx="65"  cy="135" r="2.5" fill="var(--cream)"/>
+
+      <circle cx="100" cy="100" r="11" fill="var(--ink)"/>
+      <circle cx="100" cy="100" r="7" fill="var(--coral)"/>
+      <circle cx="100" cy="100" r="3" fill="var(--cream)"/>
+    </symbol>
+  </defs>
+</svg>
+
+<!-- Hero stage: the mark + narrative notes -->
+<div class="hero">
+  <div class="stage">
+    <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+      <use href="#gene-handoff" />
+    </svg>
+  </div>
+  <div class="notes">
+    <h3>What's in the mark</h3>
+    <ul>
+      <li><b>TL cell (plum)</b> — model species, the well-annotated reference. Solid plum with cream nucleus.</li>
+      <li><b>BR cell (coral)</b> — query species, the non-model organism. Coral with plum inner ring (visibly different species).</li>
+      <li><b>Plum gene chain (THICK)</b> — the marker gene exported from the model cell. Three plum beads, thick line — this is the <i>strong evidence</i>.</li>
+      <li><b>Coral gene chain (THIN)</b> — the homologous marker on the query side. Thinner line, smaller beads — <i>secondary evidence</i>. The two halves of the chain swap color where the handoff happens.</li>
+      <li><b>Echo markers at TR / BL</b> — small plum and coral dots. They complete the X by carrying the dashed secondary path (control / weaker evidence).</li>
+      <li><b>Center (compound bead)</b> — the resolve: the small cream core inside coral inside cream is the cell-type annotation <i>output</i> — the "answer" Xener produces.</li>
+    </ul>
+  </div>
+</div>
+
+<h2>Semantic legend — every glyph mapped</h2>
+<div class="legend">
+  <table>
+    <thead>
+      <tr>
+        <th>Glyph</th>
+        <th>Element</th>
+        <th>Represents in Xener</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="glyph"><svg viewBox="0 0 200 200"><circle cx="40" cy="40" r="22" fill="#2D1B3D"/><circle cx="36" cy="36" r="6" fill="#FAF3EC"/></svg></td>
+        <td><b>Plum cell (TL)</b></td>
+        <td class="meaning"><b>Model species cell.</b> A well-annotated reference cell whose cell type we already know.</td>
+      </tr>
+      <tr>
+        <td class="glyph"><svg viewBox="0 0 200 200"><circle cx="160" cy="160" r="22" fill="#FF6B6B"/><circle cx="160" cy="160" r="13" fill="none" stroke="#2D1B3D" stroke-width="2"/><circle cx="164" cy="164" r="5" fill="#FAF3EC"/></svg></td>
+        <td><b>Coral cell (BR)</b></td>
+        <td class="meaning"><b>Query species cell.</b> The non-model cell whose cell type we want to predict. Visually distinct from the model cell (different color + plum inner ring).</td>
+      </tr>
+      <tr>
+        <td class="glyph"><svg viewBox="0 0 200 200"><line x1="55" y1="55" x2="100" y2="100" stroke="#2D1B3D" stroke-width="6" stroke-linecap="round"/><circle cx="66" cy="66" r="3.5" fill="#2D1B3D"/><circle cx="80" cy="80" r="3.5" fill="#2D1B3D"/><circle cx="92" cy="92" r="3.5" fill="#2D1B3D"/></svg></td>
+        <td><b>Plum gene chain (THICK)</b></td>
+        <td class="meaning"><b>Marker gene</b> with weighted edges — the strong-evidence path exported from the model cell. Beads = the gene's structure / nucleotides; thick stroke = high evidence weight.</td>
+      </tr>
+      <tr>
+        <td class="glyph"><svg viewBox="0 0 200 200"><line x1="100" y1="100" x2="145" y2="145" stroke="#FF6B6B" stroke-width="3.5" stroke-linecap="round"/><circle cx="108" cy="108" r="3" fill="#FF6B6B"/><circle cx="120" cy="120" r="3" fill="#FF6B6B"/><circle cx="132" cy="132" r="3" fill="#FF6B6B"/></svg></td>
+        <td><b>Coral gene chain (THIN)</b></td>
+        <td class="meaning"><b>Homologous marker</b> on the query side — the gene Xener matched. Thinner line = the matched pair's weight is lower than the source. Where colors swap = the cross-species handoff moment.</td>
+      </tr>
+      <tr>
+        <td class="glyph"><svg viewBox="0 0 200 200"><line x1="151" y1="49" x2="49" y2="151" stroke="#2D1B3D" stroke-width="2" stroke-dasharray="2 3" opacity="0.7"/><circle cx="160" cy="40" r="9" fill="#2D1B3D"/><circle cx="40" cy="160" r="9" fill="#FF6B6B"/></svg></td>
+        <td><b>Echo markers + dashed path</b></td>
+        <td class="meaning"><b>Secondary / control evidence</b> — the supporting context that completes the X. Dashed = weaker than the main path but still part of the resolver's reasoning.</td>
+      </tr>
+      <tr>
+        <td class="glyph"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="11" fill="#FBF8F4"/><circle cx="100" cy="100" r="7" fill="#FF6B6B"/><circle cx="100" cy="100" r="3" fill="#FAF3EC"/></svg></td>
+        <td><b>Center compound bead</b></td>
+        <td class="meaning"><b>The resolve.</b> The cell-type annotation Xener outputs. Layered = the answer is the intersection of multiple evidence sources, not a single lookup.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<h2>Light + dark</h2>
+<div class="variants">
+  <div class="tile light">
+    <div class="frame"><svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><use href="#gene-handoff"/></svg></div>
+    <div class="caption"><span>default · light bg</span><span>plum + coral + cream</span></div>
+  </div>
+  <div class="tile dark">
+    <div class="frame"><svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><use href="#gene-handoff-dark"/></svg></div>
+    <div class="caption"><span>default · dark bg</span><span>cream + coral + ink</span></div>
+  </div>
+</div>
+
+<h2>Scale check</h2>
+<div class="scale-row">
+  <div class="scale-label">128 px</div>
+  <svg class="s-128" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><use href="#gene-handoff"/></svg>
+  <div class="scale-label">64 px</div>
+  <svg class="s-64" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><use href="#gene-handoff"/></svg>
+  <div class="scale-label">32 px</div>
+  <svg class="s-32" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><use href="#gene-handoff"/></svg>
+  <div class="scale-label">16 px</div>
+  <svg class="s-16" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><use href="#gene-handoff"/></svg>
+</div>
+
+<footer>
+  <p>Every visible element maps to a real Xener concept. No decorative shape variety. If this read is right, the next step is locking exports (SVG / PNG @1×2×3× / PDF for paper at 300 dpi) and writing the formal DESIGN.md entry for visual identity.</p>
+</footer>
+
+</body>
+</html>

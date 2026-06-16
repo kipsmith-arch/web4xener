@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Xener — Logo Directions</title>
+<style>
+  /* ---- Tokens (default = teal + amber) ---- */
+  :root {
+    --deep:    #0F3D3E;
+    --accent:  #F2A93B;
+    --soft:    #E8F1EE;
+    --ink:     #0B1A1B;
+    --paper:   #FBFAF6;
+    --rule:    #D9D9D2;
+  }
+
+  /* ---- Reset & base ---- */
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Inter, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    color: var(--ink);
+    background: var(--paper);
+    padding: 56px 48px 96px;
+    max-width: 1240px;
+    margin: 0 auto;
+  }
+  h1 {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    margin: 0 0 4px;
+  }
+  h2 {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #6b6b66;
+    margin: 64px 0 18px;
+    border-top: 1px solid var(--rule);
+    padding-top: 18px;
+  }
+  h3 {
+    font-size: 16px;
+    font-weight: 600;
+    margin: 0 0 4px;
+  }
+  p.lede {
+    font-size: 15px;
+    color: #4a4a45;
+    margin: 0 0 8px;
+    max-width: 64ch;
+  }
+  .meta {
+    font: 12px/1.5 ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, monospace;
+    color: #6b6b66;
+    letter-spacing: 0.02em;
+  }
+  .meta b { color: var(--ink); font-weight: 600; }
+
+  /* ---- Tile grid ---- */
+  .row {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 18px;
+    margin-top: 14px;
+  }
+  .tile {
+    border: 1px solid var(--rule);
+    border-radius: 14px;
+    overflow: hidden;
+    background: #fff;
+  }
+  .tile .frame {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    aspect-ratio: 1 / 1;
+    padding: 18%;
+  }
+  .tile.dark { background: var(--ink); }
+  .tile.dark .frame { background: var(--ink); }
+  .tile.light .frame { background: var(--paper); }
+  .tile .caption {
+    border-top: 1px solid var(--rule);
+    padding: 10px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font: 12px/1.4 ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, monospace;
+    color: #4a4a45;
+  }
+  .tile.dark .caption { border-top-color: #1f2a2a; color: #b7c0bd; background: #0e1717; }
+
+  /* ---- Mark SVG ---- */
+  svg.mark { width: 100%; height: 100%; display: block; }
+
+  /* ---- Variant table ---- */
+  .pair {
+    display: grid;
+    grid-template-columns: 200px 1fr;
+    gap: 24px;
+    align-items: start;
+    margin-bottom: 28px;
+  }
+  .pair .name {
+    padding-top: 8px;
+  }
+  .pair .name .code {
+    font: 11px/1 ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, monospace;
+    color: #6b6b66;
+    letter-spacing: 0.1em;
+  }
+  .pair .name h3 { margin-top: 4px; }
+  .pair .name p { margin: 6px 0 0; color: #4a4a45; font-size: 13px; line-height: 1.5; max-width: 28ch; }
+
+  /* ---- Footer note ---- */
+  footer {
+    margin-top: 64px;
+    padding-top: 18px;
+    border-top: 1px solid var(--rule);
+    color: #6b6b66;
+    font-size: 12px;
+  }
+</style>
+</head>
+<body>
+
+<h1>Xener — Logo Directions</h1>
+<p class="lede">
+  One mark, four metaphors baked in: <b>X</b> letterform (Xener / Xenologous) · <b>network</b> (knowledge graph) · <b>cell</b> (evidence) · <b>two species</b> meeting at center.
+  Default palette: deep teal + warm amber (bio-organic register). Icon-only; no wordmark.
+</p>
+<p class="meta">
+  viewBox <b>0 0 200 200</b> · tip nodes r<b>18</b> · center node r<b>10</b> · arm stroke <b>18</b> round caps · safe-area margin ≥ <b>15%</b>
+</p>
+
+<h2>Mark Variants</h2>
+
+<!-- V1 Symmetric -->
+<div class="pair">
+  <div class="name">
+    <div class="code">V1</div>
+    <h3>Symmetric</h3>
+    <p>Top tips one species, bottom tips the other. Cleanest read, gentlest narrative.</p>
+  </div>
+  <div class="row">
+    <div class="tile light">
+      <div class="frame">
+        <svg class="mark" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+          <line x1="40" y1="40" x2="160" y2="160" stroke="var(--deep)" stroke-width="18" stroke-linecap="round"/>
+          <line x1="160" y1="40" x2="40" y2="160" stroke="var(--deep)" stroke-width="18" stroke-linecap="round"/>
+          <circle cx="100" cy="100" r="10" fill="var(--accent)"/>
+          <circle cx="40" cy="40" r="18" fill="var(--deep)"/>
+          <circle cx="160" cy="40" r="18" fill="var(--deep)"/>
+          <circle cx="40" cy="160" r="18" fill="var(--accent)"/>
+          <circle cx="160" cy="160" r="18" fill="var(--accent)"/>
+        </svg>
+      </div>
+      <div class="caption"><span>V1 · light</span><span>teal + amber</span></div>
+    </div>
+    <div class="tile dark">
+      <div class="frame">
+        <svg class="mark" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+          <line x1="40" y1="40" x2="160" y2="160" stroke="var(--soft)" stroke-width="18" stroke-linecap="round"/>
+          <line x1="160" y1="40" x2="40" y2="160" stroke="var(--soft)" stroke-width="18" stroke-linecap="round"/>
+          <circle cx="100" cy="100" r="10" fill="var(--accent)"/>
+          <circle cx="40" cy="40" r="18" fill="var(--soft)"/>
+          <circle cx="160" cy="40" r="18" fill="var(--soft)"/>
+          <circle cx="40" cy="160" r="18" fill="var(--accent)"/>
+          <circle cx="160" cy="160" r="18" fill="var(--accent)"/>
+        </svg>
+      </div>
+      <div class="caption"><span>V1 · dark</span><span>soft + amber</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- V2 Diagonal pairs -->
+<div class="pair">
+  <div class="name">
+    <div class="code">V2</div>
+    <h3>Diagonal Pairs</h3>
+    <p>TL + BR one species, TR + BL the other. Strongest xenologous narrative — the two diagonals of the X are the two species.</p>
+  </div>
+  <div class="row">
+    <div class="tile light">
+      <div class="frame">
+        <svg class="mark" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+          <line x1="40" y1="40" x2="160" y2="160" stroke="var(--deep)" stroke-width="18" stroke-linecap="round"/>
+          <line x1="160" y1="40" x2="40" y2="160" stroke="var(--accent)" stroke-width="18" stroke-linecap="round"/>
+          <circle cx="100" cy="100" r="12" fill="var(--paper)" stroke="var(--deep)" stroke-width="4"/>
+          <circle cx="40" cy="40" r="18" fill="var(--deep)"/>
+          <circle cx="160" cy="160" r="18" fill="var(--deep)"/>
+          <circle cx="160" cy="40" r="18" fill="var(--accent)"/>
+          <circle cx="40" cy="160" r="18" fill="var(--accent)"/>
+        </svg>
+      </div>
+      <div class="caption"><span>V2 · light</span><span>teal + amber</span></div>
+    </div>
+    <div class="tile dark">
+      <div class="frame">
+        <svg class="mark" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+          <line x1="40" y1="40" x2="160" y2="160" stroke="var(--soft)" stroke-width="18" stroke-linecap="round"/>
+          <line x1="160" y1="40" x2="40" y2="160" stroke="var(--accent)" stroke-width="18" stroke-linecap="round"/>
+          <circle cx="100" cy="100" r="12" fill="var(--ink)" stroke="var(--soft)" stroke-width="4"/>
+          <circle cx="40" cy="40" r="18" fill="var(--soft)"/>
+          <circle cx="160" cy="160" r="18" fill="var(--soft)"/>
+          <circle cx="160" cy="40" r="18" fill="var(--accent)"/>
+          <circle cx="40" cy="160" r="18" fill="var(--accent)"/>
+        </svg>
+      </div>
+      <div class="caption"><span>V2 · dark</span><span>soft + amber</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- V3 Cell-wrapped -->
+<div class="pair">
+  <div class="name">
+    <div class="code">V3</div>
+    <h3>Cell-Wrapped</h3>
+    <p>V2 inside a soft dashed container — the cell as evidence, the X as the resolver network within.</p>
+  </div>
+  <div class="row">
+    <div class="tile light">
+      <div class="frame">
+        <svg class="mark" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="100" cy="100" r="86" fill="none" stroke="var(--deep)" stroke-width="2" stroke-dasharray="3 5" opacity="0.55"/>
+          <line x1="40" y1="40" x2="160" y2="160" stroke="var(--deep)" stroke-width="18" stroke-linecap="round"/>
+          <line x1="160" y1="40" x2="40" y2="160" stroke="var(--accent)" stroke-width="18" stroke-linecap="round"/>
+          <circle cx="100" cy="100" r="12" fill="var(--paper)" stroke="var(--deep)" stroke-width="4"/>
+          <circle cx="40" cy="40" r="18" fill="var(--deep)"/>
+          <circle cx="160" cy="160" r="18" fill="var(--deep)"/>
+          <circle cx="160" cy="40" r="18" fill="var(--accent)"/>
+          <circle cx="40" cy="160" r="18" fill="var(--accent)"/>
+        </svg>
+      </div>
+      <div class="caption"><span>V3 · light</span><span>teal + amber</span></div>
+    </div>
+    <div class="tile dark">
+      <div class="frame">
+        <svg class="mark" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="100" cy="100" r="86" fill="none" stroke="var(--soft)" stroke-width="2" stroke-dasharray="3 5" opacity="0.55"/>
+          <line x1="40" y1="40" x2="160" y2="160" stroke="var(--soft)" stroke-width="18" stroke-linecap="round"/>
+          <line x1="160" y1="40" x2="40" y2="160" stroke="var(--accent)" stroke-width="18" stroke-linecap="round"/>
+          <circle cx="100" cy="100" r="12" fill="var(--ink)" stroke="var(--soft)" stroke-width="4"/>
+          <circle cx="40" cy="40" r="18" fill="var(--soft)"/>
+          <circle cx="160" cy="160" r="18" fill="var(--soft)"/>
+          <circle cx="160" cy="40" r="18" fill="var(--accent)"/>
+          <circle cx="40" cy="160" r="18" fill="var(--accent)"/>
+        </svg>
+      </div>
+      <div class="caption"><span>V3 · dark</span><span>soft + amber</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- V4 Flowing molecular -->
+<div class="pair">
+  <div class="name">
+    <div class="code">V4</div>
+    <h3>Flowing Molecular</h3>
+    <p>Gently curved arms with beads — the X as a chain of evidence. Most bio-organic; can get noisy at favicon size.</p>
+  </div>
+  <div class="row">
+    <div class="tile light">
+      <div class="frame">
+        <svg class="mark" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="100" cy="100" r="86" fill="none" stroke="var(--deep)" stroke-width="1.5" stroke-dasharray="2 4" opacity="0.4"/>
+          <path d="M 40 40 Q 70 70 100 100 Q 130 130 160 160" fill="none" stroke="var(--deep)" stroke-width="14" stroke-linecap="round"/>
+          <path d="M 160 40 Q 130 70 100 100 Q 70 130 40 160" fill="none" stroke="var(--accent)" stroke-width="14" stroke-linecap="round"/>
+          <circle cx="68" cy="68" r="4" fill="var(--deep)" opacity="0.85"/>
+          <circle cx="132" cy="68" r="4" fill="var(--accent)" opacity="0.85"/>
+          <circle cx="68" cy="132" r="4" fill="var(--accent)" opacity="0.85"/>
+          <circle cx="132" cy="132" r="4" fill="var(--deep)" opacity="0.85"/>
+          <circle cx="100" cy="100" r="10" fill="var(--paper)" stroke="var(--deep)" stroke-width="3"/>
+          <circle cx="40" cy="40" r="16" fill="var(--deep)"/>
+          <circle cx="160" cy="160" r="16" fill="var(--deep)"/>
+          <circle cx="160" cy="40" r="16" fill="var(--accent)"/>
+          <circle cx="40" cy="160" r="16" fill="var(--accent)"/>
+        </svg>
+      </div>
+      <div class="caption"><span>V4 · light</span><span>teal + amber</span></div>
+    </div>
+    <div class="tile dark">
+      <div class="frame">
+        <svg class="mark" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="100" cy="100" r="86" fill="none" stroke="var(--soft)" stroke-width="1.5" stroke-dasharray="2 4" opacity="0.4"/>
+          <path d="M 40 40 Q 70 70 100 100 Q 130 130 160 160" fill="none" stroke="var(--soft)" stroke-width="14" stroke-linecap="round"/>
+          <path d="M 160 40 Q 130 70 100 100 Q 70 130 40 160" fill="none" stroke="var(--accent)" stroke-width="14" stroke-linecap="round"/>
+          <circle cx="68" cy="68" r="4" fill="var(--soft)" opacity="0.85"/>
+          <circle cx="132" cy="68" r="4" fill="var(--accent)" opacity="0.85"/>
+          <circle cx="68" cy="132" r="4" fill="var(--accent)" opacity="0.85"/>
+          <circle cx="132" cy="132" r="4" fill="var(--soft)" opacity="0.85"/>
+          <circle cx="100" cy="100" r="10" fill="var(--ink)" stroke="var(--soft)" stroke-width="3"/>
+          <circle cx="40" cy="40" r="16" fill="var(--soft)"/>
+          <circle cx="160" cy="160" r="16" fill="var(--soft)"/>
+          <circle cx="160" cy="40" r="16" fill="var(--accent)"/>
+          <circle cx="40" cy="160" r="16" fill="var(--accent)"/>
+        </svg>
+      </div>
+      <div class="caption"><span>V4 · dark</span><span>soft + amber</span></div>
+    </div>
+  </div>
+</div>
+
+<h2>Palette Options — applied to V2</h2>
+
+<!-- Palette: Teal + Amber -->
+<div class="pair">
+  <div class="name">
+    <div class="code">PAL · 01</div>
+    <h3>Teal + Amber</h3>
+    <p>Earthy, bio, plant-leaning. Safest default for a BGI plant single-cell tool.</p>
+  </div>
+  <div class="row">
+    <div class="tile light">
+      <div class="frame">
+        <svg class="mark" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" style="--deep:#0F3D3E;--accent:#F2A93B;--paper:#FBFAF6;--ink:#0B1A1B;">
+          <line x1="40" y1="40" x2="160" y2="160" stroke="var(--deep)" stroke-width="18" stroke-linecap="round"/>
+          <line x1="160" y1="40" x2="40" y2="160" stroke="var(--accent)" stroke-width="18" stroke-linecap="round"/>
+          <circle cx="100" cy="100" r="12" fill="var(--paper)" stroke="var(--deep)" stroke-width="4"/>
+          <circle cx="40" cy="40" r="18" fill="var(--deep)"/>
+          <circle cx="160" cy="160" r="18" fill="var(--deep)"/>
+          <circle cx="160" cy="40" r="18" fill="var(--accent)"/>
+          <circle cx="40" cy="160" r="18" fill="var(--accent)"/>
+        </svg>
+      </div>
+      <div class="caption"><span>#0F3D3E · #F2A93B</span><span>light</span></div>
+    </div>
+    <div class="tile dark">
+      <div class="frame" style="background: var(--ink);">
+        <svg class="mark" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" style="--soft:#E8F1EE;--accent:#F2A93B;--ink:#0B1A1B;">
+          <line x1="40" y1="40" x2="160" y2="160" stroke="var(--soft)" stroke-width="18" stroke-linecap="round"/>
+          <line x1="160" y1="40" x2="40" y2="160" stroke="var(--accent)" stroke-width="18" stroke-linecap="round"/>
+          <circle cx="100" cy="100" r="12" fill="var(--ink)" stroke="var(--soft)" stroke-width="4"/>
+          <circle cx="40" cy="40" r="18" fill="var(--soft)"/>
+          <circle cx="160" cy="160" r="18" fill="var(--soft)"/>
+          <circle cx="160" cy="40" r="18" fill="var(--accent)"/>
+          <circle cx="40" cy="160" r="18" fill="var(--accent)"/>
+        </svg>
+      </div>
+      <div class="caption"><span>#E8F1EE · #F2A93B</span><span>dark</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- Palette: Indigo + Mint -->
+<div class="pair">
+  <div class="name">
+    <div class="code">PAL · 02</div>
+    <h3>Indigo + Mint</h3>
+    <p>Modern, clean, tech-leaning. Most versatile across light/dark/print surfaces.</p>
+  </div>
+  <div class="row">
+    <div class="tile light">
+      <div class="frame">
+        <svg class="mark" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" style="--deep:#1A1B4B;--accent:#4ECDC4;--paper:#FBFAF6;">
+          <line x1="40" y1="40" x2="160" y2="160" stroke="var(--deep)" stroke-width="18" stroke-linecap="round"/>
+          <line x1="160" y1="40" x2="40" y2="160" stroke="var(--accent)" stroke-width="18" stroke-linecap="round"/>
+          <circle cx="100" cy="100" r="12" fill="var(--paper)" stroke="var(--deep)" stroke-width="4"/>
+          <circle cx="40" cy="40" r="18" fill="var(--deep)"/>
+          <circle cx="160" cy="160" r="18" fill="var(--deep)"/>
+          <circle cx="160" cy="40" r="18" fill="var(--accent)"/>
+          <circle cx="40" cy="160" r="18" fill="var(--accent)"/>
+        </svg>
+      </div>
+      <div class="caption"><span>#1A1B4B · #4ECDC4</span><span>light</span></div>
+    </div>
+    <div class="tile dark">
+      <div class="frame" style="background: #0E0E22;">
+        <svg class="mark" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" style="--soft:#EEF1FA;--accent:#4ECDC4;--ink:#0E0E22;">
+          <line x1="40" y1="40" x2="160" y2="160" stroke="var(--soft)" stroke-width="18" stroke-linecap="round"/>
+          <line x1="160" y1="40" x2="40" y2="160" stroke="var(--accent)" stroke-width="18" stroke-linecap="round"/>
+          <circle cx="100" cy="100" r="12" fill="var(--ink)" stroke="var(--soft)" stroke-width="4"/>
+          <circle cx="40" cy="40" r="18" fill="var(--soft)"/>
+          <circle cx="160" cy="160" r="18" fill="var(--soft)"/>
+          <circle cx="160" cy="40" r="18" fill="var(--accent)"/>
+          <circle cx="40" cy="160" r="18" fill="var(--accent)"/>
+        </svg>
+      </div>
+      <div class="caption"><span>#EEF1FA · #4ECDC4</span><span>dark</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- Palette: Plum + Coral -->
+<div class="pair">
+  <div class="name">
+    <div class="code">PAL · 03</div>
+    <h3>Plum + Coral</h3>
+    <p>Distinctive, energetic. Highest contrast on screen; prints warm.</p>
+  </div>
+  <div class="row">
+    <div class="tile light">
+      <div class="frame">
+        <svg class="mark" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" style="--deep:#2D1B3D;--accent:#FF6B6B;--paper:#FBFAF6;">
+          <line x1="40" y1="40" x2="160" y2="160" stroke="var(--deep)" stroke-width="18" stroke-linecap="round"/>
+          <line x1="160" y1="40" x2="40" y2="160" stroke="var(--accent)" stroke-width="18" stroke-linecap="round"/>
+          <circle cx="100" cy="100" r="12" fill="var(--paper)" stroke="var(--deep)" stroke-width="4"/>
+          <circle cx="40" cy="40" r="18" fill="var(--deep)"/>
+          <circle cx="160" cy="160" r="18" fill="var(--deep)"/>
+          <circle cx="160" cy="40" r="18" fill="var(--accent)"/>
+          <circle cx="40" cy="160" r="18" fill="var(--accent)"/>
+        </svg>
+      </div>
+      <div class="caption"><span>#2D1B3D · #FF6B6B</span><span>light</span></div>
+    </div>
+    <div class="tile dark">
+      <div class="frame" style="background: #15091F;">
+        <svg class="mark" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" style="--soft:#F5EEF0;--accent:#FF6B6B;--ink:#15091F;">
+          <line x1="40" y1="40" x2="160" y2="160" stroke="var(--soft)" stroke-width="18" stroke-linecap="round"/>
+          <line x1="160" y1="40" x2="40" y2="160" stroke="var(--accent)" stroke-width="18" stroke-linecap="round"/>
+          <circle cx="100" cy="100" r="12" fill="var(--ink)" stroke="var(--soft)" stroke-width="4"/>
+          <circle cx="40" cy="40" r="18" fill="var(--soft)"/>
+          <circle cx="160" cy="160" r="18" fill="var(--soft)"/>
+          <circle cx="160" cy="40" r="18" fill="var(--accent)"/>
+          <circle cx="40" cy="160" r="18" fill="var(--accent)"/>
+        </svg>
+      </div>
+      <div class="caption"><span>#F5EEF0 · #FF6B6B</span><span>dark</span></div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <p>All marks are pure inline SVG — no rasters, no fonts, no network. Safe-area ≥ 15% of viewBox. Production files (.svg, .pdf, .png @1x/2x/3x) and an export script to follow once variant + palette are picked.</p>
+</footer>
+
+</body>
+</html>

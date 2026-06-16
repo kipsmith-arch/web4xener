@@ -1,0 +1,1440 @@
+warning: in the working copy of 'frontend/src/components/layout/RightSidebar.vue', LF will be replaced by CRLF the next time Git touches it
+diff --git a/frontend/index.html b/frontend/index.html
+index f48fe4a..64ec80a 100644
+--- a/frontend/index.html
++++ b/frontend/index.html
+@@ -5,6 +5,9 @@
+     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+     <link rel="alternate icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
+     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
++    <link rel="preconnect" href="https://fonts.googleapis.com" />
++    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
++    <link rel="preload" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" as="style" />
+     <title>Xener</title>
+   </head>
+   <body>
+diff --git a/frontend/src/App.vue b/frontend/src/App.vue
+index 5576283..63a7d71 100644
+--- a/frontend/src/App.vue
++++ b/frontend/src/App.vue
+@@ -68,15 +68,15 @@ async function handleLogout() {
+ 
+ <style>
+ #app {
+-  font-family: Avenir, Helvetica, Arial, sans-serif;
++  font-family: var(--font-sans);
+   -webkit-font-smoothing: antialiased;
+   -moz-osx-font-smoothing: grayscale;
+-  color: #2c3e50;
++  color: var(--color-text);
+ }
+ 
+ .el-header {
+-  background-color: #409eff;
+-  color: white;
++  background-color: var(--el-color-primary);
++  color: var(--color-text-inverse);
+   display: flex;
+   align-items: center;
+ }
+diff --git a/frontend/src/components/AdminPage.vue b/frontend/src/components/AdminPage.vue
+index 46e327b..0c30f1e 100644
+--- a/frontend/src/components/AdminPage.vue
++++ b/frontend/src/components/AdminPage.vue
+@@ -77,11 +77,11 @@ watch(isAdmin, (val) => {
+ }
+ 
+ .admin-title {
+-  font-size: 24px;
+-  font-weight: 600;
+-  color: #1E3A5F;
++  font-size: var(--font-size-2xl);
++  font-weight: var(--font-weight-semibold);
++  color: var(--color-primary);
+   text-align: center;
+-  margin: 0 0 32px 0;
++  margin: 0 0 var(--space-8) 0;
+ }
+ 
+ .admin-cards {
+@@ -93,31 +93,31 @@ watch(isAdmin, (val) => {
+ .admin-card {
+   flex: 1;
+   min-width: 280px;
+-  border: 1px dashed #CBD5E0;
+-  background: #F7FAFC;
+-  border-radius: 8px;
++  border: 1px dashed var(--color-border-strong);
++  background: var(--color-bg);
++  border-radius: var(--radius-lg);
+ }
+ 
+ .admin-card-header {
+   display: flex;
+   align-items: center;
+   gap: 8px;
+-  font-size: 16px;
+-  font-weight: 500;
+-  color: #2c3e50;
++  font-size: var(--font-size-lg);
++  font-weight: var(--font-weight-medium);
++  color: var(--color-text);
+ }
+ 
+ .admin-card-placeholder {
+-  color: #718096;
+-  font-size: 14px;
++  color: var(--color-text-muted);
++  font-size: var(--font-size-base);
+   text-align: center;
+   margin: 16px 0;
+ }
+ 
+ .back-btn {
+   display: block;
+-  margin: 32px auto 0;
+-  color: #1E3A5F;
+-  font-size: 14px;
++  margin: var(--space-8) auto 0;
++  color: var(--color-primary);
++  font-size: var(--font-size-base);
+ }
+ </style>
+diff --git a/frontend/src/components/GeneCelltypeGraph.vue b/frontend/src/components/GeneCelltypeGraph.vue
+index 283e986..a21ead3 100644
+--- a/frontend/src/components/GeneCelltypeGraph.vue
++++ b/frontend/src/components/GeneCelltypeGraph.vue
+@@ -758,8 +758,8 @@ onBeforeUnmount(() => {
+ .gene-celltype-graph {
+   width: 100%;
+   aspect-ratio: 1 / 1;
+-  background: #fff;
+-  border-radius: 8px;
++  background: var(--color-surface);
++  border-radius: var(--radius-lg);
+   overflow: hidden;
+   position: relative;
+ }
+diff --git a/frontend/src/components/LoginModal.vue b/frontend/src/components/LoginModal.vue
+index 4af4725..dbf9451 100644
+--- a/frontend/src/components/LoginModal.vue
++++ b/frontend/src/components/LoginModal.vue
+@@ -396,10 +396,10 @@ function onCodeFocus(index) {
+ .login-modal {
+   position: relative;
+   width: 420px;
+-  background: #fff;
+-  border-radius: 8px;
+-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.12);
+-  padding: 32px;
++  background: var(--color-surface);
++  border-radius: var(--radius-lg);
++  box-shadow: var(--shadow-xl);
++  padding: var(--space-8);
+ }
+ 
+ .modal-close {
+@@ -409,13 +409,13 @@ function onCodeFocus(index) {
+   background: none;
+   border: none;
+   font-size: 24px;
+-  color: #909399;
++  color: var(--color-text-muted);
+   cursor: pointer;
+   line-height: 1;
+   padding: 4px;
+ }
+ .modal-close:hover {
+-  color: #303133;
++  color: var(--color-text);
+ }
+ 
+ .modal-body {
+@@ -426,14 +426,14 @@ function onCodeFocus(index) {
+ 
+ .modal-title {
+   font-size: 20px;
+-  font-weight: 600;
+-  color: #1E3A5F;
++  font-weight: var(--font-weight-semibold);
++  color: var(--color-primary);
+   margin: 0;
+ }
+ 
+ .modal-subtitle {
+-  font-size: 12px;
+-  color: #718096;
++  font-size: var(--font-size-sm);
++  color: var(--color-text-muted);
+   margin: -8px 0 0;
+ }
+ 
+@@ -444,56 +444,57 @@ function onCodeFocus(index) {
+ }
+ 
+ .form-label {
+-  font-size: 13px;
+-  font-weight: 500;
+-  color: #4A5568;
++  font-size: var(--font-size-sm);
++  font-weight: var(--font-weight-medium);
++  color: var(--color-text-secondary);
+ }
+ 
+ .email-input {
+   height: 40px;
+-  border: 1px solid #CBD5E0;
+-  border-radius: 6px;
++  border: 1px solid var(--el-border-color);
++  border-radius: var(--radius-md);
+   padding: 0 12px;
+-  font-size: 14px;
+-  color: #303133;
++  font-size: var(--font-size-base);
++  color: var(--color-text);
+   outline: none;
+-  transition: border-color 200ms;
++  transition: border-color var(--transition-fast);
+   box-sizing: border-box;
+   width: 100%;
++  font-family: var(--font-sans);
+ }
+ .email-input:focus {
+-  border-color: #1E3A5F;
++  border-color: var(--color-primary);
+ }
+ .email-input::placeholder {
+-  color: #A0AEC0;
++  color: var(--color-text-muted);
+ }
+ .email-input:disabled {
+-  background: #f5f7fa;
++  background: var(--el-fill-color);
+   cursor: not-allowed;
+ }
+ 
+ .btn-primary {
+   height: 44px;
+   width: 100%;
+-  background-color: #1E3A5F;
+-  color: #fff;
++  background-color: var(--color-primary);
++  color: var(--color-text-inverse);
+   border: none;
+-  border-radius: 6px;
++  border-radius: var(--radius-md);
+   font-size: 15px;
+-  font-weight: 500;
++  font-weight: var(--font-weight-medium);
+   cursor: pointer;
+   display: flex;
+   align-items: center;
+   justify-content: center;
+   gap: 8px;
+-  transition: background-color 200ms;
++  transition: background-color var(--transition-fast);
+ }
+ .btn-primary:hover:not(:disabled) {
+-  background-color: #152d4a;
++  background-color: var(--color-primary-hover);
+ }
+ .btn-primary:disabled {
+-  background-color: #E0E0E0;
+-  color: #718096;
++  background-color: var(--el-border-color);
++  color: var(--color-text-muted);
+   cursor: not-allowed;
+ }
+ 
+@@ -503,7 +504,7 @@ function onCodeFocus(index) {
+   height: 16px;
+   border: 2px solid rgba(255, 255, 255, 0.3);
+   border-top-color: #fff;
+-  border-radius: 50%;
++  border-radius: var(--radius-full);
+   animation: spin 0.6s linear infinite;
+ }
+ 
+@@ -512,14 +513,14 @@ function onCodeFocus(index) {
+ }
+ 
+ .error-text {
+-  font-size: 12px;
+-  color: #E53E3E;
++  font-size: var(--font-size-sm);
++  color: var(--color-danger);
+   margin: 2px 0 0;
+ }
+ 
+ .success-text {
+-  font-size: 12px;
+-  color: #38A169;
++  font-size: var(--font-size-sm);
++  color: var(--color-success);
+   margin: 0;
+ }
+ 
+@@ -528,18 +529,18 @@ function onCodeFocus(index) {
+   display: flex;
+   align-items: center;
+   gap: 8px;
+-  font-size: 14px;
+-  color: #4A5568;
++  font-size: var(--font-size-base);
++  color: var(--color-text-secondary);
+ }
+ .email-display__text {
+-  font-weight: 500;
++  font-weight: var(--font-weight-medium);
+ }
+ 
+ .link-btn {
+   background: none;
+   border: none;
+-  color: #1E3A5F;
+-  font-size: 13px;
++  color: var(--color-primary);
++  font-size: var(--font-size-sm);
+   cursor: pointer;
+   padding: 0;
+ }
+@@ -557,24 +558,24 @@ function onCodeFocus(index) {
+ .code-input {
+   width: 48px;
+   height: 56px;
+-  border: 1px solid #CBD5E0;
+-  border-radius: 6px;
++  border: 1px solid var(--el-border-color);
++  border-radius: var(--radius-md);
+   text-align: center;
+   font-size: 24px;
+-  font-family: 'JetBrains Mono', 'Courier New', monospace;
+-  color: #303133;
++  font-family: var(--font-mono);
++  color: var(--color-text);
+   outline: none;
+-  transition: border-color 200ms;
++  transition: border-color var(--transition-fast);
+   box-sizing: border-box;
+ }
+ .code-input:focus {
+-  border-color: #1E3A5F;
++  border-color: var(--color-primary);
+ }
+ .code-input--error {
+-  border-color: #E53E3E;
++  border-color: var(--color-danger);
+ }
+ .code-input:disabled {
+-  background: #f5f7fa;
++  background: var(--el-fill-color);
+   cursor: not-allowed;
+ }
+ 
+@@ -586,8 +587,8 @@ function onCodeFocus(index) {
+ .resend-btn {
+   background: none;
+   border: none;
+-  font-size: 14px;
+-  color: #1E3A5F;
++  font-size: var(--font-size-base);
++  color: var(--color-primary);
+   cursor: pointer;
+   padding: 0;
+ }
+@@ -595,7 +596,7 @@ function onCodeFocus(index) {
+   text-decoration: underline;
+ }
+ .resend-btn--disabled {
+-  color: #718096;
++  color: var(--color-text-muted);
+   cursor: not-allowed;
+   text-decoration: none;
+ }
+diff --git a/frontend/src/components/common/AssemblyLine.vue b/frontend/src/components/common/AssemblyLine.vue
+index c3c31e0..f278113 100644
+--- a/frontend/src/components/common/AssemblyLine.vue
++++ b/frontend/src/components/common/AssemblyLine.vue
+@@ -146,35 +146,35 @@ function getStationIcon(index) {
+   justify-content: center;
+   min-width: 80px;
+   padding: 16px 12px;
+-  border-radius: 12px;
+-  border: 2px solid #CBD5E0;
+-  background: #fff;
++  border-radius: var(--radius-xl);
++  border: 2px solid var(--color-border-strong);
++  background: var(--color-surface);
+   text-align: center;
+-  transition: background-color 300ms, transform 300ms, border-color 300ms;
++  transition: background-color var(--transition-slow), transform var(--transition-slow), border-color var(--transition-slow);
+ }
+ 
+ .station--running {
+-  background: #1E3A5F;
+-  color: #fff;
+-  border-color: #1E3A5F;
++  background: var(--color-primary);
++  color: var(--color-text-inverse);
++  border-color: var(--color-primary);
+   transform: scale(1.1);
+-  box-shadow: 0 4px 12px rgba(30, 58, 95, 0.3);
++  box-shadow: 0 4px 12px rgba(13, 115, 119, 0.3);
+ }
+ 
+ .station--finished {
+-  background: #F0FFF4;
+-  border-color: #38A169;
+-  color: #2D3748;
++  background: var(--color-success-light);
++  border-color: var(--color-success);
++  color: var(--color-text);
+ }
+ 
+ .station--finished .station-check {
+-  color: #38A169;
++  color: var(--color-success);
+ }
+ 
+ .station--pending {
+-  background: #fff;
+-  border-color: #CBD5E0;
+-  color: #A0AEC0;
++  background: var(--color-surface);
++  border-color: var(--color-border-strong);
++  color: var(--color-text-muted);
+ }
+ 
+ .station-icon {
+@@ -184,8 +184,8 @@ function getStationIcon(index) {
+ }
+ 
+ .station-name {
+-  font-size: 12px;
+-  font-weight: 600;
++  font-size: var(--font-size-sm);
++  font-weight: var(--font-weight-semibold);
+   white-space: nowrap;
+ }
+ 
+@@ -195,7 +195,7 @@ function getStationIcon(index) {
+   left: 50%;
+   transform: translateX(-50%);
+   font-size: 14px;
+-  color: #1E3A5F;
++  color: var(--color-primary);
+   animation: bounce-arrow 1s ease-in-out infinite;
+ }
+ 
+@@ -205,19 +205,19 @@ function getStationIcon(index) {
+   right: -8px;
+   width: 22px;
+   height: 22px;
+-  border-radius: 50%;
+-  background: #fff;
++  border-radius: var(--radius-full);
++  background: var(--color-surface);
+   display: flex;
+   align-items: center;
+   justify-content: center;
+   font-size: 14px;
+   font-weight: bold;
+-  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
++  box-shadow: var(--shadow-sm);
+ }
+ 
+ .station--done {
+-  border-color: #38A169;
+-  background: #F0FFF4;
++  border-color: var(--color-success);
++  background: var(--color-success-light);
+ }
+ 
+ @keyframes bounce-arrow {
+diff --git a/frontend/src/components/common/ViewSwitcher.vue b/frontend/src/components/common/ViewSwitcher.vue
+index 19de69f..3f3407b 100644
+--- a/frontend/src/components/common/ViewSwitcher.vue
++++ b/frontend/src/components/common/ViewSwitcher.vue
+@@ -43,22 +43,20 @@ const labels = {
+   right: 16px;
+   top: 50%;
+   transform: translateY(-50%);
+-  /* 高于 FloatingPanel (z-index:100)，避免被 info 面板遮挡 */
+   z-index: 200;
+   display: flex;
+   flex-direction: column;
+   align-items: stretch;
+   gap: 8px;
+-  /* 悬浮于面板之上的视觉分离：半透明白底 + 柔和阴影 */
+   padding: 8px 4px;
+   background: rgba(255, 255, 255, 0.85);
+-  border-radius: 8px;
+-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
++  border-radius: var(--radius-lg);
++  box-shadow: var(--shadow-md);
++  backdrop-filter: blur(4px);
+ }
+ 
+-/* Element Plus 给相邻 el-button 注入 margin-left:12px（横向排列用）。
+-   这里是纵向堆叠，该 margin 会让 Graph/Table 比 UMAP 窄 12px 且右移，
+-   导致三个按钮"长度看起来不一样"。清零后配合 align-items:stretch 等宽。 */
++/* Element Plus injects margin-left:12px between adjacent el-buttons
++   (horizontal layout). Here they stack vertically; zero it out. */
+ .view-switcher :deep(.el-button + .el-button) {
+   margin-left: 0;
+ }
+diff --git a/frontend/src/components/layout/LeftSidebar.vue b/frontend/src/components/layout/LeftSidebar.vue
+index b5b2444..80d292f 100644
+--- a/frontend/src/components/layout/LeftSidebar.vue
++++ b/frontend/src/components/layout/LeftSidebar.vue
+@@ -98,29 +98,29 @@ function isSelected(task) {
+ .left-sidebar {
+   width: 240px;
+   flex-shrink: 0;
+-  border-right: 1px solid #E2E8F0;
++  border-right: 1px solid var(--color-border);
+   display: flex;
+   flex-direction: column;
+-  background: #FFFFFF;
++  background: var(--color-surface);
+   height: 100%;
+   overflow: clip;
+ }
+ 
+ .sidebar-header {
+-  padding: 16px;
++  padding: var(--space-4);
+   flex-shrink: 0;
+ }
+ 
+ .submit-btn {
+   width: 100%;
+-  background-color: #1E3A5F;
+-  border-color: #1E3A5F;
++  background-color: var(--color-primary);
++  border-color: var(--color-primary);
+ }
+ 
+ .task-list {
+   flex: 1;
+   overflow-y: auto;
+-  padding: 0 8px;
++  padding: 0 var(--space-2);
+ }
+ 
+ .task-item {
+@@ -130,36 +130,36 @@ function isSelected(task) {
+   padding: 10px 8px;
+   border-left: 3px solid transparent;
+   cursor: pointer;
+-  transition: background-color 0.2s, border-color 0.2s;
+-  border-radius: 0 4px 4px 0;
++  transition: background-color var(--transition-fast);
++  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+   margin-bottom: 2px;
+ }
+ 
+ .task-item:hover {
+-  background-color: #F7FAFC;
++  background-color: var(--color-bg);
+ }
+ 
+ .task-item--selected {
+-  border-left-color: #1E3A5F;
+-  background-color: #EBF4FF;
++  border-left-color: var(--color-primary);
++  background-color: var(--color-primary-light);
+ }
+ 
+ .task-item--selected:hover {
+-  background-color: #EBF4FF;
++  background-color: var(--color-primary-light);
+ }
+ 
+ .task-item__status-dot {
+   width: 10px;
+   height: 10px;
+-  border-radius: 50%;
++  border-radius: var(--radius-full);
+   flex-shrink: 0;
+ }
+ 
+-.status-finished { background-color: #38A169; }
+-.status-failed { background-color: #E53E3E; }
+-.status-running { background-color: #D69E2E; animation: pulse 1.5s ease-in-out infinite; }
+-.status-queued { background-color: #718096; }
+-.status-timeout { background-color: #DD6B20; }
++.status-finished { background-color: var(--color-status-finished); }
++.status-failed { background-color: var(--color-status-failed); }
++.status-running { background-color: var(--color-status-running); animation: pulse 1.5s ease-in-out infinite; }
++.status-queued { background-color: var(--color-status-queued); }
++.status-timeout { background-color: var(--color-status-timeout); }
+ 
+ @keyframes pulse {
+   0%, 100% { opacity: 1; }
+@@ -172,16 +172,16 @@ function isSelected(task) {
+ }
+ 
+ .task-item__label {
+-  font-size: 13px;
+-  color: #303133;
++  font-size: var(--font-size-sm);
++  color: var(--color-text);
+   white-space: nowrap;
+   overflow: hidden;
+   text-overflow: ellipsis;
+ }
+ 
+ .task-item__time {
+-  font-size: 11px;
+-  color: #909399;
++  font-size: var(--font-size-xs);
++  color: var(--color-text-muted);
+ }
+ 
+ .task-item__meta {
+@@ -194,18 +194,18 @@ function isSelected(task) {
+ .task-item__visibility {
+   font-size: 10px;
+   padding: 0 4px;
+-  border-radius: 2px;
++  border-radius: var(--radius-sm);
+   line-height: 1.4;
+ }
+ 
+ .visibility-public {
+-  color: #718096;
+-  background: #EDF2F7;
++  color: var(--color-text-muted);
++  background: var(--color-border-light);
+ }
+ 
+ .visibility-private {
+-  color: #1E3A5F;
+-  background: #EBF4FF;
++  color: var(--color-primary);
++  background: var(--color-primary-light);
+ }
+ 
+ .empty-tasks {
+diff --git a/frontend/src/components/layout/NavHeader.vue b/frontend/src/components/layout/NavHeader.vue
+index 92bcea5..c857b31 100644
+--- a/frontend/src/components/layout/NavHeader.vue
++++ b/frontend/src/components/layout/NavHeader.vue
+@@ -85,8 +85,8 @@ function goBack() {
+   justify-content: center;
+   width: 32px;
+   height: 32px;
+-  background: #fff;
+-  border-radius: 6px;
++  background: var(--color-surface);
++  border-radius: var(--radius-md);
+   flex-shrink: 0;
+ }
+ 
+@@ -95,7 +95,7 @@ function goBack() {
+ }
+ 
+ .back-btn {
+-  color: white;
++  color: var(--color-text-inverse);
+   font-size: 14px;
+ }
+ 
+@@ -104,7 +104,7 @@ function goBack() {
+ }
+ 
+ .el-header {
+-  background-color: #409eff;
++  background-color: var(--el-color-primary);
+   color: white;
+   display: flex;
+   align-items: center;
+@@ -120,6 +120,7 @@ function goBack() {
+ .el-header h1 {
+   margin: 0;
+   font-size: 18px;
++  font-weight: var(--font-weight-semibold);
+ }
+ 
+ .user-area {
+@@ -130,33 +131,36 @@ function goBack() {
+ 
+ .user-email {
+   font-size: 14px;
+-  color: #fff;
++  color: var(--color-text-inverse);
+ }
+ 
+ .login-btn {
+-  background: #fff;
+-  color: #1E3A5F;
+-  border: 1px solid #fff;
+-  border-radius: 4px;
++  background: var(--color-surface);
++  color: var(--color-primary);
++  border: 1px solid var(--color-surface);
++  border-radius: var(--radius-md);
+   padding: 6px 16px;
+   font-size: 14px;
++  font-weight: var(--font-weight-medium);
+   cursor: pointer;
+-  transition: background-color 200ms;
++  transition: all var(--transition-fast);
+ }
+ 
+ .login-btn:hover {
+-  background: #f0f4ff;
++  background: var(--color-primary-light);
++  border-color: var(--color-primary-light);
+ }
+ 
+ .logout-btn {
+   background: transparent;
+   color: rgba(255, 255, 255, 0.85);
+   border: 1px solid rgba(255, 255, 255, 0.5);
+-  border-radius: 4px;
++  border-radius: var(--radius-md);
+   padding: 4px 12px;
+   font-size: 13px;
++  font-weight: var(--font-weight-medium);
+   cursor: pointer;
+-  transition: background-color 200ms;
++  transition: all var(--transition-fast);
+ }
+ 
+ .logout-btn:hover {
+diff --git a/frontend/src/components/layout/RightSidebar.vue b/frontend/src/components/layout/RightSidebar.vue
+index 734ab5a..a92ea4e 100644
+--- a/frontend/src/components/layout/RightSidebar.vue
++++ b/frontend/src/components/layout/RightSidebar.vue
+@@ -37,9 +37,9 @@ const emit = defineEmits(['submit-success', 'visibility-change'])
+ .right-sidebar {
+   width: 400px;
+   flex-shrink: 0;
+-  border-left: 1px solid #E2E8F0;
++  border-left: 1px solid var(--color-border);
+   overflow-y: auto;
+-  background: #FFFFFF;
++  background: var(--color-surface);
+   height: 100%;
+ }
+ </style>
+diff --git a/frontend/src/components/result/EvidenceTable.vue b/frontend/src/components/result/EvidenceTable.vue
+index 0f03cee..e12e0f0 100644
+--- a/frontend/src/components/result/EvidenceTable.vue
++++ b/frontend/src/components/result/EvidenceTable.vue
+@@ -573,7 +573,7 @@ onUnmounted(() => {
+ }
+ 
+ .evidence-error {
+-  color: #E53E3E;
++  color: var(--color-danger);
+ }
+ 
+ .link {
+diff --git a/frontend/src/components/result/FloatingPanel.vue b/frontend/src/components/result/FloatingPanel.vue
+index 208d054..53e5cd7 100644
+--- a/frontend/src/components/result/FloatingPanel.vue
++++ b/frontend/src/components/result/FloatingPanel.vue
+@@ -691,9 +691,9 @@ onUnmounted(() => {
+   position: absolute;
+   width: 280px;
+   max-height: calc(100vh - 120px);
+-  background: #fff;
+-  border-radius: 8px;
+-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
++  background: var(--color-surface);
++  border-radius: var(--radius-lg);
++  box-shadow: var(--shadow-lg);
+   z-index: 100;
+   overflow: hidden;
+   transition: width 0.3s;
+@@ -727,14 +727,14 @@ onUnmounted(() => {
+   align-items: center;
+   justify-content: space-between;
+   padding: 10px 12px;
+-  background: #1E3A5F;
+-  color: #fff;
++  background: var(--color-primary);
++  color: var(--color-text-inverse);
+   cursor: move;
+ }
+ 
+ .panel-title {
+   font-size: 14px;
+-  font-weight: 600;
++  font-weight: var(--font-weight-semibold);
+ }
+ 
+ .panel-content {
+@@ -743,7 +743,7 @@ onUnmounted(() => {
+ }
+ 
+ .panel-section {
+-  border-bottom: 1px solid #E2E8F0;
++  border-bottom: 1px solid var(--color-border);
+ }
+ 
+ .section-header {
+@@ -751,20 +751,20 @@ onUnmounted(() => {
+   align-items: center;
+   justify-content: space-between;
+   padding: 10px 12px;
+-  background: #F7FAFC;
++  background: var(--color-bg);
+   cursor: pointer;
+   font-size: 13px;
+-  font-weight: 600;
+-  color: #1E3A5F;
++  font-weight: var(--font-weight-semibold);
++  color: var(--color-primary);
+ }
+ 
+ .section-header:hover {
+-  background: #EDF2F7;
++  background: var(--color-border-light);
+ }
+ 
+ .section-toggle {
+   font-size: 16px;
+-  color: #718096;
++  color: var(--color-text-muted);
+ }
+ 
+ .section-content {
+@@ -776,31 +776,30 @@ onUnmounted(() => {
+   display: flex;
+   align-items: center;
+   gap: 8px;
+-  padding: 4px 0;
+-  cursor: pointer;
+-  border-radius: 4px;
+   padding: 4px 6px;
+-  transition: background 0.2s;
++  cursor: pointer;
++  border-radius: var(--radius-sm);
++  transition: background var(--transition-fast);
+ }
+ 
+ .legend-item:hover {
+-  background: #EDF2F7;
++  background: var(--color-border-light);
+ }
+ 
+ .legend-item.active {
+-  background: #E2E8F0;
++  background: var(--color-border);
+ }
+ 
+ .legend-color {
+   width: 12px;
+   height: 12px;
+-  border-radius: 50%;
++  border-radius: var(--radius-full);
+   flex-shrink: 0;
+ }
+ 
+ .legend-label {
+-  font-size: 12px;
+-  color: #4A5568;
++  font-size: var(--font-size-sm);
++  color: var(--color-text-secondary);
+ }
+ 
+ /* Parameter styles */
+@@ -808,16 +807,16 @@ onUnmounted(() => {
+   display: flex;
+   justify-content: space-between;
+   padding: 4px 0;
+-  font-size: 12px;
++  font-size: var(--font-size-sm);
+ }
+ 
+ .param-label {
+-  color: #718096;
++  color: var(--color-text-muted);
+ }
+ 
+ .param-value {
+-  color: #1E3A5F;
+-  font-weight: 500;
++  color: var(--color-primary);
++  font-weight: var(--font-weight-medium);
+ }
+ 
+ /* Subcluster styles */
+@@ -828,8 +827,8 @@ onUnmounted(() => {
+ .subcluster-umap {
+   width: 100%;
+   height: 150px;
+-  border: 1px solid #E2E8F0;
+-  border-radius: 4px;
++  border: 1px solid var(--color-border);
++  border-radius: var(--radius-sm);
+   margin-top: 8px;
+ }
+ 
+@@ -842,14 +841,14 @@ onUnmounted(() => {
+ 
+ .empty-text,
+ .error-text {
+-  font-size: 12px;
+-  color: #A0AEC0;
++  font-size: var(--font-size-sm);
++  color: var(--color-text-muted);
+   text-align: center;
+   padding: 8px 0;
+ }
+ 
+ .error-text {
+-  color: #E53E3E;
++  color: var(--color-danger);
+ }
+ 
+ /* Weight-table rows are clickable (drive graph expansion); show pointer + active row. */
+@@ -861,11 +860,11 @@ onUnmounted(() => {
+    selection stays visible even while the pointer hovers the row (el-table's own
+    hover rule would otherwise override the background right where the user clicked). */
+ :deep(.el-table__body tr.weight-row-active > td.el-table__cell) {
+-  background-color: #E6F0FA !important;
++  background-color: var(--color-primary-light) !important;
+ }
+ 
+ :deep(.el-table__body tr.weight-row-active:hover > td.el-table__cell) {
+-  background-color: #D6E6F5 !important;
++  background-color: var(--color-primary-lighter) !important;
+ }
+ 
+ /* Best-homolo rows are clickable (drive graph State3 path highlight); same
+@@ -875,10 +874,10 @@ onUnmounted(() => {
+ }
+ 
+ :deep(.el-table__body tr.best-homolo-row-active > td.el-table__cell) {
+-  background-color: #E6F0FA !important;
++  background-color: var(--color-primary-light) !important;
+ }
+ 
+ :deep(.el-table__body tr.best-homolo-row-active:hover > td.el-table__cell) {
+-  background-color: #D6E6F5 !important;
++  background-color: var(--color-primary-lighter) !important;
+ }
+ </style>
+\ No newline at end of file
+diff --git a/frontend/src/components/result/UmapCanvas.vue b/frontend/src/components/result/UmapCanvas.vue
+index b054e11..a50e596 100644
+--- a/frontend/src/components/result/UmapCanvas.vue
++++ b/frontend/src/components/result/UmapCanvas.vue
+@@ -672,6 +672,6 @@ onUnmounted(() => {
+ }
+ 
+ .umap-error {
+-  color: #E53E3E;
++  color: var(--color-danger);
+ }
+ </style>
+diff --git a/frontend/src/components/task/TaskDetail.vue b/frontend/src/components/task/TaskDetail.vue
+index 98d42cf..a5ec57a 100644
+--- a/frontend/src/components/task/TaskDetail.vue
++++ b/frontend/src/components/task/TaskDetail.vue
+@@ -93,7 +93,7 @@
+             :model-value="task.visibility"
+             active-value="private"
+             inactive-value="public"
+-            active-color="#1E3A5F"
++            active-color="#0D7377"
+             inactive-color="#CBD5E0"
+             :loading="toggleLoading?.[task.task_id]"
+             data-testid="visibility-switch"
+@@ -161,20 +161,20 @@ async function handleVisibilityChange(newVal) {
+ 
+ <style scoped>
+ .task-detail {
+-  padding: 24px;
++  padding: var(--space-6);
+ }
+ 
+ .detail-title {
+   margin: 0 0 20px;
+-  font-size: 16px;
+-  font-weight: 600;
+-  color: #303133;
++  font-size: var(--font-size-lg);
++  font-weight: var(--font-weight-semibold);
++  color: var(--color-text);
+ }
+ 
+ .detail-empty {
+   text-align: center;
+   padding: 60px 0;
+-  color: #909399;
++  color: var(--color-text-muted);
+ }
+ 
+ .detail-section {
+@@ -182,9 +182,9 @@ async function handleVisibilityChange(newVal) {
+ }
+ 
+ .info-section {
+-  background: #F7FAFC;
+-  border-radius: 8px;
+-  padding: 16px;
++  background: var(--color-bg);
++  border-radius: var(--radius-lg);
++  padding: var(--space-4);
+ }
+ 
+ .detail-row {
+@@ -195,29 +195,29 @@ async function handleVisibilityChange(newVal) {
+ }
+ 
+ .detail-row + .detail-row {
+-  border-top: 1px solid #EDF2F7;
++  border-top: 1px solid var(--color-border-light);
+ }
+ 
+ .detail-row label {
+-  font-size: 13px;
+-  font-weight: 500;
+-  color: #909399;
++  font-size: var(--font-size-sm);
++  font-weight: var(--font-weight-medium);
++  color: var(--color-text-muted);
+   flex-shrink: 0;
+   margin-right: 12px;
+ }
+ 
+ .detail-row span {
+-  font-size: 13px;
+-  color: #303133;
++  font-size: var(--font-size-sm);
++  color: var(--color-text);
+   text-align: right;
+   word-break: break-all;
+ }
+ 
+ .status-section {
+-  padding: 16px;
+-  background: #FFFFFF;
+-  border: 1px solid #E2E8F0;
+-  border-radius: 8px;
++  padding: var(--space-4);
++  background: var(--color-surface);
++  border: 1px solid var(--color-border);
++  border-radius: var(--radius-lg);
+ }
+ 
+ .status-row {
+@@ -230,35 +230,35 @@ async function handleVisibilityChange(newVal) {
+ .status-dot {
+   width: 8px;
+   height: 8px;
+-  border-radius: 50%;
++  border-radius: var(--radius-full);
+   display: inline-block;
+   flex-shrink: 0;
+ }
+ 
+ .status-text {
+-  font-size: 14px;
+-  font-weight: 500;
++  font-size: var(--font-size-base);
++  font-weight: var(--font-weight-medium);
+ }
+ 
+-.status-finished { color: #67C23A; }
+-.status-failed { color: #F56C6C; }
+-.status-running { color: #409EFF; }
+-.status-queued { color: #909399; }
+-.status-timeout { color: #E6A23C; }
++.status-finished { color: var(--color-success); }
++.status-failed { color: var(--color-danger); }
++.status-running { color: var(--color-primary); }
++.status-queued { color: var(--color-text-muted); }
++.status-timeout { color: var(--color-accent); }
+ 
+ .step-text {
+-  font-size: 13px;
+-  color: #606266;
++  font-size: var(--font-size-sm);
++  color: var(--color-text-secondary);
+   margin: 8px 0 0;
+ }
+ 
+ .error-text {
+-  font-size: 13px;
+-  color: #F56C6C;
++  font-size: var(--font-size-sm);
++  color: var(--color-danger);
+   margin: 8px 0 0;
+   padding: 8px;
+-  background: #FEF0F0;
+-  border-radius: 4px;
++  background: var(--color-danger-light);
++  border-radius: var(--radius-sm);
+ }
+ 
+ .actions-section {
+@@ -282,10 +282,10 @@ async function handleVisibilityChange(newVal) {
+ }
+ 
+ .visibility-section {
+-  padding: 16px;
+-  background: #FFFFFF;
+-  border: 1px solid #E2E8F0;
+-  border-radius: 8px;
++  padding: var(--space-4);
++  background: var(--color-surface);
++  border: 1px solid var(--color-border);
++  border-radius: var(--radius-lg);
+ }
+ 
+ .visibility-toggle {
+@@ -295,23 +295,23 @@ async function handleVisibilityChange(newVal) {
+ }
+ 
+ .visibility-label {
+-  font-size: 13px;
+-  font-weight: 500;
+-  color: #606266;
++  font-size: var(--font-size-sm);
++  font-weight: var(--font-weight-medium);
++  color: var(--color-text-secondary);
+ }
+ 
+ .visibility-text {
+-  font-size: 13px;
+-  color: #606266;
++  font-size: var(--font-size-sm);
++  color: var(--color-text-secondary);
+ }
+ 
+ :deep(.el-button--primary) {
+-  background-color: #1E3A5F;
+-  border-color: #1E3A5F;
++  background-color: var(--color-primary);
++  border-color: var(--color-primary);
+ }
+ 
+ :deep(.el-button--primary:hover) {
+-  background-color: #2c4a72;
+-  border-color: #2c4a72;
++  background-color: var(--color-primary-hover);
++  border-color: var(--color-primary-hover);
+ }
+ </style>
+diff --git a/frontend/src/components/task/TaskForm.vue b/frontend/src/components/task/TaskForm.vue
+index 6370563..4096184 100644
+--- a/frontend/src/components/task/TaskForm.vue
++++ b/frontend/src/components/task/TaskForm.vue
+@@ -125,7 +125,7 @@
+             :model-value="form.visibility"
+             active-value="private"
+             inactive-value="public"
+-            active-color="#1E3A5F"
++            active-color="#0D7377"
+             inactive-color="#CBD5E0"
+             data-testid="submit-visibility-switch"
+             @change="handleVisibilityChange"
+@@ -412,14 +412,14 @@ async function handleSubmit() {
+ 
+ <style scoped>
+ .task-form {
+-  padding: 24px;
++  padding: var(--space-6);
+ }
+ 
+ .form-title {
+   margin: 0 0 20px;
+-  font-size: 16px;
+-  font-weight: 600;
+-  color: #303133;
++  font-size: var(--font-size-lg);
++  font-weight: var(--font-weight-semibold);
++  color: var(--color-text);
+ }
+ 
+ .form-section {
+@@ -427,12 +427,12 @@ async function handleSubmit() {
+ }
+ 
+ .section-title {
+-  font-size: 14px;
+-  font-weight: 600;
+-  color: #303133;
++  font-size: var(--font-size-base);
++  font-weight: var(--font-weight-semibold);
++  color: var(--color-text);
+   padding-bottom: 8px;
+   margin-bottom: 12px;
+-  border-bottom: 1px solid #ebeef5;
++  border-bottom: 1px solid var(--el-border-color-light);
+ }
+ 
+ .file-upload-row {
+@@ -450,9 +450,9 @@ async function handleSubmit() {
+ }
+ 
+ :deep(.el-form-item__label) {
+-  font-size: 13px;
+-  font-weight: 500;
+-  color: #606266;
++  font-size: var(--font-size-sm);
++  font-weight: var(--font-weight-medium);
++  color: var(--color-text-secondary);
+   line-height: 24px;
+   padding-bottom: 0;
+ }
+@@ -473,19 +473,19 @@ async function handleSubmit() {
+ }
+ 
+ .visibility-label {
+-  font-size: 13px;
+-  font-weight: 500;
+-  color: #606266;
++  font-size: var(--font-size-sm);
++  font-weight: var(--font-weight-medium);
++  color: var(--color-text-secondary);
+ }
+ 
+ .visibility-text {
+-  font-size: 13px;
+-  color: #606266;
++  font-size: var(--font-size-sm);
++  color: var(--color-text-secondary);
+ }
+ 
+ .public-hint {
+-  font-size: 14px;
+-  color: #718096;
++  font-size: var(--font-size-base);
++  color: var(--color-text-muted);
+   margin-bottom: 12px;
+ }
+ 
+@@ -494,16 +494,16 @@ async function handleSubmit() {
+   justify-content: flex-end;
+   gap: 12px;
+   padding-top: 16px;
+-  border-top: 1px solid #ebeef5;
++  border-top: 1px solid var(--el-border-color-light);
+ }
+ 
+ :deep(.el-button--primary) {
+-  background-color: #1E3A5F;
+-  border-color: #1E3A5F;
++  background-color: var(--color-primary);
++  border-color: var(--color-primary);
+ }
+ 
+ :deep(.el-button--primary:hover) {
+-  background-color: #2c4a72;
+-  border-color: #2c4a72;
++  background-color: var(--color-primary-hover);
++  border-color: var(--color-primary-hover);
+ }
+ </style>
+diff --git a/frontend/src/main.js b/frontend/src/main.js
+index 6f997c3..af19f91 100644
+--- a/frontend/src/main.js
++++ b/frontend/src/main.js
+@@ -1,6 +1,7 @@
+ import { createApp } from 'vue'
+ import ElementPlus from 'element-plus'
+ import 'element-plus/dist/index.css'
++import '@/assets/design-tokens.css'
+ import App from './App.vue'
+ import router from './router'
+ import i18n from './i18n'
+diff --git a/frontend/src/views/LabDashboard.vue b/frontend/src/views/LabDashboard.vue
+index 88e581b..23636c1 100644
+--- a/frontend/src/views/LabDashboard.vue
++++ b/frontend/src/views/LabDashboard.vue
+@@ -238,7 +238,7 @@ onUnmounted(() => {
+ .center-area {
+   flex: 1;
+   overflow-y: auto;
+-  background: #F7FAFC;
++  background: var(--color-bg);
+   position: relative;
+   display: flex;
+   flex-direction: column;
+diff --git a/frontend/src/views/Landing.vue b/frontend/src/views/Landing.vue
+index c95007e..dd193f5 100644
+--- a/frontend/src/views/Landing.vue
++++ b/frontend/src/views/Landing.vue
+@@ -1399,22 +1399,22 @@ function scrollToTop() {
+ <style scoped>
+ /* ---------- tokens (scoped to .landing-page, light-only permanent defaults) ---------- */
+ .landing-page {
+-  --bg: #fafbfc;
+-  --bg-elev: #ffffff;
+-  --bg-card: #ffffff;
+-  --border: #d0d7de;
+-  --border-strong: #b1bac4;
+-  --text: #1f2328;
+-  --text-dim: #59636e;
+-  --text-mute: #818b98;
+-  --accent: #1a7f37;
+-  --accent-2: #0969da;
+-  --accent-2-dim: #b6e3ff;
+-  --warn: #9a6700;
+-  --err: #cf222e;
+-  --grid-line: #1a7f370d;
+-  --mono: ui-monospace, 'JetBrains Mono', Menlo, Consolas, monospace;
+-  --sans: -apple-system, 'Inter', 'Helvetica Neue', Arial, sans-serif;
++  --bg: var(--color-bg);
++  --bg-elev: var(--color-surface);
++  --bg-card: var(--color-surface);
++  --border: var(--color-border);
++  --border-strong: var(--color-border-strong);
++  --text: var(--color-text);
++  --text-dim: var(--color-text-secondary);
++  --text-mute: var(--color-text-muted);
++  --accent: var(--color-primary);
++  --accent-2: #0D9488;
++  --accent-2-dim: var(--color-primary-light);
++  --warn: var(--color-accent);
++  --err: var(--color-danger);
++  --grid-line: #0D73770d;
++  --mono: var(--font-mono);
++  --sans: var(--font-sans);
+ 
+   background: var(--bg);
+   color: var(--text);
+@@ -1575,7 +1575,7 @@ function scrollToTop() {
+   padding: 8px 18px;
+   background: var(--accent);
+   border: 1px solid var(--accent);
+-  border-radius: 3px;
++  border-radius: var(--radius-md);
+   color: #fff;
+   font-weight: 600;
+   letter-spacing: 0.02em;
+@@ -1643,7 +1643,7 @@ function scrollToTop() {
+ .landing-page .step {
+   background: var(--bg-card);
+   border: 1px solid var(--border);
+-  border-radius: 0;
++  border-radius: var(--radius-lg);
+   min-height: 200px;
+   max-height: 280px;
+   overflow: hidden;
+@@ -1820,7 +1820,7 @@ function scrollToTop() {
+ .landing-page .umap-card {
+   background: var(--bg-card);
+   border: 1px solid var(--border);
+-  border-radius: 0;
++  border-radius: var(--radius-lg);
+   padding: 16px;
+ }
+ .landing-page .umap-card .head {
+@@ -1840,7 +1840,7 @@ function scrollToTop() {
+ .landing-page .legend {
+   background: var(--bg-card);
+   border: 1px solid var(--border);
+-  border-radius: 0;
++  border-radius: var(--radius-lg);
+   padding: 16px;
+ }
+ .landing-page .legend h3 {
+@@ -1890,7 +1890,7 @@ function scrollToTop() {
+   margin-top: 18px;
+   background: var(--bg-elev);
+   border: 1px solid var(--border);
+-  border-radius: 0;
++  border-radius: var(--radius-lg);
+   padding: 12px 14px;
+   font-family: var(--mono);
+   font-size: 11.5px;
+@@ -1942,7 +1942,7 @@ function scrollToTop() {
+ .landing-page .graph-card {
+   background: var(--bg-card);
+   border: 1px solid var(--border);
+-  border-radius: 0;
++  border-radius: var(--radius-lg);
+   padding: 12px;
+ }
+ .landing-page .graph-card svg {
+@@ -1972,7 +1972,7 @@ function scrollToTop() {
+   padding: 12px 14px;
+   background: var(--bg-elev);
+   border: 1px solid var(--border);
+-  border-radius: 0;
++  border-radius: var(--radius-lg);
+   font-family: var(--mono);
+   font-size: 11.5px;
+   color: var(--text-dim);
+@@ -1988,7 +1988,7 @@ function scrollToTop() {
+ .landing-page .box-col {
+   background: var(--bg-card);
+   border: 1px solid var(--border);
+-  border-radius: 0;
++  border-radius: var(--radius-lg);
+   padding: 20px 22px;
+ }
+ .landing-page .box-col h3 {
+@@ -2024,7 +2024,7 @@ function scrollToTop() {
+   color: var(--text-mute);
+   border: 1px solid var(--border-strong);
+   padding: 1px 6px;
+-  border-radius: 3px;
++  border-radius: var(--radius-md);
+   font-size: 11px;
+ }
+ .landing-page .box-col .desc {
+@@ -2051,7 +2051,7 @@ function scrollToTop() {
+   background: var(--bg-elev);
+   border: 1px solid var(--border);
+   padding: 1px 6px;
+-  border-radius: 3px;
++  border-radius: var(--radius-md);
+   font-size: 12.5px;
+ }
+ .landing-page .how .muted {
+@@ -2062,7 +2062,7 @@ function scrollToTop() {
+ .landing-page .cite {
+   background: var(--bg-card);
+   border: 1px solid var(--border);
+-  border-radius: 0;
++  border-radius: var(--radius-lg);
+   padding: 24px 28px;
+   display: grid;
+   grid-template-columns: 1.4fr 1fr;
+diff --git a/frontend/src/views/ResultPage.vue b/frontend/src/views/ResultPage.vue
+index 2c141cc..56eaacb 100644
+--- a/frontend/src/views/ResultPage.vue
++++ b/frontend/src/views/ResultPage.vue
+@@ -440,7 +440,7 @@ watch(() => selectedCluster.value, (newCluster, oldCluster) => {
+   display: flex;
+   flex-direction: column;
+   height: 100vh;
+-  background: #F7FAFC;
++  background: var(--color-bg);
+ }
+ 
+ .result-page-loading,
+@@ -457,8 +457,8 @@ watch(() => selectedCluster.value, (newCluster, oldCluster) => {
+   align-items: center;
+   justify-content: space-between;
+   padding: 8px 16px;
+-  background: #fff;
+-  border-bottom: 1px solid #E2E8F0;
++  background: var(--color-surface);
++  border-bottom: 1px solid var(--color-border);
+   flex-shrink: 0;
+   gap: 12px;
+ }
+@@ -474,9 +474,9 @@ watch(() => selectedCluster.value, (newCluster, oldCluster) => {
+ }
+ 
+ .navbar-title {
+-  font-size: 16px;
+-  font-weight: 600;
+-  color: #1E3A5F;
++  font-size: var(--font-size-lg);
++  font-weight: var(--font-weight-semibold);
++  color: var(--color-primary);
+   white-space: nowrap;
+   overflow: hidden;
+   text-overflow: ellipsis;

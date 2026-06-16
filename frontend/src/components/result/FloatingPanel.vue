@@ -95,7 +95,7 @@
           </div>
           <div class="param-row">
             <span class="param-label">{{ t('floatingPanel.paramsSubmitTime') }}</span>
-            <span class="param-value">{{ formatDate(taskDetail?.created_at) }}</span>
+            <span class="param-value">{{ formatDate(taskDetail?.submitTime) }}</span>
           </div>
         </div>
       </div>
@@ -129,7 +129,6 @@
             v-else
             :data="weightsData || []"
             size="small"
-            max-height="200"
             style="width: 100%"
             data-testid="weight-table"
             :row-class-name="weightRowClassName"
@@ -648,6 +647,7 @@ function saveSubclusterToGlobal() {
       subclusterSaveLoading.value = false
       ElMessage.success(t('floatingPanel.subclusterSaveSuccess'))
       emit('refine-saved')
+      fetchWeights()
     })
     .catch(() => {
       if (session !== saveSession) return  // P6: 簇已切换，忽略过期结果

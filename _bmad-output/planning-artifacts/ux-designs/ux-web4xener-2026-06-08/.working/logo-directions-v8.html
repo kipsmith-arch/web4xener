@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Xener — Logo v8 · Pentagon Inner Centred</title>
+<style>
+  :root {
+    --plum:   #2D1B3D;
+    --coral:  #FF6B6B;
+    --cream:  #FAF3EC;
+    --ink:    #15091F;
+    --paper:  #FBF8F4;
+    --rule:   #E3DDD3;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Inter, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    color: var(--ink);
+    background: var(--paper);
+    padding: 56px 48px 96px;
+    max-width: 1240px;
+    margin: 0 auto;
+  }
+  h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.01em; margin: 0 0 6px; }
+  h1 .accent { color: var(--coral); }
+  h2 { font-size: 13px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: #6b6b66; margin: 56px 0 16px; border-top: 1px solid var(--rule); padding-top: 18px; }
+  h3 { font-size: 17px; font-weight: 600; margin: 0 0 4px; letter-spacing: -0.005em; }
+  p.lede { font-size: 15px; color: #4a4a45; margin: 0 0 8px; max-width: 64ch; }
+  .meta { font: 12px/1.5 ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, monospace; color: #6b6b66; }
+  .meta b { color: var(--ink); font-weight: 600; }
+
+  .compare {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+    margin-top: 14px;
+  }
+  .tile {
+    border: 1px solid var(--rule);
+    border-radius: 14px;
+    overflow: hidden;
+    background: #fff;
+  }
+  .tile .frame {
+    display: flex; align-items: center; justify-content: center;
+    aspect-ratio: 1 / 1; padding: 14%;
+  }
+  .tile .caption {
+    border-top: 1px solid var(--rule);
+    padding: 10px 14px;
+    display: flex; justify-content: space-between; align-items: baseline;
+    font: 12px/1.4 ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, monospace;
+    color: #4a4a45;
+  }
+  .tile.dark { background: var(--ink); }
+  .tile.dark .frame { background: var(--ink); }
+  .tile.dark .caption { border-top-color: #2a1c3a; color: #c8b8d4; background: #1a0e29; }
+
+  .note {
+    margin-top: 18px;
+    padding: 16px 20px;
+    background: #FFF6E8;
+    border: 1px solid #E8D7B0;
+    border-radius: 12px;
+    color: #6b5520;
+    font-size: 13.5px;
+    line-height: 1.6;
+  }
+  .note b { color: #4a3a14; }
+
+  footer { margin-top: 64px; padding-top: 18px; border-top: 1px solid var(--rule); color: #6b6b66; font-size: 12px; }
+</style>
+</head>
+<body>
+
+<h1>Xener — Logo <span class="accent">v8</span> · Pentagon inner centred</h1>
+<p class="lede">
+  v7 offset <i>both</i> inner elements. User feedback: "还是把五边形里面的点放中间吧" — the pentagon's inner should be centred. The reasoning: only the hexagon has a strong "fastener" reading in everyday iconography (no 5-sided nut exists), so only the hexagon needs the offset-and-substantive treatment to break the bolt-hole pattern. The pentagon can carry a small centred inner without triggering the same reading.
+</p>
+<p class="meta">
+  viewBox <b>0 0 200 200</b> · element count <b>8</b> · hex inner <b>r=10 at (44,44)</b> (offset, substantive) · pent inner <b>r=6 at (160,160)</b> (centred, small)
+</p>
+
+<div class="note">
+  <b>Asymmetric treatment is intentional, not a bug.</b> v7 applied the "offset + substantive" rule uniformly to both shapes. The user's correction is right: the rule is needed only where the rule's failure mode is real. The hex's failure mode is the hex nut; the pent's failure mode doesn't exist (no 5-sided fastener). So the hex gets the careful treatment, the pent gets a small centred dot. The two species distinctions are now carried by three independent channels: <b>shape</b> (6 vs 5 sides), <b>colour</b> (plum vs coral), and <b>inner-element treatment</b> (offset-substantive vs centred-small) — a triple redundancy that survives the monochrome variant, the favicon, and the bolt-hole pattern.
+</div>
+
+<h2>v7 vs v8 (only the pentagon's inner moves)</h2>
+
+<div class="compare">
+
+  <!-- v7: both offset -->
+  <div class="tile">
+    <div class="frame">
+      <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+        <polygon points="40,16 60.78,28 60.78,52 40,64 19.22,52 19.22,28" fill="#2D1B3D"/>
+        <circle cx="44" cy="44" r="10" fill="#FAF3EC"/>
+        <polygon points="160,136 182.83,152.58 174.11,179.42 145.89,179.42 137.17,152.58" fill="#FF6B6B"/>
+        <circle cx="160" cy="144" r="6" fill="#2D1B3D"/>
+        <line x1="60" y1="60" x2="140" y2="140" stroke="#2D1B3D" stroke-width="9" stroke-linecap="round"/>
+        <line x1="140" y1="60" x2="60" y2="140" stroke="#FF6B6B" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="100" cy="100" r="11" fill="#FBF8F4"/>
+        <circle cx="100" cy="100" r="5" fill="#FF6B6B"/>
+      </svg>
+    </div>
+    <div class="caption"><span>v7</span><span>both inner elements offset</span></div>
+  </div>
+
+  <!-- v8: hex offset, pent centred -->
+  <div class="tile">
+    <div class="frame">
+      <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+        <polygon points="40,16 60.78,28 60.78,52 40,64 19.22,52 19.22,28" fill="#2D1B3D"/>
+        <circle cx="44" cy="44" r="10" fill="#FAF3EC"/>
+        <polygon points="160,136 182.83,152.58 174.11,179.42 145.89,179.42 137.17,152.58" fill="#FF6B6B"/>
+        <circle cx="160" cy="160" r="6" fill="#2D1B3D"/>
+        <line x1="60" y1="60" x2="140" y2="140" stroke="#2D1B3D" stroke-width="9" stroke-linecap="round"/>
+        <line x1="140" y1="60" x2="60" y2="140" stroke="#FF6B6B" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="100" cy="100" r="11" fill="#FBF8F4"/>
+        <circle cx="100" cy="100" r="5" fill="#FF6B6B"/>
+      </svg>
+    </div>
+    <div class="caption"><span>v8</span><span>hex offset, pent centred</span></div>
+  </div>
+
+</div>
+
+<h2>Light + dark (v8)</h2>
+<div class="compare">
+  <div class="tile">
+    <div class="frame">
+      <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+        <polygon points="40,16 60.78,28 60.78,52 40,64 19.22,52 19.22,28" fill="#2D1B3D"/>
+        <circle cx="44" cy="44" r="10" fill="#FAF3EC"/>
+        <polygon points="160,136 182.83,152.58 174.11,179.42 145.89,179.42 137.17,152.58" fill="#FF6B6B"/>
+        <circle cx="160" cy="160" r="6" fill="#2D1B3D"/>
+        <line x1="60" y1="60" x2="140" y2="140" stroke="#2D1B3D" stroke-width="9" stroke-linecap="round"/>
+        <line x1="140" y1="60" x2="60" y2="140" stroke="#FF6B6B" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="100" cy="100" r="11" fill="#FBF8F4"/>
+        <circle cx="100" cy="100" r="5" fill="#FF6B6B"/>
+      </svg>
+    </div>
+    <div class="caption"><span>v8 · light bg</span><span>plum + coral + cream + paper</span></div>
+  </div>
+  <div class="tile dark">
+    <div class="frame">
+      <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+        <polygon points="40,16 60.78,28 60.78,52 40,64 19.22,52 19.22,28" fill="#FAF3EC"/>
+        <circle cx="44" cy="44" r="10" fill="#15091F"/>
+        <polygon points="160,136 182.83,152.58 174.11,179.42 145.89,179.42 137.17,152.58" fill="#FF6B6B"/>
+        <circle cx="160" cy="160" r="6" fill="#FAF3EC"/>
+        <line x1="60" y1="60" x2="140" y2="140" stroke="#FAF3EC" stroke-width="9" stroke-linecap="round"/>
+        <line x1="140" y1="60" x2="60" y2="140" stroke="#FF6B6B" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="100" cy="100" r="11" fill="#15091F"/>
+        <circle cx="100" cy="100" r="5" fill="#FF6B6B"/>
+      </svg>
+    </div>
+    <div class="caption"><span>v8 · dark bg</span><span>cream + coral + ink</span></div>
+  </div>
+</div>
+
+<footer>
+  <p>Final element-count summary across rounds: v3 (15) → v4a (8) → v5 (8) → v6 (6) → v7 (8) → <b>v8 (8)</b>. v8 is the locked mark.</p>
+</footer>
+
+</body>
+</html>

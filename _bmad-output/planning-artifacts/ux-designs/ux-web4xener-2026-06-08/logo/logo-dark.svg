@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-labelledby="title desc">
+  <title id="title">Xener (dark background)</title>
+  <desc id="desc">Gene-handoff mark remapped for dark surfaces: hexagon (plant cell, cream nucleus) and pentagon (nucleotide, ink base near 1'-carbon), joined by a cream thick line and a coral thin line meeting at the resolve bead.</desc>
+
+  <g id="xener-mark-dark">
+    <polygon points="40,16 60.78,28 60.78,52 40,64 19.22,52 19.22,28" fill="#FAF3EC"/>
+    <circle cx="44" cy="44" r="10" fill="#15091F"/>
+
+    <polygon points="160,136 182.83,152.58 174.11,179.42 145.89,179.42 137.17,152.58" fill="#FF6B6B"/>
+    <circle cx="160" cy="160" r="6" fill="#FAF3EC"/>
+
+    <line x1="60" y1="60" x2="140" y2="140" stroke="#FAF3EC" stroke-width="9" stroke-linecap="round"/>
+    <line x1="140" y1="60" x2="60" y2="140" stroke="#FF6B6B" stroke-width="3" stroke-linecap="round"/>
+
+    <circle cx="100" cy="100" r="11" fill="#15091F"/>
+    <circle cx="100" cy="100" r="5" fill="#FF6B6B"/>
+  </g>
+</svg>

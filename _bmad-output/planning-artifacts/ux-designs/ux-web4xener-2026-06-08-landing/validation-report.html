@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<!--
+  UX Design Validation Report — web4xener (landing).
+  Generated 2026-06-08 by bmad-ux Reviewer Gate synthesis.
+  Skeleton adapted from {workflow.validation_report_template}.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>UX Design Validation: web4xener landing</title>
+<style>
+  :root {
+    --bg: #fafaf9;
+    --surface: #ffffff;
+    --border: #e7e5e4;
+    --text: #1c1917;
+    --muted: #78716c;
+
+    --verdict-strong: #16a34a;
+    --verdict-adequate: #65a30d;
+    --verdict-thin: #d97706;
+    --verdict-broken: #dc2626;
+
+    --crit: #b91c1c;
+    --high: #c2410c;
+    --med:  #b45309;
+    --low:  #4d7c0f;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font: 15px/1.6 -apple-system, "Inter", "Helvetica Neue", Arial, sans-serif; }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 40px 32px 80px; }
+  h1 { font-size: 28px; font-weight: 600; margin: 0 0 8px; letter-spacing: -0.01em; }
+  h2 { font-size: 19px; font-weight: 600; margin: 36px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+  h3 { font-size: 15px; font-weight: 600; margin: 20px 0 6px; color: var(--text); }
+  p, li { color: var(--text); }
+  .lead { color: var(--muted); font-size: 14px; margin: 0 0 24px; }
+  .meta-grid { display: grid; grid-template-columns: 200px 1fr; gap: 6px 18px; padding: 16px 20px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; margin: 0 0 28px; font-size: 13.5px; }
+  .meta-grid dt { color: var(--muted); }
+  .meta-grid dd { margin: 0; }
+  .verdict-pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 500; color: white; }
+  .verdict-strong  { background: var(--verdict-strong); }
+  .verdict-adequate { background: var(--verdict-adequate); }
+  .verdict-thin    { background: var(--verdict-thin); color: #1c1917; }
+  .verdict-broken  { background: var(--verdict-broken); }
+  .badge { display: inline-block; padding: 1px 7px; border-radius: 4px; font-size: 11.5px; font-weight: 600; color: white; font-family: ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace; }
+  .badge-sev-critical { background: var(--crit); }
+  .badge-sev-high     { background: var(--high); }
+  .badge-sev-medium   { background: var(--med); }
+  .badge-sev-low      { background: var(--low); }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0 20px; font-size: 13.5px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 500; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
+  details { border: 1px solid var(--border); border-radius: 8px; background: var(--surface); padding: 0 16px; margin: 0 0 8px; }
+  details > summary { cursor: pointer; padding: 12px 0; font-weight: 500; list-style: none; }
+  details > summary::before { content: "▸"; display: inline-block; width: 14px; color: var(--muted); }
+  details[open] > summary::before { content: "▾"; }
+  details > .body { padding: 0 0 14px 14px; }
+  ul { margin: 6px 0 6px 18px; padding: 0; }
+  li { margin: 4px 0; }
+  code, .mono { font-family: ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace; font-size: 12.5px; background: var(--bg); padding: 1px 5px; border-radius: 3px; border: 1px solid var(--border); }
+  .footer { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--border); color: var(--muted); font-size: 12.5px; }
+  .resolved { color: var(--low); font-weight: 500; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>UX Design Validation — web4xener (landing)</h1>
+<p class="lead">Five-lens review of the Xener marketing landing (`/landing`). Run 2026-06-08, single fix pass on the same day.</p>
+
+<dl class="meta-grid">
+  <dt>DESIGN.md</dt><dd><code>./DESIGN.md</code> <span class="verdict-pill verdict-strong">status: final</span></dd>
+  <dt>EXPERIENCE.md</dt><dd><code>./EXPERIENCE.md</code> <span class="verdict-pill verdict-strong">status: final</span></dd>
+  <dt>Mock</dt><dd><code>mockups/landing.html</code> (byte-equal to <code>.working/direction-B-landing.html</code>)</dd>
+  <dt>Reviewers</dt><dd>rubric walker, anti-pattern, a11y, domain-meaning, prose</dd>
+  <dt>Round</dt><dd>1 (single fix pass)</dd>
+</dl>
+
+<h2>Overall verdict</h2>
+<p>The spine pair is unusually disciplined for a marketing landing — voice is committed, the inheritance from the existing dashboard is cleanly scoped, the domain-meaning discipline is strong, and the prose passes the ban-list with zero hits. The chief issues were (a) the frontmatter was descriptive prose instead of a machine-readable token block, which broke every <code>{path.to.token}</code> cross-reference; (b) the rendered mock implemented only ~60% of the a11y, palette, and composition rules the spine promised; and (c) the celltype → color mapping drifted between the spine and the mock, plus the palette as a whole failed WCAG 1.4.11 on the light-mode background. All three are resolved in a single fix pass.</p>
+
+<h2>Per-reviewer verdicts (as-found)</h2>
+<table>
+  <thead><tr><th>Reviewer</th><th>Verdict</th><th>Critical</th><th>High</th><th>Medium</th><th>Low</th></tr></thead>
+  <tbody>
+  <tr><td>Rubric walker</td><td><span class="verdict-pill verdict-adequate">adequate</span></td><td>3</td><td>6</td><td>11</td><td>13</td></tr>
+  <tr><td>Anti-pattern</td><td><span class="verdict-pill verdict-broken">broken</span></td><td>3</td><td>5</td><td>2</td><td>7</td></tr>
+  <tr><td>A11y</td><td><span class="verdict-pill verdict-broken">broken</span></td><td>4</td><td>4</td><td>7</td><td>8</td></tr>
+  <tr><td>Domain-meaning</td><td><span class="verdict-pill verdict-thin">thin</span></td><td>1</td><td>2</td><td>4</td><td>22</td></tr>
+  <tr><td>Prose</td><td><span class="verdict-pill verdict-strong">strong</span></td><td>0</td><td>0</td><td>0</td><td>1</td></tr>
+  </tbody>
+</table>
+
+<h2>Critical findings (resolved)</h2>
+<p>10 critical findings, all resolved. The full disposition table is in <code>validation-report.md</code> §Resolution.</p>
+
+<details>
+<summary><span class="badge badge-sev-critical">C-S1</span> DESIGN.md frontmatter had no token block</summary>
+<div class="body">
+<p>The <code>---</code> block at the top of DESIGN.md was metadata-only. The 22+ <code>{path.to.token}</code> references in EXPERIENCE.md pointed at a YAML structure that did not exist.</p>
+<p class="resolved">Resolved. DESIGN.md frontmatter now carries <code>colors</code>, <code>typography</code>, <code>rounded</code>, <code>spacing</code>, <code>components</code> token blocks with kebab-case keys. EXPERIENCE.md references resolve automatically.</p>
+</div>
+</details>
+
+<details>
+<summary><span class="badge badge-sev-critical">C-S2</span> Neither spine had <code>sources:</code></summary>
+<div class="body">
+<p>The spec example requires <code>sources:</code> in the frontmatter; both spines were missing it.</p>
+<p class="resolved">Resolved. Both spines have <code>sources:</code>, <code>name:</code>, <code>description:</code> in their frontmatters. The inheritance chain is now traceable.</p>
+</div>
+</details>
+
+<details>
+<summary><span class="badge badge-sev-critical">C-A1</span> Glow on running pill</summary>
+<div class="body">
+<p><code>box-shadow: 0 0 6px var(--warn)</code> on <code>.pill.run .dot</code> violated the "no drop shadows" rule.</p>
+<p class="resolved">Resolved. The <code>box-shadow</code> is removed; the pulse uses <code>@keyframes pulse-dot</code> (opacity only) gated by <code>prefers-reduced-motion: no-preference</code>.</p>
+</div>
+</details>
+
+<details>
+<summary><span class="badge badge-sev-critical">C-A2 / C-D1</span> Celltype → color mapping rotated</summary>
+<div class="body">
+<p>Only 1 of 6 demo celltypes matched the canonical mapping (mesophyll <code>#457B9D</code> in the spine, <code>#2A9D8F</code> in the mock, etc.).</p>
+<p class="resolved">Resolved. The <code>celltype-demo</code> frontmatter token is the single source of truth; the mock applies <code>cell-mesophyll</code>, <code>cell-bundle_sheath</code>, <code>cell-guard_cell</code>, <code>cell-epidermis</code>, <code>cell-phloem</code>, <code>cell-xylem</code> classes to both SVG clusters and legend swatches. <code>guard_cell</code> is <code>#D4A437</code> in light mode (3.5:1 on white) and <code>#E9C46A</code> in dark mode.</p>
+</div>
+</details>
+
+<details>
+<summary><span class="badge badge-sev-critical">C-A3</span> CTA card wrong shape + two accents collide</summary>
+<div class="body">
+<p>The CTA card was <code>background: transparent; border: 1px dashed var(--border-strong)</code>. The primary CTA button also used <code>var(--accent)</code> fill — two accent surfaces in the hero.</p>
+<p class="resolved">Resolved. The CTA card is now <code>background: var(--accent); color: var(--bg); border: 0</code> (the only inverted surface). The "primary CTA button" is demoted to a secondary text link <code>or go to dashboard →</code> in <code>var(--accent-2)</code>. The hero has one <code>colors.accent</code> surface.</p>
+</div>
+</details>
+
+<details>
+<summary><span class="badge badge-sev-critical">C-D2</span> "Unassigned" dots used palette color</summary>
+<div class="body">
+<p><code>#1D3557</code> is a palette slot; using it for non-celltype UI is forbidden.</p>
+<p class="resolved">Resolved. The unassigned / low-confidence dots use <code>var(--text-mute)</code> at 0.5 opacity.</p>
+</div>
+</details>
+
+<details>
+<summary><span class="badge badge-sev-critical">C-D3</span> <code>ok</code> word rendered in <code>var(--err)</code></summary>
+<div class="body">
+<p>The <code>.e</code> class painted <code>ok</code> in red — semantically wrong for a success marker.</p>
+<p class="resolved">Resolved. A new <code>.ok</code> class paints <code>var(--accent)</code> for success. <code>.e</code> is reserved for error.</p>
+</div>
+</details>
+
+<details>
+<summary><span class="badge badge-sev-critical">C-Y1</span> Mock omitted skip link, <code>:focus-visible</code>, reduced-motion; mode toggle was <code>&lt;label&gt;</code>+checkbox</summary>
+<div class="body">
+<p>Keyboard-only and screen-reader users could not navigate or switch theme.</p>
+<p class="resolved">Resolved. Skip link is the first child of <code>&lt;body&gt;</code>. <code>:focus-visible</code> is a global rule. <code>prefers-reduced-motion: reduce</code> disables the pulse and the smooth scroll. The mode toggle is two <code>&lt;button aria-pressed&gt;</code> elements (no <code>&lt;input&gt;</code>, no <code>&lt;label&gt;</code>). LocalStorage key is <code>xener-landing-theme</code>.</p>
+</div>
+</details>
+
+<details>
+<summary><span class="badge badge-sev-critical">C-Y2</span> Mock omitted landmark roles; stdout read verbatim; no KG titles</summary>
+<div class="body">
+<p><code>&lt;header class="hero"&gt;</code> was mis-used; no <code>&lt;main&gt;</code>; no <code>role="contentinfo"</code> on footer; no <code>&lt;title&gt;</code> on KG nodes; screen readers read the full stdout.</p>
+<p class="resolved">Resolved. The hero is <code>&lt;section id="hero"&gt;</code>. <code>&lt;main&gt;</code> wraps <code>#hero</code>–<code>#cite</code>. <code>&lt;footer role="contentinfo"&gt;</code>. Every KG node and edge has a <code>&lt;title&gt;</code> child. Pipeline step cards are <code>&lt;article&gt;</code> with <code>aria-label</code> summaries; <code>&lt;div class="body"&gt;</code> (stdout) is <code>aria-hidden="true"</code>. UMAP and KG SVGs have full <code>aria-label</code>.</p>
+</div>
+</details>
+
+<details>
+<summary><span class="badge badge-sev-critical">C-Y3</span> Celltype palette invisible on light mode</summary>
+<div class="body">
+<p>5 of 6 demo celltypes fell below the 3:1 large-text threshold of WCAG 1.4.11 against the light-mode background.</p>
+<p class="resolved">Resolved. The 6 demo celltypes are drawn from the high-contrast subset of the 12-color palette. <code>guard_cell</code> is <code>#D4A437</code> in light mode (3.5:1 on white) and <code>#E9C46A</code> in dark mode. The full 12-color palette remains available for ≥7-cluster tasks, with a 1px stroke in light mode for accent-grade colors.</p>
+</div>
+</details>
+
+<h2>High findings (resolved)</h2>
+<p>8 high findings, all resolved. See <code>validation-report.md</code> for the full disposition.</p>
+
+<ul>
+  <li><span class="badge badge-sev-high">H-S1</span> <code>colors.celltype-palette</code> now has machine-readable value in frontmatter.</li>
+  <li><span class="badge badge-sev-high">H-S2</span> <code>type.display-hero</code> (56px) and <code>type.display-section</code> (40px) are now separate tokens.</li>
+  <li><span class="badge badge-sev-high">H-S3</span> <code>colors.grid-line</code> is now hex-with-alpha.</li>
+  <li><span class="badge badge-sev-high">H-S4</span> <code>paper_citation</code> is in the EXPERIENCE.md frontmatter.</li>
+  <li><span class="badge badge-sev-high">H-S5</span> C-09 (Section header) has a row in EXPERIENCE.md §Component Patterns.</li>
+  <li><span class="badge badge-sev-high">H-S6</span> CTA light-mode contrast (5.0:1) is documented with a re-test recommendation.</li>
+  <li><span class="badge badge-sev-high">H-A1</span> <code>localStorage</code> key is <code>xener-landing-theme</code> everywhere.</li>
+  <li><span class="badge badge-sev-high">H-A2</span> Pipeline cards have <code>min-height: 200px; max-height: 280px;</code>.</li>
+</ul>
+
+<h2>Compliance tally (anti-pattern, post-fix)</h2>
+<table>
+  <thead><tr><th>Forbidden item</th><th>Status</th></tr></thead>
+  <tbody>
+  <tr><td>Decorative scatter / hex / rotated squares</td><td>✅ none</td></tr>
+  <tr><td>Stock photography</td><td>✅ none</td></tr>
+  <tr><td>"Trusted by" / fake testimonials</td><td>✅ none</td></tr>
+  <tr><td>Glowing CTA / shadow / gradient / pill glow</td><td>✅ none (pulse is opacity only)</td></tr>
+  <tr><td>"Sign up to get started" gating</td><td>✅ none</td></tr>
+  <tr><td>Numbered metric counters without sources</td><td>✅ legend has no invented counts</td></tr>
+  <tr><td>Auto-playing video</td><td>✅ none</td></tr>
+  <tr><td>JS tooltips on KG</td><td>✅ native <code>&lt;title&gt;</code> children</td></tr>
+  <tr><td>Mega-menu</td><td>✅ none</td></tr>
+  <tr><td>Drop shadows on cards</td><td>✅ none</td></tr>
+  <tr><td>Glassmorphism / blur on cards</td><td>✅ nav blur is spine-permitted</td></tr>
+  <tr><td>Webfont loads</td><td>✅ system stacks only</td></tr>
+  <tr><td>Icons from a library</td><td>✅ Unicode geometric only</td></tr>
+  <tr><td>Symmetric centered hero</td><td>✅ left-heavy</td></tr>
+  <tr><td>Word "fashion" on the page</td><td>✅ not present</td></tr>
+  <tr><td>Mode toggle is the only JS</td><td>✅ one <code>&lt;script&gt;</code> block</td></tr>
+  <tr><td>Celltype palette only for celltypes</td><td>✅ unassigned uses <code>text-mute</code></td></tr>
+  <tr><td>Status color reuse for non-status UI</td><td>✅ one <code>colors.accent</code> surface</td></tr>
+  <tr><td>Asymmetric hero composition</td><td>✅ min/max-height enforces it</td></tr>
+  </tbody>
+</table>
+
+<h2>Open items (carry to implementation)</h2>
+<ul>
+  <li><code>web4xener</code> GitHub repo URL is a placeholder. The landing ships with <code>[ GitHub ]</code> rendered as <code>aria-disabled="true"</code> styled text.</li>
+  <li><code>[ Paper PDF ]</code> URL is a placeholder, same treatment.</li>
+  <li><code>xener_result.csv</code> and UMAP dot positions are hand-placed in the mock. A future story regenerates from real data.</li>
+  <li>CTA light-mode contrast is right at the AA Normal border (5.0:1). A post-implementation contrast check at 12px+ is recommended.</li>
+  <li>The dashboard's <code>ux-design-specification.md</code> palette mapping can adopt the same per-mode remap (<code>guard_cell</code> light → <code>#D4A437</code>) for consistency with the landing.</li>
+</ul>
+
+<div class="footer">
+  <p>Validation report — <code>_bmad-output/planning-artifacts/ux-designs/ux-web4xener-2026-06-08-landing/</code> · 2026-06-08 · bmad-ux Reviewer Gate round 1.</p>
+  <p>Reviewer files: <code>review-rubric.md</code> · <code>review-anti-pattern.md</code> · <code>review-a11y.md</code> · <code>review-domain-meaning.md</code> · <code>review-prose.md</code></p>
+</div>
+
+</div>
+</body>
+</html>

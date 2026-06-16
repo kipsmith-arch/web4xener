@@ -1,0 +1,53 @@
+python -m uvicorn backend.main:app --reload
+
+# 前端(frontend/)
+单元测试(Vitest) — 必须从 frontend/ cwd 跑:
+
+```shell
+cd frontend
+npm test                    # 全量:vitest run,等价于 npx vitest run
+npm run test:watch          # 监听模式
+npx vitest run tests/unit/FloatingPanel-story14_8.test.js   # 单文件
+```
+
+E2E(Playwright) — 需要 frontend dev server + backend 启动:
+
+```shell
+cd frontend
+npm install
+npx playwright install --with-deps   # 首次:装 chromium 等
+npm run test:e2e                     # 全量(默认 chromium)
+npm run test:e2e:chromium            # 仅 chromium
+npm run test:e2e:ui                  # UI 模式
+npm run test:e2e:debug               # Inspector 调试
+npx playwright test --grep "@smoke"  # 冒烟子集
+```
+
+Lint / Build:
+
+```shell
+cd frontend
+npm run lint              # ESLint(autofix)
+npm run build             # vite build(2250 modules,约 6s)
+npm run test:build        # 部署性测试(npm run build 产物)
+```
+
+# 后端(backend/)
+单元 + 集成( pytest):
+```shell
+cd backend
+pip install -r requirements.txt
+python -m pytest tests/ -v                            # 全量
+python -m pytest tests/ -m unit                       # 仅单元(默认即 unit)
+python -m pytest tests/ -m integration                # 集成(需 DB+Redis)
+python -m pytest tests/test_tasks_api.py -v           # 单文件
+python -m pytest tests/test_tasks_api.py::TestClassName::test_method -v   # 单 case
+python -m pytest tests/ -m "not slow"                  # 排除 slow marker
+python -m pytest tests/ -k "auth"                     # 关键字过滤
+```
+
+一键本地复现 CI
+
+```shell
+bash scripts/ci-local.sh    # 全套模拟
+```

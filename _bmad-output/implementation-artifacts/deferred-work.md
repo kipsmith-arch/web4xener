@@ -1,5 +1,11 @@
 # Deferred Work
 
+## Deferred from: code review of spec-fix-info-panel-and-weight-list (2026-06-17)
+
+- **`refine_service.py` 中 `celltype_weight.zip` 更新失败被静默吞掉** [`backend/services/refine_service.py:382-385`] — `save_refine_to_global()` 方法在更新 `celltype_weight.zip` 时将异常捕获并只打 warning，仍然返回 `{"success": True}`。前端保存后调用 `fetchWeights()` 可能读到旧数据（旧行已被 drop 新行未写入），导致权重表显示不完整。应让 weight 更新失败传播到 API 层，前端显示错误而非假成功。预存后端问题，非本次改动引入。
+- **`formatDate` 硬编码 `zh-CN` 而非使用 i18n locale** [`frontend/src/components/result/FloatingPanel.vue:422`] — `return new Date(dateStr).toLocaleDateString('zh-CN')` 固定使用中文 locale，与 vue-i18n 双语言切换不一致。英文用户看到中文格式日期。预存问题，非本次改动引入。
+- **`fetchWeights()` 缺少 stale-response 守卫** [`frontend/src/components/result/FloatingPanel.vue:532-549`] — 若用户在 `fetchWeights()` HTTP 请求飞行中切换 cluster，后到达的旧响应会覆盖 `weightsData` 显示错误数据。已有 `saveSession` 模式但未应用到 `fetchWeights()` 本身。预存问题（同路径 watcher 调用也触发该竞态），非本次改动引入。
+
 ## Deferred from: code review of 14-2-主页面三栏布局 (2026-05-27)
 
 - **`isMounted` ref 声明但未使用** [LeftSidebar.vue:946-953] — 计划用于防竞态但未接入。预留给后续故事或清理。

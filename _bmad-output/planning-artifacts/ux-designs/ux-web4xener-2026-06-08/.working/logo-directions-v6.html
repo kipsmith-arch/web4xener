@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Xener — Logo v6 · No Inner Dots</title>
+<style>
+  :root {
+    --plum:   #2D1B3D;
+    --coral:  #FF6B6B;
+    --cream:  #FAF3EC;
+    --ink:    #15091F;
+    --paper:  #FBF8F4;
+    --rule:   #E3DDD3;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Inter, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    color: var(--ink);
+    background: var(--paper);
+    padding: 56px 48px 96px;
+    max-width: 1240px;
+    margin: 0 auto;
+  }
+  h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.01em; margin: 0 0 6px; }
+  h1 .accent { color: var(--coral); }
+  h2 { font-size: 13px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: #6b6b66; margin: 56px 0 16px; border-top: 1px solid var(--rule); padding-top: 18px; }
+  h3 { font-size: 17px; font-weight: 600; margin: 0 0 4px; letter-spacing: -0.005em; }
+  p.lede { font-size: 15px; color: #4a4a45; margin: 0 0 8px; max-width: 64ch; }
+  .meta { font: 12px/1.5 ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, monospace; color: #6b6b66; }
+  .meta b { color: var(--ink); font-weight: 600; }
+
+  .compare {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+    margin-top: 14px;
+  }
+  .tile {
+    border: 1px solid var(--rule);
+    border-radius: 14px;
+    overflow: hidden;
+    background: #fff;
+  }
+  .tile .frame {
+    display: flex; align-items: center; justify-content: center;
+    aspect-ratio: 1 / 1; padding: 14%;
+  }
+  .tile .caption {
+    border-top: 1px solid var(--rule);
+    padding: 10px 14px;
+    display: flex; justify-content: space-between; align-items: baseline;
+    font: 12px/1.4 ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, monospace;
+    color: #4a4a45;
+  }
+  .tile.dark { background: var(--ink); }
+  .tile.dark .frame { background: var(--ink); }
+  .tile.dark .caption { border-top-color: #2a1c3a; color: #c8b8d4; background: #1a0e29; }
+
+  .scale-row {
+    display: flex; align-items: center; gap: 28px;
+    padding: 22px 18px; background: var(--paper);
+    border: 1px solid var(--rule); border-radius: 14px; margin-top: 18px;
+  }
+  .scale-row .scale-label {
+    font: 11px/1 ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, monospace;
+    color: #6b6b66; letter-spacing: 0.1em; width: 80px;
+  }
+  .scale-row svg { display: block; }
+  .s-128 { width: 128px; height: 128px; }
+  .s-64  { width: 64px;  height: 64px; }
+  .s-32  { width: 32px;  height: 32px; }
+  .s-16  { width: 16px;  height: 16px; }
+
+  .note {
+    margin-top: 18px;
+    padding: 16px 20px;
+    background: #FFF6E8;
+    border: 1px solid #E8D7B0;
+    border-radius: 12px;
+    color: #6b5520;
+    font-size: 13.5px;
+    line-height: 1.6;
+  }
+  .note b { color: #4a3a14; }
+
+  footer { margin-top: 64px; padding-top: 18px; border-top: 1px solid var(--rule); color: #6b6b66; font-size: 12px; }
+</style>
+</head>
+<body>
+
+<h1>Xener — Logo <span class="accent">v6</span> · No inner dots</h1>
+<p class="lede">
+  v5 had a small cream dot inside the plum hexagon and a small plum dot inside the coral pentagon. User feedback: <b>"看起来跟两个螺帽一样"</b> — the solid polygon + small centred dot is exactly the silhouette of a hex nut with a bolt-hole, and the eye reads "hardware" instead of "biology". v6 removes both inner dots. Element count drops from 8 → 6.
+</p>
+<p class="meta">
+  viewBox <b>0 0 200 200</b> · element count <b>6</b> (down from 8) · palette unchanged · X arm weights unchanged
+</p>
+
+<div class="note">
+  <b>Why the dots made it look like a nut.</b> A hex nut is identified by two visual cues: a regular hexagon outline <i>and</i> a centred circular hole. The v5 design had both — the solid plum hexagon was the nut body, the cream inner dot was the bolt-hole. The same pattern on the pentagon didn't read as a nut (no such thing as a 5-sided nut) but the *convention* — solid polygon + centred dot — had already primed the eye to read "hardware". Removing both inner dots breaks the convention entirely. The shapes now read as solid silhouettes whose meaning (plant cell / nucleotide) is supplied by the project context, not by their internal detail.
+</div>
+
+<h2>v5 (with inner dots) vs v6 (no inner dots)</h2>
+
+<div class="compare">
+
+  <!-- v5 -->
+  <div class="tile">
+    <div class="frame">
+      <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+        <polygon points="40,16 60.78,28 60.78,52 40,64 19.22,52 19.22,28" fill="#2D1B3D"/>
+        <circle cx="40" cy="40" r="6" fill="#FAF3EC"/>
+        <polygon points="160,136 182.83,152.58 174.11,179.42 145.89,179.42 137.17,152.58" fill="#FF6B6B"/>
+        <circle cx="160" cy="160" r="6" fill="#2D1B3D"/>
+        <line x1="60" y1="60" x2="140" y2="140" stroke="#2D1B3D" stroke-width="9" stroke-linecap="round"/>
+        <line x1="140" y1="60" x2="60" y2="140" stroke="#FF6B6B" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="100" cy="100" r="11" fill="#FBF8F4"/>
+        <circle cx="100" cy="100" r="5" fill="#FF6B6B"/>
+      </svg>
+    </div>
+    <div class="caption"><span>v5 · with inner dots</span><span>reads as "two nuts"</span></div>
+  </div>
+
+  <!-- v6 -->
+  <div class="tile">
+    <div class="frame">
+      <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+        <polygon points="40,16 60.78,28 60.78,52 40,64 19.22,52 19.22,28" fill="#2D1B3D"/>
+        <polygon points="160,136 182.83,152.58 174.11,179.42 145.89,179.42 137.17,152.58" fill="#FF6B6B"/>
+        <line x1="60" y1="60" x2="140" y2="140" stroke="#2D1B3D" stroke-width="9" stroke-linecap="round"/>
+        <line x1="140" y1="60" x2="60" y2="140" stroke="#FF6B6B" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="100" cy="100" r="11" fill="#FBF8F4"/>
+        <circle cx="100" cy="100" r="5" fill="#FF6B6B"/>
+      </svg>
+    </div>
+    <div class="caption"><span>v6 · no inner dots</span><span>silhouette, no "hole"</span></div>
+  </div>
+
+</div>
+
+<h2>Light + dark (v6)</h2>
+<div class="compare">
+  <div class="tile">
+    <div class="frame">
+      <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+        <polygon points="40,16 60.78,28 60.78,52 40,64 19.22,52 19.22,28" fill="#2D1B3D"/>
+        <polygon points="160,136 182.83,152.58 174.11,179.42 145.89,179.42 137.17,152.58" fill="#FF6B6B"/>
+        <line x1="60" y1="60" x2="140" y2="140" stroke="#2D1B3D" stroke-width="9" stroke-linecap="round"/>
+        <line x1="140" y1="60" x2="60" y2="140" stroke="#FF6B6B" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="100" cy="100" r="11" fill="#FBF8F4"/>
+        <circle cx="100" cy="100" r="5" fill="#FF6B6B"/>
+      </svg>
+    </div>
+    <div class="caption"><span>v6 · light bg</span><span>plum + coral + paper</span></div>
+  </div>
+  <div class="tile dark">
+    <div class="frame">
+      <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+        <polygon points="40,16 60.78,28 60.78,52 40,64 19.22,52 19.22,28" fill="#FAF3EC"/>
+        <polygon points="160,136 182.83,152.58 174.11,179.42 145.89,179.42 137.17,152.58" fill="#FF6B6B"/>
+        <line x1="60" y1="60" x2="140" y2="140" stroke="#FAF3EC" stroke-width="9" stroke-linecap="round"/>
+        <line x1="140" y1="60" x2="60" y2="140" stroke="#FF6B6B" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="100" cy="100" r="11" fill="#15091F"/>
+        <circle cx="100" cy="100" r="5" fill="#FF6B6B"/>
+      </svg>
+    </div>
+    <div class="caption"><span>v6 · dark bg</span><span>cream + coral + ink</span></div>
+  </div>
+</div>
+
+<h2>Scale check (v6)</h2>
+<div class="scale-row">
+  <div class="scale-label">128 px</div>
+  <svg class="s-128" viewBox="0 0 200 200"><polygon points="40,16 60.78,28 60.78,52 40,64 19.22,52 19.22,28" fill="#2D1B3D"/><polygon points="160,136 182.83,152.58 174.11,179.42 145.89,179.42 137.17,152.58" fill="#FF6B6B"/><line x1="60" y1="60" x2="140" y2="140" stroke="#2D1B3D" stroke-width="9" stroke-linecap="round"/><line x1="140" y1="60" x2="60" y2="140" stroke="#FF6B6B" stroke-width="3" stroke-linecap="round"/><circle cx="100" cy="100" r="11" fill="#FBF8F4"/><circle cx="100" cy="100" r="5" fill="#FF6B6B"/></svg>
+  <div class="scale-label">64 px</div>
+  <svg class="s-64" viewBox="0 0 200 200"><polygon points="40,16 60.78,28 60.78,52 40,64 19.22,52 19.22,28" fill="#2D1B3D"/><polygon points="160,136 182.83,152.58 174.11,179.42 145.89,179.42 137.17,152.58" fill="#FF6B6B"/><line x1="60" y1="60" x2="140" y2="140" stroke="#2D1B3D" stroke-width="9" stroke-linecap="round"/><line x1="140" y1="60" x2="60" y2="140" stroke="#FF6B6B" stroke-width="3" stroke-linecap="round"/><circle cx="100" cy="100" r="11" fill="#FBF8F4"/><circle cx="100" cy="100" r="5" fill="#FF6B6B"/></svg>
+  <div class="scale-label">32 px</div>
+  <svg class="s-32" viewBox="0 0 200 200"><polygon points="40,16 60.78,28 60.78,52 40,64 19.22,52 19.22,28" fill="#2D1B3D"/><polygon points="160,136 182.83,152.58 174.11,179.42 145.89,179.42 137.17,152.58" fill="#FF6B6B"/><line x1="60" y1="60" x2="140" y2="140" stroke="#2D1B3D" stroke-width="9" stroke-linecap="round"/><line x1="140" y1="60" x2="60" y2="140" stroke="#FF6B6B" stroke-width="3" stroke-linecap="round"/><circle cx="100" cy="100" r="11" fill="#FBF8F4"/><circle cx="100" cy="100" r="5" fill="#FF6B6B"/></svg>
+  <div class="scale-label">16 px (favicon)</div>
+  <svg class="s-16" viewBox="0 0 200 200"><polygon points="42,14 65.21,27 65.21,53 42,66 18.79,53 18.79,27" fill="#2D1B3D"/><polygon points="158,132 181.21,145.95 172.05,173.91 143.95,173.91 134.79,145.95" fill="#FF6B6B"/><line x1="60" y1="60" x2="140" y2="140" stroke="#2D1B3D" stroke-width="11" stroke-linecap="round"/><line x1="140" y1="60" x2="60" y2="140" stroke="#FF6B6B" stroke-width="4" stroke-linecap="round"/><circle cx="100" cy="100" r="6" fill="#FF6B6B"/></svg>
+</div>
+
+<footer>
+  <p>Element count is now 6 (was 8 in v5, was 15 in v3). Each remaining element earns its place. If v6 still feels off, the next move would be: outlined (stroked) polygons instead of filled — that would push further from the "solid metal nut" reading and toward a "cell membrane" reading.</p>
+</footer>
+
+</body>
+</html>

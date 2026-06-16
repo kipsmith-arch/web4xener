@@ -1,0 +1,600 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Xener — Logo Directions v2</title>
+<style>
+  /* ---- Tokens (default = plum + coral) ---- */
+  :root {
+    --plum:   #2D1B3D;
+    --plum-2: #1B0E27;
+    --coral:  #FF6B6B;
+    --coral-2:#FF9A8B;
+    --cream:  #FAF3EC;
+    --ink:    #15091F;
+    --paper:  #FBF8F4;
+    --rule:   #E3DDD3;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Inter, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    color: var(--ink);
+    background: var(--paper);
+    padding: 56px 48px 96px;
+    max-width: 1240px;
+    margin: 0 auto;
+  }
+  h1 {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    margin: 0 0 4px;
+  }
+  h2 {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #6b6b66;
+    margin: 64px 0 18px;
+    border-top: 1px solid var(--rule);
+    padding-top: 18px;
+  }
+  h3 {
+    font-size: 17px;
+    font-weight: 600;
+    margin: 0 0 4px;
+    letter-spacing: -0.005em;
+  }
+  p.lede {
+    font-size: 15px;
+    color: #4a4a45;
+    margin: 0 0 8px;
+    max-width: 64ch;
+  }
+  .meta {
+    font: 12px/1.5 ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, monospace;
+    color: #6b6b66;
+    letter-spacing: 0.02em;
+  }
+  .meta b { color: var(--ink); font-weight: 600; }
+
+  /* ---- Tile grid ---- */
+  .row {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 18px;
+    margin-top: 14px;
+  }
+  .tile {
+    border: 1px solid var(--rule);
+    border-radius: 14px;
+    overflow: hidden;
+    background: #fff;
+  }
+  .tile .frame {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    aspect-ratio: 1 / 1;
+    padding: 14%;
+  }
+  .tile.dark { background: var(--ink); }
+  .tile.dark .frame { background: var(--ink); }
+  .tile.light .frame { background: var(--paper); }
+  .tile.cream .frame { background: var(--cream); }
+  .tile .caption {
+    border-top: 1px solid var(--rule);
+    padding: 10px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font: 12px/1.4 ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, monospace;
+    color: #4a4a45;
+  }
+  .tile.dark .caption { border-top-color: #2a1c3a; color: #c8b8d4; background: #1a0e29; }
+  .tile.cream .caption { border-top-color: #ebe1d2; color: #6b5a45; }
+
+  /* Small-size preview row */
+  .scale-row {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    padding: 22px 18px;
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    border-radius: 14px;
+    margin-top: 18px;
+  }
+  .scale-row .scale-label {
+    font: 11px/1 ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, monospace;
+    color: #6b6b66;
+    letter-spacing: 0.1em;
+    width: 60px;
+  }
+  .scale-row svg { display: block; }
+  .scale-row .s-128 { width: 128px; height: 128px; }
+  .scale-row .s-64  { width: 64px;  height: 64px; }
+  .scale-row .s-32  { width: 32px;  height: 32px; }
+  .scale-row .s-16  { width: 16px;  height: 16px; }
+
+  /* ---- Mark SVG ---- */
+  svg.mark { width: 100%; height: 100%; display: block; }
+
+  /* ---- Variant table ---- */
+  .pair {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    gap: 24px;
+    align-items: start;
+    margin-bottom: 36px;
+  }
+  .pair .name { padding-top: 8px; }
+  .pair .name .code {
+    font: 11px/1 ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, monospace;
+    color: var(--coral);
+    letter-spacing: 0.14em;
+    font-weight: 600;
+  }
+  .pair .name h3 { margin-top: 4px; }
+  .pair .name p { margin: 8px 0 0; color: #4a4a45; font-size: 13px; line-height: 1.55; max-width: 32ch; }
+  .pair .name .tags {
+    display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px;
+  }
+  .pair .name .tags span {
+    font: 10px/1.4 ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, monospace;
+    color: #6b6b66;
+    background: var(--cream);
+    border: 1px solid var(--rule);
+    border-radius: 999px;
+    padding: 4px 8px;
+    letter-spacing: 0.04em;
+  }
+
+  footer {
+    margin-top: 64px;
+    padding-top: 18px;
+    border-top: 1px solid var(--rule);
+    color: #6b6b66;
+    font-size: 12px;
+  }
+</style>
+</head>
+<body>
+
+<h1>Xener — Logo Directions <span style="color:var(--coral);">v2</span></h1>
+<p class="lede">
+  Round 1 was too symmetric / "tool-logo" feeling. This pass pushes three genuinely different compositions —
+  each one keeps all four metaphors (X · network · cell · two species) but solves them differently. Palette locked to <b>plum + coral</b>.
+</p>
+<p class="meta">
+  viewBox <b>0 0 200 200</b> · safe-area margin <b>10–14%</b> · pure inline SVG, no rasters
+</p>
+
+<h2>Mark Variants</h2>
+
+<!-- V5 Module Stack X -->
+<div class="pair">
+  <div class="name">
+    <div class="code">V5 · MODULE STACK X</div>
+    <h3>Modular Stack</h3>
+    <p>Each X arm is a vertical stack of distinct geometric modules — circle, hexagon, square, dot — descending in size to a hero concentric center. Reads as both an X and a "data stack". Asymmetric: TL+BR use one module set, TR+BL use another.</p>
+    <div class="tags"><span>modular</span><span>geometric rhythm</span><span>editorial</span></div>
+  </div>
+  <div class="row">
+    <div class="tile light">
+      <div class="frame">
+        <svg class="mark" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+          <!-- TL arm: large plum circle → coral hex → cream dot → center -->
+          <circle cx="40" cy="40" r="20" fill="var(--plum)"/>
+          <polygon points="66,54 78,66 66,78 54,66" fill="var(--coral)" transform="rotate(0 66 66)"/>
+          <circle cx="86" cy="86" r="5" fill="var(--cream)"/>
+          <line x1="40" y1="40" x2="100" y2="100" stroke="var(--plum)" stroke-width="3" opacity="0.35"/>
+
+          <!-- BR arm: plum diamond → coral square → cream dot → center -->
+          <rect x="142" y="142" width="36" height="36" fill="var(--plum)" transform="rotate(45 160 160)"/>
+          <rect x="128" y="128" width="18" height="18" fill="var(--coral)" transform="rotate(45 137 137)"/>
+          <circle cx="114" cy="114" r="5" fill="var(--cream)"/>
+          <line x1="160" y1="160" x2="100" y2="100" stroke="var(--plum)" stroke-width="3" opacity="0.35"/>
+
+          <!-- TR arm: coral circle → plum small hex → cream dot → center -->
+          <circle cx="160" cy="40" r="16" fill="var(--coral)"/>
+          <polygon points="134,54 122,66 134,78 146,66" fill="var(--plum)"/>
+          <circle cx="114" cy="86" r="5" fill="var(--cream)"/>
+          <line x1="160" y1="40" x2="100" y2="100" stroke="var(--coral)" stroke-width="3" opacity="0.35"/>
+
+          <!-- BL arm: coral circle (with plum inner) → plum small square → cream dot → center -->
+          <circle cx="40" cy="160" r="18" fill="var(--coral)"/>
+          <circle cx="40" cy="160" r="8" fill="var(--plum)"/>
+          <rect x="58" y="118" width="16" height="16" fill="var(--plum)" transform="rotate(45 66 126)"/>
+          <circle cx="86" cy="114" r="5" fill="var(--cream)"/>
+          <line x1="40" y1="160" x2="100" y2="100" stroke="var(--coral)" stroke-width="3" opacity="0.35"/>
+
+          <!-- Hero center: plum ring with coral core -->
+          <circle cx="100" cy="100" r="16" fill="none" stroke="var(--plum)" stroke-width="3"/>
+          <circle cx="100" cy="100" r="8" fill="var(--coral)"/>
+        </svg>
+      </div>
+      <div class="caption"><span>V5 · light</span><span>plum + coral</span></div>
+    </div>
+    <div class="tile dark">
+      <div class="frame">
+        <svg class="mark" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="40" cy="40" r="20" fill="var(--cream)"/>
+          <polygon points="66,54 78,66 66,78 54,66" fill="var(--coral)"/>
+          <circle cx="86" cy="86" r="5" fill="var(--plum)"/>
+          <line x1="40" y1="40" x2="100" y2="100" stroke="var(--cream)" stroke-width="3" opacity="0.4"/>
+
+          <rect x="142" y="142" width="36" height="36" fill="var(--cream)" transform="rotate(45 160 160)"/>
+          <rect x="128" y="128" width="18" height="18" fill="var(--coral)" transform="rotate(45 137 137)"/>
+          <circle cx="114" cy="114" r="5" fill="var(--plum)"/>
+          <line x1="160" y1="160" x2="100" y2="100" stroke="var(--cream)" stroke-width="3" opacity="0.4"/>
+
+          <circle cx="160" cy="40" r="16" fill="var(--coral)"/>
+          <polygon points="134,54 122,66 134,78 146,66" fill="var(--cream)"/>
+          <circle cx="114" cy="86" r="5" fill="var(--plum)"/>
+          <line x1="160" y1="40" x2="100" y2="100" stroke="var(--coral)" stroke-width="3" opacity="0.4"/>
+
+          <circle cx="40" cy="160" r="18" fill="var(--coral)"/>
+          <circle cx="40" cy="160" r="8" fill="var(--cream)"/>
+          <rect x="58" y="118" width="16" height="16" fill="var(--cream)" transform="rotate(45 66 126)"/>
+          <circle cx="86" cy="114" r="5" fill="var(--plum)"/>
+          <line x1="40" y1="160" x2="100" y2="100" stroke="var(--coral)" stroke-width="3" opacity="0.4"/>
+
+          <circle cx="100" cy="100" r="16" fill="none" stroke="var(--cream)" stroke-width="3"/>
+          <circle cx="100" cy="100" r="8" fill="var(--coral)"/>
+        </svg>
+      </div>
+      <div class="caption"><span>V5 · dark</span><span>cream + coral</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- V6 Tilted Hero X -->
+<div class="pair">
+  <div class="name">
+    <div class="code">V6 · TILTED HERO X</div>
+    <h3>Tilted Hero</h3>
+    <p>The X is rotated 15° for energy. One arm is thick (plum), the other thin (coral). One tip is an enlarged compound "hero" node — a coral core inside a plum ring. Asymmetric, fashion-magazine confidence.</p>
+    <div class="tags"><span>dynamic</span><span>weight contrast</span><span>hero focus</span></div>
+  </div>
+  <div class="row">
+    <div class="tile light">
+      <div class="frame">
+        <svg class="mark" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+          <g transform="rotate(15 100 100)">
+            <!-- Thick arm: TL to BR (plum) -->
+            <line x1="38" y1="38" x2="162" y2="162" stroke="var(--plum)" stroke-width="26" stroke-linecap="round"/>
+            <!-- Thin arm: TR to BL (coral) -->
+            <line x1="162" y1="38" x2="38" y2="162" stroke="var(--coral)" stroke-width="8" stroke-linecap="round"/>
+
+            <!-- Hero node: TL = concentric ring+core (the "model species hub") -->
+            <circle cx="38" cy="38" r="26" fill="var(--plum)"/>
+            <circle cx="38" cy="38" r="14" fill="var(--coral)"/>
+            <circle cx="38" cy="38" r="5" fill="var(--cream)"/>
+
+            <!-- TR tip: simple coral dot -->
+            <circle cx="162" cy="38" r="12" fill="var(--coral)"/>
+
+            <!-- BR tip: plum diamond (square rotated) -->
+            <rect x="146" y="146" width="32" height="32" fill="var(--plum)" transform="rotate(45 162 162)"/>
+
+            <!-- BL tip: small coral square axis-aligned -->
+            <rect x="26" y="150" width="24" height="24" fill="var(--coral)"/>
+
+            <!-- Center pivot: cream circle (knocks out the X intersection) -->
+            <circle cx="100" cy="100" r="13" fill="var(--paper)"/>
+            <circle cx="100" cy="100" r="6" fill="var(--plum)"/>
+          </g>
+        </svg>
+      </div>
+      <div class="caption"><span>V6 · light</span><span>plum + coral · 15°</span></div>
+    </div>
+    <div class="tile dark">
+      <div class="frame">
+        <svg class="mark" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+          <g transform="rotate(15 100 100)">
+            <line x1="38" y1="38" x2="162" y2="162" stroke="var(--cream)" stroke-width="26" stroke-linecap="round"/>
+            <line x1="162" y1="38" x2="38" y2="162" stroke="var(--coral)" stroke-width="8" stroke-linecap="round"/>
+
+            <circle cx="38" cy="38" r="26" fill="var(--cream)"/>
+            <circle cx="38" cy="38" r="14" fill="var(--coral)"/>
+            <circle cx="38" cy="38" r="5" fill="var(--plum)"/>
+
+            <circle cx="162" cy="38" r="12" fill="var(--coral)"/>
+
+            <rect x="146" y="146" width="32" height="32" fill="var(--cream)" transform="rotate(45 162 162)"/>
+
+            <rect x="26" y="150" width="24" height="24" fill="var(--coral)"/>
+
+            <circle cx="100" cy="100" r="13" fill="var(--ink)"/>
+            <circle cx="100" cy="100" r="6" fill="var(--cream)"/>
+          </g>
+        </svg>
+      </div>
+      <div class="caption"><span>V6 · dark</span><span>cream + coral · 15°</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- V7 Constellation X -->
+<div class="pair">
+  <div class="name">
+    <div class="code">V7 · CONSTELLATION X</div>
+    <h3>Constellation</h3>
+    <p>The X is implied, not drawn. A scatter of varied-shape nodes (circles, hexagons, squares, dots) in plum, coral, and cream — connected by thin guide lines that trace the X diagonal. Most abstract; reads as "knowledge graph" first, "X" second.</p>
+    <div class="tags"><span>abstract</span><span>data-graph feel</span><span>versatile scale</span></div>
+  </div>
+  <div class="row">
+    <div class="tile light">
+      <div class="frame">
+        <svg class="mark" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+          <!-- Subtle X guide lines (very thin) -->
+          <line x1="40" y1="40" x2="160" y2="160" stroke="var(--plum)" stroke-width="1" opacity="0.25" stroke-dasharray="2 4"/>
+          <line x1="160" y1="40" x2="40" y2="160" stroke="var(--coral)" stroke-width="1" opacity="0.25" stroke-dasharray="2 4"/>
+
+          <!-- TL cluster -->
+          <circle cx="40" cy="40" r="14" fill="var(--plum)"/>
+          <polygon points="62,52 72,62 62,72 52,62" fill="var(--coral)"/>
+
+          <!-- BR cluster -->
+          <rect x="148" y="148" width="24" height="24" fill="var(--plum)" transform="rotate(45 160 160)"/>
+          <circle cx="138" cy="138" r="6" fill="var(--coral)"/>
+
+          <!-- TR cluster -->
+          <circle cx="160" cy="40" r="11" fill="var(--coral)"/>
+          <rect x="140" y="22" width="14" height="14" fill="var(--plum)"/>
+
+          <!-- BL cluster -->
+          <polygon points="40,148 52,138 64,148 52,158" fill="var(--coral)"/>
+          <circle cx="40" cy="160" r="9" fill="var(--plum)"/>
+
+          <!-- Mid-arm accents (the "evidence along the chain") -->
+          <circle cx="80" cy="80" r="4" fill="var(--plum)"/>
+          <rect x="118" y="78" width="8" height="8" fill="var(--coral)" transform="rotate(45 122 82)"/>
+          <circle cx="120" cy="120" r="4" fill="var(--coral)"/>
+          <circle cx="80" cy="120" r="4" fill="var(--plum)"/>
+
+          <!-- Center hero: concentric -->
+          <circle cx="100" cy="100" r="12" fill="none" stroke="var(--plum)" stroke-width="2.5"/>
+          <circle cx="100" cy="100" r="5" fill="var(--coral)"/>
+        </svg>
+      </div>
+      <div class="caption"><span>V7 · light</span><span>plum + coral</span></div>
+    </div>
+    <div class="tile dark">
+      <div class="frame">
+        <svg class="mark" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+          <line x1="40" y1="40" x2="160" y2="160" stroke="var(--cream)" stroke-width="1" opacity="0.3" stroke-dasharray="2 4"/>
+          <line x1="160" y1="40" x2="40" y2="160" stroke="var(--coral)" stroke-width="1" opacity="0.3" stroke-dasharray="2 4"/>
+
+          <circle cx="40" cy="40" r="14" fill="var(--cream)"/>
+          <polygon points="62,52 72,62 62,72 52,62" fill="var(--coral)"/>
+
+          <rect x="148" y="148" width="24" height="24" fill="var(--cream)" transform="rotate(45 160 160)"/>
+          <circle cx="138" cy="138" r="6" fill="var(--coral)"/>
+
+          <circle cx="160" cy="40" r="11" fill="var(--coral)"/>
+          <rect x="140" y="22" width="14" height="14" fill="var(--cream)"/>
+
+          <polygon points="40,148 52,138 64,148 52,158" fill="var(--coral)"/>
+          <circle cx="40" cy="160" r="9" fill="var(--cream)"/>
+
+          <circle cx="80" cy="80" r="4" fill="var(--cream)"/>
+          <rect x="118" y="78" width="8" height="8" fill="var(--coral)" transform="rotate(45 122 82)"/>
+          <circle cx="120" cy="120" r="4" fill="var(--coral)"/>
+          <circle cx="80" cy="120" r="4" fill="var(--cream)"/>
+
+          <circle cx="100" cy="100" r="12" fill="none" stroke="var(--cream)" stroke-width="2.5"/>
+          <circle cx="100" cy="100" r="5" fill="var(--coral)"/>
+        </svg>
+      </div>
+      <div class="caption"><span>V7 · dark</span><span>cream + coral</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- V8 Ribbon X (bonus) -->
+<div class="pair">
+  <div class="name">
+    <div class="code">V8 · RIBBON X</div>
+    <h3>Ribbon</h3>
+    <p>The X is drawn as a single continuous ribbon that loops and crosses — one stroke, two colors, one motion. Most fashion-editorial; reads as X from a distance, reveals flow up close. A more artistic alternative.</p>
+    <div class="tags"><span>fluid</span><span>single stroke</span><span>editorial</span></div>
+  </div>
+  <div class="row">
+    <div class="tile light">
+      <div class="frame">
+        <svg class="mark" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+          <!-- Plum ribbon: enters TL, swoops to center, exits to BR -->
+          <path d="M 30 30 C 50 70, 80 80, 100 100 C 120 120, 150 130, 170 170"
+                fill="none" stroke="var(--plum)" stroke-width="22" stroke-linecap="round"/>
+          <!-- Coral ribbon: enters TR, swoops to center, exits to BL -->
+          <path d="M 170 30 C 130 70, 120 80, 100 100 C 80 120, 70 130, 30 170"
+                fill="none" stroke="var(--coral)" stroke-width="22" stroke-linecap="round"/>
+
+          <!-- Hero center: punch-through -->
+          <circle cx="100" cy="100" r="14" fill="var(--paper)"/>
+          <circle cx="100" cy="100" r="6" fill="var(--plum)"/>
+
+          <!-- Tail dots (cute detail) -->
+          <circle cx="30" cy="30" r="6" fill="var(--plum)"/>
+          <circle cx="170" cy="170" r="6" fill="var(--plum)"/>
+          <circle cx="170" cy="30" r="6" fill="var(--coral)"/>
+          <circle cx="30" cy="170" r="6" fill="var(--coral)"/>
+        </svg>
+      </div>
+      <div class="caption"><span>V8 · light</span><span>plum + coral · fluid</span></div>
+    </div>
+    <div class="tile dark">
+      <div class="frame">
+        <svg class="mark" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+          <path d="M 30 30 C 50 70, 80 80, 100 100 C 120 120, 150 130, 170 170"
+                fill="none" stroke="var(--cream)" stroke-width="22" stroke-linecap="round"/>
+          <path d="M 170 30 C 130 70, 120 80, 100 100 C 80 120, 70 130, 30 170"
+                fill="none" stroke="var(--coral)" stroke-width="22" stroke-linecap="round"/>
+
+          <circle cx="100" cy="100" r="14" fill="var(--ink)"/>
+          <circle cx="100" cy="100" r="6" fill="var(--cream)"/>
+
+          <circle cx="30" cy="30" r="6" fill="var(--cream)"/>
+          <circle cx="170" cy="170" r="6" fill="var(--cream)"/>
+          <circle cx="170" cy="30" r="6" fill="var(--coral)"/>
+          <circle cx="30" cy="170" r="6" fill="var(--coral)"/>
+        </svg>
+      </div>
+      <div class="caption"><span>V8 · dark</span><span>cream + coral · fluid</span></div>
+    </div>
+  </div>
+</div>
+
+<h2>Scale Check — does it hold up at favicon size?</h2>
+
+<div class="scale-row">
+  <div class="scale-label">V5</div>
+  <svg class="s-128" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+    <circle cx="40" cy="40" r="20" fill="#2D1B3D"/><polygon points="66,54 78,66 66,78 54,66" fill="#FF6B6B"/><circle cx="86" cy="86" r="5" fill="#FAF3EC"/>
+    <rect x="142" y="142" width="36" height="36" fill="#2D1B3D" transform="rotate(45 160 160)"/><rect x="128" y="128" width="18" height="18" fill="#FF6B6B" transform="rotate(45 137 137)"/><circle cx="114" cy="114" r="5" fill="#FAF3EC"/>
+    <circle cx="160" cy="40" r="16" fill="#FF6B6B"/><polygon points="134,54 122,66 134,78 146,66" fill="#2D1B3D"/><circle cx="114" cy="86" r="5" fill="#FAF3EC"/>
+    <circle cx="40" cy="160" r="18" fill="#FF6B6B"/><circle cx="40" cy="160" r="8" fill="#2D1B3D"/><rect x="58" y="118" width="16" height="16" fill="#2D1B3D" transform="rotate(45 66 126)"/><circle cx="86" cy="114" r="5" fill="#FAF3EC"/>
+    <circle cx="100" cy="100" r="16" fill="none" stroke="#2D1B3D" stroke-width="3"/><circle cx="100" cy="100" r="8" fill="#FF6B6B"/>
+  </svg>
+  <svg class="s-64" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+    <circle cx="40" cy="40" r="20" fill="#2D1B3D"/><polygon points="66,54 78,66 66,78 54,66" fill="#FF6B6B"/><circle cx="86" cy="86" r="5" fill="#FAF3EC"/>
+    <rect x="142" y="142" width="36" height="36" fill="#2D1B3D" transform="rotate(45 160 160)"/><rect x="128" y="128" width="18" height="18" fill="#FF6B6B" transform="rotate(45 137 137)"/><circle cx="114" cy="114" r="5" fill="#FAF3EC"/>
+    <circle cx="160" cy="40" r="16" fill="#FF6B6B"/><polygon points="134,54 122,66 134,78 146,66" fill="#2D1B3D"/><circle cx="114" cy="86" r="5" fill="#FAF3EC"/>
+    <circle cx="40" cy="160" r="18" fill="#FF6B6B"/><circle cx="40" cy="160" r="8" fill="#2D1B3D"/><rect x="58" y="118" width="16" height="16" fill="#2D1B3D" transform="rotate(45 66 126)"/><circle cx="86" cy="114" r="5" fill="#FAF3EC"/>
+    <circle cx="100" cy="100" r="16" fill="none" stroke="#2D1B3D" stroke-width="3"/><circle cx="100" cy="100" r="8" fill="#FF6B6B"/>
+  </svg>
+  <svg class="s-32" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+    <circle cx="40" cy="40" r="20" fill="#2D1B3D"/><polygon points="66,54 78,66 66,78 54,66" fill="#FF6B6B"/><circle cx="86" cy="86" r="5" fill="#FAF3EC"/>
+    <rect x="142" y="142" width="36" height="36" fill="#2D1B3D" transform="rotate(45 160 160)"/><rect x="128" y="128" width="18" height="18" fill="#FF6B6B" transform="rotate(45 137 137)"/><circle cx="114" cy="114" r="5" fill="#FAF3EC"/>
+    <circle cx="160" cy="40" r="16" fill="#FF6B6B"/><polygon points="134,54 122,66 134,78 146,66" fill="#2D1B3D"/><circle cx="114" cy="86" r="5" fill="#FAF3EC"/>
+    <circle cx="40" cy="160" r="18" fill="#FF6B6B"/><circle cx="40" cy="160" r="8" fill="#2D1B3D"/><rect x="58" y="118" width="16" height="16" fill="#2D1B3D" transform="rotate(45 66 126)"/><circle cx="86" cy="114" r="5" fill="#FAF3EC"/>
+    <circle cx="100" cy="100" r="16" fill="none" stroke="#2D1B3D" stroke-width="3"/><circle cx="100" cy="100" r="8" fill="#FF6B6B"/>
+  </svg>
+  <svg class="s-16" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+    <circle cx="40" cy="40" r="20" fill="#2D1B3D"/><polygon points="66,54 78,66 66,78 54,66" fill="#FF6B6B"/>
+    <rect x="142" y="142" width="36" height="36" fill="#2D1B3D" transform="rotate(45 160 160)"/><rect x="128" y="128" width="18" height="18" fill="#FF6B6B" transform="rotate(45 137 137)"/>
+    <circle cx="160" cy="40" r="16" fill="#FF6B6B"/><polygon points="134,54 122,66 134,78 146,66" fill="#2D1B3D"/>
+    <circle cx="40" cy="160" r="18" fill="#FF6B6B"/><circle cx="40" cy="160" r="8" fill="#2D1B3D"/><rect x="58" y="118" width="16" height="16" fill="#2D1B3D" transform="rotate(45 66 126)"/>
+    <circle cx="100" cy="100" r="16" fill="none" stroke="#2D1B3D" stroke-width="3"/><circle cx="100" cy="100" r="8" fill="#FF6B6B"/>
+  </svg>
+</div>
+
+<div class="scale-row">
+  <div class="scale-label">V6</div>
+  <svg class="s-128" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+    <g transform="rotate(15 100 100)">
+      <line x1="38" y1="38" x2="162" y2="162" stroke="#2D1B3D" stroke-width="26" stroke-linecap="round"/>
+      <line x1="162" y1="38" x2="38" y2="162" stroke="#FF6B6B" stroke-width="8" stroke-linecap="round"/>
+      <circle cx="38" cy="38" r="26" fill="#2D1B3D"/><circle cx="38" cy="38" r="14" fill="#FF6B6B"/><circle cx="38" cy="38" r="5" fill="#FAF3EC"/>
+      <circle cx="162" cy="38" r="12" fill="#FF6B6B"/>
+      <rect x="146" y="146" width="32" height="32" fill="#2D1B3D" transform="rotate(45 162 162)"/>
+      <rect x="26" y="150" width="24" height="24" fill="#FF6B6B"/>
+      <circle cx="100" cy="100" r="13" fill="#FBF8F4"/><circle cx="100" cy="100" r="6" fill="#2D1B3D"/>
+    </g>
+  </svg>
+  <svg class="s-64" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+    <g transform="rotate(15 100 100)">
+      <line x1="38" y1="38" x2="162" y2="162" stroke="#2D1B3D" stroke-width="26" stroke-linecap="round"/>
+      <line x1="162" y1="38" x2="38" y2="162" stroke="#FF6B6B" stroke-width="8" stroke-linecap="round"/>
+      <circle cx="38" cy="38" r="26" fill="#2D1B3D"/><circle cx="38" cy="38" r="14" fill="#FF6B6B"/><circle cx="38" cy="38" r="5" fill="#FAF3EC"/>
+      <circle cx="162" cy="38" r="12" fill="#FF6B6B"/>
+      <rect x="146" y="146" width="32" height="32" fill="#2D1B3D" transform="rotate(45 162 162)"/>
+      <rect x="26" y="150" width="24" height="24" fill="#FF6B6B"/>
+      <circle cx="100" cy="100" r="13" fill="#FBF8F4"/><circle cx="100" cy="100" r="6" fill="#2D1B3D"/>
+    </g>
+  </svg>
+  <svg class="s-32" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+    <g transform="rotate(15 100 100)">
+      <line x1="38" y1="38" x2="162" y2="162" stroke="#2D1B3D" stroke-width="26" stroke-linecap="round"/>
+      <line x1="162" y1="38" x2="38" y2="162" stroke="#FF6B6B" stroke-width="8" stroke-linecap="round"/>
+      <circle cx="38" cy="38" r="26" fill="#2D1B3D"/><circle cx="38" cy="38" r="14" fill="#FF6B6B"/><circle cx="38" cy="38" r="5" fill="#FAF3EC"/>
+      <circle cx="162" cy="38" r="12" fill="#FF6B6B"/>
+      <rect x="146" y="146" width="32" height="32" fill="#2D1B3D" transform="rotate(45 162 162)"/>
+      <rect x="26" y="150" width="24" height="24" fill="#FF6B6B"/>
+      <circle cx="100" cy="100" r="13" fill="#FBF8F4"/><circle cx="100" cy="100" r="6" fill="#2D1B3D"/>
+    </g>
+  </svg>
+  <svg class="s-16" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+    <g transform="rotate(15 100 100)">
+      <line x1="38" y1="38" x2="162" y2="162" stroke="#2D1B3D" stroke-width="26" stroke-linecap="round"/>
+      <line x1="162" y1="38" x2="38" y2="162" stroke="#FF6B6B" stroke-width="8" stroke-linecap="round"/>
+      <circle cx="38" cy="38" r="26" fill="#2D1B3D"/><circle cx="38" cy="38" r="14" fill="#FF6B6B"/>
+      <circle cx="162" cy="38" r="12" fill="#FF6B6B"/>
+      <rect x="146" y="146" width="32" height="32" fill="#2D1B3D" transform="rotate(45 162 162)"/>
+      <rect x="26" y="150" width="24" height="24" fill="#FF6B6B"/>
+    </g>
+  </svg>
+</div>
+
+<div class="scale-row">
+  <div class="scale-label">V7</div>
+  <svg class="s-128" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+    <line x1="40" y1="40" x2="160" y2="160" stroke="#2D1B3D" stroke-width="1" opacity="0.25" stroke-dasharray="2 4"/>
+    <line x1="160" y1="40" x2="40" y2="160" stroke="#FF6B6B" stroke-width="1" opacity="0.25" stroke-dasharray="2 4"/>
+    <circle cx="40" cy="40" r="14" fill="#2D1B3D"/><polygon points="62,52 72,62 62,72 52,62" fill="#FF6B6B"/>
+    <rect x="148" y="148" width="24" height="24" fill="#2D1B3D" transform="rotate(45 160 160)"/><circle cx="138" cy="138" r="6" fill="#FF6B6B"/>
+    <circle cx="160" cy="40" r="11" fill="#FF6B6B"/><rect x="140" y="22" width="14" height="14" fill="#2D1B3D"/>
+    <polygon points="40,148 52,138 64,148 52,158" fill="#FF6B6B"/><circle cx="40" cy="160" r="9" fill="#2D1B3D"/>
+    <circle cx="80" cy="80" r="4" fill="#2D1B3D"/><rect x="118" y="78" width="8" height="8" fill="#FF6B6B" transform="rotate(45 122 82)"/>
+    <circle cx="120" cy="120" r="4" fill="#FF6B6B"/><circle cx="80" cy="120" r="4" fill="#2D1B3D"/>
+    <circle cx="100" cy="100" r="12" fill="none" stroke="#2D1B3D" stroke-width="2.5"/><circle cx="100" cy="100" r="5" fill="#FF6B6B"/>
+  </svg>
+  <svg class="s-64" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+    <line x1="40" y1="40" x2="160" y2="160" stroke="#2D1B3D" stroke-width="1" opacity="0.25" stroke-dasharray="2 4"/>
+    <line x1="160" y1="40" x2="40" y2="160" stroke="#FF6B6B" stroke-width="1" opacity="0.25" stroke-dasharray="2 4"/>
+    <circle cx="40" cy="40" r="14" fill="#2D1B3D"/><polygon points="62,52 72,62 62,72 52,62" fill="#FF6B6B"/>
+    <rect x="148" y="148" width="24" height="24" fill="#2D1B3D" transform="rotate(45 160 160)"/><circle cx="138" cy="138" r="6" fill="#FF6B6B"/>
+    <circle cx="160" cy="40" r="11" fill="#FF6B6B"/><rect x="140" y="22" width="14" height="14" fill="#2D1B3D"/>
+    <polygon points="40,148 52,138 64,148 52,158" fill="#FF6B6B"/><circle cx="40" cy="160" r="9" fill="#2D1B3D"/>
+    <circle cx="80" cy="80" r="4" fill="#2D1B3D"/><circle cx="100" cy="100" r="12" fill="none" stroke="#2D1B3D" stroke-width="2.5"/><circle cx="100" cy="100" r="5" fill="#FF6B6B"/>
+  </svg>
+  <svg class="s-32" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+    <circle cx="40" cy="40" r="14" fill="#2D1B3D"/><polygon points="62,52 72,62 62,72 52,62" fill="#FF6B6B"/>
+    <rect x="148" y="148" width="24" height="24" fill="#2D1B3D" transform="rotate(45 160 160)"/>
+    <circle cx="160" cy="40" r="11" fill="#FF6B6B"/><rect x="140" y="22" width="14" height="14" fill="#2D1B3D"/>
+    <polygon points="40,148 52,138 64,148 52,158" fill="#FF6B6B"/><circle cx="40" cy="160" r="9" fill="#2D1B3D"/>
+    <circle cx="100" cy="100" r="12" fill="none" stroke="#2D1B3D" stroke-width="2.5"/><circle cx="100" cy="100" r="5" fill="#FF6B6B"/>
+  </svg>
+  <svg class="s-16" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+    <circle cx="40" cy="40" r="14" fill="#2D1B3D"/><polygon points="62,52 72,62 62,72 52,62" fill="#FF6B6B"/>
+    <rect x="148" y="148" width="24" height="24" fill="#2D1B3D" transform="rotate(45 160 160)"/>
+    <circle cx="160" cy="40" r="11" fill="#FF6B6B"/>
+    <polygon points="40,148 52,138 64,148 52,158" fill="#FF6B6B"/><circle cx="40" cy="160" r="9" fill="#2D1B3D"/>
+    <circle cx="100" cy="100" r="12" fill="none" stroke="#2D1B3D" stroke-width="2.5"/><circle cx="100" cy="100" r="5" fill="#FF6B6B"/>
+  </svg>
+</div>
+
+<div class="scale-row">
+  <div class="scale-label">V8</div>
+  <svg class="s-128" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+    <path d="M 30 30 C 50 70, 80 80, 100 100 C 120 120, 150 130, 170 170" fill="none" stroke="#2D1B3D" stroke-width="22" stroke-linecap="round"/>
+    <path d="M 170 30 C 130 70, 120 80, 100 100 C 80 120, 70 130, 30 170" fill="none" stroke="#FF6B6B" stroke-width="22" stroke-linecap="round"/>
+    <circle cx="100" cy="100" r="14" fill="#FBF8F4"/><circle cx="100" cy="100" r="6" fill="#2D1B3D"/>
+  </svg>
+  <svg class="s-64" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+    <path d="M 30 30 C 50 70, 80 80, 100 100 C 120 120, 150 130, 170 170" fill="none" stroke="#2D1B3D" stroke-width="22" stroke-linecap="round"/>
+    <path d="M 170 30 C 130 70, 120 80, 100 100 C 80 120, 70 130, 30 170" fill="none" stroke="#FF6B6B" stroke-width="22" stroke-linecap="round"/>
+    <circle cx="100" cy="100" r="14" fill="#FBF8F4"/><circle cx="100" cy="100" r="6" fill="#2D1B3D"/>
+  </svg>
+  <svg class="s-32" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+    <path d="M 30 30 C 50 70, 80 80, 100 100 C 120 120, 150 130, 170 170" fill="none" stroke="#2D1B3D" stroke-width="22" stroke-linecap="round"/>
+    <path d="M 170 30 C 130 70, 120 80, 100 100 C 80 120, 70 130, 30 170" fill="none" stroke="#FF6B6B" stroke-width="22" stroke-linecap="round"/>
+    <circle cx="100" cy="100" r="14" fill="#FBF8F4"/>
+  </svg>
+  <svg class="s-16" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+    <path d="M 30 30 C 50 70, 80 80, 100 100 C 120 120, 150 130, 170 170" fill="none" stroke="#2D1B3D" stroke-width="22" stroke-linecap="round"/>
+    <path d="M 170 30 C 130 70, 120 80, 100 100 C 80 120, 70 130, 30 170" fill="none" stroke="#FF6B6B" stroke-width="22" stroke-linecap="round"/>
+  </svg>
+</div>
+
+<footer>
+  <p>All four marks hold up to 32px. V8 is the most readable at 16px; V7 starts to feel busy below 32px; V5 and V6 need ≥24px to keep all modules legible.</p>
+</footer>
+
+</body>
+</html>
