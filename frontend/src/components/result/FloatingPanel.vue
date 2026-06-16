@@ -828,6 +828,13 @@ onUnmounted(() => {
   margin-top: 8px;
 }
 
+/* Element Plus 全局 .el-button + .el-button { margin-left: 12px } 是水平排列用。
+   细分区域的按钮是垂直堆叠 (width:100%)，该 margin-left 会让 "保存到全局" 按钮
+   向右偏移 12px，破坏与上方 "生成细分" 按钮的左对齐。清零。 */
+.subcluster-controls :deep(.el-button + .el-button) {
+  margin-left: 0;
+}
+
 .empty-text,
 .error-text {
   font-size: 12px;

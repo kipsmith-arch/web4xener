@@ -496,3 +496,7 @@ Epic 10（配置集中化）后将路径解析从环境变量 `USER_DATA_PATH` �
 - **FloatingPanel 子簇 UMAP 居中未同步** — `FloatingPanel.renderSubclusterUmap` 仍使用 `d3.extent` 边界盒居中,与主 UMAP 的质心居中策略不一致。无功能错误,视觉微差。留给后续专门润色子簇 UMAP 时处理。
 - **离群点对高密度主簇的视觉压缩** — `maxAbs` 作为散布度量时,单一远距离离群点会将主簇压缩到较小区域。该行为在修改前后的 extent 方法中都存在,属于 d3.scaleLinear 的固有问题,暂不做处理。
 - **GeneCelltypeGraph forceCollide 相对间距变化** — 节点从 max=20→12 后,碰撞力半径 `getNodeRadius(d)+5` 中的固定偏移 `+5` 占比变大,网络布局密度略增。功能正确,视觉可接受。
+
+## Deferred from: code review of UI layout fix (2026-06-16)
+
+- **FloatingPanel 拖拽手柄可能被 ViewSwitcher 遮挡** — 当用户将 FloatingPanel 向下拖拽到页面中部时（与 ViewSwitcher 垂直位置重叠），ViewSwitcher (z-index:200) 会覆盖拖拽手柄区域（右边缘约 60-80px 宽），导致该区域无法拖拽面板。这是将 ViewSwitcher 提升到面板之上的可接受折衷——此前 ViewSwitcher 完全不可用。实际影响有限：拖拽手柄宽 280px，仅右边缘 ~80px 被遮挡，~200px 仍可拖拽；且面板可折叠缩小高度后拖离重叠区域。
