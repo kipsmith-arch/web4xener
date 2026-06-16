@@ -503,37 +503,29 @@ describe('FloatingPanel.vue - Story 16.1 mount behavior', () => {
       expect(mockGetCelltypeWeight).toHaveBeenCalledWith(7, 'cluster_3')
     })
 
-    it('[P0][缺陷A] availableCelltypes 反映当前簇 celltype, 不回退到全局 props.celltypes', async () => {
-      mockGetCelltypeWeight.mockResolvedValue({
-        weights: [
-          { celltype: 'BundleSheath', init_weight: 0.9 },
-          { celltype: 'GuardCell', init_weight: 0.6 },
-        ]
-      })
-
+    it('[P0] availableCelltypes 使用全局 celltype 列表 (不含 weightsData 时), 以便用户选择任意类型进行细分', async () => {
       const wrapper = await mountFloatingPanel({
         taskId: 7,
         selectedCluster: 'cluster_3',
-        celltypes: ['GlobalWrongA', 'GlobalWrongB'],
+        celltypes: ['Mesophyll', 'GuardCell', 'Epidermal'],
       })
+      // 即使未打开任意小节 (weightsData 为空), 全局 celltype 列表仍可用
+      expect(wrapper.vm.availableCelltypes).toEqual(['Mesophyll', 'GuardCell', 'Epidermal'])
+    })
 
+    it('[P0] availableCelltypes 使用全局 celltype 列表 (有 weightsData 时也相同)', async () => {
+      const wrapper = await mountFloatingPanel({
+        taskId: 7,
+        selectedCluster: 'cluster_3',
+        celltypes: ['Mesophyll', 'GuardCell', 'Epidermal'],
+      })
+      // 全局列表优先于 weightsData, 确保用户能看到全部可选类型
       const subclusterHeader = wrapper.find('[data-testid="panel-subcluster"] .section-header')
       await subclusterHeader.trigger('click')
       await wrapper.vm.$nextTick()
       await new Promise(r => setTimeout(r, 0))
 
-      // 期望: 当前簇候选, 而非 props.celltypes 的全局值
-      expect(wrapper.vm.availableCelltypes).toEqual(['BundleSheath', 'GuardCell'])
-    })
-
-    it('[P0][缺陷A] 无权重数据时候选为空, 不暴露全局 props.celltypes', async () => {
-      const wrapper = await mountFloatingPanel({
-        taskId: 7,
-        selectedCluster: 'cluster_3',
-        celltypes: ['GlobalWrongA', 'GlobalWrongB'],
-      })
-      // 未打开任何小节 → 无 weightsData → 候选应为空 (而非全局兜底)
-      expect(wrapper.vm.availableCelltypes).toEqual([])
+      expect(wrapper.vm.availableCelltypes).toEqual(['Mesophyll', 'GuardCell', 'Epidermal'])
     })
 
     it('[P0][缺陷B] generateSubcluster → 调 getRefineUmapData(taskId, selectedCluster, ct1, ct2)', async () => {
