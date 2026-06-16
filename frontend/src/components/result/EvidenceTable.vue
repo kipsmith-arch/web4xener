@@ -292,8 +292,8 @@ function render() {
   // Draw column headers
   const headerGroup = svgSelection.append('g').attr('class', 'headers')
   const headers = [
-    { label: 'Gene', x: getColumnX(0, width), color: '#A8DADC' },
-    { label: 'Homolo', x: getColumnX(1, width), color: '#F4A261' },
+    { label: 'Gene', x: getColumnX(0, width), color: '#7FC8C9' },
+    { label: 'Homolo', x: getColumnX(1, width), color: '#F59E0B' },
     { label: 'Celltype', x: getColumnX(2, width), color: '#E63946' },
   ]
 

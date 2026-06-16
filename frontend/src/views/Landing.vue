@@ -1584,7 +1584,7 @@ function scrollToTop() {
 .landing-page .nav-right a.try-link:hover {
   background: color-mix(in srgb, var(--accent) 85%, #000);
   border-color: color-mix(in srgb, var(--accent) 85%, #000);
-  color: #fff;
+  color: var(--color-text-inverse);
   text-decoration: none;
 }
 .landing-page .nav-right a.try-link .arrow {
