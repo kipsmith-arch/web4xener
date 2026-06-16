@@ -6,7 +6,11 @@
         @login-click="showLoginModal = true"
         @logout="handleLogout"
       />
-      <router-view :key="routerViewKey" />
+      <router-view v-slot="{ Component }">
+        <transition name="page-fade" mode="out-in">
+          <component :is="Component" :key="routerViewKey" />
+        </transition>
+      </router-view>
 
       <LoginModal
         v-model:visible="showLoginModal"
@@ -83,5 +87,15 @@ async function handleLogout() {
 
 .el-main {
   padding: 20px;
+}
+
+/* Page transition */
+.page-fade-enter-active,
+.page-fade-leave-active {
+  transition: opacity 0.2s ease;
+}
+.page-fade-enter-from,
+.page-fade-leave-to {
+  opacity: 0;
 }
 </style>

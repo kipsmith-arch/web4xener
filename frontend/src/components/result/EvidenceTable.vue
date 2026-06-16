@@ -249,9 +249,9 @@ function render() {
   // Create arrow markers
   const defs = svgSelection.append('defs')
 
-  // Blue arrow for gene->homolo
+  // Teal arrow for gene->homolo
   defs.append('marker')
-    .attr('id', 'arrow-blue')
+    .attr('id', 'arrow-teal')
     .attr('viewBox', '0 -5 10 10')
     .attr('refX', 8)
     .attr('refY', 0)
@@ -260,11 +260,11 @@ function render() {
     .attr('orient', 'auto')
     .append('path')
     .attr('d', 'M0,-5L10,0L0,5')
-    .attr('fill', '#457B9D')
+    .attr('fill', '#0D7377')
 
-  // Orange arrow for homolo->celltype
+  // Amber arrow for homolo->celltype
   defs.append('marker')
-    .attr('id', 'arrow-orange')
+    .attr('id', 'arrow-amber')
     .attr('viewBox', '0 -5 10 10')
     .attr('refX', 8)
     .attr('refY', 0)
@@ -273,7 +273,7 @@ function render() {
     .attr('orient', 'auto')
     .append('path')
     .attr('d', 'M0,-5L10,0L0,5')
-    .attr('fill', '#F4A261')
+    .attr('fill', '#F59E0B')
 
   // Draw links — keyed join (stable across repositions so transitions animate).
   const linkGroup = svgSelection.append('g').attr('class', 'links')
@@ -283,10 +283,10 @@ function render() {
     .append('path')
     .attr('class', 'link')
     .attr('d', linkPathD)
-    .attr('stroke', d => (d.source.type === 'gene' && d.target.type === 'homolo') ? '#457B9D' : '#F4A261')
+    .attr('stroke', d => (d.source.type === 'gene' && d.target.type === 'homolo') ? '#0D7377' : '#F59E0B')
     .attr('stroke-width', 2)
     .attr('fill', 'none')
-    .attr('marker-end', d => (d.source.type === 'gene' && d.target.type === 'homolo') ? 'url(#arrow-blue)' : 'url(#arrow-orange)')
+    .attr('marker-end', d => (d.source.type === 'gene' && d.target.type === 'homolo') ? 'url(#arrow-teal)' : 'url(#arrow-amber)')
     .attr('opacity', 0.7)
 
   // Draw column headers
@@ -332,7 +332,7 @@ function render() {
     .attr('class', 'node-label')
     .attr('text-anchor', 'middle')
     .attr('dy', NODE_RADIUS + 12)
-    .attr('fill', '#333')
+    .attr('fill', '#0F172A')
     .attr('font-size', '10px')
     .text(d => d.label)
 

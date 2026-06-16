@@ -1408,7 +1408,7 @@ function scrollToTop() {
   --text-dim: var(--color-text-secondary);
   --text-mute: var(--color-text-muted);
   --accent: var(--color-primary);
-  --accent-2: #0D9488;
+  --accent-2: var(--color-accent-secondary);
   --accent-2-dim: var(--color-primary-light);
   --warn: var(--color-accent);
   --err: var(--color-danger);

@@ -34,7 +34,7 @@ const props = defineProps({
   },
   baseColor: {
     type: String,
-    default: '#2A9D8F'
+    default: '#0D7377'
   },
   // New props for three-state display
   showAllUpstream: {
@@ -273,7 +273,7 @@ function initGraph({ preserve = false, fit = true } = {}) {
     .attr('orient', 'auto')
     .append('path')
     .attr('d', 'M0,-5L10,0L0,5')
-    .attr('fill', '#999')
+    .attr('fill', '#94A3B8')
 
   // Determine which nodes and links to show based on display state
   const { visibleNodes, visibleLinks } = getVisibleElements()
@@ -345,7 +345,7 @@ function initGraph({ preserve = false, fit = true } = {}) {
     .attr('cy', d => d.y)
     .attr('r', d => isHighlightedNode(d) ? getNodeRadius(d) * 1.3 : getNodeRadius(d))
     .attr('fill', d => getNodeColor(d.type, props.baseColor))
-    .attr('stroke', d => isHighlightedNode(d) ? '#333' : '#fff')
+    .attr('stroke', d => isHighlightedNode(d) ? '#0F172A' : '#fff')
     .attr('stroke-width', d => isHighlightedNode(d) ? 3 : 1.5)
     .attr('opacity', d => isDimmedNode(d) ? 0.3 : 1)
     .call(drag(simulation))
@@ -363,7 +363,7 @@ function initGraph({ preserve = false, fit = true } = {}) {
     .attr('y', d => d.y)
     .text(d => d.name)
     .attr('font-size', d => isHighlightedNode(d) ? '12px' : '10px')
-    .attr('fill', d => isDimmedNode(d) ? '#999' : '#333')
+    .attr('fill', d => isDimmedNode(d) ? '#94A3B8' : '#0F172A')
     .attr('text-anchor', 'middle')
     .attr('dy', d => getNodeRadius(d) + 12)
     .attr('opacity', d => isDimmedNode(d) ? 0.3 : 1)

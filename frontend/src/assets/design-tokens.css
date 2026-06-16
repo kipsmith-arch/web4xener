@@ -26,6 +26,7 @@
   --color-accent:          #F59E0B;
   --color-accent-hover:    #D4890A;
   --color-accent-light:    #FEF3CD;   /* light amber bg */
+  --color-accent-secondary: #0891B2;  /* cyan-600 — links, secondary emphasis */
 
   --color-success:         #10B981;
   --color-success-light:   #D1FAE5;
@@ -207,6 +208,55 @@
   --el-table-row-hover-bg-color:   #E8F4F4;
   --el-table-border-color:         #E2E8F0;
   --el-table-text-color:           #0F172A;
+
+  /* Card */
+  --el-card-border-color:         var(--el-border-color);
+  --el-card-border-radius:        8px;
+  --el-card-padding:              20px;
+
+  /* Dialog / Modal overlay */
+  --el-dialog-bg-color:           #FFFFFF;
+  --el-dialog-border-radius:      12px;
+  --el-dialog-box-shadow:         0 12px 36px rgba(15, 23, 42, 0.16);
+  --el-overlay-color:             rgba(15, 23, 42, 0.5);
+  --el-overlay-color-lighter:     rgba(15, 23, 42, 0.3);
+
+  /* Notification / Message */
+  --el-notification-bg-color:     #FFFFFF;
+  --el-notification-border-color: var(--el-border-color);
+  --el-notification-box-shadow:   0 8px 24px rgba(15, 23, 42, 0.12);
+  --el-message-bg-color:          #FFFFFF;
+  --el-message-box-shadow:        0 4px 12px rgba(15, 23, 42, 0.08);
+
+  /* Input */
+  --el-input-border-color:        #CBD5E1;
+  --el-input-focus-border-color:  #0D7377;
+  --el-input-bg-color:            #FFFFFF;
+  --el-input-hover-border-color:  #94A3B8;
+  --el-input-placeholder-color:   #94A3B8;
+
+  /* Select */
+  --el-select-border-color-hover: #0D7377;
+  --el-select-input-focus-border-color: #0D7377;
+
+  /* Pagination */
+  --el-pagination-button-bg-color:        #FFFFFF;
+  --el-pagination-button-hover-bg-color:  #F1F5F9;
+
+  /* Progress */
+  --el-progress-border-radius:    6px;
+
+  /* Tag */
+  --el-tag-border-radius:         4px;
+
+  /* Tooltip */
+  --el-tooltip-bg-color:          #0F172A;
+  --el-tooltip-border-radius:     6px;
+
+  /* Popover */
+  --el-popover-bg-color:          #FFFFFF;
+  --el-popover-border-radius:     8px;
+  --el-popover-box-shadow:        0 8px 24px rgba(15, 23, 42, 0.12);
 }
 
 /* ==========================================================================
@@ -255,9 +305,47 @@ body {
   color: var(--color-text);
 }
 
+/* ---------- Skeleton loading animation ---------- */
+.el-skeleton {
+  --el-skeleton-color: var(--el-fill-color);
+  --el-skeleton-to-color: var(--el-border-color);
+}
+
+/* ---------- Card hover lift ---------- */
+.hover-lift {
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+}
+.hover-lift:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+/* ---------- Button press effect (applied globally via EP) ---------- */
+.el-button:active {
+  transform: scale(0.97);
+}
+
+/* ---------- Interactive element hover transition ---------- */
+.el-button,
+.el-card,
+.el-select,
+.el-switch,
+.el-table__row {
+  transition: all var(--transition-fast);
+}
+
 /* ---------- Utility: Text Truncate ---------- */
 .text-truncate {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* ---------- Utility: Fade In ---------- */
+.fade-in {
+  animation: fadeIn 0.2s ease;
+}
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }

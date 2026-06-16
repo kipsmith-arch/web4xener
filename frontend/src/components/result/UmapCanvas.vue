@@ -229,7 +229,7 @@ function drawLegend(ctx, data, color, width, height) {
     ctx.beginPath()
     ctx.arc(legendX + 10, y + 4, 5, 0, Math.PI * 2)
     ctx.fill()
-    ctx.fillStyle = '#333'
+    ctx.fillStyle = '#0F172A'
     ctx.font = isHl ? 'bold 11px sans-serif' : '11px sans-serif'
     ctx.textAlign = 'left'
     ctx.fillText(ct.length > 12 ? ct.substring(0, 12) + '…' : ct, legendX + 22, y + 8)
@@ -239,7 +239,7 @@ function drawLegend(ctx, data, color, width, height) {
 
   if (overflow > 0) {
     const y = legendY + 8 + maxItems * 20
-    ctx.fillStyle = '#666'
+    ctx.fillStyle = '#475569'
     ctx.font = '11px sans-serif'
     ctx.textAlign = 'left'
     ctx.fillText(`+${overflow} more...`, legendX + 10, y + 8)
