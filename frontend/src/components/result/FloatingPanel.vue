@@ -372,12 +372,12 @@ function handleResize() {
   windowWidth.value = window.innerWidth
 }
 
-// Section collapse state
+// Section collapse state — initial: only legend expanded, all others collapsed
 const legendOpen = ref(true)
-const paramsOpen = ref(true)
+const paramsOpen = ref(false)
 const weightsOpen = ref(false)
 const subclusterOpen = ref(false)
-const bestHomoloOpen = ref(true)
+const bestHomoloOpen = ref(false)
 
 // Legend state
 const highlightedCelltype = ref(null)

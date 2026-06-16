@@ -91,6 +91,10 @@ test.describe('Story 14.8 - Floating Panel', () => {
     const params = page.getByTestId('panel-params');
     await expect(params).toBeVisible();
 
+    // Params section starts collapsed; click header to expand
+    await params.locator('.section-header').click();
+    await page.waitForTimeout(200);
+
     // Parameter rows should contain expected values
     // Species: formatSpecies replaces underscores with spaces, so
     // 'arabidopsis_thaliana' -> 'arabidopsis thaliana' (title-cased in fixture? No, lowercase).

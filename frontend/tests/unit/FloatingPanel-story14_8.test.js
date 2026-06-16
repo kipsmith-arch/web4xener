@@ -245,12 +245,12 @@ describe('FloatingPanel.vue - Story 14.8', () => {
         celltypes: []
       })
       
-      expect(wrapper.vm.paramsOpen).toBe(true)
-      
+      expect(wrapper.vm.paramsOpen).toBe(false)
+
       const paramsHeader = wrapper.find('[data-testid="panel-params"] .section-header')
       await paramsHeader.trigger('click')
-      
-      expect(wrapper.vm.paramsOpen).toBe(false)
+
+      expect(wrapper.vm.paramsOpen).toBe(true)
     })
 
     it('[P1] Parameters panel handles missing data gracefully', async () => {
