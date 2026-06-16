@@ -7,8 +7,14 @@
         @logout="handleLogout"
       />
       <router-view v-slot="{ Component }">
-        <transition name="page-fade" mode="out-in">
-          <component :is="Component" :key="routerViewKey" />
+        <transition
+          name="page-fade"
+          mode="out-in"
+        >
+          <component
+            :is="Component"
+            :key="routerViewKey"
+          />
         </transition>
       </router-view>
 
