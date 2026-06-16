@@ -125,7 +125,7 @@
             :model-value="form.visibility"
             active-value="private"
             inactive-value="public"
-            active-color="#1E3A5F"
+            active-color="#0D7377"
             inactive-color="#CBD5E0"
             data-testid="submit-visibility-switch"
             @change="handleVisibilityChange"
@@ -412,14 +412,14 @@ async function handleSubmit() {
 
 <style scoped>
 .task-form {
-  padding: 24px;
+  padding: var(--space-6);
 }
 
 .form-title {
   margin: 0 0 20px;
-  font-size: 16px;
-  font-weight: 600;
-  color: #303133;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text);
 }
 
 .form-section {
@@ -427,12 +427,12 @@ async function handleSubmit() {
 }
 
 .section-title {
-  font-size: 14px;
-  font-weight: 600;
-  color: #303133;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text);
   padding-bottom: 8px;
   margin-bottom: 12px;
-  border-bottom: 1px solid #ebeef5;
+  border-bottom: 1px solid var(--el-border-color-light);
 }
 
 .file-upload-row {
@@ -450,9 +450,9 @@ async function handleSubmit() {
 }
 
 :deep(.el-form-item__label) {
-  font-size: 13px;
-  font-weight: 500;
-  color: #606266;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-secondary);
   line-height: 24px;
   padding-bottom: 0;
 }
@@ -473,19 +473,19 @@ async function handleSubmit() {
 }
 
 .visibility-label {
-  font-size: 13px;
-  font-weight: 500;
-  color: #606266;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-secondary);
 }
 
 .visibility-text {
-  font-size: 13px;
-  color: #606266;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
 }
 
 .public-hint {
-  font-size: 14px;
-  color: #718096;
+  font-size: var(--font-size-base);
+  color: var(--color-text-muted);
   margin-bottom: 12px;
 }
 
@@ -494,16 +494,16 @@ async function handleSubmit() {
   justify-content: flex-end;
   gap: 12px;
   padding-top: 16px;
-  border-top: 1px solid #ebeef5;
+  border-top: 1px solid var(--el-border-color-light);
 }
 
 :deep(.el-button--primary) {
-  background-color: #1E3A5F;
-  border-color: #1E3A5F;
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
 }
 
 :deep(.el-button--primary:hover) {
-  background-color: #2c4a72;
-  border-color: #2c4a72;
+  background-color: var(--color-primary-hover);
+  border-color: var(--color-primary-hover);
 }
 </style>

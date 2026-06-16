@@ -43,22 +43,20 @@ const labels = {
   right: 16px;
   top: 50%;
   transform: translateY(-50%);
-  /* 高于 FloatingPanel (z-index:100)，避免被 info 面板遮挡 */
   z-index: 200;
   display: flex;
   flex-direction: column;
   align-items: stretch;
   gap: 8px;
-  /* 悬浮于面板之上的视觉分离：半透明白底 + 柔和阴影 */
   padding: 8px 4px;
   background: rgba(255, 255, 255, 0.85);
-  border-radius: 8px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  backdrop-filter: blur(4px);
 }
 
-/* Element Plus 给相邻 el-button 注入 margin-left:12px（横向排列用）。
-   这里是纵向堆叠，该 margin 会让 Graph/Table 比 UMAP 窄 12px 且右移，
-   导致三个按钮"长度看起来不一样"。清零后配合 align-items:stretch 等宽。 */
+/* Element Plus injects margin-left:12px between adjacent el-buttons
+   (horizontal layout). Here they stack vertically; zero it out. */
 .view-switcher :deep(.el-button + .el-button) {
   margin-left: 0;
 }

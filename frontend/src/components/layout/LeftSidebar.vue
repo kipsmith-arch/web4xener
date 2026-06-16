@@ -98,29 +98,29 @@ function isSelected(task) {
 .left-sidebar {
   width: 240px;
   flex-shrink: 0;
-  border-right: 1px solid #E2E8F0;
+  border-right: 1px solid var(--color-border);
   display: flex;
   flex-direction: column;
-  background: #FFFFFF;
+  background: var(--color-surface);
   height: 100%;
   overflow: clip;
 }
 
 .sidebar-header {
-  padding: 16px;
+  padding: var(--space-4);
   flex-shrink: 0;
 }
 
 .submit-btn {
   width: 100%;
-  background-color: #1E3A5F;
-  border-color: #1E3A5F;
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
 }
 
 .task-list {
   flex: 1;
   overflow-y: auto;
-  padding: 0 8px;
+  padding: 0 var(--space-2);
 }
 
 .task-item {
@@ -130,36 +130,36 @@ function isSelected(task) {
   padding: 10px 8px;
   border-left: 3px solid transparent;
   cursor: pointer;
-  transition: background-color 0.2s, border-color 0.2s;
-  border-radius: 0 4px 4px 0;
+  transition: background-color var(--transition-fast);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
   margin-bottom: 2px;
 }
 
 .task-item:hover {
-  background-color: #F7FAFC;
+  background-color: var(--color-bg);
 }
 
 .task-item--selected {
-  border-left-color: #1E3A5F;
-  background-color: #EBF4FF;
+  border-left-color: var(--color-primary);
+  background-color: var(--color-primary-light);
 }
 
 .task-item--selected:hover {
-  background-color: #EBF4FF;
+  background-color: var(--color-primary-light);
 }
 
 .task-item__status-dot {
   width: 10px;
   height: 10px;
-  border-radius: 50%;
+  border-radius: var(--radius-full);
   flex-shrink: 0;
 }
 
-.status-finished { background-color: #38A169; }
-.status-failed { background-color: #E53E3E; }
-.status-running { background-color: #D69E2E; animation: pulse 1.5s ease-in-out infinite; }
-.status-queued { background-color: #718096; }
-.status-timeout { background-color: #DD6B20; }
+.status-finished { background-color: var(--color-status-finished); }
+.status-failed { background-color: var(--color-status-failed); }
+.status-running { background-color: var(--color-status-running); animation: pulse 1.5s ease-in-out infinite; }
+.status-queued { background-color: var(--color-status-queued); }
+.status-timeout { background-color: var(--color-status-timeout); }
 
 @keyframes pulse {
   0%, 100% { opacity: 1; }
@@ -172,16 +172,16 @@ function isSelected(task) {
 }
 
 .task-item__label {
-  font-size: 13px;
-  color: #303133;
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .task-item__time {
-  font-size: 11px;
-  color: #909399;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
 }
 
 .task-item__meta {
@@ -194,18 +194,18 @@ function isSelected(task) {
 .task-item__visibility {
   font-size: 10px;
   padding: 0 4px;
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
   line-height: 1.4;
 }
 
 .visibility-public {
-  color: #718096;
-  background: #EDF2F7;
+  color: var(--color-text-muted);
+  background: var(--color-border-light);
 }
 
 .visibility-private {
-  color: #1E3A5F;
-  background: #EBF4FF;
+  color: var(--color-primary);
+  background: var(--color-primary-light);
 }
 
 .empty-tasks {

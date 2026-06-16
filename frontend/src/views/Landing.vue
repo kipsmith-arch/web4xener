@@ -1399,22 +1399,22 @@ function scrollToTop() {
 <style scoped>
 /* ---------- tokens (scoped to .landing-page, light-only permanent defaults) ---------- */
 .landing-page {
-  --bg: #fafbfc;
-  --bg-elev: #ffffff;
-  --bg-card: #ffffff;
-  --border: #d0d7de;
-  --border-strong: #b1bac4;
-  --text: #1f2328;
-  --text-dim: #59636e;
-  --text-mute: #818b98;
-  --accent: #1a7f37;
-  --accent-2: #0969da;
-  --accent-2-dim: #b6e3ff;
-  --warn: #9a6700;
-  --err: #cf222e;
-  --grid-line: #1a7f370d;
-  --mono: ui-monospace, 'JetBrains Mono', Menlo, Consolas, monospace;
-  --sans: -apple-system, 'Inter', 'Helvetica Neue', Arial, sans-serif;
+  --bg: var(--color-bg);
+  --bg-elev: var(--color-surface);
+  --bg-card: var(--color-surface);
+  --border: var(--color-border);
+  --border-strong: var(--color-border-strong);
+  --text: var(--color-text);
+  --text-dim: var(--color-text-secondary);
+  --text-mute: var(--color-text-muted);
+  --accent: var(--color-primary);
+  --accent-2: #0D9488;
+  --accent-2-dim: var(--color-primary-light);
+  --warn: var(--color-accent);
+  --err: var(--color-danger);
+  --grid-line: #0D73770d;
+  --mono: var(--font-mono);
+  --sans: var(--font-sans);
 
   background: var(--bg);
   color: var(--text);
@@ -1575,8 +1575,8 @@ function scrollToTop() {
   padding: 8px 18px;
   background: var(--accent);
   border: 1px solid var(--accent);
-  border-radius: 3px;
-  color: #fff;
+  border-radius: var(--radius-md);
+  color: var(--color-text-inverse);
   font-weight: 600;
   letter-spacing: 0.02em;
   transition: background-color 160ms, border-color 160ms;
@@ -1643,7 +1643,7 @@ function scrollToTop() {
 .landing-page .step {
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 0;
+  border-radius: var(--radius-lg);
   min-height: 200px;
   max-height: 280px;
   overflow: hidden;
@@ -1820,7 +1820,7 @@ function scrollToTop() {
 .landing-page .umap-card {
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 0;
+  border-radius: var(--radius-lg);
   padding: 16px;
 }
 .landing-page .umap-card .head {
@@ -1840,7 +1840,7 @@ function scrollToTop() {
 .landing-page .legend {
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 0;
+  border-radius: var(--radius-lg);
   padding: 16px;
 }
 .landing-page .legend h3 {
@@ -1890,7 +1890,7 @@ function scrollToTop() {
   margin-top: 18px;
   background: var(--bg-elev);
   border: 1px solid var(--border);
-  border-radius: 0;
+  border-radius: var(--radius-lg);
   padding: 12px 14px;
   font-family: var(--mono);
   font-size: 11.5px;
@@ -1942,7 +1942,7 @@ function scrollToTop() {
 .landing-page .graph-card {
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 0;
+  border-radius: var(--radius-lg);
   padding: 12px;
 }
 .landing-page .graph-card svg {
@@ -1972,7 +1972,7 @@ function scrollToTop() {
   padding: 12px 14px;
   background: var(--bg-elev);
   border: 1px solid var(--border);
-  border-radius: 0;
+  border-radius: var(--radius-lg);
   font-family: var(--mono);
   font-size: 11.5px;
   color: var(--text-dim);
@@ -1988,7 +1988,7 @@ function scrollToTop() {
 .landing-page .box-col {
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 0;
+  border-radius: var(--radius-lg);
   padding: 20px 22px;
 }
 .landing-page .box-col h3 {
@@ -2024,7 +2024,7 @@ function scrollToTop() {
   color: var(--text-mute);
   border: 1px solid var(--border-strong);
   padding: 1px 6px;
-  border-radius: 3px;
+  border-radius: var(--radius-md);
   font-size: 11px;
 }
 .landing-page .box-col .desc {
@@ -2051,7 +2051,7 @@ function scrollToTop() {
   background: var(--bg-elev);
   border: 1px solid var(--border);
   padding: 1px 6px;
-  border-radius: 3px;
+  border-radius: var(--radius-md);
   font-size: 12.5px;
 }
 .landing-page .how .muted {
@@ -2062,7 +2062,7 @@ function scrollToTop() {
 .landing-page .cite {
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 0;
+  border-radius: var(--radius-lg);
   padding: 24px 28px;
   display: grid;
   grid-template-columns: 1.4fr 1fr;

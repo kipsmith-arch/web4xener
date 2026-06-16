@@ -93,7 +93,7 @@
             :model-value="task.visibility"
             active-value="private"
             inactive-value="public"
-            active-color="#1E3A5F"
+            active-color="#0D7377"
             inactive-color="#CBD5E0"
             :loading="toggleLoading?.[task.task_id]"
             data-testid="visibility-switch"
@@ -161,20 +161,20 @@ async function handleVisibilityChange(newVal) {
 
 <style scoped>
 .task-detail {
-  padding: 24px;
+  padding: var(--space-6);
 }
 
 .detail-title {
   margin: 0 0 20px;
-  font-size: 16px;
-  font-weight: 600;
-  color: #303133;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text);
 }
 
 .detail-empty {
   text-align: center;
   padding: 60px 0;
-  color: #909399;
+  color: var(--color-text-muted);
 }
 
 .detail-section {
@@ -182,9 +182,9 @@ async function handleVisibilityChange(newVal) {
 }
 
 .info-section {
-  background: #F7FAFC;
-  border-radius: 8px;
-  padding: 16px;
+  background: var(--color-bg);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
 }
 
 .detail-row {
@@ -195,29 +195,29 @@ async function handleVisibilityChange(newVal) {
 }
 
 .detail-row + .detail-row {
-  border-top: 1px solid #EDF2F7;
+  border-top: 1px solid var(--color-border-light);
 }
 
 .detail-row label {
-  font-size: 13px;
-  font-weight: 500;
-  color: #909399;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-muted);
   flex-shrink: 0;
   margin-right: 12px;
 }
 
 .detail-row span {
-  font-size: 13px;
-  color: #303133;
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
   text-align: right;
   word-break: break-all;
 }
 
 .status-section {
-  padding: 16px;
-  background: #FFFFFF;
-  border: 1px solid #E2E8F0;
-  border-radius: 8px;
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
 }
 
 .status-row {
@@ -230,35 +230,35 @@ async function handleVisibilityChange(newVal) {
 .status-dot {
   width: 8px;
   height: 8px;
-  border-radius: 50%;
+  border-radius: var(--radius-full);
   display: inline-block;
   flex-shrink: 0;
 }
 
 .status-text {
-  font-size: 14px;
-  font-weight: 500;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-medium);
 }
 
-.status-finished { color: #67C23A; }
-.status-failed { color: #F56C6C; }
-.status-running { color: #409EFF; }
-.status-queued { color: #909399; }
-.status-timeout { color: #E6A23C; }
+.status-finished { color: var(--color-success); }
+.status-failed { color: var(--color-danger); }
+.status-running { color: var(--color-primary); }
+.status-queued { color: var(--color-text-muted); }
+.status-timeout { color: var(--color-accent); }
 
 .step-text {
-  font-size: 13px;
-  color: #606266;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
   margin: 8px 0 0;
 }
 
 .error-text {
-  font-size: 13px;
-  color: #F56C6C;
+  font-size: var(--font-size-sm);
+  color: var(--color-danger);
   margin: 8px 0 0;
   padding: 8px;
-  background: #FEF0F0;
-  border-radius: 4px;
+  background: var(--color-danger-light);
+  border-radius: var(--radius-sm);
 }
 
 .actions-section {
@@ -282,10 +282,10 @@ async function handleVisibilityChange(newVal) {
 }
 
 .visibility-section {
-  padding: 16px;
-  background: #FFFFFF;
-  border: 1px solid #E2E8F0;
-  border-radius: 8px;
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
 }
 
 .visibility-toggle {
@@ -295,23 +295,23 @@ async function handleVisibilityChange(newVal) {
 }
 
 .visibility-label {
-  font-size: 13px;
-  font-weight: 500;
-  color: #606266;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-secondary);
 }
 
 .visibility-text {
-  font-size: 13px;
-  color: #606266;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
 }
 
 :deep(.el-button--primary) {
-  background-color: #1E3A5F;
-  border-color: #1E3A5F;
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
 }
 
 :deep(.el-button--primary:hover) {
-  background-color: #2c4a72;
-  border-color: #2c4a72;
+  background-color: var(--color-primary-hover);
+  border-color: var(--color-primary-hover);
 }
 </style>

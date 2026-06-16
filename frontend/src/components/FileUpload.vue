@@ -212,9 +212,9 @@ defineExpose({
 }
 
 .upload-title {
-  font-size: 14px;
-  font-weight: 500;
-  color: #303133;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text);
   margin-bottom: 4px;
 }
 
@@ -228,16 +228,16 @@ defineExpose({
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 2px dashed #c0c4cc;
-  border-radius: 8px;
-  background-color: #fafafa;
-  transition: all 0.2s ease;
+  border: 2px dashed var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-bg);
+  transition: all var(--transition-normal);
 }
 
 .upload-area :deep(.el-upload-dragger:hover),
 .upload-area.is-dragger :deep(.el-upload-dragger) {
-  border-color: #1e3a5f;
-  background-color: #ebf4ff;
+  border-color: var(--color-primary);
+  background-color: var(--color-primary-light);
 }
 
 .upload-content {
@@ -250,23 +250,23 @@ defineExpose({
 
 .upload-icon {
   font-size: 32px;
-  color: #909399;
+  color: var(--color-text-muted);
 }
 
 .upload-text {
-  font-size: 14px;
-  color: #606266;
+  font-size: var(--font-size-base);
+  color: var(--color-text-secondary);
 }
 
 .upload-text em {
-  color: #1e3a5f;
+  color: var(--color-primary);
   font-style: normal;
   text-decoration: underline;
 }
 
 .upload-hint {
-  font-size: 12px;
-  color: #909399;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
 }
 
 .file-info {
@@ -274,9 +274,9 @@ defineExpose({
   align-items: center;
   gap: 12px;
   padding: 12px;
-  background-color: #f0f9eb;
-  border: 1px solid #e1f3d8;
-  border-radius: 6px;
+  background-color: var(--color-success-light);
+  border: 1px solid var(--color-success-light);
+  border-radius: var(--radius-md);
 }
 
 .file-name {
@@ -288,7 +288,7 @@ defineExpose({
 }
 
 .file-name .el-icon {
-  color: #67c23a;
+  color: var(--color-success);
 }
 
 .file-name span {
@@ -298,8 +298,8 @@ defineExpose({
 }
 
 .file-size {
-  color: #909399;
-  font-size: 13px;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
 }
 
 .error-message {
@@ -307,10 +307,10 @@ defineExpose({
   align-items: center;
   gap: 8px;
   padding: 10px 12px;
-  background-color: #fef0f0;
-  border: 1px solid #fde2e2;
-  border-radius: 6px;
-  color: #f56c6c;
-  font-size: 13px;
+  background-color: var(--color-danger-light);
+  border: 1px solid var(--color-danger-light);
+  border-radius: var(--radius-md);
+  color: var(--color-danger);
+  font-size: var(--font-size-sm);
 }
 </style>

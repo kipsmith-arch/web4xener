@@ -672,6 +672,6 @@ onUnmounted(() => {
 }
 
 .umap-error {
-  color: #E53E3E;
+  color: var(--color-danger);
 }
 </style>

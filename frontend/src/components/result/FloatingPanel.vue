@@ -691,9 +691,9 @@ onUnmounted(() => {
   position: absolute;
   width: 280px;
   max-height: calc(100vh - 120px);
-  background: #fff;
-  border-radius: 8px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
   z-index: 100;
   overflow: hidden;
   transition: width 0.3s;
@@ -727,14 +727,14 @@ onUnmounted(() => {
   align-items: center;
   justify-content: space-between;
   padding: 10px 12px;
-  background: #1E3A5F;
-  color: #fff;
+  background: var(--color-primary);
+  color: var(--color-text-inverse);
   cursor: move;
 }
 
 .panel-title {
   font-size: 14px;
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 .panel-content {
@@ -743,7 +743,7 @@ onUnmounted(() => {
 }
 
 .panel-section {
-  border-bottom: 1px solid #E2E8F0;
+  border-bottom: 1px solid var(--color-border);
 }
 
 .section-header {
@@ -751,20 +751,20 @@ onUnmounted(() => {
   align-items: center;
   justify-content: space-between;
   padding: 10px 12px;
-  background: #F7FAFC;
+  background: var(--color-bg);
   cursor: pointer;
   font-size: 13px;
-  font-weight: 600;
-  color: #1E3A5F;
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-accent);
 }
 
 .section-header:hover {
-  background: #EDF2F7;
+  background: var(--color-border-light);
 }
 
 .section-toggle {
   font-size: 16px;
-  color: #718096;
+  color: var(--color-text-muted);
 }
 
 .section-content {
@@ -776,31 +776,30 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 4px 0;
-  cursor: pointer;
-  border-radius: 4px;
   padding: 4px 6px;
-  transition: background 0.2s;
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+  transition: background var(--transition-fast);
 }
 
 .legend-item:hover {
-  background: #EDF2F7;
+  background: var(--color-border-light);
 }
 
 .legend-item.active {
-  background: #E2E8F0;
+  background: var(--color-border);
 }
 
 .legend-color {
   width: 12px;
   height: 12px;
-  border-radius: 50%;
+  border-radius: var(--radius-full);
   flex-shrink: 0;
 }
 
 .legend-label {
-  font-size: 12px;
-  color: #4A5568;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
 }
 
 /* Parameter styles */
@@ -808,16 +807,16 @@ onUnmounted(() => {
   display: flex;
   justify-content: space-between;
   padding: 4px 0;
-  font-size: 12px;
+  font-size: var(--font-size-sm);
 }
 
 .param-label {
-  color: #718096;
+  color: var(--color-text-muted);
 }
 
 .param-value {
-  color: #1E3A5F;
-  font-weight: 500;
+  color: var(--color-primary);
+  font-weight: var(--font-weight-medium);
 }
 
 /* Subcluster styles */
@@ -828,8 +827,8 @@ onUnmounted(() => {
 .subcluster-umap {
   width: 100%;
   height: 150px;
-  border: 1px solid #E2E8F0;
-  border-radius: 4px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
   margin-top: 8px;
 }
 
@@ -842,14 +841,14 @@ onUnmounted(() => {
 
 .empty-text,
 .error-text {
-  font-size: 12px;
-  color: #A0AEC0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
   text-align: center;
   padding: 8px 0;
 }
 
 .error-text {
-  color: #E53E3E;
+  color: var(--color-danger);
 }
 
 /* Weight-table rows are clickable (drive graph expansion); show pointer + active row. */
@@ -861,11 +860,11 @@ onUnmounted(() => {
    selection stays visible even while the pointer hovers the row (el-table's own
    hover rule would otherwise override the background right where the user clicked). */
 :deep(.el-table__body tr.weight-row-active > td.el-table__cell) {
-  background-color: #E6F0FA !important;
+  background-color: var(--color-primary-light) !important;
 }
 
 :deep(.el-table__body tr.weight-row-active:hover > td.el-table__cell) {
-  background-color: #D6E6F5 !important;
+  background-color: var(--color-primary-lighter) !important;
 }
 
 /* Best-homolo rows are clickable (drive graph State3 path highlight); same
@@ -875,10 +874,10 @@ onUnmounted(() => {
 }
 
 :deep(.el-table__body tr.best-homolo-row-active > td.el-table__cell) {
-  background-color: #E6F0FA !important;
+  background-color: var(--color-primary-light) !important;
 }
 
 :deep(.el-table__body tr.best-homolo-row-active:hover > td.el-table__cell) {
-  background-color: #D6E6F5 !important;
+  background-color: var(--color-primary-lighter) !important;
 }
 </style>

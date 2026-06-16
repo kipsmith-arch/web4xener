@@ -56,9 +56,9 @@ const { locale, setLocale } = useLocale()
 }
 
 .lang-btn.active {
-  background: #fff;
-  color: #1E3A5F;
-  border-color: #fff;
-  font-weight: 600;
+  background: var(--color-surface);
+  color: var(--color-primary);
+  border-color: var(--color-surface);
+  font-weight: var(--font-weight-semibold);
 }
 </style>

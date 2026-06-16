@@ -37,9 +37,9 @@ const emit = defineEmits(['submit-success', 'visibility-change'])
 .right-sidebar {
   width: 400px;
   flex-shrink: 0;
-  border-left: 1px solid #E2E8F0;
+  border-left: 1px solid var(--color-border);
   overflow-y: auto;
-  background: #FFFFFF;
+  background: var(--color-surface);
   height: 100%;
 }
 </style>

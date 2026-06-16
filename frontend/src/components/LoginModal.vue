@@ -396,10 +396,10 @@ function onCodeFocus(index) {
 .login-modal {
   position: relative;
   width: 420px;
-  background: #fff;
-  border-radius: 8px;
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.12);
-  padding: 32px;
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xl);
+  padding: var(--space-8);
 }
 
 .modal-close {
@@ -409,13 +409,13 @@ function onCodeFocus(index) {
   background: none;
   border: none;
   font-size: 24px;
-  color: #909399;
+  color: var(--color-text-muted);
   cursor: pointer;
   line-height: 1;
   padding: 4px;
 }
 .modal-close:hover {
-  color: #303133;
+  color: var(--color-text);
 }
 
 .modal-body {
@@ -426,14 +426,14 @@ function onCodeFocus(index) {
 
 .modal-title {
   font-size: 20px;
-  font-weight: 600;
-  color: #1E3A5F;
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-primary);
   margin: 0;
 }
 
 .modal-subtitle {
-  font-size: 12px;
-  color: #718096;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
   margin: -8px 0 0;
 }
 
@@ -444,56 +444,57 @@ function onCodeFocus(index) {
 }
 
 .form-label {
-  font-size: 13px;
-  font-weight: 500;
-  color: #4A5568;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-secondary);
 }
 
 .email-input {
   height: 40px;
-  border: 1px solid #CBD5E0;
-  border-radius: 6px;
+  border: 1px solid var(--el-border-color);
+  border-radius: var(--radius-md);
   padding: 0 12px;
-  font-size: 14px;
-  color: #303133;
+  font-size: var(--font-size-base);
+  color: var(--color-text);
   outline: none;
-  transition: border-color 200ms;
+  transition: border-color var(--transition-fast);
   box-sizing: border-box;
   width: 100%;
+  font-family: var(--font-sans);
 }
 .email-input:focus {
-  border-color: #1E3A5F;
+  border-color: var(--color-primary);
 }
 .email-input::placeholder {
-  color: #A0AEC0;
+  color: var(--color-text-muted);
 }
 .email-input:disabled {
-  background: #f5f7fa;
+  background: var(--el-fill-color);
   cursor: not-allowed;
 }
 
 .btn-primary {
   height: 44px;
   width: 100%;
-  background-color: #1E3A5F;
-  color: #fff;
+  background-color: var(--color-primary);
+  color: var(--color-text-inverse);
   border: none;
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   font-size: 15px;
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  transition: background-color 200ms;
+  transition: background-color var(--transition-fast);
 }
 .btn-primary:hover:not(:disabled) {
-  background-color: #152d4a;
+  background-color: var(--color-primary-hover);
 }
 .btn-primary:disabled {
-  background-color: #E0E0E0;
-  color: #718096;
+  background-color: var(--el-border-color);
+  color: var(--color-text-muted);
   cursor: not-allowed;
 }
 
@@ -503,7 +504,7 @@ function onCodeFocus(index) {
   height: 16px;
   border: 2px solid rgba(255, 255, 255, 0.3);
   border-top-color: #fff;
-  border-radius: 50%;
+  border-radius: var(--radius-full);
   animation: spin 0.6s linear infinite;
 }
 
@@ -512,14 +513,14 @@ function onCodeFocus(index) {
 }
 
 .error-text {
-  font-size: 12px;
-  color: #E53E3E;
+  font-size: var(--font-size-sm);
+  color: var(--color-danger);
   margin: 2px 0 0;
 }
 
 .success-text {
-  font-size: 12px;
-  color: #38A169;
+  font-size: var(--font-size-sm);
+  color: var(--color-success);
   margin: 0;
 }
 
@@ -528,18 +529,18 @@ function onCodeFocus(index) {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 14px;
-  color: #4A5568;
+  font-size: var(--font-size-base);
+  color: var(--color-text-secondary);
 }
 .email-display__text {
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
 }
 
 .link-btn {
   background: none;
   border: none;
-  color: #1E3A5F;
-  font-size: 13px;
+  color: var(--color-primary);
+  font-size: var(--font-size-sm);
   cursor: pointer;
   padding: 0;
 }
@@ -557,24 +558,24 @@ function onCodeFocus(index) {
 .code-input {
   width: 48px;
   height: 56px;
-  border: 1px solid #CBD5E0;
-  border-radius: 6px;
+  border: 1px solid var(--el-border-color);
+  border-radius: var(--radius-md);
   text-align: center;
   font-size: 24px;
-  font-family: 'JetBrains Mono', 'Courier New', monospace;
-  color: #303133;
+  font-family: var(--font-mono);
+  color: var(--color-text);
   outline: none;
-  transition: border-color 200ms;
+  transition: border-color var(--transition-fast);
   box-sizing: border-box;
 }
 .code-input:focus {
-  border-color: #1E3A5F;
+  border-color: var(--color-primary);
 }
 .code-input--error {
-  border-color: #E53E3E;
+  border-color: var(--color-danger);
 }
 .code-input:disabled {
-  background: #f5f7fa;
+  background: var(--el-fill-color);
   cursor: not-allowed;
 }
 
@@ -586,8 +587,8 @@ function onCodeFocus(index) {
 .resend-btn {
   background: none;
   border: none;
-  font-size: 14px;
-  color: #1E3A5F;
+  font-size: var(--font-size-base);
+  color: var(--color-primary);
   cursor: pointer;
   padding: 0;
 }
@@ -595,7 +596,7 @@ function onCodeFocus(index) {
   text-decoration: underline;
 }
 .resend-btn--disabled {
-  color: #718096;
+  color: var(--color-text-muted);
   cursor: not-allowed;
   text-decoration: none;
 }

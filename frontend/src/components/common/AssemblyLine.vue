@@ -146,35 +146,35 @@ function getStationIcon(index) {
   justify-content: center;
   min-width: 80px;
   padding: 16px 12px;
-  border-radius: 12px;
-  border: 2px solid #CBD5E0;
-  background: #fff;
+  border-radius: var(--radius-xl);
+  border: 2px solid var(--color-border-strong);
+  background: var(--color-surface);
   text-align: center;
-  transition: background-color 300ms, transform 300ms, border-color 300ms;
+  transition: background-color var(--transition-slow), transform var(--transition-slow), border-color var(--transition-slow);
 }
 
 .station--running {
-  background: #1E3A5F;
-  color: #fff;
-  border-color: #1E3A5F;
+  background: var(--color-primary);
+  color: var(--color-text-inverse);
+  border-color: var(--color-primary);
   transform: scale(1.1);
-  box-shadow: 0 4px 12px rgba(30, 58, 95, 0.3);
+  box-shadow: 0 4px 12px rgba(13, 115, 119, 0.3);
 }
 
 .station--finished {
-  background: #F0FFF4;
-  border-color: #38A169;
-  color: #2D3748;
+  background: var(--color-success-light);
+  border-color: var(--color-success);
+  color: var(--color-text);
 }
 
 .station--finished .station-check {
-  color: #38A169;
+  color: var(--color-success);
 }
 
 .station--pending {
-  background: #fff;
-  border-color: #CBD5E0;
-  color: #A0AEC0;
+  background: var(--color-surface);
+  border-color: var(--color-border-strong);
+  color: var(--color-text-muted);
 }
 
 .station-icon {
@@ -184,8 +184,8 @@ function getStationIcon(index) {
 }
 
 .station-name {
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
   white-space: nowrap;
 }
 
@@ -195,7 +195,7 @@ function getStationIcon(index) {
   left: 50%;
   transform: translateX(-50%);
   font-size: 14px;
-  color: #1E3A5F;
+  color: var(--color-primary);
   animation: bounce-arrow 1s ease-in-out infinite;
 }
 
@@ -205,19 +205,19 @@ function getStationIcon(index) {
   right: -8px;
   width: 22px;
   height: 22px;
-  border-radius: 50%;
-  background: #fff;
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 14px;
   font-weight: bold;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  box-shadow: var(--shadow-sm);
 }
 
 .station--done {
-  border-color: #38A169;
-  background: #F0FFF4;
+  border-color: var(--color-success);
+  background: var(--color-success-light);
 }
 
 @keyframes bounce-arrow {

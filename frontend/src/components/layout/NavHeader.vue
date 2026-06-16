@@ -85,8 +85,8 @@ function goBack() {
   justify-content: center;
   width: 32px;
   height: 32px;
-  background: #fff;
-  border-radius: 6px;
+  background: var(--color-surface);
+  border-radius: var(--radius-md);
   flex-shrink: 0;
 }
 
@@ -95,7 +95,7 @@ function goBack() {
 }
 
 .back-btn {
-  color: white;
+  color: var(--color-text-inverse);
   font-size: 14px;
 }
 
@@ -104,8 +104,8 @@ function goBack() {
 }
 
 .el-header {
-  background-color: #409eff;
-  color: white;
+  background-color: var(--el-color-primary);
+  color: var(--color-text-inverse);
   display: flex;
   align-items: center;
 }
@@ -120,6 +120,7 @@ function goBack() {
 .el-header h1 {
   margin: 0;
   font-size: 18px;
+  font-weight: var(--font-weight-semibold);
 }
 
 .user-area {
@@ -130,33 +131,36 @@ function goBack() {
 
 .user-email {
   font-size: 14px;
-  color: #fff;
+  color: var(--color-text-inverse);
 }
 
 .login-btn {
-  background: #fff;
-  color: #1E3A5F;
-  border: 1px solid #fff;
-  border-radius: 4px;
+  background: var(--color-surface);
+  color: var(--color-primary);
+  border: 1px solid var(--color-surface);
+  border-radius: var(--radius-md);
   padding: 6px 16px;
   font-size: 14px;
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
-  transition: background-color 200ms;
+  transition: all var(--transition-fast);
 }
 
 .login-btn:hover {
-  background: #f0f4ff;
+  background: var(--color-primary-light);
+  border-color: var(--color-primary-light);
 }
 
 .logout-btn {
   background: transparent;
   color: rgba(255, 255, 255, 0.85);
   border: 1px solid rgba(255, 255, 255, 0.5);
-  border-radius: 4px;
+  border-radius: var(--radius-md);
   padding: 4px 12px;
   font-size: 13px;
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
-  transition: background-color 200ms;
+  transition: all var(--transition-fast);
 }
 
 .logout-btn:hover {

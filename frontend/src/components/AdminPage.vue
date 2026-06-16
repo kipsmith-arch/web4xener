@@ -77,11 +77,11 @@ watch(isAdmin, (val) => {
 }
 
 .admin-title {
-  font-size: 24px;
-  font-weight: 600;
-  color: #1E3A5F;
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-primary);
   text-align: center;
-  margin: 0 0 32px 0;
+  margin: 0 0 var(--space-8) 0;
 }
 
 .admin-cards {
@@ -93,31 +93,31 @@ watch(isAdmin, (val) => {
 .admin-card {
   flex: 1;
   min-width: 280px;
-  border: 1px dashed #CBD5E0;
-  background: #F7FAFC;
-  border-radius: 8px;
+  border: 1px dashed var(--color-border-strong);
+  background: var(--color-bg);
+  border-radius: var(--radius-lg);
 }
 
 .admin-card-header {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 16px;
-  font-weight: 500;
-  color: #2c3e50;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text);
 }
 
 .admin-card-placeholder {
-  color: #718096;
-  font-size: 14px;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-base);
   text-align: center;
   margin: 16px 0;
 }
 
 .back-btn {
   display: block;
-  margin: 32px auto 0;
-  color: #1E3A5F;
-  font-size: 14px;
+  margin: var(--space-8) auto 0;
+  color: var(--color-primary);
+  font-size: var(--font-size-base);
 }
 </style>

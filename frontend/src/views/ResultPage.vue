@@ -440,7 +440,7 @@ watch(() => selectedCluster.value, (newCluster, oldCluster) => {
   display: flex;
   flex-direction: column;
   height: 100vh;
-  background: #F7FAFC;
+  background: var(--color-bg);
 }
 
 .result-page-loading,
@@ -457,8 +457,8 @@ watch(() => selectedCluster.value, (newCluster, oldCluster) => {
   align-items: center;
   justify-content: space-between;
   padding: 8px 16px;
-  background: #fff;
-  border-bottom: 1px solid #E2E8F0;
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
   flex-shrink: 0;
   gap: 12px;
 }
@@ -474,9 +474,9 @@ watch(() => selectedCluster.value, (newCluster, oldCluster) => {
 }
 
 .navbar-title {
-  font-size: 16px;
-  font-weight: 600;
-  color: #1E3A5F;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-primary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

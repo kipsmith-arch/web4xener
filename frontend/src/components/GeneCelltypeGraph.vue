@@ -758,8 +758,8 @@ onBeforeUnmount(() => {
 .gene-celltype-graph {
   width: 100%;
   aspect-ratio: 1 / 1;
-  background: #fff;
-  border-radius: 8px;
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
   overflow: hidden;
   position: relative;
 }

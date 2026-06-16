@@ -238,7 +238,7 @@ onUnmounted(() => {
 .center-area {
   flex: 1;
   overflow-y: auto;
-  background: #F7FAFC;
+  background: var(--color-bg);
   position: relative;
   display: flex;
   flex-direction: column;

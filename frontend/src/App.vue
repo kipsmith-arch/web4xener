@@ -68,15 +68,15 @@ async function handleLogout() {
 
 <style>
 #app {
-  font-family: Avenir, Helvetica, Arial, sans-serif;
+  font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  color: #2c3e50;
+  color: var(--color-text);
 }
 
 .el-header {
-  background-color: #409eff;
-  color: white;
+  background-color: var(--el-color-primary);
+  color: var(--color-text-inverse);
   display: flex;
   align-items: center;
 }

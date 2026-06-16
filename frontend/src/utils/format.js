@@ -53,14 +53,14 @@ export function getStatusText(status) {
 
 export function getStatusDotColor(status) {
   const map = {
-    finished: '#67C23A',
-    failed: '#F56C6C',
-    running: '#409EFF',
-    init: '#909399',
-    queued: '#909399',
-    timeout: '#E6A23C',
+    finished: '#10B981',
+    failed: '#EF4444',
+    running: '#F59E0B',
+    init: '#94A3B8',
+    queued: '#94A3B8',
+    timeout: '#D97706',
   }
-  return map[status] || '#909399'
+  return map[status] || '#94A3B8'
 }
 
 export function getProgressStatus(status) {

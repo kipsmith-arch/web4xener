@@ -573,7 +573,7 @@ onUnmounted(() => {
 }
 
 .evidence-error {
-  color: #E53E3E;
+  color: var(--color-danger);
 }
 
 .link {

@@ -1,0 +1,263 @@
+/* ==========================================================================
+   Xener Design Tokens — Direction A (Deep Teal + Warm Amber)
+   ==========================================================================
+   This file is the SINGLE source of truth for all visual tokens.
+   Components import it and reference tokens via var(--token-name).
+   Zero hardcoded color/font/shadow values in component <style> blocks.
+   ========================================================================== */
+
+/* ==========================================================================
+   :root — Application Tokens + Element Plus CSS Variable Override
+   ========================================================================== */
+:root {
+  /* --------------------------------------------------------------------
+     Color Palette — Direction A
+     Primary: Deep Teal (#0D7377) — scientific, trustworthy
+     Accent:  Warm Amber (#F59E0B) — energy, emphasis
+     Neutral: Slate family — clean, readable
+     -------------------------------------------------------------------- */
+
+  --color-primary:         #0D7377;
+  --color-primary-hover:   #0A5C5F;
+  --color-primary-active:  #084A4D;
+  --color-primary-light:   #E8F4F4;   /* hover/active surfaces */
+  --color-primary-lighter: #F0F8F8;   /* very light bg */
+
+  --color-accent:          #F59E0B;
+  --color-accent-hover:    #D4890A;
+  --color-accent-light:    #FEF3CD;   /* light amber bg */
+
+  --color-success:         #10B981;
+  --color-success-light:   #D1FAE5;
+  --color-warning:         #F59E0B;
+  --color-warning-light:   #FEF3CD;
+  --color-danger:          #EF4444;
+  --color-danger-light:    #FEE2E2;
+  --color-info:            #64748B;
+
+  /* Neutral palette */
+  --color-bg:              #F8FAFC;   /* page background */
+  --color-surface:         #FFFFFF;   /* cards, sidebars, overlays */
+  --color-border:          #E2E8F0;
+  --color-border-light:    #F1F5F9;
+  --color-border-strong:   #CBD5E1;
+
+  --color-text:            #0F172A;   /* primary text */
+  --color-text-secondary:  #475569;   /* secondary text */
+  --color-text-muted:      #94A3B8;   /* placeholder, disabled */
+  --color-text-inverse:    #FFFFFF;   /* text on dark bg */
+
+  /* Status dot colors */
+  --color-status-finished: #10B981;
+  --color-status-failed:   #EF4444;
+  --color-status-running:  #F59E0B;
+  --color-status-queued:   #94A3B8;
+  --color-status-timeout:  #D97706;
+
+  /* --------------------------------------------------------------------
+     Typography
+     -------------------------------------------------------------------- */
+  --font-sans:  'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI',
+                Roboto, Helvetica, Arial, sans-serif;
+  --font-mono:  ui-monospace, 'JetBrains Mono', 'Fira Code', Menlo,
+                Consolas, monospace;
+
+  --font-size-xs:    11px;
+  --font-size-sm:    12px;
+  --font-size-base:  14px;
+  --font-size-lg:    16px;
+  --font-size-xl:    18px;
+  --font-size-2xl:   24px;
+  --font-size-3xl:   32px;
+  --font-size-4xl:   40px;
+
+  --font-weight-normal:   400;
+  --font-weight-medium:   500;
+  --font-weight-semibold: 600;
+  --font-weight-bold:     700;
+
+  --line-height-tight:   1.25;
+  --line-height-normal:  1.5;
+  --line-height-relaxed: 1.65;
+
+  /* --------------------------------------------------------------------
+     Spacing (4px base unit)
+     -------------------------------------------------------------------- */
+  --space-1:   4px;
+  --space-2:   8px;
+  --space-3:   12px;
+  --space-4:   16px;
+  --space-5:   20px;
+  --space-6:   24px;
+  --space-8:   32px;
+  --space-10:  40px;
+  --space-12:  48px;
+
+  /* --------------------------------------------------------------------
+     Border Radius
+     -------------------------------------------------------------------- */
+  --radius-sm:    4px;
+  --radius-md:    6px;
+  --radius-lg:    8px;
+  --radius-xl:    12px;
+  --radius-full:  9999px;
+
+  /* --------------------------------------------------------------------
+     Shadows
+     -------------------------------------------------------------------- */
+  --shadow-sm:  0 1px 2px rgba(15, 23, 42, 0.05);
+  --shadow-md:  0 4px 12px rgba(15, 23, 42, 0.08);
+  --shadow-lg:  0 8px 24px rgba(15, 23, 42, 0.12);
+  --shadow-xl:  0 12px 36px rgba(15, 23, 42, 0.16);
+
+  /* --------------------------------------------------------------------
+     Transitions
+     -------------------------------------------------------------------- */
+  --transition-fast:   150ms ease;
+  --transition-normal: 200ms ease;
+  --transition-slow:   300ms ease;
+
+  /* ================================================================
+     Element Plus CSS Variable Override
+     Override EP's default theme tokens at the :root level so all
+     el-* components render in the Direction A palette automatically.
+     ================================================================ */
+
+  /* Primary */
+  --el-color-primary:         #0D7377;
+  --el-color-primary-light-3: #55A0A3;
+  --el-color-primary-light-5: #86B9BB;
+  --el-color-primary-light-7: #B6D5D6;
+  --el-color-primary-light-8: #CEE3E3;
+  --el-color-primary-light-9: #E6F1F1;
+  --el-color-primary-dark-2:  #0A5C5F;
+
+  /* Semantic colors */
+  --el-color-success:         #10B981;
+  --el-color-success-light-3: #5CCF9E;
+  --el-color-success-light-5: #8FDDBD;
+  --el-color-success-light-7: #B8ECD4;
+  --el-color-success-light-9: #E6F7EF;
+  --el-color-warning:         #F59E0B;
+  --el-color-warning-light-3: #F8BB4D;
+  --el-color-warning-light-5: #FACF7E;
+  --el-color-warning-light-7: #FCE2AF;
+  --el-color-warning-light-9: #FEF3DF;
+  --el-color-danger:          #EF4444;
+  --el-color-danger-light-3: #F37474;
+  --el-color-danger-light-5: #F69999;
+  --el-color-danger-light-7: #F9BFBF;
+  --el-color-danger-light-9: #FDE3E3;
+  --el-color-info:            #64748B;
+  --el-color-info-light-3:   #8D99AC;
+  --el-color-info-light-5:   #AAB3C2;
+  --el-color-info-light-7:   #C7CDD8;
+  --el-color-info-light-9:   #E6E8ED;
+
+  /* Text */
+  --el-text-color-primary:    #0F172A;
+  --el-text-color-regular:    #475569;
+  --el-text-color-secondary:  #64748B;
+  --el-text-color-placeholder: #94A3B8;
+  --el-text-color-disabled:   #CBD5E1;
+
+  /* Border */
+  --el-border-color:          #E2E8F0;
+  --el-border-color-light:    #F1F5F9;
+  --el-border-color-lighter:  #F8FAFC;
+  --el-border-color-extra-light: #FAFBFC;
+
+  /* Background */
+  --el-bg-color:              #FFFFFF;
+  --el-bg-color-page:         #F8FAFC;
+  --el-bg-color-overlay:      #FFFFFF;
+
+  /* Fill (hover, disabled surfaces) */
+  --el-fill-color:            #F1F5F9;
+  --el-fill-color-light:      #F8FAFC;
+  --el-fill-color-lighter:    #FAFBFC;
+  --el-fill-color-blank:      #FFFFFF;
+  --el-fill-color-dark:       #E2E8F0;
+
+  /* Border radius */
+  --el-border-radius-base:    6px;
+  --el-border-radius-small:   4px;
+  --el-border-radius-round:   20px;
+  --el-border-radius-circle:  50%;
+
+  /* Font */
+  --el-font-family:           'Inter', -apple-system, BlinkMacSystemFont,
+                              'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --el-font-size-base:        14px;
+  --el-font-size-small:       12px;
+  --el-font-size-large:       16px;
+  --el-font-weight-primary:   500;
+
+  /* Transition */
+  --el-transition-duration:     0.2s;
+  --el-transition-duration-fast: 0.15s;
+  --el-transition-function-ease-in-out-bezier: cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* Button */
+  --el-button-font-weight: 500;
+
+  /* Table */
+  --el-table-header-bg-color:      #F8FAFC;
+  --el-table-header-text-color:    #475569;
+  --el-table-row-hover-bg-color:   #E8F4F4;
+  --el-table-border-color:         #E2E8F0;
+  --el-table-text-color:           #0F172A;
+}
+
+/* ==========================================================================
+   Global Element Defaults
+   ========================================================================== */
+html {
+  font-family: var(--font-sans);
+  font-size: var(--font-size-base);
+  line-height: var(--line-height-normal);
+  color: var(--color-text);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+/* ---------- Scrollbar (Webkit) ---------- */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-border-strong);
+  border-radius: var(--radius-full);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-text-muted);
+}
+
+/* ---------- Focus Ring (keyboard only) ---------- */
+*:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* ---------- Selection ---------- */
+::selection {
+  background: var(--el-color-primary-light-7);
+  color: var(--color-text);
+}
+
+/* ---------- Utility: Text Truncate ---------- */
+.text-truncate {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
