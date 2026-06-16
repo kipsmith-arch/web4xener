@@ -403,12 +403,10 @@ const legendItems = computed(() => {
 })
 
 const availableCelltypes = computed(() => {
-  // 细分候选 = 全局细胞类型列表 (用户可以用不同候选类型跑多次细分并保存最合适的结果)
-  // 使用 props.celltypes (全局注释结果) 而非 weightsData (当前簇权重) 以避免:
-  //   - 细分结果保存到全局后 celltype_weight 被更新, 候选池大幅缩小
-  //   - 用户无法为同一簇尝试不同的候选类型组合
-  // 回退到 weightsData 以防全局列表为空
-  return props.celltypes?.length ? props.celltypes : weightsData.value.map(w => w.celltype)
+  // 细分候选 = 当前簇的权重列表中的 cell type
+  // 使用 weightsData (当前簇权重) 而非 props.celltypes (全局注释结果),
+  // 使用户只从该簇实际包含的细胞类型中选择细分候选
+  return weightsData.value.map(w => w.celltype)
 })
 
 const canGenerateSubcluster = computed(() => {
