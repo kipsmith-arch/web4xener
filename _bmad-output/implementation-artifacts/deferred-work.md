@@ -506,3 +506,12 @@ Epic 10（配置集中化）后将路径解析从环境变量 `USER_DATA_PATH` �
 ## Deferred from: code review of UI layout fix (2026-06-16)
 
 - **FloatingPanel 拖拽手柄可能被 ViewSwitcher 遮挡** — 当用户将 FloatingPanel 向下拖拽到页面中部时（与 ViewSwitcher 垂直位置重叠），ViewSwitcher (z-index:200) 会覆盖拖拽手柄区域（右边缘约 60-80px 宽），导致该区域无法拖拽面板。这是将 ViewSwitcher 提升到面板之上的可接受折衷——此前 ViewSwitcher 完全不可用。实际影响有限：拖拽手柄宽 280px，仅右边缘 ~80px 被遮挡，~200px 仍可拖拽；且面板可折叠缩小高度后拖离重叠区域。
+
+## Deferred from: code review of spec-subcluster-candidate-position (2026-06-17)
+
+- **`PANEL_WIDTH` 硬编码耦合 CSS** [`frontend/src/components/result/FloatingPanel.vue:368`] — `const PANEL_WIDTH = 280` 与 CSS `width: 280px` 耦合，CSS 变更时 `selectPlacement` 的定位计算偏移。建议通过 `getBoundingClientRect()` 读取面板实际宽度替代硬编码。预存问题（面板宽度原即 280px 硬编码），非本改动引入。
+- **集群切换时 `subclusterCelltype1/2` 未重置** [`frontend/src/components/result/FloatingPanel.vue:694-701`] — 现有 cluster watcher 重置了 `subclusterSaved`、`subclusterUmapData`、`subclusterError`，但不重置 celltype 选择值，切换到无对应 celltype 的集群时可能用过时数据调 API。预存 bug，非本改动引入。
+- **`saveSubclusterToGlobal` 未验证 celltype 与当前集群匹配** [`frontend/src/components/result/FloatingPanel.vue:643-676`] — 保存时不检查当前 celltype 选择是否对应已生成的 UMAP 数据，选择变更后仍可保存错误 typeStr。预存问题，非本改动引入。
+- **子簇 celltype 选择变更后不自动清除已生成 UMAP** [`frontend/src/components/result/FloatingPanel.vue`] — celltype 选择变了但保存按钮仍然绑定旧的 UMAP 数据。建议在 celltype watch 中清除 `subclusterUmapData`。预存模式，非本改动引入。
+- **权重数据为空时 select 零选项无视觉反馈** [`frontend/src/components/result/FloatingPanel.vue`] — `celltype1Options`/`celltype2Options` 为空时 `el-select` 处于无选项但不禁用、不加载状态。预存 UX 问题。
+- **子簇画布在折叠后渲染静默失败** [`frontend/src/components/result/FloatingPanel.vue:570-591`] — `v-show` 隐藏时 canvas `getBoundingClientRect()` 返回 0x0，渲染不可见；重新展开小节不触发重绘。预存问题。

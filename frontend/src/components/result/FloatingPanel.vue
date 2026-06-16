@@ -225,9 +225,10 @@
               style="width: 100%; margin-bottom: 8px"
               :disabled="subclusterLoading"
               filterable
+              :placement="selectPlacement"
             >
               <el-option
-                v-for="ct in availableCelltypes"
+                v-for="ct in celltype1Options"
                 :key="ct"
                 :label="ct"
                 :value="ct"
@@ -240,9 +241,10 @@
               style="width: 100%; margin-bottom: 8px"
               :disabled="subclusterLoading"
               filterable
+              :placement="selectPlacement"
             >
               <el-option
-                v-for="ct in availableCelltypes"
+                v-for="ct in celltype2Options"
                 :key="ct"
                 :label="ct"
                 :value="ct"
@@ -362,6 +364,14 @@ const dragStartY = ref(0)
 const dragStartRightOffset = ref(0)
 const dragPanelStartY = ref(0)
 
+// Window width tracking (reactive, used by selectPlacement)
+const PANEL_WIDTH = 280
+const windowWidth = ref(window.innerWidth)
+
+function handleResize() {
+  windowWidth.value = window.innerWidth
+}
+
 // Section collapse state
 const legendOpen = ref(true)
 const paramsOpen = ref(true)
@@ -402,11 +412,22 @@ const legendItems = computed(() => {
   }))
 })
 
-const availableCelltypes = computed(() => {
-  // 细分候选 = 当前簇的权重列表中的 cell type
-  // 使用 weightsData (当前簇权重) 而非 props.celltypes (全局注释结果),
-  // 使用户只从该簇实际包含的细胞类型中选择细分候选
-  return weightsData.value.map(w => w.celltype)
+const celltype1Options = computed(() => {
+  // 排除 subclusterCelltype2 的已选项
+  const selected = subclusterCelltype2.value
+  return weightsData.value.map(w => w.celltype).filter(ct => ct !== selected)
+})
+
+const celltype2Options = computed(() => {
+  // 排除 subclusterCelltype1 的已选项
+  const selected = subclusterCelltype1.value
+  return weightsData.value.map(w => w.celltype).filter(ct => ct !== selected)
+})
+
+// 下拉弹出方向：面板在右侧时向左弹出（left），在左侧时向右弹出（right）
+const selectPlacement = computed(() => {
+  const panelLeft = windowWidth.value - panelRightOffset.value - PANEL_WIDTH
+  return panelLeft < windowWidth.value / 2 ? 'right' : 'left'
 })
 
 const canGenerateSubcluster = computed(() => {
@@ -679,8 +700,13 @@ watch(() => props.selectedCluster, () => {
   subclusterError.value = null
 })
 
+onMounted(() => {
+  window.addEventListener('resize', handleResize)
+})
+
 onUnmounted(() => {
   stopDrag()
+  window.removeEventListener('resize', handleResize)
 })
 </script>
 
