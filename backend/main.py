@@ -195,6 +195,18 @@ app.include_router(public_file.router)
 if FRONTEND_DIST_DIR.exists():
     app.mount("/", StaticFiles(directory=str(FRONTEND_DIST_DIR), html=True), name="static")
     logger.info(f"Frontend static files mounted from: {FRONTEND_DIST_DIR}")
+    index_file = FRONTEND_DIST_DIR / "index.html"
+    from fastapi.responses import JSONResponse, FileResponse
+    @app.exception_handler(404)
+    async def spa_fallback(request, exc):
+        # API 404 让它正常返回 JSON 404，别污染前端
+        if request.url.path.startswith("/api") or request.url.path.startswith("/ws"):
+            return JSONResponse({"detail": "Not Found"}, status_code=404)
+        # 静态资源 404（比如 .js .css 真的丢了）也让它真 404，方便排错
+        if "." in request.url.path.rsplit("/", 1)[-1]:
+            return JSONResponse({"detail": "Not Found"}, status_code=404)
+        # 其余全部 SPA fallback
+        return FileResponse(index_file)
 else:
     logger.warning(f"Frontend dist directory not found: {FRONTEND_DIST_DIR}")
     logger.warning("Frontend will not be served. Run 'npm run build' in frontend directory.")
