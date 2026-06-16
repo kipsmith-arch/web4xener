@@ -344,44 +344,9 @@ class RefineService:
                         tmp_path.unlink()
                     raise
 
-                # 6. 更新 celltype_weight.zip —— 保留全部原始 cell type 条目，只更新细分类型的权重
-                #    P3: 权重计算在 xener 成功保存前完成，若失败则不提交主文件的变更
-                celltype_weight_path = outdir / 'celltype_weight.zip'
-                if celltype_weight_path.exists():
-                    try:
-                        weight_df = pd.read_csv(celltype_weight_path)
-
-                        # P8: 统一用 int 转换避免 float64→"0.0" 问题
-                        weight_cluster_col = 'cluster'
-                        if weight_df[weight_cluster_col].dtype.kind in ('f',):
-                            weight_df[weight_cluster_col] = weight_df[weight_cluster_col].astype(int)
-
-                        # 基于更新后的 xener 列计算该簇的 celltype 权重
-                        cluster_cells = xener_df[xener_df[cluster_key].astype(str) == str(cluster_id)]
-                        if not cluster_cells.empty:
-                            new_weights = (cluster_cells['xener'].value_counts() / len(cluster_cells)).round(4)
-
-                            # 更新该簇已有 cell type 的权重，保留其他 cell type 原始条目
-                            mask = weight_df[weight_cluster_col].astype(str) == str(cluster_id)
-                            for celltype, wt in new_weights.items():
-                                idx = weight_df[mask & (weight_df['celltype'] == celltype)].index
-                                if not idx.empty:
-                                    weight_df.loc[idx, 'init_weight'] = wt
-
-                        # 写回 celltype_weight.zip
-                        tmp_weight = celltype_weight_path.with_suffix('.tmp.zip')
-                        try:
-                            weight_df.to_csv(tmp_weight, index=False)
-                            os.replace(str(tmp_weight), str(celltype_weight_path))
-                        except Exception:
-                            if tmp_weight.exists():
-                                tmp_weight.unlink()
-                            raise
-
-                    except (FileNotFoundError, pd.errors.EmptyDataError) as e:
-                        logger.warning(f"celltype_weight.zip missing or empty, skipping update: {e}")
-                    except Exception as e:
-                        logger.warning(f"Failed to update celltype_weight.zip: {e}")
+                # 6. celltype_weight.zip 保持不变——保留细分前的全部 cell type 权重条目。
+                #    细分仅更新 xener_result.zip（全局注释和 UMAP 坐标），不改变权重表。
+                #    前端 fetchWeights() 读取的是原始权重数据，确保权重列表完整显示。
 
                 # 7. 返回更新后的 UMAP 数据（用于前端刷新）
                 updated_umap = {
