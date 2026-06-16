@@ -490,3 +490,9 @@ Epic 10（配置集中化）后将路径解析从环境变量 `USER_DATA_PATH` �
 - **[进行中] 前端 i18n 1A (基础设施 + pilot)** — 见 `spec-i18n-frontend-vue-i18n-1a.md`(vue-i18n 接入 + 中英切换器 + EP locale 联动 + NavHeader pilot 验证 + 测试 mount helper)。
 - **[待 1A 落地] 前端 i18n 1B (批量迁移)** — 把 1A 之外的 15 文件(~80 串,集中于 `LoginModal`/`FloatingPanel`/`ResultPage`/`TaskDetail`/`LabDashboard`/`AdminPage`/`LeftSidebar`/`RightSidebar`/`UmapCanvas`/`EvidenceTable`/`AssemblyLine` + `node-display.js` + `api/client.js` + `api/upload.js`)的 UI 文案改 `t()` key、补全两个 catalog 命名空间;e2e 改英文基线(排除后端中文断言)。依赖 1A 的 mount helper 和 locale 切换器。
 - **[本条] 后端中文 → 英文(单语言)** — 后端 ~80 条 ad-hoc `HTTPException(detail="中文")` / JSON message 改英文,跨 ~10 文件(`api/routes/auth.py`、`tasks.py`、`kg.py`、`public_file.py`、`middleware/auth.py`、`services/file_handler.py`、`config_service.py`、`task_service.py`、`cleanup_service.py` 等)。**无 error-code 体系**(全是 ad-hoc 串);本轮按用户决策做纯英文替换、不引入 code。**唯一前后端耦合:** `frontend/src/components/task/TaskForm.vue:398` 的 `detail?.includes('任务数量已达上限')` —— 后端改英文时必须同步把该 substring 匹配改成新英文串(并把展示用的 `ElMessage.error('任务数量已达上限…')` 走前端 i18n key)。建议:前端 i18n spec 落地后再做本条,届时该耦合点连同后端一并改英文。`cleanup_service.py` 的邮件主题/正文(`【Xener】任务…将于 3 天后过期`)亦在范围内。
+
+## Deferred from: code review of spec-result-page-ui-polish (2026-06-16)
+
+- **FloatingPanel 子簇 UMAP 居中未同步** — `FloatingPanel.renderSubclusterUmap` 仍使用 `d3.extent` 边界盒居中,与主 UMAP 的质心居中策略不一致。无功能错误,视觉微差。留给后续专门润色子簇 UMAP 时处理。
+- **离群点对高密度主簇的视觉压缩** — `maxAbs` 作为散布度量时,单一远距离离群点会将主簇压缩到较小区域。该行为在修改前后的 extent 方法中都存在,属于 d3.scaleLinear 的固有问题,暂不做处理。
+- **GeneCelltypeGraph forceCollide 相对间距变化** — 节点从 max=20→12 后,碰撞力半径 `getNodeRadius(d)+5` 中的固定偏移 `+5` 占比变大,网络布局密度略增。功能正确,视觉可接受。

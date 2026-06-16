@@ -107,6 +107,10 @@ let zoomBehavior = null
 let quadtree = null
 let resizeObserver = null
 let debouncedRender = null
+
+// --- Visual constants ---
+const POINT_RADIUS = 3.5      // larger dots for better visibility
+const CENTERING_MARGIN = 1.2  // 20 % zoom-out around the data centroid
 let legendItems = []  // [{celltype, x, y, w, h}] for click detection
 let legendOffset = { x: 0, y: 0 }  // user-dragged offset applied to legend position
 let legendRect = null  // {x, y, w, h} current legend bounds for zoom-filter + drag hit-test
@@ -172,7 +176,7 @@ function renderWithTransform(ctx, data, transform, xScale, yScale, color) {
     const cx = xScale(d.UMAP_1)
     const cy = yScale(d.UMAP_2)
     ctx.beginPath()
-    ctx.arc(cx, cy, 2, 0, Math.PI * 2)
+    ctx.arc(cx, cy, POINT_RADIUS, 0, Math.PI * 2)
     ctx.fillStyle = color(d.celltype || d.cluster)
     ctx.fill()
   })
@@ -326,10 +330,15 @@ function render() {
   logicalW = rect.width
   logicalH = rect.height
 
-  const xExtent = d3.extent(data, d => d.UMAP_1)
-  const yExtent = d3.extent(data, d => d.UMAP_2)
-  const xScale = d3.scaleLinear().domain(xExtent).range([30, logicalW - 30])
-  const yScale = d3.scaleLinear().domain(yExtent).range([logicalH - 30, 30])
+  // Centre the visual centre-of-mass (mean), not the bounding-box centre,
+  // so the densest region sits at canvas centre.  Apply a 20 % zoom-out
+  // margin so points don't crowd the edges.
+  const meanX = d3.mean(data, d => d.UMAP_1) ?? 0
+  const meanY = d3.mean(data, d => d.UMAP_2) ?? 0
+  const xSpread = d3.max(data, d => Math.abs(d.UMAP_1 - meanX)) * CENTERING_MARGIN || 1
+  const ySpread = d3.max(data, d => Math.abs(d.UMAP_2 - meanY)) * CENTERING_MARGIN || 1
+  const xScale = d3.scaleLinear().domain([meanX - xSpread, meanX + xSpread]).range([30, logicalW - 30])
+  const yScale = d3.scaleLinear().domain([meanY - ySpread, meanY + ySpread]).range([logicalH - 30, 30])
 
   // Update mutable render state so the zoom handler always uses current data/scales
   _renderCtx = ctx

@@ -1,0 +1,20 @@
+[
+  {
+    "location": "frontend/src/components/result/UmapCanvas.vue:330-337",
+    "trigger_condition": "All UMAP_1/UMAP_2 values are null/undefined -> mean returns undefined",
+    "guard_snippet": "const meanX = d3.mean(data, d => d.UMAP_1) ?? 0; const meanY = d3.mean(data, d => d.UMAP_2) ?? 0;",
+    "potential_consequence": "NaN domain makes all points invisible on canvas"
+  },
+  {
+    "location": "frontend/src/views/ResultPage.vue:320-331",
+    "trigger_condition": "sort() mutates original API response array in-place",
+    "guard_snippet": "const sorted = [...clusterList].sort((a,b)=>...); clusters.value = sorted;",
+    "potential_consequence": "Shared reference to API response sees mutated order"
+  },
+  {
+    "location": "frontend/src/views/ResultPage.vue:327",
+    "trigger_condition": "selectedCluster is string but compared via includes() after sort",
+    "guard_snippet": "const sortedIdx = clusterList.indexOf(selectedCluster.value); if (sortedIdx >= 0) { } else { selectedCluster.value = clusterList[0]; }",
+    "potential_consequence": "After sort, selectedCluster still in list but index changes -- no functional harm, but implicit"
+  }
+]

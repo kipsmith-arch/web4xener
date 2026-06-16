@@ -63,9 +63,9 @@ function escapeHtml(s) {
  * @param {{weight?:number}} node
  * @param {{min?:number, max?:number, fixed?:number}} opts
  */
-export function getNodeRadius(node, { min = 5, max = 20, fixed = 20 } = {}) {
+export function getNodeRadius(node, { min = 4, max = 12, fixed = 12 } = {}) {
   const w = node && node.weight
-  if (Number.isFinite(w)) return Math.max(min, Math.min(max, w * 30))
+  if (Number.isFinite(w)) return Math.max(min, Math.min(max, w * 20))
   return fixed
 }
 

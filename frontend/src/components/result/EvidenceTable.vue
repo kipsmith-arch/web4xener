@@ -99,7 +99,7 @@ const selectedNode = ref(null)
 
 // Column layout constants
 const COL_WIDTHS = { gene: 0.30, homolo: 0.30, celltype: 0.40 }
-const NODE_RADIUS = 20
+const NODE_RADIUS = 12
 const NODE_SPACING_Y = 72
 const HEADER_HEIGHT = 40
 const PADDING_X = 30

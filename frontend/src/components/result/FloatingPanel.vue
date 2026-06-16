@@ -581,7 +581,7 @@ function renderSubclusterUmap(data) {
 
   points.forEach(p => {
     ctx.beginPath()
-    ctx.arc(xScale(p.x), yScale(p.y), 2, 0, Math.PI * 2)
+    ctx.arc(xScale(p.x), yScale(p.y), 3.5, 0, Math.PI * 2)
     ctx.fillStyle = colorScale(p.celltype)
     ctx.globalAlpha = 0.7
     ctx.fill()

@@ -30,18 +30,18 @@ describe('getNodeColor', () => {
 })
 
 describe('getNodeRadius', () => {
-  test('[P0] 有 weight → clamp(weight*30, 5, 20)', () => {
-    expect(getNodeRadius({ weight: 0.5 })).toBe(15) // 0.5*30=15
-    expect(getNodeRadius({ weight: 2 })).toBe(20)   // 60→clamp 20
-    expect(getNodeRadius({ weight: 0.01 })).toBe(5) // 0.3→clamp 5
+  test('[P0] 有 weight → clamp(weight*20, 4, 12)', () => {
+    expect(getNodeRadius({ weight: 0.5 })).toBe(10) // 0.5*20=10
+    expect(getNodeRadius({ weight: 2 })).toBe(12)   // 40→clamp 12
+    expect(getNodeRadius({ weight: 0.01 })).toBe(4) // 0.2→clamp 4
   })
   test('[P0] 无 weight → 固定值（table 用 20）', () => {
     expect(getNodeRadius({}, { fixed: 20 })).toBe(20)
     expect(getNodeRadius({ label: 'x' }, { fixed: 20 })).toBe(20)
     expect(getNodeRadius(null, { fixed: 20 })).toBe(20)
   })
-  test('[P1] 默认 fixed=20', () => {
-    expect(getNodeRadius({})).toBe(20)
+  test('[P1] 默认 fixed=12', () => {
+    expect(getNodeRadius({})).toBe(12)
   })
 })
 

@@ -317,7 +317,19 @@ async function fetchClusters() {
   try {
     const res = await apiClient.get(`/api/tasks/${props.taskId}/result/clusters`)
     const clusterList = res.data?.clusters || []
-    clusters.value = clusterList
+    // Sort a copy to avoid mutating the API response array.
+    const sorted = [...clusterList]
+    // Sort cluster labels as integers for intuitive display order
+    // (e.g., ["1","2","3","10","11"] instead of ["1","10","11","2","3"]).
+    // Non-numeric labels sort to the end alphabetically.
+    sorted.sort((a, b) => {
+      const nA = Number(a), nB = Number(b)
+      if (!isNaN(nA) && !isNaN(nB)) return nA - nB
+      if (!isNaN(nA)) return -1
+      if (!isNaN(nB)) return 1
+      return a.localeCompare(b)
+    })
+    clusters.value = sorted
     // Solution B (defense-in-depth): only override selectedCluster if it is unset
     // or no longer in the fetched list. This preserves user's manual cluster
     // selection across watch re-triggers (e.g. taskId change) and prevents the
