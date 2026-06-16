@@ -24,10 +24,10 @@
 import * as d3 from 'd3'
 import i18n from '@/i18n'
 
-// Node type → colour (gene light teal / homolo orange / celltype red)
+// Node type → colour (harmonised with Direction A palette)
 export const NODE_COLORS = {
-  gene: '#A8DADC',
-  homolo: '#F4A261',
+  gene: '#7FC8C9',
+  homolo: '#F59E0B',
   celltype: '#E63946',
 }
 
@@ -44,7 +44,7 @@ export function getTypeLabel(type) {
   return type || t('nodeDisplay.empty')
 }
 
-export function getNodeColor(type, fallback = '#2A9D8F') {
+export function getNodeColor(type, fallback = '#0D7377') {
   return NODE_COLORS[type] || fallback
 }
 
@@ -106,10 +106,10 @@ export function createNodeTooltip() {
         .attr('class', 'node-display-tooltip')
         .style('position', 'absolute')
         .style('visibility', 'hidden')
-        .style('background', 'rgba(0,0,0,0.82)')
+        .style('background', '#0F172A')
         .style('color', '#fff')
         .style('padding', '8px 12px')
-        .style('border-radius', '4px')
+        .style('border-radius', '6px')
         .style('font-size', '12px')
         .style('line-height', '1.5')
         .style('max-width', '260px')

@@ -242,7 +242,7 @@ async function handleVisibilityChange(newVal) {
 
 .status-finished { color: var(--color-success); }
 .status-failed { color: var(--color-danger); }
-.status-running { color: var(--color-primary); }
+.status-running { color: var(--color-accent); }
 .status-queued { color: var(--color-text-muted); }
 .status-timeout { color: var(--color-accent); }
 

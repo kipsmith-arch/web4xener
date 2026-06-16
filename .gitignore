@@ -14,3 +14,14 @@ USER_DATA/
 .claude/
 frontend/frontend_dist/
 *.zip
+
+.iflow/
+.trae/
+playwright-report/
+temp_uploads/
+.agents/
+.vscode/
+frontend/test-results/
+public_dir/
+test_data/
+frontend/nul

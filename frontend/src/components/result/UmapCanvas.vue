@@ -623,7 +623,7 @@ onMounted(() => {
     tooltip.id = 'umap-tooltip'
     tooltip.style.cssText = `
       display: none; position: absolute; z-index: 1000;
-      background: rgba(0,0,0,0.8); color: #fff; padding: 6px 10px;
+      background: #0F172A; color: #fff; padding: 6px 10px;
       border-radius: 6px; font-size: 12px; pointer-events: none;
       white-space: nowrap;
     `
