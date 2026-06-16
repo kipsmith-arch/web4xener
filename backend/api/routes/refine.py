@@ -96,6 +96,72 @@ async def refine_cluster(
         raise HTTPException(status_code=500, detail=f"Refinement analysis failed: {str(e)}")
 
 
+class RefineSaveRequest(BaseModel):
+    cluster_id: str
+    type_str: str
+
+
+class RefineSaveResponse(BaseModel):
+    success: bool
+    message: str
+    updated_cluster: str
+    umap: Optional[dict] = None
+
+
+@router.post("/tasks/{task_id}/refine/save")
+async def save_refine_to_global(
+    task_id: str,
+    request: RefineSaveRequest,
+    user: Optional[User] = Depends(get_current_user),
+):
+    """
+    将细分结果保存至全局注释
+
+    读取 refine_output 中的细分结果，合并回 xener_result.zip 和 celltype_weight.zip
+    """
+    await require_result_access(task_id, user)
+    get_task_workspace(task_id)
+
+    # 验证 cluster_id 格式
+    if not request.cluster_id or not isinstance(request.cluster_id, str):
+        raise HTTPException(status_code=400, detail="Invalid cluster_id")
+    if '..' in request.cluster_id or '/' in request.cluster_id or '\\' in request.cluster_id:
+        raise HTTPException(status_code=400, detail="Invalid cluster_id format")
+
+    # 验证 type_str 格式
+    if not request.type_str or not isinstance(request.type_str, str) or not request.type_str.strip():
+        raise HTTPException(status_code=400, detail="Invalid type_str")
+    if '..' in request.type_str or '/' in request.type_str or '\\' in request.type_str:
+        raise HTTPException(status_code=400, detail="Invalid type_str format")
+
+    try:
+        result = refine_service.save_refine_to_global(
+            label=task_id,
+            cluster_id=request.cluster_id,
+            type_str=request.type_str,
+        )
+
+        if result.get("success"):
+            return RefineSaveResponse(
+                success=True,
+                message=result["message"],
+                updated_cluster=result["updated_cluster"],
+                umap=result.get("umap"),
+            )
+        else:
+            raise HTTPException(status_code=500, detail=result.get("error", "Save failed"))
+
+    except FileNotFoundError:
+        raise HTTPException(status_code=404, detail="Refine result file does not exist")
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Save refine to global API failed: {e}")
+        raise HTTPException(status_code=500, detail=f"Save to global failed: {str(e)}")
+
+
 @router.get("/tasks/{task_id}/result/refine-list", response_model=RefineListResponse)
 async def get_refine_list(task_id: str, user: Optional[User] = Depends(get_current_user)):
     """

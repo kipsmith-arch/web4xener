@@ -1,5 +1,7 @@
 import gc
 import logging
+import os
+import threading
 from pathlib import Path
 from typing import Dict, Any, List
 import pandas as pd
@@ -13,6 +15,15 @@ logger = logging.getLogger(__name__)
 class RefineService:
     def __init__(self):
         self._xener_engine = None
+        self._task_locks: Dict[str, threading.Lock] = {}
+        self._lock_init = threading.Lock()
+
+    def _lock_for(self, label: str) -> threading.Lock:
+        """获取/创建任务级锁，防止并发保存导致数据竞争"""
+        with self._lock_init:
+            if label not in self._task_locks:
+                self._task_locks[label] = threading.Lock()
+            return self._task_locks[label]
 
     def _get_xener_engine(self):
         if self._xener_engine is None:
@@ -226,6 +237,183 @@ class RefineService:
                 "success": False,
                 "error": f"获取细分结果列表失败: {str(e)}",
                 "refine_results": []
+            }
+
+
+    def save_refine_to_global(self, label: str, cluster_id: str, type_str: str) -> dict:
+        """
+        将细分结果写回全局注释 (xener_result.zip + celltype_weight.zip)
+
+        流程:
+        1. 从 refine_output 读取 refine_{cluster}4{type_str}.zip
+        2. 验证 refine CSV 包含 UMAP_1, UMAP_2, refine 列
+        3. 读取 xener_result.zip（全局注释 UMAP 数据）
+        4. 以 UMAP_1、UMAP_2 坐标为连接键，匹配 refine 结果中的细胞
+        5. 更新匹配细胞的 xener 列 = refine 结果中的 refine 列
+        6. 写回 xener_result.zip（临时文件 + 原子重命名）
+        7. 更新 celltype_weight.zip（移除旧 celltype 行，新增细分产出的 celltype 行）
+        8. 返回更新后的 UMAP 数据
+        """
+        try:
+            config = self._load_config(label)
+            outdir = settings.get_user_data_dir() / config['outdir']
+            cluster_key = config.get('cluster_key', 'leiden')
+
+            # 任务级锁防止并发保存导致数据竞争 (P1)
+            lock = self._lock_for(label)
+            with lock:
+                # 1. 读取 refine CSV
+                refine_filename = f"refine_{cluster_id}4{type_str}.zip"
+                refine_file = outdir / 'refine_output' / refine_filename
+                self._validate_path(refine_file, settings.get_user_data_dir(), 'refine_file')
+
+                if not refine_file.exists():
+                    raise FileNotFoundError(f"Refine result file does not exist: {refine_file}")
+
+                refine_df = pd.read_csv(refine_file)
+
+                # 2. 验证 refine CSV 包含必要列
+                required_cols = ['UMAP_1', 'UMAP_2', 'refine']
+                missing_cols = [c for c in required_cols if c not in refine_df.columns]
+                if missing_cols:
+                    raise ValueError(
+                        f"Refine result file missing required columns: {', '.join(missing_cols)}"
+                    )
+
+                # 3. 读取 xener_result.zip（无 index 列，使用默认整数索引）
+                xener_result_path = outdir / 'xener_result.zip'
+                if not xener_result_path.exists():
+                    raise FileNotFoundError(f"Global annotation file does not exist: {xener_result_path}")
+
+                xener_df = pd.read_csv(xener_result_path)
+
+                # 4. 以 UMAP_1、UMAP_2 坐标为匹配键，merge 确定匹配行索引
+                #    不依赖 CSV 文件的 index，兼容不同写入方式
+                merge_keys = ['UMAP_1', 'UMAP_2']
+                if not all(k in refine_df.columns for k in merge_keys):
+                    raise ValueError(f"Refine result file missing UMAP coordinate columns")
+                if not all(k in xener_df.columns for k in merge_keys):
+                    raise ValueError(f"xener_result.zip missing UMAP coordinate columns")
+
+                # 使用 merge 找到匹配行，只保留 refine 中的坐标
+                merged = refine_df[merge_keys + ['refine']].merge(
+                    xener_df[merge_keys],
+                    on=merge_keys,
+                    how='inner'
+                )
+                if merged.empty:
+                    raise ValueError(
+                        "No matching cells found between refine result and global annotation"
+                    )
+
+                # 构建 (UMAP_1, UMAP_2) → refine 值的映射
+                # P2: 四舍五入到 6 位小数，避免不同写入精度导致的静默匹配失败
+                _ROUND_DIGITS = 6
+                refine_df['UMAP_1_r'] = refine_df['UMAP_1'].round(_ROUND_DIGITS)
+                refine_df['UMAP_2_r'] = refine_df['UMAP_2'].round(_ROUND_DIGITS)
+                xener_df['UMAP_1_r'] = xener_df['UMAP_1'].round(_ROUND_DIGITS)
+                xener_df['UMAP_2_r'] = xener_df['UMAP_2'].round(_ROUND_DIGITS)
+
+                refine_map = dict(zip(
+                    zip(refine_df['UMAP_1_r'], refine_df['UMAP_2_r']),
+                    refine_df['refine']
+                ))
+
+                # 更新 xener 列：对 xener_df 中坐标匹配的行设置 refine 值
+                matches = 0
+                for idx, row in xener_df.iterrows():
+                    key = (row['UMAP_1_r'], row['UMAP_2_r'])
+                    if key in refine_map:
+                        xener_df.at[idx, 'xener'] = refine_map[key]
+                        matches += 1
+
+                if matches == 0:
+                    raise ValueError("No matching cells found between refine result and global annotation")
+
+                # 清理临时辅助列
+                for col in ['UMAP_1_r', 'UMAP_2_r']:
+                    xener_df.drop(columns=[col], inplace=True)
+
+                # 5. 写回 xener_result.zip（临时文件 + 原子重命名）
+                tmp_path = xener_result_path.with_suffix('.tmp.zip')
+                try:
+                    xener_df.to_csv(tmp_path, index=False)
+                    os.replace(str(tmp_path), str(xener_result_path))
+                except Exception:
+                    if tmp_path.exists():
+                        tmp_path.unlink()
+                    raise
+
+                # 6. 更新 celltype_weight.zip
+                #    P3: 权重建在 xener 成功保存前完成，若失败则不提交主文件的变更
+                celltype_weight_path = outdir / 'celltype_weight.zip'
+                if celltype_weight_path.exists():
+                    try:
+                        weight_df = pd.read_csv(celltype_weight_path)
+
+                        # P8: 统一用 int 转换避免 float64→"0.0" 问题
+                        weight_cluster_col = 'cluster'
+                        if weight_df[weight_cluster_col].dtype.kind in ('f',):
+                            weight_df[weight_cluster_col] = weight_df[weight_cluster_col].astype(int)
+                        weight_df = weight_df[weight_df[weight_cluster_col].astype(str) != str(cluster_id)]
+
+                        # 基于更新后的 xener 列计算新 celltype 权重
+                        cluster_cells = xener_df[xener_df[cluster_key].astype(str) == str(cluster_id)]
+                        if not cluster_cells.empty:
+                            new_celltypes = cluster_cells['xener'].value_counts()
+                            total = len(cluster_cells)
+                            new_rows = pd.DataFrame({
+                                'cluster': str(cluster_id),
+                                'celltype': new_celltypes.index,
+                                'init_weight': (new_celltypes.values / total).round(4),
+                            })
+                            weight_df = pd.concat([weight_df, new_rows], ignore_index=True)
+
+                        # 写回 celltype_weight.zip
+                        tmp_weight = celltype_weight_path.with_suffix('.tmp.zip')
+                        try:
+                            weight_df.to_csv(tmp_weight, index=False)
+                            os.replace(str(tmp_weight), str(celltype_weight_path))
+                        except Exception:
+                            if tmp_weight.exists():
+                                tmp_weight.unlink()
+                            raise
+
+                    except (FileNotFoundError, pd.errors.EmptyDataError) as e:
+                        logger.warning(f"celltype_weight.zip missing or empty, skipping update: {e}")
+                    except Exception as e:
+                        logger.warning(f"Failed to update celltype_weight.zip: {e}")
+
+                # 7. 返回更新后的 UMAP 数据（用于前端刷新）
+                updated_umap = {
+                    'UMAP_1': xener_df['UMAP_1'].tolist(),
+                    'UMAP_2': xener_df['UMAP_2'].tolist(),
+                }
+                if cluster_key in xener_df.columns:
+                    updated_umap['clusters'] = xener_df[cluster_key].tolist()
+                updated_umap['celltypes'] = xener_df['xener'].tolist()
+
+                logger.info(
+                    f"Save refine to global: cluster={cluster_id}, type_str={type_str}, "
+                    f"updated {matches} cells"
+                )
+
+                return {
+                    "success": True,
+                    "message": "细分结果已保存至全局注释",
+                    "updated_cluster": cluster_id,
+                    "umap": updated_umap,
+                }
+
+        except FileNotFoundError:
+            raise
+        except ValueError:
+            raise
+        except Exception as e:
+            logger.error(f"Save refine to global failed: {e}")
+            return {
+                "success": False,
+                "error": f"保存细分结果失败: {str(e)}"
             }
 
 

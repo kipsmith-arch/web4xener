@@ -8,6 +8,14 @@
 - **E2E WebSocket 测试存在竞态条件** [three-column-layout.spec.ts] — setTimeout(10ms) 模拟 open + 立即 evaluate 可能导致消息丢失。测试已 skip (P2)。
 - **Center area flex 居中导致滚动异常** [LabDashboard.vue:790-795] — `align-items: center` 在内容超长时上下双向溢出。14.4 填充时会重构。
 - **WebSocket 重连定时器未清理 (zombie connection)** [websocketService.js] — `handleDisconnect` 的 `setTimeout` 在 `disconnect()` 中未清除。预存问题。
+
+## Deferred from: code review of story-17.1 (2026-06-16)
+
+- **Auth 测试接受 4 种状态码** [test_refine_api.py] — YAML-only 公共访问模式是 pre-existing 架构约束
+- **幂等性测试未验证 celltype_weight 无重复行** [test_refine_api.py] — 测试覆盖缺口非生产代码 bug
+- **iterrows() 大数据集性能问题** [refine_service.py:303-307] — 性能优化非正确性 bug
+- **graphUpstreamCelltype 清空过于粗粒度** [ResultPage.vue:279] — spec 未要求细粒度保留
+- **单元测试用 toBeUndefined() 验证按钮隐藏** — 测试风格问题非功能缺陷
 - **`loadTaskList()` 在 `onMounted` 中未 await** [LabDashboard.vue] — 异步 API 可能在组件卸载后完成，导致状态泄漏。预存问题。
 - **`isRunningStatus` 缺少 `'running'` 状态** [LabDashboard.vue] — 列表中无 `'running'`，进度条对 status='running' 的任务不显示。预存 bug。
 - **`delete` on reactive `ref({})` 的 Vue 3 响应式边缘情况** [LabDashboard.vue] — `delete toggleLoading.value[task.task_id]` 在 Vue 3 Proxy 下工作但非常规模式。预存模式。

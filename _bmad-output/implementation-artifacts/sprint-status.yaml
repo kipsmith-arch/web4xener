@@ -260,6 +260,7 @@ development_status:
 
   # Epic 17: 细分功能增强 (2026-06-16, 需求来源: 用户对话)
   # 增强细分流程，新增"细分结果写回全局注释"功能
+  # 17-1 code review complete: 16 patches applied, status → done, 2026-06-16
   epic-17: in-progress
-  17-1-细分结果保存至全局注释: ready-for-dev
+  17-1-细分结果保存至全局注释: done
   epic-17-retrospective: optional

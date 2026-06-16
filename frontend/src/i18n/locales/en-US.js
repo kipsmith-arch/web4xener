@@ -153,6 +153,11 @@ export default {
     subclusterGenerate: 'Generate Subcluster',
     weightsLoadFailed: 'Failed to load weight data',
     subclusterGenerateFailed: 'Failed to generate subcluster',
+    subclusterSave: 'Save to Global',
+    subclusterSaveSuccess: 'Refine result saved to global annotation',
+    subclusterSaveFailed: 'Failed to save refine result',
+    subclusterSaved: 'Saved',
+    subclusterSameType: 'Please select two different cell types',
   },
   // LoginModal.vue — auth modal (email + verification code flow)
   login: {

@@ -139,6 +139,7 @@
           @highlight-change="handleHighlightChange"
           @graph-expand-change="handleGraphExpandChange"
           @highlight-path-change="handleHighlightPathChange"
+          @refine-saved="handleRefineSaved"
         />
       </div>
     </template>
@@ -270,6 +271,17 @@ function handleHighlightPathChange({ gene, homolo }) {
     p && p.gene === gene && p.homolo === homolo && p.celltype === celltype
       ? null
       : { gene, homolo, celltype }
+}
+
+async function handleRefineSaved() {
+  // 细分结果已保存到全局注释 — 刷新主 UMAP 数据（保持当前 selectedCluster 不变）
+  // graph 展开态失效（旧簇的展开态细胞类型在新注释中可能不存在）
+  graphUpstreamCelltype.value = null
+  try {
+    await fetchViewData()
+  } catch (e) {
+    console.error('Failed to refresh UMAP after save:', e)
+  }
 }
 
 function handleHighlightChange(celltype) {

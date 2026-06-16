@@ -138,6 +138,23 @@ export async function checkRefineResultExists(taskId, clusterId, celltype1, cell
   }
 }
 
+// ============ 保存细分结果到全局注释 ============
+
+/**
+ * 将细分结果保存至全局注释
+ * @param {string} taskId - 任务ID
+ * @param {string} clusterId - 簇ID
+ * @param {string} typeStr - 类型字符串 (例如 "epidermal-cell__leaf-mesophyll")
+ * @returns {Promise<{success: boolean, message: string, updated_cluster: string}>}
+ */
+export async function saveRefineToGlobal(taskId, clusterId, typeStr) {
+  const response = await apiClient.post(
+    `${BASE_URL}/tasks/${taskId}/refine/save`,
+    { cluster_id: clusterId, type_str: typeStr }
+  )
+  return response.data
+}
+
 // ============ 文件下载函数 ============
 
 /**

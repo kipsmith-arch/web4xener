@@ -208,3 +208,72 @@ export async function mockSubcluster(page: Page, taskId: number, response?: Subc
     async (route) => { await route.fulfill({ json: subclusterData }); },
   );
 }
+
+/**
+ * Mock auth API endpoints so tests can run without a real backend.
+ * Call before auth.loginViaEmail() to intercept:
+ *   - POST /api/auth/send-code  → success (triggers step 2 transition)
+ *   - POST /api/auth/login      → returns a mock token
+ *   - GET  /api/auth/me         → returns mock user profile
+ */
+export async function mockAuth(page: Page, email = 'e2e-test@xener.dev') {
+  await page.route('**/api/auth/send-code', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ success: true, message: '验证码已发送' }),
+    });
+  });
+
+  await page.route('**/api/auth/login', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        success: true,
+        data: {
+          token: 'mock-token-000',
+          user: {
+            id: 1,
+            email,
+            is_admin: false,
+            created_at: '2026-01-01T00:00:00Z',
+            last_login_at: '2026-06-16T00:00:00Z',
+          },
+        },
+      }),
+    });
+  });
+
+  await page.route('**/api/auth/me', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        success: true,
+        data: {
+          id: 1,
+          email,
+          is_admin: false,
+          created_at: '2026-01-01T00:00:00Z',
+          last_login_at: '2026-06-16T00:00:00Z',
+        },
+      }),
+    });
+  });
+}
+
+/** Mock refine save to global endpoint (Story 17.1). */
+export async function mockRefineSaveToGlobal(page: Page, taskId: number, response?: Record<string, unknown>) {
+  const saveData = response || {
+    success: true,
+    message: '细分结果已保存至全局注释',
+    updated_cluster: '0',
+  };
+  await page.route(
+    url => url.pathname === `/api/tasks/${taskId}/refine/save`,
+    async (route) => {
+      await route.fulfill({ json: saveData });
+    },
+  );
+}

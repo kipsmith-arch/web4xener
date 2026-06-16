@@ -245,11 +245,11 @@ describe('Task 4: Sprint Status 真相 (AC4)', () => {
     expect(src).toMatch(/^  16-1-epic14-results-page-bugfix:\s*\S+/m)
   })
 
-  test('4.6 last_updated 顶部注释为 2026-06-09 (AC4)', () => {
+  test('4.6 last_updated 顶部注释为 2026-06-16 (AC4)', () => {
     // File-level last_updated lives in the comment block at the top of the file.
     // The active `last_updated:` on line 196 belongs to Epic 12 (nested), not the file-level marker.
     // The spec-required value is in a comment; guard against drift.
-    expect(src).toMatch(/^#\s*last_updated:\s*2026-06-09\b/m)
+    expect(src).toMatch(/^#\s*last_updated:\s*2026-06-16\b/m)
   })
 })
 

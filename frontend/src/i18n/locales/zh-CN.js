@@ -146,6 +146,11 @@ export default {
     subclusterGenerate: '生成细分',
     weightsLoadFailed: '获取权重数据失败',
     subclusterGenerateFailed: '生成细分失败',
+    subclusterSave: '保存到全局',
+    subclusterSaveSuccess: '细分结果已保存至全局注释',
+    subclusterSaveFailed: '保存细分结果失败',
+    subclusterSaved: '已保存',
+    subclusterSameType: '请选择两个不同的细胞类型',
   },
   // LoginModal.vue — 认证弹窗 (邮箱 + 验证码两步)
   login: {

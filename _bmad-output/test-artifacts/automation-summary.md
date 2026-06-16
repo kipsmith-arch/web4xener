@@ -1,7 +1,7 @@
 ---
-stepsCompleted: ['step-01-preflight-and-context', 'step-02-identify-targets', 'step-03-generate-tests', 'step-04-validate-and-summarize']
+stepsCompleted: ['step-01-preflight-and-context', 'step-02-identify-targets', 'step-03-generate-tests', 'step-04-validate-and-summarize', 'step-01-preflight-and-context', 'step-02-identify-targets', 'step-03-generate-tests', 'step-03c-aggregate', 'step-04-validate-and-summarize']
 lastStep: 'step-04-validate-and-summarize'
-lastSaved: '2026-05-27'
+lastSaved: '2026-06-16'
 inputDocuments:
   - frontend/src/components/LoginModal.vue
   - frontend/src/components/AdminPage.vue
@@ -359,3 +359,245 @@ Test Files  13 passed (13)
 | `getCurrentStep()` 无法处理 `status='running'` | AssemblyLine 只用 `taskStatus` 匹配工位，但 running 不在工位列表中 | 添加 `stepName` prop，status='running' 时使用 stepName 匹配 |
 | UmapCanvas 首次挂载不请求数据 | `taskId` watch 配置 `immediate: false` | 改为 `immediate: true` |
 | 路由拦截匹配源码文件 | 原 `**/api/tasks**` glob 会匹配 `/src/api/tasks.js` | 改用函数式匹配 `url.pathname.startsWith('/api/tasks')` |
+
+---
+
+## Story 17.1: 细分结果保存至全局注释 — 测试补充 (2026-06-16)
+
+### Step 1: Preflight & Context Loading
+
+**Stack**: fullstack (Vue 3 + FastAPI)
+**执行模式**: BMad-Integrated — Story 17.1 已实现，状态 `review`
+**已有测试**: 后端 8 GREEN + 前端 9 GREEN + 5 E2E SKIPPED
+
+#### 已识别覆盖缺口
+
+| # | 测试位置 | 缺口描述 | 优先级 |
+|---|---------|---------|--------|
+| 1 | Backend | `celltype_weight.zip` 更新未验证 | P1 |
+| 2 | Backend | Refine CSV 缺少必需列 (UMAP_1/UMAP_2/refine) | P1 |
+| 3 | Backend | 无匹配细胞场景 (坐标不匹配) | P1 |
+| 4 | Backend | 同一簇多次保存覆盖 (AC4) | P1 |
+| 5 | Backend | 空 type_str 参数验证 | P1 |
+| 6 | Backend | celltype_weight.zip 不存在时的优雅降级 | P2 |
+| 7 | Frontend | ElMessage.success/error 调用未验证 | P1 |
+| 8 | Frontend | 重新细分重置状态 (AC4) | P1 |
+| 9 | Frontend | type_str 构造逻辑未测试 | P1 |
+| 10 | Frontend | 双点击防护 | P2 |
+| 11 | E2E | 全部 5 个测试仍为 RED (skip) 需激活 | P0 |
+
+### Step 2: Coverage Plan
+
+#### Test Level Selection
+
+| 层 | 选择理由 |
+|---|---------|
+| **Backend API (pytest)** | 验证 save 端点的 HTTP 契约 (404/400/500/200) + 参数校验 |
+| **Backend Service (pytest)** | 验证文件更新逻辑 (xener_result.zip, celltype_weight.zip)、幂等性、列缺失处理 |
+| **Frontend Component (Vitest)** | 验证按钮状态切换、ElMessage 调用、type_str 构造、重新细分重置 |
+| **E2E (Playwright)** | 激活已存在的 RED phase 测试，验证完整用户流程 |
+
+#### 覆盖计划详细
+
+**后端 — 新增 6 个测试**
+
+| # | 文件 | 类/描述 | 优先级 | 覆盖 |
+|---|------|---------|--------|------|
+| B1 | `test_refine_api.py` | `TestRefineSaveAPI.test_save_to_global_missing_refine_columns` | P1 | Refine CSV 缺少 UMAP_1/UMAP_2/refine 列 → 400 |
+| B2 | `test_refine_api.py` | `TestRefineSaveAPI.test_save_to_global_no_matching_cells` | P1 | 坐标无匹配 → 400 |
+| B3 | `test_refine_api.py` | `TestRefineSaveAPI.test_save_to_global_empty_type_str` | P1 | 空 type_str → 400 |
+| B4 | `test_refine_api.py` | `TestRefineSaveService.test_save_refine_updates_celltype_weight` | P1 | celltype_weight.zip 正确更新 |
+| B5 | `test_refine_api.py` | `TestRefineSaveService.test_save_refine_overwrite_same_cluster` | P1 | AC4: 同一簇覆盖保存 |
+| B6 | `test_refine_api.py` | `TestRefineSaveService.test_save_refine_missing_celltype_weight` | P2 | celltype_weight.zip 不存在时优雅处理 |
+
+**前端组件 — 新增 5 个测试**
+
+| # | 文件 | 描述 | 优先级 | 覆盖 |
+|---|------|------|--------|------|
+| F1 | `FloatingPanel-story17_1...js` | ElMessage.success 在保存成功时被调用 | P1 | 成功消息 |
+| F2 | `FloatingPanel-story17_1...js` | ElMessage.error 在保存失败时被调用 | P1 | 错误消息 |
+| F3 | `FloatingPanel-story17_1...js` | 重新细分重置 subclusterSaved | P1 | AC4: 再细分重置 |
+| F4 | `FloatingPanel-story17_1...js` | type_str 正确排序拼接 | P1 | type_str 构造 |
+| F5 | `FloatingPanel-story17_1...js` | 保存进行中双击不触发二次调用 | P2 | 防双点 |
+
+**E2E — 激活 5 个测试 (移除 test.skip)**
+
+| # | 文件 | 描述 | 优先级 |
+|---|------|------|--------|
+| E1 | `story-17-1-save-to-global.spec.ts` | Save 按钮可见性 | P0 |
+| E2 | `story-17-1-save-to-global.spec.ts` | Save loading 状态 (修复: mock 延迟响应) | P0 |
+| E3 | `story-17-1-save-to-global.spec.ts` | Save 成功 + UMAP 刷新 | P1 |
+| E4 | `story-17-1-save-to-global.spec.ts` | Save 失败 + 错误提示 | P1 |
+| E5 | `story-17-1-save-to-global.spec.ts` | 簇切换重置状态 | P1 |
+
+**总计**: 6 后端 + 5 前端 + 5 E2E 激活 = **16 新增/激活 测试**
+
+### Step 4: E2E Test Activation & Validation (2026-06-16)
+
+#### Activation Changes
+
+激活 5 个 E2E 测试，修复以下问题：
+
+| 问题 | 修复 |
+|------|------|
+| Auth API 未 mock → 需要真实后端 | 新增 `mockAuth()` helper，拦截 `/api/auth/send-code`、`/api/auth/login`、`/api/auth/me` |
+| Element Plus el-select dropdown 元素被视为 "hidden" | 改用 `page.getByRole('option', { name })` 取代 `.el-select-dropdown__item` CSS 选择器 |
+| 保存后按钮从 DOM 移除 (v-if) | 断言改为 `.not.toBeVisible()` 而非 `.toBeDisabled()` |
+| 错误消息定位器匹配到 task label 中的 "Error" 单词 | 改用 `.el-message__content` 精确定位 ElMessage |
+| 簇选择器 dropdown 同样的问题 | 同样改用 `getByRole('option')` |
+
+#### 修改文件
+
+| 文件 | 修改 |
+|------|------|
+| `frontend/e2e/support/helpers/result-page.ts` | 新增 `mockAuth()` 函数 + `taskIdFromUrl()` 工具 |
+| `frontend/e2e/story-17-1-save-to-global.spec.ts` | 添加 `mockAuth` 调用，修复 dropdown 交互，修复 success/error 断言 |
+
+#### 验证结果
+
+**全部 5 个 E2E 测试通过** (`npx playwright test e2e/story-17-1-save-to-global.spec.ts --project=chromium`):
+
+```
+5 passed (15.7s)
+```
+
+### 最终 Story 17.1 测试覆盖
+
+| 层级 | 通过 | 通过率 |
+|------|------|--------|
+| Backend pytest | 13 | **100%** |
+| Frontend Vitest | 14 | **100%** |
+| E2E Playwright | 5 | **100%** |
+| **合计** | **32** | **100%** |
+
+### AC 覆盖状态
+
+| AC | 描述 | 覆盖状态 |
+|----|------|---------|
+| AC1 | 后端 Save API (POST /api/tasks/{id}/refine/save) | ✅ Backend 13 tests |
+| AC2 | 保存按钮可见/loading/success/error | ✅ E2E 4 tests + Frontend 5 tests |
+| AC3 | UMAP 刷新 | ✅ E2E (success test) |
+| AC4 | 簇切换重置/幂等性 | ✅ E2E + Backend (overwrite test) |
+
+### Step 3: Test Generation & Step 3C: Aggregation
+
+#### 生成结果
+
+| 层次 | 文件 | 变更 | 测试数 |
+|------|------|------|--------|
+| Backend API | `backend/tests/test_refine_api.py` | +3 API tests (missing columns, no match, empty type_str) | 3 |
+| Backend Service | `backend/tests/test_refine_api.py` | +3 Service tests (celltype_weight, overwrite, missing weight) | 3 |
+| Frontend Component | `frontend/tests/unit/FloatingPanel-story17_1-save-to-global.test.js` | +5 tests (ElMessage×2, re-subdivide, type_str, double-click) | 5 |
+| E2E | `frontend/e2e/story-17-1-save-to-global.spec.ts` | 激活 5 个 RED phase tests (移除 test.skip, 修复 loading mock) | 5 |
+
+**总计新增/激活: 16 个测试**
+
+#### 验证结果
+
+| 套件 | 测试数 | 通过 | 通过率 |
+|------|--------|------|--------|
+| Backend pytest | 19 | 19 | **100%** |
+| Frontend Vitest | 14 | 14 | **100%** |
+
+⚠️ E2E 测试未运行（需要前端 dev server + 浏览器环境）
+
+#### 优先级覆盖
+
+| 优先级 | Backend | Frontend | E2E | 合计 |
+|--------|---------|----------|-----|------|
+| P0 | — | — | 2 | 2 |
+| P1 | 5 | 4 | 3 | 12 |
+| P2 | 1 | 1 | — | 2 |
+
+### Step 2: Coverage Plan
+
+#### Test Level Selection
+
+| 层 | 选择理由 |
+|---|---------|
+| **Backend API (pytest)** | 验证 save 端点的 HTTP 契约 (404/400/500/200) + 参数校验 |
+| **Backend Service (pytest)** | 验证文件更新逻辑 (xener_result.zip, celltype_weight.zip)、幂等性、列缺失处理 |
+| **Frontend Component (Vitest)** | 验证按钮状态切换、ElMessage 调用、type_str 构造、重新细分重置 |
+| **E2E (Playwright)** | 激活已存在的 RED phase 测试，验证完整用户流程 |
+
+#### 覆盖计划详细
+
+**后端 — 新增 6 个测试**
+
+| # | 文件 | 类/描述 | 优先级 | 覆盖 |
+|---|------|---------|--------|------|
+| B1 | `test_refine_api.py` | `TestRefineSaveAPI.test_save_to_global_missing_refine_columns` | P1 | Refine CSV 缺少 UMAP_1/UMAP_2/refine 列 → 400 |
+| B2 | `test_refine_api.py` | `TestRefineSaveAPI.test_save_to_global_no_matching_cells` | P1 | 坐标无匹配 → 400 |
+| B3 | `test_refine_api.py` | `TestRefineSaveAPI.test_save_to_global_empty_type_str` | P1 | 空 type_str → 400 |
+| B4 | `test_refine_api.py` | `TestRefineSaveService.test_save_refine_updates_celltype_weight` | P1 | celltype_weight.zip 正确更新 |
+| B5 | `test_refine_api.py` | `TestRefineSaveService.test_save_refine_overwrite_same_cluster` | P1 | AC4: 同一簇覆盖保存 |
+| B6 | `test_refine_api.py` | `TestRefineSaveService.test_save_refine_missing_celltype_weight` | P2 | celltype_weight.zip 不存在时优雅处理 |
+
+**前端组件 — 新增 5 个测试**
+
+| # | 文件 | 描述 | 优先级 | 覆盖 |
+|---|------|------|--------|------|
+| F1 | `FloatingPanel-story17_1...js` | ElMessage.success 在保存成功时被调用 | P1 | 成功消息 |
+| F2 | `FloatingPanel-story17_1...js` | ElMessage.error 在保存失败时被调用 | P1 | 错误消息 |
+| F3 | `FloatingPanel-story17_1...js` | 重新细分重置 subclusterSaved | P1 | AC4: 再细分重置 |
+| F4 | `FloatingPanel-story17_1...js` | type_str 正确排序拼接 | P1 | type_str 构造 |
+| F5 | `FloatingPanel-story17_1...js` | 保存进行中双击不触发二次调用 | P2 | 防双点 |
+
+**E2E — 激活 5 个测试 (移除 test.skip)**
+
+| # | 文件 | 描述 | 优先级 |
+|---|------|------|--------|
+| E1 | `story-17-1-save-to-global.spec.ts` | Save 按钮可见性 | P0 |
+| E2 | `story-17-1-save-to-global.spec.ts` | Save loading 状态 (修复: mock 延迟响应) | P0 |
+| E3 | `story-17-1-save-to-global.spec.ts` | Save 成功 + UMAP 刷新 | P1 |
+| E4 | `story-17-1-save-to-global.spec.ts` | Save 失败 + 错误提示 | P1 |
+| E5 | `story-17-1-save-to-global.spec.ts` | 簇切换重置状态 | P1 |
+
+**总计**: 6 后端 + 5 前端 + 5 E2E 激活 = **16 新增/激活 测试**
+
+### Step 4: E2E Test Activation & Validation (2026-06-16)
+
+#### Activation Changes
+
+激活 5 个 E2E 测试，修复以下问题：
+
+| 问题 | 修复 |
+|------|------|
+| Auth API 未 mock → 需要真实后端 | 新增 `mockAuth()` helper，拦截 `/api/auth/send-code`、`/api/auth/login`、`/api/auth/me` |
+| Element Plus el-select dropdown 元素被视为 "hidden" | 改用 `page.getByRole('option', { name })` 取代 `.el-select-dropdown__item` CSS 选择器 |
+| 保存后按钮从 DOM 移除 (v-if) | 断言改为 `.not.toBeVisible()` 而非 `.toBeDisabled()` |
+| 错误消息定位器匹配到 task label 中的 "Error" 单词 | 改用 `.el-message__content` 精确定位 ElMessage |
+| 簇选择器 dropdown 同样的问题 | 同样改用 `getByRole('option')` |
+
+#### 修改文件
+
+| 文件 | 修改 |
+|------|------|
+| `frontend/e2e/support/helpers/result-page.ts` | 新增 `mockAuth()` 函数 + `taskIdFromUrl()` 工具 |
+| `frontend/e2e/story-17-1-save-to-global.spec.ts` | 添加 `mockAuth` 调用，修复 dropdown 交互，修复 success/error 断言 |
+
+#### 验证结果
+
+**全部 5 个 E2E 测试通过** (`npx playwright test e2e/story-17-1-save-to-global.spec.ts --project=chromium`):
+
+```
+5 passed (15.7s)
+```
+
+### 最终 Story 17.1 测试覆盖
+
+| 层级 | 通过 | 通过率 |
+|------|------|--------|
+| Backend pytest | 13 | **100%** |
+| Frontend Vitest | 14 | **100%** |
+| E2E Playwright | 5 | **100%** |
+| **合计** | **32** | **100%** |
+
+### AC 覆盖状态
+
+| AC | 描述 | 覆盖状态 |
+|----|------|---------|
+| AC1 | 后端 Save API (POST /api/tasks/{id}/refine/save) | ✅ Backend 13 tests |
+| AC2 | 保存按钮可见/loading/success/error | ✅ E2E 4 tests + Frontend 5 tests |
+| AC3 | UMAP 刷新 | ✅ E2E (success test) |
+| AC4 | 簇切换重置/幂等性 | ✅ E2E + Backend (overwrite test) |

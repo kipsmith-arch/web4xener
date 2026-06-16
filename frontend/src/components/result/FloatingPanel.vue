@@ -257,6 +257,17 @@
             >
               {{ t('floatingPanel.subclusterGenerate') }}
             </el-button>
+            <el-button
+              v-if="subclusterUmapData"
+              type="success"
+              size="small"
+              :loading="subclusterSaveLoading"
+              :disabled="subclusterSaved"
+              style="width: 100%; margin-top: 8px"
+              @click="saveSubclusterToGlobal"
+            >
+              {{ subclusterSaved ? t('floatingPanel.subclusterSaved') : t('floatingPanel.subclusterSave') }}
+            </el-button>
           </div>
           <div
             v-if="subclusterError"
@@ -280,7 +291,8 @@
 import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
 import * as d3 from 'd3'
-import { getCelltypeWeight, getRefineUmapData } from '@/api/results'
+import { ElMessage } from 'element-plus'
+import { getCelltypeWeight, getRefineUmapData, saveRefineToGlobal } from '@/api/results'
 import { formatSpecies } from '@/utils/format.js'
 
 const { t } = useI18n()
@@ -334,7 +346,7 @@ const props = defineProps({
   },
 })
 
-const emit = defineEmits(['celltype-click', 'highlight-change', 'graph-expand-change', 'highlight-path-change'])
+const emit = defineEmits(['celltype-click', 'highlight-change', 'graph-expand-change', 'highlight-path-change', 'refine-saved'])
 
 // Panel state
 const panelRef = ref(null)
@@ -371,6 +383,9 @@ const subclusterLoading = ref(false)
 const subclusterError = ref(null)
 const subclusterUmapData = ref(null)
 const subclusterCanvasRef = ref(null)
+const subclusterSaved = ref(false)
+const subclusterSaveLoading = ref(false)
+let saveSession = 0
 
 const panelStyle = computed(() => ({
   right: `${panelRightOffset.value}px`,
@@ -580,6 +595,7 @@ function generateSubcluster() {
   subclusterLoading.value = true
   subclusterError.value = null
   subclusterUmapData.value = null
+  subclusterSaved.value = false
 
   // 复用 results API 模块: 正确传当前 cluster_id, 命中 GET /result/refine-umap
   // (自动算-if-missing 并返回 {umap, celltypes, cluster})
@@ -601,6 +617,40 @@ function generateSubcluster() {
     })
 }
 
+function saveSubclusterToGlobal() {
+  if (!props.taskId || !props.selectedCluster || subclusterSaveLoading.value) return
+
+  // P13: 相同 celltype 选择保护
+  const celltypes = [subclusterCelltype1.value ?? '', subclusterCelltype2.value ?? '']
+    .filter(Boolean)
+  if (celltypes.length === 2 && celltypes[0] === celltypes[1]) {
+    ElMessage.warning(t('floatingPanel.subclusterSameType'))
+    return
+  }
+
+  // 构建 type_str: 对两个 celltype 排序后用双下划线连接
+  // 使用 compare 而非 localeCompare 避免区域设置相关的不一致
+  celltypes.sort((a, b) => a < b ? -1 : a > b ? 1 : 0)
+  const typeStr = celltypes.join('__')
+  const session = ++saveSession
+
+  subclusterSaveLoading.value = true
+
+  return saveRefineToGlobal(props.taskId, props.selectedCluster, typeStr)
+    .then(() => {
+      if (session !== saveSession) return  // P6: 簇已切换，忽略过期结果
+      subclusterSaved.value = true
+      subclusterSaveLoading.value = false
+      ElMessage.success(t('floatingPanel.subclusterSaveSuccess'))
+      emit('refine-saved')
+    })
+    .catch(() => {
+      if (session !== saveSession) return  // P6: 簇已切换，忽略过期结果
+      subclusterSaveLoading.value = false
+      ElMessage.error(t('floatingPanel.subclusterSaveFailed'))
+    })
+}
+
 watch([weightsOpen, subclusterOpen, () => props.selectedCluster], ([wOpen, sOpen, cluster]) => {
   // 触发时先清空, 避免旧 cluster celltype 残留闪烁
   // 权重表与细分候选共用 weightsData (当前簇 celltype_weight 行),
@@ -615,6 +665,15 @@ watch([weightsOpen, subclusterOpen, () => props.selectedCluster], ([wOpen, sOpen
 watch([() => props.taskId, () => props.taskDetail], () => {
   weightsData.value = []
   weightsError.value = null
+})
+
+// 簇变更 → 重置细分保存状态（新簇的细分尚未保存）
+watch(() => props.selectedCluster, () => {
+  saveSession++  // P6: 使正在进行的保存请求失效
+  subclusterSaved.value = false
+  subclusterSaveLoading.value = false
+  subclusterUmapData.value = null
+  subclusterError.value = null
 })
 
 onUnmounted(() => {

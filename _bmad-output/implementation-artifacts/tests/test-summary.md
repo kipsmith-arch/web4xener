@@ -45,6 +45,47 @@ cd frontend && BASE_URL=http://localhost:5175 npx playwright test e2e/result-pag
 ```
 
 ### Test Environment
-- Frontend: Vue 3 + Vite (port 5175)
+- Frontend: Vue 3 + Vite (port 5174)
 - Backend: FastAPI (port 8541, DEV_MODE=true)
 - Test Framework: Playwright + Chromium
+
+---
+
+## Story 17.1 — Subcluster Save to Global E2E Tests
+
+### Generated Tests
+
+#### E2E Tests (Playwright)
+- [x] `frontend/e2e/story-17-1-save-to-global.spec.ts` — 5 tests, all passing
+
+### Coverage by Acceptance Criteria
+
+| AC | Description | Tests | Priority |
+|----|-------------|-------|----------|
+| AC2 | Save to Global button visible after subcluster generation | 1 | P0 |
+| AC2 | Save button loading state during API call | 1 | P0 |
+| AC2+AC3 | Save success → success message + UMAP refresh | 1 | P1 |
+| AC2 | Save failure → error message + button re-enabled | 1 | P1 |
+| AC4 | Cluster switch resets save state | 1 | P1 |
+
+### Changes Made for Activation
+
+| Issue | Fix |
+|-------|-----|
+| Auth API not available without backend | Added `mockAuth()` helper — intercepts `/api/auth/send-code`, `/api/auth/login`, `/api/auth/me` |
+| Element Plus select dropdown items hidden | Replaced `.el-select-dropdown__item` CSS selector with `page.getByRole('option', { name })` |
+| Save button removed from DOM after save (v-if) | Changed assertion from `toBeDisabled()` to `not.toBeVisible()` |
+| Error text matcher caught task label "Error" | Used `.el-message__content` locator for error messages |
+
+### Run Command
+
+```bash
+cd frontend && BASE_URL=http://localhost:5174 npx playwright test e2e/story-17-1-save-to-global.spec.ts --project=chromium
+```
+
+### Results
+
+```
+5 passed (15.7s)
+```
+
