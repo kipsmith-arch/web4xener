@@ -204,22 +204,40 @@ function drawLegend(ctx, data, color, width, height) {
   const overflow = celltypes.length - maxItems
   const totalRows = displayTypes.length + (overflow > 0 ? 1 : 0)
   const legendH = totalRows * 20 + 10
+  // Calculate dynamic legend width based on longest celltype name.
+  // Use bold font for measurement since highlighted items render bold.
+  ctx.font = 'bold 11px sans-serif'
+  let legendW = 150
+  if (displayTypes.length > 0) {
+    let maxTextW = 0
+    displayTypes.forEach(ct => {
+      const tw = ctx.measureText(ct).width
+      if (tw > maxTextW) maxTextW = tw
+    })
+    const celltypeWidth = 22 + maxTextW + 10   // circle/gap + text + right padding
+    let overflowWidth = 0
+    if (overflow > 0) {
+      ctx.font = '11px sans-serif'  // overflow text is regular weight
+      overflowWidth = 10 + ctx.measureText(`+${overflow} more...`).width + 10
+    }
+    legendW = Math.max(legendW, celltypeWidth, overflowWidth)
+  }
   // Base position (bottom-right) plus user drag offset, clamped to stay on-canvas.
-  const baseX = width - 160
+  const baseX = Math.max(10, width - legendW - 10)
   const baseY = Math.max(10, height - 20 - legendH)
-  const legendX = Math.min(Math.max(0, baseX + legendOffset.x), Math.max(0, width - 150))
+  const legendX = Math.min(Math.max(0, baseX + legendOffset.x), Math.max(0, width - legendW))
   const legendY = Math.min(Math.max(0, baseY + legendOffset.y), Math.max(0, height - legendH))
 
   // Record bounds for the zoom .filter() and drag hit-test.
-  legendRect = { x: legendX, y: legendY, w: 150, h: legendH }
+  legendRect = { x: legendX, y: legendY, w: legendW, h: legendH }
   // Snap stored offset to the clamped position so it can't drift off-canvas.
   legendOffset = { x: legendX - baseX, y: legendY - baseY }
 
   ctx.fillStyle = 'rgba(255, 255, 255, 0.85)'
-  ctx.fillRect(legendX, legendY, 150, legendH)
+  ctx.fillRect(legendX, legendY, legendW, legendH)
   ctx.strokeStyle = '#CBD5E0'
   ctx.lineWidth = 1
-  ctx.strokeRect(legendX, legendY, 150, legendH)
+  ctx.strokeRect(legendX, legendY, legendW, legendH)
 
   legendItems.length = 0  // reset for click detection
   displayTypes.forEach((ct, i) => {
@@ -229,7 +247,7 @@ function drawLegend(ctx, data, color, width, height) {
     if (isHl) {
       ctx.strokeStyle = color(ct)
       ctx.lineWidth = 2
-      ctx.strokeRect(legendX + 2, y - 4, 146, 18)
+      ctx.strokeRect(legendX + 2, y - 4, legendW - 4, 18)
     }
     ctx.fillStyle = color(ct)
     ctx.beginPath()
@@ -238,9 +256,9 @@ function drawLegend(ctx, data, color, width, height) {
     ctx.fillStyle = '#0F172A'
     ctx.font = isHl ? 'bold 11px sans-serif' : '11px sans-serif'
     ctx.textAlign = 'left'
-    ctx.fillText(ct.length > 12 ? ct.substring(0, 12) + '…' : ct, legendX + 22, y + 8)
+    ctx.fillText(ct, legendX + 22, y + 8)
     // Track for click detection
-    legendItems.push({ celltype: ct, x: legendX, y, w: 150, h: 20 })
+    legendItems.push({ celltype: ct, x: legendX, y, w: legendW, h: 20 })
   })
 
   if (overflow > 0) {

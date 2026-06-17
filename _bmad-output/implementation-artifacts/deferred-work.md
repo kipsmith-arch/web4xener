@@ -507,6 +507,10 @@ Epic 10（配置集中化）后将路径解析从环境变量 `USER_DATA_PATH` �
 
 - **FloatingPanel 拖拽手柄可能被 ViewSwitcher 遮挡** — 当用户将 FloatingPanel 向下拖拽到页面中部时（与 ViewSwitcher 垂直位置重叠），ViewSwitcher (z-index:200) 会覆盖拖拽手柄区域（右边缘约 60-80px 宽），导致该区域无法拖拽面板。这是将 ViewSwitcher 提升到面板之上的可接受折衷——此前 ViewSwitcher 完全不可用。实际影响有限：拖拽手柄宽 280px，仅右边缘 ~80px 被遮挡，~200px 仍可拖拽；且面板可折叠缩小高度后拖离重叠区域。
 
+## Deferred from: code review of spec-umap-legend-width-auto-fit (2026-06-17)
+
+- **`drawLegend()` 修改 canvas 状态后未恢复** [`frontend/src/components/result/UmapCanvas.vue:208-268`] — `drawLegend()` 在 `ctx.restore()` 之后运行（第 192 行），其修改的 `ctx.font`、`ctx.fillStyle`、`ctx.strokeStyle`、`ctx.textAlign`、`ctx.lineWidth` 在函数返回后持续有效。后续若有新 canvas 绘制操作，起始状态被改变。建议用 `ctx.save()`/`ctx.restore()` 包裹图例绘制。预存问题，非本次改动引入。
+
 ## Deferred from: code review of spec-subcluster-candidate-position (2026-06-17)
 
 - **`PANEL_WIDTH` 硬编码耦合 CSS** [`frontend/src/components/result/FloatingPanel.vue:368`] — `const PANEL_WIDTH = 280` 与 CSS `width: 280px` 耦合，CSS 变更时 `selectPlacement` 的定位计算偏移。建议通过 `getBoundingClientRect()` 读取面板实际宽度替代硬编码。预存问题（面板宽度原即 280px 硬编码），非本改动引入。
