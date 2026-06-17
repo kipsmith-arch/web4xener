@@ -38,6 +38,11 @@
       ref="canvasRef"
       class="umap-canvas"
     />
+    <canvas
+      v-show="!loading && !error && points.length > 0"
+      ref="minimapCanvasRef"
+      class="umap-minimap"
+    />
   </div>
 </template>
 
@@ -98,6 +103,7 @@ const emit = defineEmits(['export', 'update:highlight'])
 
 const containerRef = ref(null)
 const canvasRef = ref(null)
+const minimapCanvasRef = ref(null)
 const points = ref([])
 const loading = ref(false)
 const error = ref(null)
@@ -452,6 +458,62 @@ function render() {
     canvas.ondblclick = () => { resetView() }
 
     renderWithTransform(ctx, data, currentTransform, xScale, yScale, colorScale)
+    renderMinimap()
+}
+
+function renderMinimap() {
+  const canvas = minimapCanvasRef.value
+  if (!canvas || points.value.length === 0) return
+
+  const cssWidth = 140
+  const cssHeight = 90
+  const dpr = window.devicePixelRatio || 1
+  canvas.width = Math.round(cssWidth * dpr)
+  canvas.height = Math.round(cssHeight * dpr)
+  canvas.style.width = cssWidth + 'px'
+  canvas.style.height = cssHeight + 'px'
+
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return
+  ctx.scale(dpr, dpr)
+
+  ctx.clearRect(0, 0, cssWidth, cssHeight)
+
+  // White translucent background so minimap stands out against the UMAP canvas
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.85)'
+  ctx.fillRect(0, 0, cssWidth, cssHeight)
+
+  const allPoints = points.value
+  const selectedCluster = props.filterCluster
+  const xExtent = d3.extent(allPoints, p => p.UMAP_1)
+  const yExtent = d3.extent(allPoints, p => p.UMAP_2)
+  const pad = 6
+  const xScale = d3.scaleLinear().domain(xExtent).range([pad, cssWidth - pad])
+  const yScale = d3.scaleLinear().domain(yExtent).range([cssHeight - pad, pad])
+  const clusterHighlighted = selectedCluster != null
+
+  // Pass 1: all points in muted gray
+  allPoints.forEach(p => {
+    ctx.beginPath()
+    ctx.arc(xScale(p.UMAP_1), yScale(p.UMAP_2), 1.5, 0, Math.PI * 2)
+    ctx.fillStyle = clusterHighlighted && String(p.cluster) === String(selectedCluster)
+      ? 'rgba(160,160,160,0.25)'
+      : 'rgba(180,180,180,0.35)'
+    ctx.fill()
+  })
+
+  // Pass 2: selected cluster points in color
+  if (clusterHighlighted) {
+    allPoints.forEach(p => {
+      if (String(p.cluster) !== String(selectedCluster)) return
+      ctx.beginPath()
+      ctx.arc(xScale(p.UMAP_1), yScale(p.UMAP_2), 2, 0, Math.PI * 2)
+      ctx.fillStyle = colorScale(p.celltype)
+      ctx.globalAlpha = 0.85
+      ctx.fill()
+    })
+    ctx.globalAlpha = 1
+  }
 }
 
 function fetchData(taskId) {
@@ -519,6 +581,12 @@ function cleanup() {
     ctx.clearRect(0, 0, canvas.width, canvas.height)
   }
   zoomBehavior = null
+  // Also clear minimap canvas
+  const mini = minimapCanvasRef.value
+  if (mini) {
+    const mctx = mini.getContext('2d')
+    if (mctx) mctx.clearRect(0, 0, mini.width, mini.height)
+  }
 }
 
 function clearCanvas() {
@@ -656,6 +724,19 @@ onUnmounted(() => {
   width: 100%;
   height: 100%;
   cursor: grab;
+}
+
+.umap-minimap {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  width: 140px;
+  height: 90px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  pointer-events: none;
+  z-index: 10;
+  box-shadow: var(--shadow-sm);
 }
 
 .umap-canvas:active {
