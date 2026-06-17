@@ -11,7 +11,16 @@
         >
           <span class="back-arrow">←</span> {{ $t('nav.back') }}
         </el-button>
-        <span class="brand-mark">
+        <span
+          class="brand-mark"
+          role="link"
+          tabindex="0"
+          aria-label="Go to homepage"
+          data-testid="logo-home"
+          @click="goHome"
+          @keydown.enter="goHome"
+          @keydown.space.prevent="goHome"
+        >
           <img
             src="@/assets/logo.svg"
             alt="Xener"
@@ -70,6 +79,10 @@ const showBack = computed(() => route.name === 'ResultPage')
 function goBack() {
   router.push('/try')
 }
+
+function goHome() {
+  router.push('/')
+}
 </script>
 
 <style scoped>
@@ -88,10 +101,22 @@ function goBack() {
   background: var(--color-surface);
   border-radius: var(--radius-md);
   flex-shrink: 0;
+  cursor: pointer;
+  transition: background-color var(--transition-fast);
+}
+
+.brand-mark:hover {
+  background: var(--color-primary-light);
+}
+
+.brand-mark:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
 }
 
 .brand-mark img {
   display: block;
+  pointer-events: none;
 }
 
 .back-btn {
