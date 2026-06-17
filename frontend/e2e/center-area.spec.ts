@@ -1,7 +1,7 @@
 /**
  * Story 14.4 Center-Area E2E Tests
  *
- * AssemblyLine, UMAP preview, mode toggle.
+ * AssemblyLine, UMAP combined view (no toggle).
  * All P0/P1/P2 tests are active — implementation complete.
  */
 
@@ -33,7 +33,7 @@ async function mockTaskListWithUmap(page, tasks, umapData) {
   );
 }
 
-test.describe('Center-Area AssemblyLine & UMAP Preview (Story 14.4)', () => {
+test.describe('Center-Area AssemblyLine & UMAP Combined View (Story 14.4)', () => {
 
   // ============================================================
   // [P0] AC1: AssemblyLine 7 workstations
@@ -90,12 +90,12 @@ test.describe('Center-Area AssemblyLine & UMAP Preview (Story 14.4)', () => {
   });
 
   // ============================================================
-  // [P0] AC1: Finished task shows Done
+  // [P0] AC1: Finished task shows Done + UMAP auto-visible
   // ============================================================
-  test('[P0] finished task shows all stations completed with Done', async ({ page, auth }) => {
-    await mockTaskList(page, [createTask({
+  test('[P0] finished task shows all stations completed with Done and UMAP auto-renders', async ({ page, auth }) => {
+    await mockTaskListWithUmap(page, [createTask({
       task_id: 3, label: 'Done Task', status: 'finished',
-    })]);
+    })], createUmapData(500, 5));
 
     await auth.loginViaEmail('e2e-14-4-done@xener.dev');
     await page.waitForURL('/');
@@ -110,6 +110,14 @@ test.describe('Center-Area AssemblyLine & UMAP Preview (Story 14.4)', () => {
 
     // Done element should be visible
     await expect(page.getByTestId('station-done')).toBeVisible();
+
+    // UMAP Canvas should be visible automatically (no toggle needed)
+    const umapCanvas = page.getByTestId('umap-canvas');
+    await expect(umapCanvas).toBeVisible();
+
+    // Canvas element should exist
+    const canvas = umapCanvas.locator('canvas');
+    await expect(canvas).toBeVisible();
   });
 
   // ============================================================
@@ -129,46 +137,28 @@ test.describe('Center-Area AssemblyLine & UMAP Preview (Story 14.4)', () => {
   });
 
   // ============================================================
-  // [P0] AC2: Lab/UMAP mode toggle button (finished task only)
+  // [P2] AC2: Running task hides UMAP, only AssemblyLine visible
   // ============================================================
-  test('[P0] finished task shows Lab/UMAP toggle button', async ({ page, auth }) => {
+  test('[P2] running task shows only AssemblyLine (no UMAP)', async ({ page, auth }) => {
     await mockTaskList(page, [createTask({
-      task_id: 4, label: 'Toggle Test', status: 'finished',
+      task_id: 5, label: 'Running No UMAP', status: 'running', step_name: 'init',
     })]);
 
-    await auth.loginViaEmail('e2e-14-4-toggle@xener.dev');
-    await page.waitForURL('/');
-    await page.getByTestId('task-item-4').click();
-
-    // Toggle button should be visible for finished tasks
-    await expect(page.getByTestId('view-toggle-btn')).toBeVisible();
-
-    // Default mode is Lab
-    await expect(page.getByTestId('assembly-line')).toBeVisible();
-  });
-
-  // ============================================================
-  // [P2] AC2: Toggle button hidden for running tasks
-  // ============================================================
-  test('[P2] toggle button is hidden for running tasks', async ({ page, auth }) => {
-    await mockTaskList(page, [createTask({
-      task_id: 5, label: 'Running No Toggle', status: 'running', step_name: 'init',
-    })]);
-
-    await auth.loginViaEmail('e2e-14-4-no-toggle@xener.dev');
+    await auth.loginViaEmail('e2e-14-4-no-umap@xener.dev');
     await page.waitForURL('/');
     await page.getByTestId('task-item-5').click();
 
-    // Toggle button should NOT be visible for running tasks
-    await expect(page.getByTestId('view-toggle-btn')).not.toBeVisible();
     // Only AssemblyLine should be visible
     await expect(page.getByTestId('assembly-line')).toBeVisible();
+
+    // UMAP should NOT be visible for running tasks
+    await expect(page.getByTestId('umap-canvas')).not.toBeVisible();
   });
 
   // ============================================================
-  // [P0] AC3: UMAP mode renders Canvas with data points
+  // [P0] AC3: Finished task renders UMAP Canvas automatically with data points
   // ============================================================
-  test('[P0] switching to UMAP mode renders Canvas with data points', async ({ page, auth }) => {
+  test('[P0] finished task renders UMAP Canvas automatically with data points', async ({ page, auth }) => {
     const mockTask = createTask({ task_id: 6, label: 'UMAP View', status: 'finished' });
     await mockTaskListWithUmap(page, [mockTask], createUmapData(500, 5));
 
@@ -176,10 +166,7 @@ test.describe('Center-Area AssemblyLine & UMAP Preview (Story 14.4)', () => {
     await page.waitForURL('/');
     await page.getByTestId('task-item-6').click();
 
-    // Click toggle to switch to UMAP mode
-    await page.getByTestId('view-toggle-btn').click();
-
-    // UMAP Canvas should be visible
+    // UMAP Canvas should be visible automatically
     const umapCanvas = page.getByTestId('umap-canvas');
     await expect(umapCanvas).toBeVisible();
 
@@ -189,26 +176,51 @@ test.describe('Center-Area AssemblyLine & UMAP Preview (Story 14.4)', () => {
   });
 
   // ============================================================
-  // [P1] AC5: Switching tasks resets viewMode to Lab
+  // [P1] AC5: Switching tasks shows AssemblyLine + UMAP for finished tasks
   // ============================================================
-  test('[P1] switching tasks resets viewMode to Lab', async ({ page, auth }) => {
+  test('[P1] switching between finished tasks shows both AssemblyLine and UMAP', async ({ page, auth }) => {
     const mockTasks = [
       createTask({ task_id: 10, label: 'Task A', status: 'finished' }),
       createTask({ task_id: 11, label: 'Task B', status: 'finished' }),
     ];
     await mockTaskListWithUmap(page, mockTasks, createUmapData(100, 3));
 
-    await auth.loginViaEmail('e2e-14-4-reset@xener.dev');
+    await auth.loginViaEmail('e2e-14-4-switch@xener.dev');
     await page.waitForURL('/');
 
-    // Select Task A, switch to UMAP
+    // Select Task A — both AssemblyLine and UMAP visible immediately
     await page.getByTestId('task-item-10').click();
-    await page.getByTestId('view-toggle-btn').click();
+    await expect(page.getByTestId('assembly-line')).toBeVisible();
     await expect(page.getByTestId('umap-canvas')).toBeVisible();
 
-    // Select Task B — should auto-reset to Lab mode
+    // Select Task B — still both visible (no toggle needed)
     await page.getByTestId('task-item-11').click();
     await expect(page.getByTestId('assembly-line')).toBeVisible();
+    await expect(page.getByTestId('umap-canvas')).toBeVisible();
+  });
+
+  // ============================================================
+  // [P1] AC5: Switching from finished to running hides UMAP
+  // ============================================================
+  test('[P1] switching from finished to running task hides UMAP', async ({ page, auth }) => {
+    const mockTasks = [
+      createTask({ task_id: 20, label: 'Finished Task', status: 'finished' }),
+      createTask({ task_id: 21, label: 'Running Task', status: 'running', step_name: 'mapping' }),
+    ];
+    await mockTaskListWithUmap(page, mockTasks, createUmapData(100, 3));
+
+    await auth.loginViaEmail('e2e-14-4-fin-to-run@xener.dev');
+    await page.waitForURL('/');
+
+    // Select finished task — both AssemblyLine and UMAP visible
+    await page.getByTestId('task-item-20').click();
+    await expect(page.getByTestId('assembly-line')).toBeVisible();
+    await expect(page.getByTestId('umap-canvas')).toBeVisible();
+
+    // Switch to running task — UMAP hides, AssemblyLine stays
+    await page.getByTestId('task-item-21').click();
+    await expect(page.getByTestId('assembly-line')).toBeVisible();
+    await expect(page.getByTestId('umap-canvas')).not.toBeVisible();
   });
 
   // ============================================================
@@ -264,20 +276,20 @@ test.describe('Center-Area AssemblyLine & UMAP Preview (Story 14.4)', () => {
     await page.waitForURL('/');
     await page.getByTestId('task-item-9').click();
 
-    // Switch to UMAP mode
-    await page.getByTestId('view-toggle-btn').click();
+    // UMAP is auto-visible for finished tasks
+    const canvas = page.getByTestId('umap-canvas').locator('canvas');
+    await expect(canvas).toBeVisible();
 
     // Perform wheel zoom on canvas
-    const canvas = page.getByTestId('umap-canvas').locator('canvas');
     await canvas.dispatchEvent('wheel', { deltaY: -100 });
     // No crash — zoom applied successfully
     await expect(canvas).toBeVisible();
   });
 
   // ============================================================
-  // [P2] AC3: UMAP loading state
+  // [P2] AC3: UMAP loading state (auto-triggered for finished tasks)
   // ============================================================
-  test('[P2] UMAP mode shows loading state while data is fetching', async ({ page, auth }) => {
+  test('[P2] UMAP shows loading state while data is fetching', async ({ page, auth }) => {
     const mockTask = createTask({ task_id: 12, label: 'Loading Test', status: 'finished' });
 
     // Deferred promise — release the response exactly when we're ready
@@ -299,7 +311,6 @@ test.describe('Center-Area AssemblyLine & UMAP Preview (Story 14.4)', () => {
     await auth.loginViaEmail('e2e-14-4-loading@xener.dev');
     await page.waitForURL('/');
     await page.getByTestId('task-item-12').click();
-    await page.getByTestId('view-toggle-btn').click();
 
     // Should show loading skeleton while UMAP request is pending
     await expect(page.getByTestId('umap-loading')).toBeVisible();
@@ -311,7 +322,7 @@ test.describe('Center-Area AssemblyLine & UMAP Preview (Story 14.4)', () => {
   // ============================================================
   // [P2] AC3: UMAP error state
   // ============================================================
-  test('[P2] UMAP mode shows error state when API fails', async ({ page, auth }) => {
+  test('[P2] UMAP shows error state when API fails', async ({ page, auth }) => {
     const mockTask = createTask({ task_id: 13, label: 'Error Test', status: 'finished' });
 
     await page.route(
@@ -328,7 +339,6 @@ test.describe('Center-Area AssemblyLine & UMAP Preview (Story 14.4)', () => {
     await auth.loginViaEmail('e2e-14-4-error@xener.dev');
     await page.waitForURL('/');
     await page.getByTestId('task-item-13').click();
-    await page.getByTestId('view-toggle-btn').click();
 
     // Should show error message
     await expect(page.getByText('获取UMAP数据失败')).toBeVisible();
@@ -337,7 +347,7 @@ test.describe('Center-Area AssemblyLine & UMAP Preview (Story 14.4)', () => {
   // ============================================================
   // [P2] AC3: UMAP empty data state
   // ============================================================
-  test('[P2] UMAP mode shows empty state when no cell data', async ({ page, auth }) => {
+  test('[P2] UMAP shows empty state when no cell data', async ({ page, auth }) => {
     const mockTask = createTask({ task_id: 14, label: 'Empty UMAP', status: 'finished' });
 
     await page.route(
@@ -354,7 +364,6 @@ test.describe('Center-Area AssemblyLine & UMAP Preview (Story 14.4)', () => {
     await auth.loginViaEmail('e2e-14-4-empty-umap@xener.dev');
     await page.waitForURL('/');
     await page.getByTestId('task-item-14').click();
-    await page.getByTestId('view-toggle-btn').click();
 
     // Should show empty state
     await expect(page.getByText('暂无UMAP数据')).toBeVisible();
@@ -363,7 +372,7 @@ test.describe('Center-Area AssemblyLine & UMAP Preview (Story 14.4)', () => {
   // ============================================================
   // [P1] AC3: UMAP legend is rendered
   // ============================================================
-  test('[P1] UMAP mode shows cell type legend', async ({ page, auth }) => {
+  test('[P1] UMAP shows cell type legend', async ({ page, auth }) => {
     const celltypes = ['T_cell', 'B_cell', 'NK_cell', 'Monocyte', 'Dendritic'];
     const mockTask = createTask({ task_id: 15, label: 'Legend Test', status: 'finished' });
     const umapData = createUmapData(200, celltypes.length);
@@ -390,7 +399,6 @@ test.describe('Center-Area AssemblyLine & UMAP Preview (Story 14.4)', () => {
     await auth.loginViaEmail('e2e-14-4-legend@xener.dev');
     await page.waitForURL('/');
     await page.getByTestId('task-item-15').click();
-    await page.getByTestId('view-toggle-btn').click();
 
     // Verify legend is rendered within the umap container
     const umapContainer = page.getByTestId('umap-canvas');
@@ -416,7 +424,6 @@ test.describe('Center-Area AssemblyLine & UMAP Preview (Story 14.4)', () => {
     await auth.loginViaEmail('e2e-14-4-tooltip@xener.dev');
     await page.waitForURL('/');
     await page.getByTestId('task-item-16').click();
-    await page.getByTestId('view-toggle-btn').click();
 
     const canvas = page.getByTestId('umap-canvas').locator('canvas');
     await expect(canvas).toBeVisible();

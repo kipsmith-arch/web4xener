@@ -2,27 +2,19 @@
  * Story 14.4 LabDashboard Unit Tests
  *
  * Tests for extracted pure functions from LabDashboard.vue:
- *   - toggleViewMode (P0, P1)
- *   - shouldShowToggle (P0, P1)
- *   - handleTaskSelect (P0, P1)
+ *   - handleTaskSelect (P0, P1) — updated for combined view (showUmap)
  *   - computeSelectedTask (P0)
+ *   - showUmap control logic (P1)
  */
 import { describe, test, expect } from 'vitest'
 
 // ==================== Pure Functions (mirrored from source) ====================
 
-function toggleViewMode(viewMode) {
-  return viewMode === 'lab' ? 'umap' : 'lab'
-}
-
-function shouldShowToggle(selectedTask) {
-  return selectedTask?.status === 'finished'
-}
-
-function handleTaskSelect(task, resetViewMode) {
+function handleTaskSelect(task) {
   const id = task ? (task.task_id != null ? task.task_id : task.label) : null
-  if (resetViewMode) resetViewMode()
-  return id
+  const showUmap = task?.status === 'finished'
+  const skipAnimation = task?.status === 'finished'
+  return { id, showUmap, skipAnimation }
 }
 
 function computeSelectedTask(taskList, selectedTaskId) {
@@ -32,95 +24,65 @@ function computeSelectedTask(taskList, selectedTaskId) {
   return taskList.find(t => t.label === selectedTaskId) || null
 }
 
-// ==================== toggleViewMode — P0 ====================
-
-describe('LabDashboard toggleViewMode - Story 14.4', () => {
-  test('[P0] toggles from lab to umap', () => {
-    expect(toggleViewMode('lab')).toBe('umap')
-  })
-
-  test('[P0] toggles from umap to lab', () => {
-    expect(toggleViewMode('umap')).toBe('lab')
-  })
-
-  test('[P1] toggles correctly when called multiple times', () => {
-    let viewMode = 'lab'
-    viewMode = toggleViewMode(viewMode)
-    expect(viewMode).toBe('umap')
-    viewMode = toggleViewMode(viewMode)
-    expect(viewMode).toBe('lab')
-    viewMode = toggleViewMode(viewMode)
-    expect(viewMode).toBe('umap')
-    viewMode = toggleViewMode(viewMode)
-    expect(viewMode).toBe('lab')
-  })
-})
-
-// ==================== shouldShowToggle — P0 / P1 ====================
-
-describe('LabDashboard shouldShowToggle - Story 14.4', () => {
-  test('[P0] returns false for null task', () => {
-    expect(shouldShowToggle(null)).toBe(false)
-  })
-
-  test('[P0] returns true for finished task', () => {
-    expect(shouldShowToggle({ status: 'finished' })).toBe(true)
-  })
-
-  test('[P0] returns false for running task', () => {
-    expect(shouldShowToggle({ status: 'running' })).toBe(false)
-  })
-
-  test('[P1] returns false for queued task', () => {
-    expect(shouldShowToggle({ status: 'queued' })).toBe(false)
-  })
-
-  test('[P1] returns false for failed task', () => {
-    expect(shouldShowToggle({ status: 'failed' })).toBe(false)
-  })
-
-  test('[P1] returns false for undefined task', () => {
-    expect(shouldShowToggle(undefined)).toBe(false)
-  })
-})
-
 // ==================== handleTaskSelect — P0 / P1 ====================
 
-describe('LabDashboard handleTaskSelect - Story 14.4', () => {
-  test('[P0] returns task_id for task with numeric task_id', () => {
-    const task = { task_id: 42, label: 'my-task' }
-    expect(handleTaskSelect(task)).toBe(42)
+describe('LabDashboard handleTaskSelect (combined view) - Story 14.4', () => {
+  test('[P0] returns task_id and showUmap=true for finished task with task_id', () => {
+    const task = { task_id: 42, label: 'my-task', status: 'finished' }
+    const result = handleTaskSelect(task)
+    expect(result.id).toBe(42)
+    expect(result.showUmap).toBe(true)
+    expect(result.skipAnimation).toBe(true)
   })
 
-  test('[P0] returns task_id for task with string task_id', () => {
-    const task = { task_id: 'abc-123', label: 'my-task' }
-    expect(handleTaskSelect(task)).toBe('abc-123')
+  test('[P0] returns task_id and showUmap=false for running task', () => {
+    const task = { task_id: 42, status: 'running' }
+    const result = handleTaskSelect(task)
+    expect(result.id).toBe(42)
+    expect(result.showUmap).toBe(false)
+    expect(result.skipAnimation).toBe(false)
   })
 
   test('[P0] returns label when task_id is null', () => {
-    const task = { task_id: null, label: 'my-task' }
-    expect(handleTaskSelect(task)).toBe('my-task')
+    const task = { task_id: null, label: 'my-task', status: 'finished' }
+    const result = handleTaskSelect(task)
+    expect(result.id).toBe('my-task')
+    expect(result.showUmap).toBe(true)
   })
 
   test('[P0] returns label when task_id is undefined', () => {
-    const task = { label: 'my-task' }
-    expect(handleTaskSelect(task)).toBe('my-task')
+    const task = { label: 'my-task', status: 'finished' }
+    const result = handleTaskSelect(task)
+    expect(result.id).toBe('my-task')
+    expect(result.showUmap).toBe(true)
   })
 
-  test('[P1] returns null for null task', () => {
-    expect(handleTaskSelect(null)).toBeNull()
+  test('[P1] returns null and showUmap=false for null task', () => {
+    const result = handleTaskSelect(null)
+    expect(result.id).toBeNull()
+    expect(result.showUmap).toBe(false)
+    expect(result.skipAnimation).toBe(false)
   })
 
-  test('[P1] returns null for undefined task', () => {
-    expect(handleTaskSelect(undefined)).toBeNull()
+  test('[P1] returns null and showUmap=false for undefined task', () => {
+    const result = handleTaskSelect(undefined)
+    expect(result.id).toBeNull()
+    expect(result.showUmap).toBe(false)
+    expect(result.skipAnimation).toBe(false)
   })
 
-  test('[P1] calls resetViewMode callback when provided', () => {
-    let resetCalled = false
-    const task = { task_id: 1, label: 'task-1' }
-    const id = handleTaskSelect(task, () => { resetCalled = true })
-    expect(id).toBe(1)
-    expect(resetCalled).toBe(true)
+  test('[P1] showUmap depends only on status === finished', () => {
+    const inputs = [
+      { task: { task_id: 1, status: 'finished' }, expected: true },
+      { task: { task_id: 1, status: 'running' }, expected: false },
+      { task: { task_id: 1, status: 'queued' }, expected: false },
+      { task: { task_id: 1, status: 'failed' }, expected: false },
+      { task: { task_id: 1, status: 'timeout' }, expected: false },
+    ]
+    for (const { task, expected } of inputs) {
+      expect(handleTaskSelect(task).showUmap).toBe(expected)
+      expect(handleTaskSelect(task).skipAnimation).toBe(expected)
+    }
   })
 })
 
@@ -176,111 +138,118 @@ describe('LabDashboard computeSelectedTask - Story 14.4', () => {
   })
 })
 
-// ==================== viewMode Reset on Task Switch — P1 ====================
+// ==================== showUmap Control Logic — P1 ====================
 
-describe('LabDashboard viewMode reset on task switch - Story 14.4', () => {
-  function createResetWatcher() {
-    let viewMode = 'lab'
-    let selectedTaskId = null
-
-    function watchTaskId(callback) {
-      // Simulates: watch(selectedTaskId, () => { viewMode.value = 'lab' })
-      const handler = (newId, oldId) => {
-        if (newId !== oldId) callback()
+describe('LabDashboard showUmap control logic (combined view) - Story 14.4', () => {
+  // Simulates the watcher logic for showUmap control:
+  //   newTask  = newly selected/updated task
+  //   oldTask  = previously selected task
+  //   skipAnimation = flag set by handleTaskSelect for already-finished tasks
+  function computeShowUmap(newTask, oldTask, skipAnimation) {
+    if (skipAnimation) return { showUmap: newTask?.status === 'finished', animate: false }
+    if (!newTask) return { showUmap: false, animate: false }
+    if (newTask.status === 'finished') {
+      if (oldTask?.status && oldTask.status !== 'finished') {
+        return { showUmap: true, animate: true }   // just completed
       }
-      let oldId = selectedTaskId
-      return {
-        setTaskId(id) {
-          oldId = selectedTaskId
-          selectedTaskId = id
-          handler(selectedTaskId, oldId)
-        },
-        getViewMode() { return viewMode },
-        resetViewMode() { viewMode = 'lab' },
-        setViewMode(m) { viewMode = m },
+      if (!oldTask) {
+        return { showUmap: true, animate: false }  // already-finished on select
       }
+      return { showUmap: true, animate: false }    // already visible
     }
-
-    return createResetWatcher()
+    return { showUmap: false, animate: false }
   }
 
-  test('[P1] resets viewMode to lab when selectedTaskId changes', () => {
-    let viewMode = 'umap'
-    let selectedTaskId = 1
-    const newTaskId = 2
-
-    // Simulating: watch(selectedTaskId, () => { viewMode = 'lab' })
-    if (newTaskId !== selectedTaskId) {
-      viewMode = 'lab'
-      selectedTaskId = newTaskId
-    }
-
-    expect(viewMode).toBe('lab')
-    expect(selectedTaskId).toBe(2)
+  test('[P1] running task stays hidden', () => {
+    const task = { status: 'running' }
+    expect(computeShowUmap(task, null, false)).toEqual({ showUmap: false, animate: false })
   })
 
-  test('[P1] preserves viewMode when same task is re-selected', () => {
-    let viewMode = 'umap'
-    let selectedTaskId = 1
-    const sameTaskId = 1
-
-    // No change if same ID
-    if (sameTaskId !== selectedTaskId) {
-      viewMode = 'lab'
-    }
-
-    expect(viewMode).toBe('umap')
+  test('[P1] selecting finished task shows immediately (no animation)', () => {
+    const task = { status: 'finished' }
+    // No oldTask (selected from null) + skipAnimation = false (no handleTaskSelect path)
+    // This simulates mount-with-query path
+    const result = computeShowUmap(task, null, false)
+    expect(result.showUmap).toBe(true)
+    expect(result.animate).toBe(false)
   })
 
-  test('[P1] resets viewMode when switching from null to a task', () => {
-    let viewMode = 'umap'
-    let selectedTaskId = null
-    const newTaskId = 5
+  test('[P1] just completed via WebSocket animates', () => {
+    const oldTask = { status: 'running' }
+    const newTask = { status: 'finished' }
+    const result = computeShowUmap(newTask, oldTask, false)
+    expect(result.showUmap).toBe(true)
+    expect(result.animate).toBe(true)
+  })
 
-    if (newTaskId !== selectedTaskId) {
-      viewMode = 'lab'
-      selectedTaskId = newTaskId
-    }
+  test('[P1] already visible finished task stays visible (no re-animation)', () => {
+    const oldTask = { status: 'finished' }
+    const newTask = { status: 'finished' }
+    const result = computeShowUmap(newTask, oldTask, false)
+    expect(result.showUmap).toBe(true)
+    expect(result.animate).toBe(false)
+  })
 
-    expect(viewMode).toBe('lab')
+  test('[P1] no task hides UMAP', () => {
+    expect(computeShowUmap(null, { status: 'finished' }, false)).toEqual({ showUmap: false, animate: false })
+  })
+
+  test('[P1] handleTaskSelect skipAnimation prevents watcher animation', () => {
+    const task = { status: 'finished' }
+    // Simulates handleTaskSelect setting skipAnimation=true (already-finished task selected)
+    const result = computeShowUmap(task, { status: 'running' }, true)
+    expect(result.showUmap).toBe(true)
+    expect(result.animate).toBe(false)  // skipped by animation flag
+  })
+
+  test('[P1] handleTaskSelect for running task sets no animation', () => {
+    const task = { status: 'running', task_id: 1 }
+    const result = computeShowUmap(task, null, false)
+    expect(result.showUmap).toBe(false)
+    expect(result.animate).toBe(false)
   })
 })
 
 // ==================== Combined Rendering Logic — P1 ====================
 
-describe('LabDashboard combined center-area rendering - Story 14.4', () => {
-  function shouldRenderAssemblyLine(selectedTask, viewMode) {
-    return selectedTask != null && viewMode === 'lab'
+describe('LabDashboard combined center-area rendering (combined view) - Story 14.4', () => {
+  function shouldRenderAssemblyLine(selectedTask) {
+    return selectedTask != null
   }
 
-  function shouldRenderUmap(selectedTask, viewMode) {
-    return selectedTask?.status === 'finished' && viewMode === 'umap'
-  }
-
-  function shouldShowToggle(selectedTask) {
+  function shouldRenderUmap(selectedTask) {
     return selectedTask?.status === 'finished'
   }
 
-  test('[P1] AssemblyLine renders when task selected and viewMode is lab', () => {
-    expect(shouldRenderAssemblyLine({ status: 'running' }, 'lab')).toBe(true)
-    expect(shouldRenderAssemblyLine({ status: 'finished' }, 'lab')).toBe(true)
+  function shouldBeCompact(selectedTask) {
+    return selectedTask?.status === 'finished'
+  }
+
+  test('[P1] AssemblyLine renders when any task is selected', () => {
+    expect(shouldRenderAssemblyLine({ status: 'running' })).toBe(true)
+    expect(shouldRenderAssemblyLine({ status: 'finished' })).toBe(true)
+    expect(shouldRenderAssemblyLine(null)).toBe(false)
   })
 
-  test('[P1] UMAP renders only when finished task and viewMode is umap', () => {
-    expect(shouldRenderUmap({ status: 'finished' }, 'umap')).toBe(true)
-    expect(shouldRenderUmap({ status: 'running' }, 'umap')).toBe(false)
-    expect(shouldRenderUmap(null, 'umap')).toBe(false)
+  test('[P1] UMAP renders only when finished task', () => {
+    expect(shouldRenderUmap({ status: 'finished' })).toBe(true)
+    expect(shouldRenderUmap({ status: 'running' })).toBe(false)
+    expect(shouldRenderUmap(null)).toBe(false)
+  })
+
+  test('[P1] AssemblyLine compact mode when task is finished', () => {
+    expect(shouldBeCompact({ status: 'finished' })).toBe(true)
+    expect(shouldBeCompact({ status: 'running' })).toBe(false)
+    expect(shouldBeCompact(null)).toBe(false)
   })
 
   test('[P1] center-area shows AssemblyLine (not empty) when task is selected', () => {
-    // If there's a selectedTask, center-area must NOT show empty state
     const hasSelected = (task) => task != null
     expect(hasSelected({ status: 'running' })).toBe(true)
     expect(hasSelected(null)).toBe(false)
   })
 
   test('[P1] AssemblyLine receives stepName when task is running with step_name', () => {
-    // Verifies the prop chain: selectedTask.step_name → AssemblyLine :step-name
     const selectedTask = { status: 'running', step_name: 'mapping' }
     const stepNameProp = selectedTask.step_name ?? null
     expect(stepNameProp).toBe('mapping')
@@ -290,5 +259,13 @@ describe('LabDashboard combined center-area rendering - Story 14.4', () => {
     const selectedTask = { status: 'running' }
     const stepNameProp = selectedTask.step_name ?? null
     expect(stepNameProp).toBeNull()
+  })
+
+  test('[P1] AssemblyLine receives compact=true for finished task', () => {
+    expect(shouldBeCompact({ status: 'finished' })).toBe(true)
+  })
+
+  test('[P1] AssemblyLine receives compact=false for running task', () => {
+    expect(shouldBeCompact({ status: 'running' })).toBe(false)
   })
 })

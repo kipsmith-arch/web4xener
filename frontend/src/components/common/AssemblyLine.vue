@@ -1,6 +1,7 @@
 <template>
   <div
     class="assembly-line"
+    :class="{ 'assembly-line--compact': compact }"
     data-testid="assembly-line"
   >
     <div
@@ -73,6 +74,10 @@ const props = defineProps({
   stepName: {
     type: String,
     default: null,
+  },
+  compact: {
+    type: Boolean,
+    default: false,
   },
 })
 
@@ -223,5 +228,48 @@ function getStationIcon(index) {
 @keyframes bounce-arrow {
   0%, 100% { transform: translateX(-50%) translateY(0); }
   50% { transform: translateX(-50%) translateY(4px); }
+}
+
+/* ---------- compact mode (finished tasks) ---------- */
+.assembly-line--compact {
+  min-height: auto;
+}
+
+.assembly-line--compact .assembly-track {
+  padding: 8px 16px;
+  gap: 4px;
+  min-height: auto;
+}
+
+.assembly-line--compact .station {
+  min-width: 56px;
+  padding: 8px 8px;
+  border-radius: 8px;
+}
+
+.assembly-line--compact .station-icon {
+  font-size: 16px;
+  margin-bottom: 2px;
+}
+
+.assembly-line--compact .station-name {
+  font-size: 11px;
+}
+
+.assembly-line--compact .station-check {
+  width: 16px;
+  height: 16px;
+  font-size: 10px;
+  top: -6px;
+  right: -6px;
+}
+
+.assembly-line--compact .station-arrow {
+  display: none;
+}
+
+.assembly-line--compact .station--done {
+  min-width: 48px;
+  padding: 8px 6px;
 }
 </style>

@@ -18,30 +18,23 @@
         <el-empty :description="t('assembly.emptyHint')" />
       </div>
       <template v-else>
-        <el-button
-          v-if="selectedTask?.status === 'finished'"
-          class="view-toggle-btn"
-          data-testid="view-toggle-btn"
-          size="small"
-          round
-          @click="toggleViewMode"
-        >
-          {{ viewMode === 'lab' ? '📊 UMAP' : '🏭 Lab' }}
-        </el-button>
+        <transition name="umap-fade">
+          <div
+            v-if="showUmap"
+            class="umap-background"
+          >
+            <UmapCanvas :task-id="selectedTask?.task_id || selectedTask?.label" />
+          </div>
+        </transition>
         <div
-          v-if="viewMode === 'lab'"
           class="assembly-line-wrapper"
+          :class="{ 'assembly-line-wrapper--compact': selectedTask?.status === 'finished' }"
         >
           <AssemblyLine
             :task-status="selectedTask?.status ?? null"
             :step-name="selectedTask?.step_name ?? null"
+            :compact="selectedTask?.status === 'finished'"
           />
-        </div>
-        <div
-          v-else
-          class="umap-wrapper"
-        >
-          <UmapCanvas :task-id="selectedTask?.task_id || selectedTask?.label" />
         </div>
       </template>
     </div>
@@ -75,12 +68,9 @@ const { t } = useI18n()
 const loadingTasks = ref(false)
 const toggleLoading = ref({})
 const selectedTaskId = ref(null)
-const viewMode = ref('lab')
+const showUmap = ref(false)
+const skipUmapAnimation = ref(false)
 let currentWsSubId = null
-
-function toggleViewMode() {
-  viewMode.value = viewMode.value === 'lab' ? 'umap' : 'lab'
-}
 
 const { currentUser, isLoggedIn, checkAuth } = useAuth()
 const route = useRoute()
@@ -100,16 +90,41 @@ const selectedTask = computed(() => {
   ) || null
 })
 
-// Reset viewMode when selected task is no longer finished
-watch(() => selectedTask.value?.status, (newStatus) => {
-  if (newStatus && newStatus !== 'finished') {
-    viewMode.value = 'lab'
+// Control UMAP visibility — animate on first completion, show immediately for already-finished tasks
+watch(selectedTask, (newTask, oldTask) => {
+  if (skipUmapAnimation.value) {
+    skipUmapAnimation.value = false
+    return
+  }
+  if (!newTask) {
+    showUmap.value = false
+    return
+  }
+  if (newTask.status === 'finished') {
+    if (oldTask?.status && oldTask.status !== 'finished') {
+      // Task just completed via WebSocket — animate fade-in
+      nextTick(() => {
+        setTimeout(() => { showUmap.value = true }, 50)
+      })
+    } else if (!oldTask) {
+      // Task was already finished when selected (mount with query, etc.) — show immediately
+      showUmap.value = true
+    }
+    // else: was already finished and visible — no-op
+  } else {
+    showUmap.value = false
   }
 })
 
 function handleTaskSelect(task) {
   selectedTaskId.value = task ? (task.task_id != null ? task.task_id : task.label) : null
-  viewMode.value = 'lab'
+  if (task?.status === 'finished') {
+    showUmap.value = true
+    skipUmapAnimation.value = true
+  } else {
+    showUmap.value = false
+    skipUmapAnimation.value = false
+  }
 }
 
 function handleSubmitClick() {
@@ -237,18 +252,11 @@ onUnmounted(() => {
 
 .center-area {
   flex: 1;
-  overflow-y: auto;
+  overflow: hidden;
   background: var(--color-bg);
   position: relative;
   display: flex;
   flex-direction: column;
-}
-
-.view-toggle-btn {
-  position: absolute;
-  top: 16px;
-  right: 16px;
-  z-index: 10;
 }
 
 .assembly-line-wrapper {
@@ -257,12 +265,35 @@ onUnmounted(() => {
   align-items: center;
   justify-content: center;
   padding: 24px;
+  position: relative;
+  z-index: 2;
+  transition: all var(--transition-normal);
 }
 
-.umap-wrapper {
-  flex: 1;
+.assembly-line-wrapper--compact {
+  flex: none;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  padding: 8px 24px;
+  pointer-events: none;
+}
+
+.umap-background {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
   display: flex;
-  padding: 16px;
+}
+
+.umap-fade-enter-active {
+  transition: opacity 0.5s ease;
+}
+
+.umap-fade-enter-from {
+  opacity: 0;
 }
 
 .center-empty {
