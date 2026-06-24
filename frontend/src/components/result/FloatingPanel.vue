@@ -144,7 +144,13 @@
               sortable
             >
               <template #default="{ row: rowData }">
-                {{ rowData?.init_weight?.toFixed(4) || '-' }}
+                <div
+                  class="weight-bar-cell"
+                  :style="{ '--bar-pct': `${((rowData?.init_weight || 0) / maxWeight) * 100}%` }"
+                >
+                  <span class="weight-bar-fill" />
+                  <span class="weight-bar-text">{{ rowData?.init_weight?.toFixed(4) || '-' }}</span>
+                </div>
               </template>
             </el-table-column>
           </el-table>
@@ -232,7 +238,16 @@
                 :key="ct"
                 :label="ct"
                 :value="ct"
-              />
+              >
+                <div
+                  class="weight-bar-option"
+                  :style="{ '--bar-pct': `${((weightMap[ct] || 0) / maxWeight) * 100}%` }"
+                >
+                  <span class="weight-bar-fill" />
+                  <span class="weight-bar-label">{{ ct }}</span>
+                  <span class="weight-bar-value">{{ (weightMap[ct] || 0).toFixed(4) }}</span>
+                </div>
+              </el-option>
             </el-select>
             <el-select
               v-model="subclusterCelltype2"
@@ -248,7 +263,16 @@
                 :key="ct"
                 :label="ct"
                 :value="ct"
-              />
+              >
+                <div
+                  class="weight-bar-option"
+                  :style="{ '--bar-pct': `${((weightMap[ct] || 0) / maxWeight) * 100}%` }"
+                >
+                  <span class="weight-bar-fill" />
+                  <span class="weight-bar-label">{{ ct }}</span>
+                  <span class="weight-bar-value">{{ (weightMap[ct] || 0).toFixed(4) }}</span>
+                </div>
+              </el-option>
             </el-select>
             <el-button
               type="primary"
@@ -421,14 +445,23 @@ const legendItems = computed(() => {
   }))
 })
 
+const weightMap = computed(() => {
+  const map = {}
+  weightsData.value.forEach(w => { map[w.celltype] = w.init_weight || 0 })
+  return map
+})
+
+const maxWeight = computed(() => {
+  if (weightsData.value.length === 0) return 1
+  return Math.max(...weightsData.value.map(w => w.init_weight || 0), 0.0001)
+})
+
 const celltype1Options = computed(() => {
-  // 排除 subclusterCelltype2 的已选项
   const selected = subclusterCelltype2.value
   return weightsData.value.map(w => w.celltype).filter(ct => ct !== selected)
 })
 
 const celltype2Options = computed(() => {
-  // 排除 subclusterCelltype1 的已选项
   const selected = subclusterCelltype1.value
   return weightsData.value.map(w => w.celltype).filter(ct => ct !== selected)
 })
@@ -920,5 +953,71 @@ onUnmounted(() => {
 
 :deep(.el-table__body tr.best-homolo-row-active:hover > td.el-table__cell) {
   background-color: var(--color-primary-lighter) !important;
+}
+
+/* ---------- Weight background bars ---------- */
+
+/* Shared bar fill — positioned absolutely behind text content */
+.weight-bar-fill {
+  position: absolute;
+  inset: 0;
+  width: var(--bar-pct);
+  background: var(--color-primary-light);
+  border-radius: 0 2px 2px 0;
+  pointer-events: none;
+}
+
+/* --- Select dropdown option bar --- */
+.weight-bar-option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 22px;
+  padding: 0 4px;
+  overflow: hidden;
+  border-radius: 2px;
+}
+
+.weight-bar-label {
+  position: relative;
+  z-index: 1;
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+  min-width: 0;
+}
+
+.weight-bar-value {
+  position: relative;
+  z-index: 1;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+  margin-left: 8px;
+}
+
+/* --- Table cell bar --- */
+.weight-bar-cell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 20px;
+  padding: 0 4px;
+  overflow: hidden;
+  border-radius: 2px;
+}
+
+.weight-bar-text {
+  position: relative;
+  z-index: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text);
 }
 </style>
