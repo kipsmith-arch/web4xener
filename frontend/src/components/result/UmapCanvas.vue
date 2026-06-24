@@ -97,6 +97,14 @@ const props = defineProps({
     type: String,
     default: null,
   },
+  colorMap: {
+    type: Object,
+    default: null,
+  },
+  showLegend: {
+    type: Boolean,
+    default: true,
+  },
 })
 
 const emit = defineEmits(['export', 'update:highlight'])
@@ -127,6 +135,11 @@ let suppressClick = false  // swallow the click that trails a real drag/pan
 
 const colorScale = d3.scaleOrdinal(d3.schemeCategory10)
 const highlightCelltype = ref(null)  // null = normal, set = highlighted celltype
+
+function getColor(key) {
+  if (props.colorMap && props.colorMap[key]) return props.colorMap[key]
+  return colorScale(key)
+}
 
 // Single entry point for highlight changes: updates internal state, repaints,
 // and notifies the parent (controlled mode). Guards against redundant emits.
@@ -164,7 +177,7 @@ function preprocessData(data) {
   }))
 }
 
-function renderWithTransform(ctx, data, transform, xScale, yScale, color) {
+function renderWithTransform(ctx, data, transform, xScale, yScale) {
   if (!ctx || !xScale || !yScale) return
   if (!data || data.length === 0) {
     ctx.clearRect(0, 0, logicalW, logicalH)
@@ -175,7 +188,6 @@ function renderWithTransform(ctx, data, transform, xScale, yScale, color) {
   ctx.translate(transform.x, transform.y)
   ctx.scale(transform.k, transform.k)
 
-  // Draw points — apply highlight alpha if a celltype is selected
   data.forEach(d => {
     const isHighlighted = !highlightCelltype.value || d.celltype === highlightCelltype.value
     ctx.globalAlpha = isHighlighted ? 0.8 : 0.15
@@ -183,16 +195,18 @@ function renderWithTransform(ctx, data, transform, xScale, yScale, color) {
     const cy = yScale(d.UMAP_2)
     ctx.beginPath()
     ctx.arc(cx, cy, POINT_RADIUS, 0, Math.PI * 2)
-    ctx.fillStyle = color(d.celltype || d.cluster)
+    ctx.fillStyle = getColor(d.celltype || d.cluster)
     ctx.fill()
   })
 
   ctx.globalAlpha = 1
   ctx.restore()
-  drawLegend(ctx, data, color, logicalW, logicalH)
+  if (props.showLegend) {
+    drawLegend(ctx, data, logicalW, logicalH)
+  }
 }
 
-function drawLegend(ctx, data, color, width, height) {
+function drawLegend(ctx, data, width, height) {
   const celltypes = [...new Set(data.map(d => d.celltype).filter(Boolean))]
   if (celltypes.length === 0) {
     legendRect = null
@@ -204,8 +218,6 @@ function drawLegend(ctx, data, color, width, height) {
   const overflow = celltypes.length - maxItems
   const totalRows = displayTypes.length + (overflow > 0 ? 1 : 0)
   const legendH = totalRows * 20 + 10
-  // Calculate dynamic legend width based on longest celltype name.
-  // Use bold font for measurement since highlighted items render bold.
   ctx.font = 'bold 11px sans-serif'
   let legendW = 150
   if (displayTypes.length > 0) {
@@ -214,23 +226,20 @@ function drawLegend(ctx, data, color, width, height) {
       const tw = ctx.measureText(ct).width
       if (tw > maxTextW) maxTextW = tw
     })
-    const celltypeWidth = 22 + maxTextW + 10   // circle/gap + text + right padding
+    const celltypeWidth = 22 + maxTextW + 10
     let overflowWidth = 0
     if (overflow > 0) {
-      ctx.font = '11px sans-serif'  // overflow text is regular weight
+      ctx.font = '11px sans-serif'
       overflowWidth = 10 + ctx.measureText(`+${overflow} more...`).width + 10
     }
     legendW = Math.max(legendW, celltypeWidth, overflowWidth)
   }
-  // Base position (bottom-right) plus user drag offset, clamped to stay on-canvas.
   const baseX = Math.max(10, width - legendW - 10)
   const baseY = Math.max(10, height - 20 - legendH)
   const legendX = Math.min(Math.max(0, baseX + legendOffset.x), Math.max(0, width - legendW))
   const legendY = Math.min(Math.max(0, baseY + legendOffset.y), Math.max(0, height - legendH))
 
-  // Record bounds for the zoom .filter() and drag hit-test.
   legendRect = { x: legendX, y: legendY, w: legendW, h: legendH }
-  // Snap stored offset to the clamped position so it can't drift off-canvas.
   legendOffset = { x: legendX - baseX, y: legendY - baseY }
 
   ctx.fillStyle = 'rgba(255, 255, 255, 0.85)'
@@ -239,17 +248,16 @@ function drawLegend(ctx, data, color, width, height) {
   ctx.lineWidth = 1
   ctx.strokeRect(legendX, legendY, legendW, legendH)
 
-  legendItems.length = 0  // reset for click detection
+  legendItems.length = 0
   displayTypes.forEach((ct, i) => {
     const y = legendY + 8 + i * 20
     const isHl = highlightCelltype.value === ct
-    // Highlight border if this celltype is selected
     if (isHl) {
-      ctx.strokeStyle = color(ct)
+      ctx.strokeStyle = getColor(ct)
       ctx.lineWidth = 2
       ctx.strokeRect(legendX + 2, y - 4, legendW - 4, 18)
     }
-    ctx.fillStyle = color(ct)
+    ctx.fillStyle = getColor(ct)
     ctx.beginPath()
     ctx.arc(legendX + 10, y + 4, 5, 0, Math.PI * 2)
     ctx.fill()
@@ -257,7 +265,6 @@ function drawLegend(ctx, data, color, width, height) {
     ctx.font = isHl ? 'bold 11px sans-serif' : '11px sans-serif'
     ctx.textAlign = 'left'
     ctx.fillText(ct, legendX + 22, y + 8)
-    // Track for click detection
     legendItems.push({ celltype: ct, x: legendX, y, w: legendW, h: 20 })
   })
 
@@ -286,7 +293,7 @@ function insideRect(x, y, rect) {
 // Repaint with the current transform/data (used after legend drag & highlight changes).
 function redraw() {
   if (!_renderCtx || _renderData.length === 0) return
-  renderWithTransform(_renderCtx, _renderData, currentTransform, _renderXScale, _renderYScale, colorScale)
+  renderWithTransform(_renderCtx, _renderData, currentTransform, _renderXScale, _renderYScale)
 }
 
 // ── Legend drag (hoisted to setup scope so listeners are stable & cleanable) ──
@@ -392,7 +399,7 @@ function render() {
         .on('zoom', (event) => {
           zoomMoved = true
           currentTransform = event.transform
-          renderWithTransform(_renderCtx, _renderData, currentTransform, _renderXScale, _renderYScale, colorScale)
+          renderWithTransform(_renderCtx, _renderData, currentTransform, _renderXScale, _renderYScale)
         })
         .on('end', (event) => {
           // Only a real drag-pan is followed by a click that must be swallowed.
@@ -475,7 +482,7 @@ function render() {
     // Double-click anywhere resets zoom/pan to the initial fit.
     canvas.ondblclick = () => { resetView() }
 
-    renderWithTransform(ctx, data, currentTransform, xScale, yScale, colorScale)
+    renderWithTransform(ctx, data, currentTransform, xScale, yScale)
     renderMinimap()
 }
 
@@ -526,7 +533,7 @@ function renderMinimap() {
       if (String(p.cluster) !== String(selectedCluster)) return
       ctx.beginPath()
       ctx.arc(xScale(p.UMAP_1), yScale(p.UMAP_2), 2, 0, Math.PI * 2)
-      ctx.fillStyle = colorScale(p.celltype)
+      ctx.fillStyle = getColor(p.celltype)
       ctx.globalAlpha = 0.85
       ctx.fill()
     })

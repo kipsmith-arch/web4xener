@@ -81,6 +81,8 @@
             :umap-data="umapData"
             :filter-cluster="selectedCluster"
             :highlight="activeHighlight"
+            :color-map="celltypeColorMap"
+            :show-legend="false"
             class="view-pane"
             @update:highlight="activeHighlight = $event"
           />
@@ -131,11 +133,13 @@
           :task-id="taskId"
           :task-detail="taskDetail"
           :celltypes="celltypes"
+          :active-celltypes="activeCelltypes"
           :selected-cluster="selectedCluster"
           :highlight="activeHighlight"
           :graph-upstream="graphUpstreamCelltype"
           :best-homolo-list="bestHomoloList"
           :highlight-path="highlightPath"
+          :color-map="celltypeColorMap"
           @highlight-change="handleHighlightChange"
           @graph-expand-change="handleGraphExpandChange"
           @highlight-path-change="handleHighlightPathChange"
@@ -150,6 +154,7 @@
 import { ref, computed, watch, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
+import * as d3 from 'd3'
 import { apiClient } from '@/api/tasks'
 import UmapCanvas from '@/components/result/UmapCanvas.vue'
 import EvidenceTable from '@/components/result/EvidenceTable.vue'
@@ -185,6 +190,25 @@ const currentView = ref('umap')
 
 // Celltypes from UMAP data (for floating panel legend)
 const celltypes = ref([])
+
+// Celltypes present in the currently selected cluster
+const activeCelltypes = computed(() => {
+  if (!selectedCluster.value || umapData.value.length === 0) return new Set(celltypes.value)
+  const s = new Set()
+  umapData.value.forEach(p => {
+    if (String(p.cluster) === String(selectedCluster.value) && p.celltype) s.add(p.celltype)
+  })
+  return s
+})
+
+// Shared color map: celltype → color. Single source of truth for both
+// UmapCanvas and FloatingPanel so they always use the same palette.
+const celltypeColorMap = computed(() => {
+  const scale = d3.scaleOrdinal(d3.schemeCategory10)
+  const map = {}
+  celltypes.value.forEach(ct => { map[ct] = scale(ct) })
+  return map
+})
 
 // Single source of truth for legend highlight, shared by UmapCanvas (canvas legend)
 // and FloatingPanel (panel legend). Either can drive it; both reflect it.

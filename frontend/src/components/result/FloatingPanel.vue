@@ -47,7 +47,7 @@
             v-for="item in legendItems"
             :key="item.celltype"
             class="legend-item"
-            :class="{ active: highlightedCelltype === item.celltype }"
+            :class="{ active: highlightedCelltype === item.celltype, inactive: !item.active }"
             @click="handleLegendClick(item.celltype)"
           >
             <span
@@ -313,6 +313,10 @@ const props = defineProps({
     type: Array,
     default: () => [],
   },
+  activeCelltypes: {
+    type: Set,
+    default: null,
+  },
   selectedCelltype: {
     type: String,
     default: null,
@@ -344,6 +348,10 @@ const props = defineProps({
   // Externally-driven State3 path target {gene, homolo, celltype} (single source of
   // truth in ResultPage). Used to reflect the active best-homolo row.
   highlightPath: {
+    type: Object,
+    default: null,
+  },
+  colorMap: {
     type: Object,
     default: null,
   },
@@ -405,10 +413,11 @@ const panelStyle = computed(() => ({
 
 const legendItems = computed(() => {
   if (!props.celltypes || props.celltypes.length === 0) return []
-  const colorScale = d3.scaleOrdinal(d3.schemeCategory10)
+  const scale = d3.scaleOrdinal(d3.schemeCategory10)
   return props.celltypes.map((ct, i) => ({
     celltype: ct,
-    color: colorScale(ct),
+    color: props.colorMap?.[ct] || scale(ct),
+    active: !props.activeCelltypes || props.activeCelltypes.has(ct),
   }))
 })
 
@@ -460,6 +469,8 @@ function toggleSection(name) {
 }
 
 function handleLegendClick(celltype) {
+  const item = legendItems.value.find(it => it.celltype === celltype)
+  if (item && !item.active) return
   if (highlightedCelltype.value === celltype) {
     highlightedCelltype.value = null
   } else {
@@ -812,6 +823,12 @@ onUnmounted(() => {
 
 .legend-item.active {
   background: var(--color-border);
+}
+
+.legend-item.inactive {
+  opacity: 0.35;
+  cursor: default;
+  pointer-events: none;
 }
 
 .legend-color {
