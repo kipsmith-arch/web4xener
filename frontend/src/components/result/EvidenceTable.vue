@@ -27,6 +27,15 @@
     >
       <el-empty :description="t('evidenceTable.empty')" />
     </div>
+    <div
+      v-show="!loading && !error && hasData"
+      ref="headerBarRef"
+      class="evidence-header-bar"
+    >
+      <span class="header-label header-gene">Gene</span>
+      <span class="header-label header-homolo">Homolo</span>
+      <span class="header-label header-celltype">Celltype</span>
+    </div>
     <svg
       v-show="!loading && !error && hasData"
       ref="svgRef"
@@ -87,6 +96,7 @@ const emit = defineEmits(['celltype-click'])
 
 const containerRef = ref(null)
 const svgRef = ref(null)
+const headerBarRef = ref(null)
 const graphData = ref(null)
 const loading = ref(false)
 const error = ref(null)
@@ -289,24 +299,16 @@ function render() {
     .attr('marker-end', d => (d.source.type === 'gene' && d.target.type === 'homolo') ? 'url(#arrow-teal)' : 'url(#arrow-amber)')
     .attr('opacity', 0.7)
 
-  // Draw column headers
-  const headerGroup = svgSelection.append('g').attr('class', 'headers')
-  const headers = [
-    { label: 'Gene', x: getColumnX(0, width), color: '#7FC8C9' },
-    { label: 'Homolo', x: getColumnX(1, width), color: '#F59E0B' },
-    { label: 'Celltype', x: getColumnX(2, width), color: '#E63946' },
-  ]
-
-  headers.forEach(h => {
-    headerGroup.append('text')
-      .attr('x', h.x)
-      .attr('y', 25)
-      .attr('text-anchor', 'middle')
-      .attr('fill', h.color)
-      .attr('font-size', '14px')
-      .attr('font-weight', 'bold')
-      .text(h.label)
-  })
+  if (headerBarRef.value) {
+    const svgRenderedWidth = Math.max(width, 600)
+    headerBarRef.value.style.width = svgRenderedWidth + 'px'
+    const geneEl = headerBarRef.value.querySelector('.header-gene')
+    const homoloEl = headerBarRef.value.querySelector('.header-homolo')
+    const celltypeEl = headerBarRef.value.querySelector('.header-celltype')
+    if (geneEl) geneEl.style.left = getColumnX(0, width) + 'px'
+    if (homoloEl) homoloEl.style.left = getColumnX(1, width) + 'px'
+    if (celltypeEl) celltypeEl.style.left = getColumnX(2, width) + 'px'
+  }
 
   // Draw nodes — keyed join (stable across repositions).
   const nodeGroup = svgSelection.append('g').attr('class', 'nodes')
@@ -556,11 +558,39 @@ onUnmounted(() => {
 .evidence-svg {
   display: block;
   width: 100%;
-  /* height comes from the SVG's height attribute (set to real content height in
-     render) — NOT clamped to the container — so the container's overflow:auto
-     produces a vertical scrollbar. 始终可上下滑动。 */
   min-width: 600px;
   cursor: default;
+}
+
+.evidence-header-bar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  height: 40px;
+  background: var(--color-bg, #fff);
+  border-bottom: 1px solid var(--color-border, #e5e7eb);
+  min-width: 600px;
+  flex-shrink: 0;
+}
+
+.header-label {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 14px;
+  font-weight: bold;
+}
+
+.header-gene {
+  color: #7FC8C9;
+}
+
+.header-homolo {
+  color: #F59E0B;
+}
+
+.header-celltype {
+  color: #E63946;
 }
 
 .evidence-state {
