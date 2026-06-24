@@ -1,7 +1,7 @@
 ---
 project_name: web4xener
 user_name: Kip
-date: '2026-05-29'
+date: '2026-06-24'
 sections_completed: ['technology_stack', 'project_structure', 'naming_conventions', 'code_organization', 'critical_rules', 'api_conventions', 'testing_rules', 'workflow']
 ---
 
@@ -15,12 +15,12 @@ _This file contains critical rules and patterns that AI agents must follow when 
 
 ### Frontend
 - **Vue.js**: ^3.3.4 (Composition API, `<script setup>`)
-- **Vue Router**: ^4.2.4 (page-based routing, currently migrating from component-level routing)
+- **Vue Router**: ^4.2.4 (multi-page routing: `/`, `/try`, `/result/:taskId`, `/admin`)
 - **Vite**: ^4.4.9 (dev server on port 5173, proxy `/api` and `/ws` to backend)
-- **Pinia**: ^2.1.6 (state management)
+- **Pinia**: ^2.1.6 (dependency but NOT initialized — `createPinia()` never called)
 - **Element Plus**: ^2.3.14 (UI component library)
-- **Plotly.js**: ^3.3.1 (UMAP visualization — being migrated to D3.js)
-- **D3.js**: ^7.9.0 (target visualization library for new UI)
+- **vue-i18n**: ^9.14.4 (internationalization, composition mode, en-US + zh-CN)
+- **D3.js**: ^7.9.0 (UMAP visualization, force-directed graph, evidence table — replaces Plotly.js)
 - **Axios**: ^1.5.0 (HTTP client)
 
 ### Backend
@@ -63,13 +63,13 @@ _This file contains critical rules and patterns that AI agents must follow when 
 - Output files (`.zip` containing `.csv`): `xener_result.zip`, `celltype_weight.zip`
 - Task state stored in `data_info.yaml` (YAML format)
 
-### State Management (Pinia)
-- Use **Pinia stores** for frontend state, not Vuex
-- Stores under `frontend/src/services/` or `frontend/src/stores/`
-- No direct `localStorage` manipulation — go through store actions
+### State Management (Composable Singletons)
+- Frontend shared state uses **module-scope `ref()` singletons** in composables (e.g., `useAuth.js`), not Pinia
+- Pinia is a dependency but `createPinia()` is never called — do not create Pinia stores
+- `localStorage` is used directly for token (`xener_token`) and locale (`locale`) persistence
 
 ### WebSocket
-- Endpoint: `/ws` (proxied by Vite to `ws://localhost:8000/ws`)
+- Endpoint: `/ws/status` (proxied by Vite to `ws://localhost:8000/ws/status`)
 - Real-time push: task step completion, UMAP partial results
 - Reconnection handled client-side with exponential backoff
 
@@ -78,6 +78,14 @@ _This file contains critical rules and patterns that AI agents must follow when 
 - Backend middleware `backend/middleware/auth.py` validates JWT
 - Refresh via `/api/auth/refresh`
 - Endpoints `/api/auth/*`, `/api/knowledge-graph/*` are public
+
+### Internationalization (i18n)
+- **vue-i18n** ^9.14.4, composition mode (`legacy: false`)
+- Locales: `en-US` (fallback), `zh-CN` — files in `frontend/src/i18n/locales/`
+- Templates use `$t()`, JS uses `i18n.global.t()`
+- Element Plus locale bound reactively via `<el-config-provider>` in `App.vue`
+- `LanguageSwitcher.vue` component for user-facing locale toggle
+- Initial locale read from `localStorage.locale`; invalid stored values discarded
 
 ### Task Workflow
 - FIFO queue managed in `backend/services/task_service.py`
@@ -93,8 +101,11 @@ _This file contains critical rules and patterns that AI agents must follow when 
 
 ### Routing (Vue Router 4)
 - Routes defined in `frontend/src/router/index.js`
-- Main routes: `/` (LabDashboard), `/result` (ResultPage)
-- Route guards check authentication state from Pinia store
+- Main routes: `/` (Landing), `/try` (LabDashboard), `/result/:taskId` (ResultPage), `/admin` (AdminPage)
+- `/` and `/result/:taskId` have `meta.hideNavHeader = true` — NavHeader not rendered
+- `/admin` has `meta.requiresAdmin = true` — beforeEach guard checks `is_admin`
+- Route guards check authentication state from `useAuth` composable (plain `ref()`, not Pinia)
+- AdminPage lives in `components/`, not `views/` — imported via lazy `import()`
 
 ---
 
@@ -115,11 +126,12 @@ web4xener/
 │   ├── src/
 │   │   ├── api/        # Axios API clients
 │   │   ├── components/ # Vue components (layout/, task/, result/, common/)
-│   │   ├── composables/# Vue composables
+│   │   ├── composables/# Vue composables (useAuth.js)
+│   │   ├── i18n/       # vue-i18n locales + config
 │   │   ├── router/     # Vue Router config
-│   │   ├── services/   # Pinia stores, API services
+│   │   ├── services/   # WebSocket service
 │   │   ├── utils/      # Utility functions
-│   │   ├── views/      # Page-level components (LabDashboard, ResultPage)
+│   │   ├── views/      # Page-level components (Landing, LabDashboard, ResultPage)
 │   │   ├── App.vue
 │   │   └── main.js
 │   ├── package.json
@@ -142,7 +154,7 @@ web4xener/
 | Vue components | PascalCase, `.vue` extension | `TaskSubmitModal.vue` |
 | Component directories | kebab-case | `src/components/task/` |
 | API client modules | kebab-case + `-api.js` | `task-api.js` |
-| Pinia stores | kebab-case, `-store.js` | `task-store.js` |
+| Pinia stores | N/A — not used | — |
 | Backend modules | snake_case, `.py` | `task_service.py` |
 | Backend classes | PascalCase | `AnnotationWorkflow` |
 | API routes | kebab-case, descriptive | `POST /api/tasks/submit` |
@@ -156,7 +168,7 @@ web4xener/
 ### Frontend Layering
 1. **`views/`** — Page-level, routes to these directly
 2. **`components/`** — Reusable UI blocks, imported by views
-3. **`services/`** — Pinia stores (state) + API clients (data fetch)
+3. **`services/`** — WebSocket service
 4. **`composables/`** — Shared Vue composition logic (use* pattern)
 5. **`utils/`** — Pure JS helpers, no Vue reactivity
 6. **`api/`** — Raw Axios clients, used by services
@@ -184,14 +196,17 @@ web4xener/
 ### Endpoints (key ones)
 | Method | Path | Auth | Description |
 |--------|------|------|-------------|
-| POST | `/api/auth/register` | No | Send verification code |
+| POST | `/api/auth/send-code` | No | Send verification code |
 | POST | `/api/auth/login` | No | Login, returns JWT |
 | POST | `/api/auth/logout` | Yes | Logout |
+| GET | `/api/auth/me` | Yes | Current user info |
 | GET | `/api/tasks` | Yes | List user's tasks |
 | POST | `/api/tasks/submit` | Yes | Submit new task |
 | GET | `/api/tasks/{id}` | Yes | Get task detail |
-| WS | `/ws` | JWT query param | Real-time updates |
+| PATCH | `/api/tasks/{id}/visibility` | Yes | Toggle task visibility |
+| WS | `/ws/status` | No | Real-time task status updates |
 | GET | `/api/knowledge-graph/*` | No | Species/organ/cell data |
+| GET | `/api/public/download` | No | Download files from PUBLIC_FILE_DIR |
 
 ### Proxy Rules (Vite dev)
 - `/api` → `http://localhost:8000` (backend)
@@ -269,8 +284,7 @@ npm run dev
 
 ## Known Issues / Workarounds
 
-- **Plotly.js → D3.js migration**: Epic 14 is migrating UMAP visualization from Plotly.js to D3.js. Story 14-6 is next.
-- **Async mode inconsistency**: Epic 13 fixed `asyncio.run()` vs `run_in_executor()` patterns. All async services must use consistent pattern.
+- **Pinia not initialized**: `createPinia()` is never called in `main.js`. Do not create Pinia stores; use composable `ref()` singletons instead.
 - **E2E test flakiness**: Some E2E tests are flaky due to timing. Known issues documented in `spec-fix-e2e-test-flakiness.md`.
 - **PostgreSQL setup**: DB is async via SQLAlchemy 2.0+. Never use sync DB calls in route handlers.
 
