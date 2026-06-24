@@ -41,6 +41,7 @@
           <span class="navbar-title">{{ t('result.navbarTitlePrefix') }}{{ taskDetail?.label || '' }}</span>
         </div>
         <div class="navbar-right">
+          <span class="cluster-label">{{ t('result.clusterLabel') }}</span>
           <el-select
             v-model="selectedCluster"
             :loading="loadingClusters"
@@ -48,7 +49,7 @@
             :placeholder="clusterPlaceholder"
             data-testid="cluster-selector"
             size="small"
-            style="width: 180px"
+            style="width: 160px"
           >
             <el-option
               v-for="c in clusters"
@@ -485,6 +486,7 @@ watch(() => selectedCluster.value, (newCluster, oldCluster) => {
   border-bottom: 1px solid var(--color-border);
   flex-shrink: 0;
   gap: 12px;
+  position: relative;
 }
 
 .navbar-left {
@@ -492,7 +494,9 @@ watch(() => selectedCluster.value, (newCluster, oldCluster) => {
 }
 
 .navbar-center {
-  flex: 1;
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
   text-align: center;
   overflow: hidden;
 }
@@ -504,6 +508,12 @@ watch(() => selectedCluster.value, (newCluster, oldCluster) => {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.cluster-label {
+  font-size: var(--font-size-sm, 13px);
+  color: var(--color-text-secondary, #909399);
+  white-space: nowrap;
 }
 
 .navbar-right {

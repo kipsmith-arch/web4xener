@@ -113,6 +113,7 @@ export default {
     clusterLoadFailed: '获取簇列表失败',
     clusterEmpty: '暂无簇数据',
     clusterPlaceholder: '选择簇',
+    clusterLabel: 'Cluster：',
   },
   // UmapCanvas.vue — UMAP 视图状态
   umap: {

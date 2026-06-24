@@ -120,6 +120,7 @@ export default {
     clusterLoadFailed: 'Failed to load clusters',
     clusterEmpty: 'No cluster data',
     clusterPlaceholder: 'Select a cluster',
+    clusterLabel: 'Cluster:',
   },
   // UmapCanvas.vue — UMAP view states
   umap: {
