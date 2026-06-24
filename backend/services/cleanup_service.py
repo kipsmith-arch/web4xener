@@ -1,4 +1,4 @@
-"""过期任务清理调度器 — 每小时扫描并清理超过 7 天的任务"""
+"""过期任务清理调度器 — 每小时扫描并清理超过 7 天的 private 任务（public 任务由配额驱逐机制管理）"""
 import asyncio
 import logging
 import shutil
@@ -19,7 +19,7 @@ _BATCH_SIZE = 1000
 
 
 class CleanupService:
-    """后台协程：每小时扫描过期任务并清理"""
+    """后台协程：每小时扫描过期 private 任务并清理（public 任务由配额驱逐机制管理）"""
 
     _EXPIRY_DAYS = 7
     _PURGE_STATUSES = ('finished', 'failed', 'queued')
@@ -45,7 +45,7 @@ class CleanupService:
                 pass
 
     async def _run_once(self):
-        """单次清理扫描：清理过期 + 发送通知（分批处理防 OOM）"""
+        """单次清理扫描：清理过期 private 任务 + 发送通知（分批处理防 OOM）"""
         expired = []
         async with _get_async_session_local()() as db:
             cutoff = datetime.utcnow() - timedelta(days=self._EXPIRY_DAYS)
@@ -55,6 +55,7 @@ class CleanupService:
                 result = await db.execute(
                     select(Task).where(
                         Task.status.in_(self._PURGE_STATUSES),
+                        Task.visibility == 'private',
                         Task.submit_time < cutoff,
                         Task.purged_at.is_(None),
                     ).limit(_BATCH_SIZE).offset(offset)
@@ -68,8 +69,11 @@ class CleanupService:
                     if task.status not in self._PURGE_STATUSES:
                         logger.warning("Skipping task %s: unexpected status %s", task.label, task.status)
                         continue
+                    if task.visibility != 'private':
+                        logger.warning("Skipping task %s: unexpected visibility %s", task.label, task.visibility)
+                        continue
                     task.purged_at = datetime.utcnow()
-                    logger.info("Marked expired task: label=%s, status=%s, submit_time=%s",
+                    logger.info("Marked expired private task: label=%s, status=%s, submit_time=%s",
                                  task.label, task.status, task.submit_time)
                     expired.append(task)
                 offset += _BATCH_SIZE
@@ -114,7 +118,7 @@ class CleanupService:
 
         if work_dir.exists():
             await asyncio.to_thread(shutil.rmtree, work_dir)
-            logger.info("Deleted workspace for expired task: %s", task.label)
+            logger.info("Deleted workspace for expired private task: %s", task.label)
 
     async def _notify_expiring_private_tasks(self):
         """查询即将过期的 private 任务，发送邮件通知（分批处理）"""
