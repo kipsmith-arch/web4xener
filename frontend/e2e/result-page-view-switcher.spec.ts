@@ -45,7 +45,7 @@ test.describe('Result Page — View Switcher', () => {
     await page.getByTestId('view-btn-graph').click();
 
     // Assert: graph button highlighted as active
-    await expect(page.getByTestId('view-btn-graph')).toHaveClass(/el-button--primary/);
+    await expect(page.getByTestId('view-btn-graph')).toHaveClass(/active/);
     // Story 16.1: Graph view now renders <GeneCelltypeGraph> with svg (no longer el-empty placeholder)
     await expect(page.locator('svg.graph-svg').first()).toBeVisible();
   });

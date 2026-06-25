@@ -14,28 +14,31 @@
     >
       <span class="panel-title">{{ t('floatingPanel.title') }}</span>
       <div
-        class="panel-view-buttons"
+        class="panel-view-switch"
         data-testid="view-switcher"
       >
-        <el-button
-          v-for="view in views"
+        <span
+          v-for="(view, idx) in views"
           :key="view"
-          :type="view === activeView ? 'primary' : 'default'"
-          :data-testid="`view-btn-${view}`"
-          size="small"
-          @click.stop="$emit('view-change', view)"
         >
-          {{ viewLabels[view] || view }}
-        </el-button>
+          <span
+            v-if="idx > 0"
+            class="view-switch-sep"
+          >|</span>
+          <span
+            class="view-switch-text"
+            :class="{ active: view === activeView }"
+            :data-testid="`view-btn-${view}`"
+            @click.stop="handleViewSwitch(view)"
+          >{{ viewLabels[view] || view }}</span>
+        </span>
       </div>
-      <el-button
-        size="small"
-        text
+      <span
         data-testid="floating-panel-collapse-btn"
+        class="panel-collapse-btn"
+        :title="isCollapsed ? t('floatingPanel.expand') : t('floatingPanel.collapse')"
         @click.stop="toggleCollapse"
-      >
-        {{ isCollapsed ? t('floatingPanel.expand') : t('floatingPanel.collapse') }}
-      </el-button>
+      >{{ isCollapsed ? '▼' : '▲' }}</span>
     </div>
 
     <!-- Panel Content -->
@@ -406,6 +409,11 @@ const emit = defineEmits(['celltype-click', 'highlight-change', 'graph-expand-ch
 // View-switcher (embedded in panel header)
 const views = ['umap', 'graph', 'table']
 const viewLabels = { umap: 'UMAP', graph: 'Graph', table: 'Table' }
+
+function handleViewSwitch(view) {
+  if (view === props.activeView) return
+  emit('view-change', view)
+}
 
 // Panel state
 const panelRef = ref(null)
@@ -827,35 +835,64 @@ onUnmounted(() => {
   font-size: 14px;
   font-weight: var(--font-weight-semibold);
   flex-shrink: 0;
+  margin-right: 10px;
 }
 
-.panel-view-buttons {
+/* Text-based view switch: `UMAP | Graph | Table` */
+.panel-view-switch {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 0;
   flex-shrink: 0;
   margin-left: auto;
   margin-right: 8px;
+  font-size: 12px;
+  line-height: 1;
 }
 
-/* View-switch buttons inside the primary-coloured header:
-   inactive → subtle; active → solid light fill so it stands out. */
-.panel-view-buttons :deep(.el-button--default) {
-  --el-button-bg-color: transparent;
-  --el-button-border-color: rgba(255, 255, 255, 0.45);
-  --el-button-text-color: rgba(255, 255, 255, 0.85);
-  --el-button-hover-bg-color: rgba(255, 255, 255, 0.15);
-  --el-button-hover-border-color: rgba(255, 255, 255, 0.65);
-  --el-button-hover-text-color: #fff;
+.view-switch-text {
+  color: rgba(255, 255, 255, 0.5);
+  cursor: pointer;
+  user-select: none;
+  padding: 2px 4px;
+  border-radius: 3px;
+  transition: color 0.15s, background 0.15s;
 }
 
-.panel-view-buttons :deep(.el-button--primary) {
-  --el-button-bg-color: rgba(255, 255, 255, 0.9);
-  --el-button-border-color: rgba(255, 255, 255, 0.9);
-  --el-button-text-color: var(--color-primary);
-  --el-button-hover-bg-color: #fff;
-  --el-button-hover-border-color: #fff;
-  --el-button-hover-text-color: var(--color-primary);
+.view-switch-text:hover {
+  color: rgba(255, 255, 255, 0.8);
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.view-switch-text.active {
+  color: #FFE066;
+  font-weight: 600;
+  cursor: default;
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.view-switch-sep {
+  color: rgba(255, 255, 255, 0.25);
+  padding: 0 2px;
+  user-select: none;
+  pointer-events: none;
+}
+
+.panel-collapse-btn {
+  flex-shrink: 0;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.7);
+  cursor: pointer;
+  user-select: none;
+  padding: 2px 6px;
+  border-radius: 3px;
+  line-height: 1;
+  transition: color 0.15s, background 0.15s;
+}
+
+.panel-collapse-btn:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.15);
 }
 
 .panel-content {
