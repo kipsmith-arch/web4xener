@@ -144,10 +144,17 @@
           >
             {{ weightsError }}
           </div>
+          <div
+            v-else-if="(weightsData || []).length === 0"
+            class="empty-text"
+          >
+            {{ t('floatingPanel.weightsEmpty') }}
+          </div>
           <el-table
             v-else
-            :data="weightsData || []"
+            :data="weightsData"
             size="small"
+            :max-height="tableMaxHeight"
             style="width: 100%"
             data-testid="weight-table"
             :row-class-name="weightRowClassName"
@@ -208,7 +215,7 @@
             v-else
             :data="bestHomoloList"
             size="small"
-            max-height="200"
+            :max-height="tableMaxHeight"
             style="width: 100%"
             data-testid="best-homolo-table"
             :row-class-name="bestHomoloRowClassName"
@@ -342,6 +349,9 @@ import { getCelltypeWeight, getRefineUmapData, saveRefineToGlobal } from '@/api/
 import { formatSpecies } from '@/utils/format.js'
 
 const { t } = useI18n()
+
+// 表格最大高度 (px) —— weights 与 bestHomolo 统一设定
+const tableMaxHeight = 280
 
 const props = defineProps({
   taskId: {
@@ -788,6 +798,7 @@ onUnmounted(() => {
 
 <style scoped>
 .floating-panel {
+  --fp-table-max-height: 280px;
   position: absolute;
   width: 280px;
   max-height: calc(100vh - 120px);
@@ -927,6 +938,7 @@ onUnmounted(() => {
 
 .section-content {
   padding: 10px 12px;
+  overflow: visible;
 }
 
 /* Legend styles */

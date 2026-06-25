@@ -153,6 +153,7 @@ export default {
     subclusterPlaceholder2: 'Select cell type 2',
     subclusterGenerate: 'Generate Subcluster',
     weightsLoadFailed: 'Failed to load weight data',
+    weightsEmpty: 'No weight data available',
     subclusterGenerateFailed: 'Failed to generate subcluster',
     subclusterSave: 'Save to Global',
     subclusterSaveSuccess: 'Refine result saved to global annotation',

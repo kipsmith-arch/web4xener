@@ -146,6 +146,7 @@ export default {
     subclusterPlaceholder2: '选择细胞类型2',
     subclusterGenerate: '生成细分',
     weightsLoadFailed: '获取权重数据失败',
+    weightsEmpty: '暂无权重数据',
     subclusterGenerateFailed: '生成细分失败',
     subclusterSave: '保存到全局',
     subclusterSaveSuccess: '细分结果已保存至全局注释',
