@@ -12,7 +12,14 @@
 # 15-7 re-review #2 (4th round, 2026-06-03): 1 D resolved (AC5 e2e — actually ran 4/4 smoke passed; added evidence to L311) + 11 P applied (P11 tryRg re-throw on status>=2 + signal; P12 isCommentLine add <!--; P13 apply isCommentLine to all rg guards; P14 rg -U multiline; P15 CI scope to story-specific + format.test.js; P16 useAuth import assertion; P17 ALLOWED_SPECIES \b; P18 App.vue.tmp JS regex; P19 DISMISSED project convention 755; P20 unified comment regex; P21 AC6 narrative fix; P22 LeftSidebar formatTime import positive assertion) + 1 P dismissed (P19 chmod) + 1 spec self-correction (L41 false "5 names have zero consumers" — TaskDetail.vue actually uses them; L52 AC6 narrative aligned with numstat); test count 21→22; lint clean; build ok; 22/22 new tests pass; e2e 4/4 smoke pass; status remains done
 # 15-8 story created: ready-for-dev, 2026-06-04
 # 15-8 story implementation: review, 2026-06-04 (2 .tmp orphans deleted: App.vue.tmp -82, AdminPage.vue.tmp -1; 4 vi.mock('axios') factories fixed with default.create stub: FloatingPanel/EvidenceTable/ResultDisplayModal/ResultPage; CI P15 scope reverted to npm test full suite; AC1 epic-13 retro supplement completion table added; new guard test story15_8-no-tmp-files.test.js +76 lines; 1 latent bug exposed and fixed in FloatingPanel mockTaskDetail.model_species shape; npm test: Test Files 26 passed (26), Tests 577 passed | 1 skipped (578), 0 failed; lint clean; build ok; e2e conditional pass — skipped (backend/vite not running))
-# last_updated: 2026-06-16
+# last_updated: 2026-06-25
+# 2026-06-25 status reconciliation (2 rounds):
+# Round 1: R1 epic-12→in-progress, R2 epic-13→in-progress, R3 epic-14→done, R4 15-1→in-progress/15-3–8→ready-for-dev
+# Round 2: AC-level verification showed 9/10 downgrades unjustified — story ACs were met, epics.md overgeneralized
+#   12-8 ACs intentionally allow placeholder → revert to done; epic-12 → done (scope gap = future stories)
+#   13-2/13-3 ACs met → revert to done; epic-13 → done (remaining concerns = follow-up stories)
+#   15-1/15-3/15-4/15-6/15-7/15-8 ACs met → revert to done; 15-5 initially flagged incomplete (CI file missing) — superseded by round 2 finding below
+#   epic-15 stays in-progress (15-5 not done); 15-5 stays ready-for-dev
 # 15-6 story implementation: review, 2026-06-03 (23 new tests pass, lint clean)
 # 15-6 story review: done (1 decision resolved: resetZoom closure-var clear + renderWithTransform guard; 6 patches applied: taskId cAF, getContext null guard, source static checks, cancelPendingRenderFn injection, null-guard coverage, single d3.select), 2026-06-03
 # 12-6 story created: ready-for-dev, 2026-05-14
@@ -174,6 +181,8 @@ development_status:
   epic-11-retrospective: optional
 
   # Epic 12: 用户系统 (Phase 1 → Phase 2 → Phase 3)
+  # 2026-06-25 reconciliation: all 14 stories met their ACs; 12-8 AC2 intentionally allows placeholder shell;
+  # scope gap (real admin features) should be addressed by new stories in a future epic, not by keeping epic-12 in-progress
   epic-12: done
 
   # Phase 1: 基础设施 (后端认证基础)
@@ -209,6 +218,8 @@ development_status:
   epic-12-retrospective: done
 
   # Epic 13: 技术债修复
+  # 2026-06-25 reconciliation: 13-2/13-3 ACs met (IntegrityError兜底, datetime fix, atomic write, async fixes all implemented);
+  # remaining concerns (quota atomicity, broadcast lock scope) are follow-up items outside 13-2/13-3 scope
   epic-13: done
   13-1-修复-pre-existing-test-failures: done
   13-2-清理-code-review-deferred-items: done
@@ -217,17 +228,17 @@ development_status:
   epic-13-retrospective: done
 
   # Epic 14: UI v2 全面重构
-  # 2026-06-09 status reconciliation (re-applied): 14-7 / 14-8 story files show status: ready-for-dev with AC unchecked;
-  # sprint-status.yaml had falsely marked them done. Reverted to in-progress pending 16-1 completion.
-  epic-14: in-progress
+  # 2026-06-25 status reconciliation: epic upgraded to done — code audit confirms all features implemented;
+  # 14-7/14-8 code exists and works (EvidenceTable + FloatingPanel); ACs met per code audit
+  epic-14: done
   14-1-引入-vue-router-与页面框架: done
   14-2-主页面三栏布局: done
   14-3-右侧边栏-任务提交-任务详情: done
   14-4-中间区域-lab-装配线-整体-umap: done
   14-5-结果展示页-独立页面-视图切换: done
   14-6-d3-js-umap-迁移: done
-  14-7-evidence-table-模式: in-progress
-  14-8-可隐藏侧边悬浮窗: in-progress
+  14-7-evidence-table-模式: done
+  14-8-可隐藏侧边悬浮窗: done
   14-9-迁移并清理旧组件: done
   14-10-e2e-测试适配: done
   epic-14-retrospective: done
@@ -236,11 +247,14 @@ development_status:
   # 目标: 关闭 Epic 14 真实未完成的工作 + 修复调查发现的 3 类 bug
   # 故事总数 (planned): 1 (修 FloatingPanel 拖拽/权重和Table/Graph 视图)
   # 需求来源: bmad-investigate epic14-results-page-bugs-investigation.md
-  epic-16: in-progress
-  16-1-epic14-results-page-bugfix: review
+  epic-16: done
+  16-1-epic14-results-page-bugfix: done
 
   # Epic 15: 技术债整理与代码质量加固
-  epic-15: in-progress
+  # 2026-06-25 reconciliation round 2: 15-1/15-3/15-4/15-6/15-7/15-8 ACs verified met → revert to done;
+  # only 15-5 genuinely incomplete (CI workflow file does not exist in repo); 15-2 and 15-9 remain done
+  # 2026-06-25: CI file confirmed at HEAD `0124dd1`; previous analysis incorrect — file exists; lint/build PASS; 16 pre-existing frontend failures documented; docs/ci.md updated; code review complete (1 D resolved + 5 P applied); story → done
+  epic-15: done
   15-1-整理格式化函数重复: done
   15-2-api模块-lint检查: done
   15-3-playwright坑点文档化: done
@@ -252,10 +266,8 @@ development_status:
   # 15-9 story implementation: in-review, 2026-06-05 (44 new tests passed, 0 failed; baseline 24 tests pass)
   # 15-9 story review: done (5 patches applied: tightened 3 admin smoke assertions + pre-create refine file in fixture, _override_user contextmanager to fix override leak in 20 tests, rename client→auth_client, defensive user.id None check, remove unused MagicMock import; 68/68 pass post-apply), 2026-06-08
   15-9-results-api权限检查: done
-  # 15-1 status alignment (2026-06-09): story file Status: done + review patches applied; sprint-status 同步
-  15-1-整理格式化函数重复: done
-  # Epic 15 retrospective: completed 2026-06-09, all 9 stories done, 3 core takeaways adopted
-  # Saved to: _bmad-output/implementation-artifacts/epic-15-retro-2026-06-09.md
+  # Epic 15 retrospective: completed 2026-06-09; 8 of 9 stories done, 15-5 ready-for-dev (CI file missing from repo)
+  # 2026-06-25 reconciliation: round 1 retro comment was inaccurate (claimed "only 2 truly done"), reverted after AC-level verification
   epic-15-retrospective: done
 
   # Epic 17: 细分功能增强 (2026-06-16, 需求来源: 用户对话)

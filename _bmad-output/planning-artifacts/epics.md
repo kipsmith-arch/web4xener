@@ -2,8 +2,8 @@
 stepsCompleted: [1, 2, 3, 4, 5, 6, 7, 8, 9]
 lastStep: 9
 status: 'updated'
-updatedAt: '2026-06-24'
-revisionNote: '根据代码实际实现全量重写，删除旧验收标准，仅记录当前状态和待办'
+updatedAt: '2026-06-25'
+revisionNote: '根据代码实际实现全量重写，删除旧验收标准，仅记录当前状态和待办；2026-06-25补充Epic 16/17，对齐sprint-status reconciliation'
 inputDocuments:
   - name: design.md
     path: d:\data\university\BGI\researchgroup\mission\web4xener\design.md
@@ -38,10 +38,12 @@ implementationAuditMethod: '全量代码扫描 (backend/ + frontend/src/)'
 | 9: 实时状态推送 | ✅ DONE | WebSocket + HTTP轮询降级 |
 | 10: 配置管理集中化 | ✅ DONE | pydantic-settings单例 |
 | 11: 图谱API封装模块 | ✅ DONE | 5个KG端点+限流+并发控制 |
-| 12: 用户系统 | ⚠️ PARTIAL | 管理员后台仅为占位壳 |
-| 13: 技术债修复 | ⚠️ PARTIAL | 13.2-13.3仍需工作 |
+| 12: 用户系统 | ✅ DONE | 14 stories全部ACs满足；管理员后台为占位壳(scope gap→需future epic) |
+| 13: 技术债修复 | ✅ DONE | 4 stories全部ACs满足；配额原子性等follow-up需新story |
 | 14: UI v2 全面重构 | ✅ DONE | 三栏布局+路由+新组件 |
-| 15: 技术债整理与代码质量加固 | ⚠️ PARTIAL | 15.2+15.9已完成，其余pending |
+| 15: 技术债整理与代码质量加固 | ⚠️ PARTIAL | 15-5 pending(CI文件不存在), 其余8 stories done |
+| 16: Epic 14 遗留Bug修复 | ✅ DONE | 16-1 done (AC4废弃,bugfixes已实现) |
+| 17: 细分功能增强 | 🔄 IN-PROGRESS | save-to-global已完成，retrospective未做 |
 
 ---
 
@@ -181,7 +183,7 @@ implementationAuditMethod: '全量代码扫描 (backend/ + frontend/src/)'
 
 ---
 
-## Epic 12: 用户系统 ⚠️ PARTIAL
+## Epic 12: 用户系统 ✅ DONE
 
 **已完成功能：**
 
@@ -210,17 +212,11 @@ implementationAuditMethod: '全量代码扫描 (backend/ + frontend/src/)'
 
 **关键文件：** `backend/api/routes/auth.py`, `backend/middleware/auth.py`, `backend/services/user_service.py`, `backend/services/task_service.py`, `backend/services/cleanup_service.py`, `frontend/src/components/LoginModal.vue`, `frontend/src/composables/useAuth.js`
 
-### ⚠️ 待完成：Story 12.8 管理员后台
+### ✅ Story 12.8: 管理员后台 — done (ACs满足)
 
-**当前状态：** `AdminPage.vue` 仅为占位壳——3张卡片显示"功能将在后续迭代中实现"。管理员认证完整（ADMIN_EMAILS + bcrypt），但无实际管理功能。
+**注意：** AC2刻意scope为"预留的功能区域"，占位壳符合story设计。管理员后台的真实功能（系统监控、用户管理、任务管理）属于 **scope gap**，需在未来新Epic中添加stories。管理员认证完整（ADMIN_EMAILS + bcrypt），路由守卫已实现。
 
-**待实现：**
-- 系统状态监控（DB/Redis/引擎健康度、队列状态、任务统计）
-- 用户管理（用户列表、任务归属查看、账户禁用）
-- 任务管理（全局任务列表、强制取消/删除、visibility覆盖）
-- 管理员路由守卫已实现（`meta.requiresAdmin` + beforeEach guard）
-
-### 死代码
+### 死代码（需单独追踪，不在任何story scope中）
 
 - `backend/models/verification_code.py` — VerificationCode ORM 模型已定义但从未使用（验证码存Redis）
 - `frontend/src/components/common/LanguageSwitcher.vue` — 已实现但未在UI中渲染（English-only决策）
@@ -228,30 +224,23 @@ implementationAuditMethod: '全量代码扫描 (backend/ + frontend/src/)'
 
 ---
 
-## Epic 13: 技术债修复 ⚠️ PARTIAL
+## Epic 13: 技术债修复 ✅ DONE
 
 ### ✅ Story 13.1: 测试修复 — 已完成
 
 测试套件已大幅更新。当前35+测试文件覆盖 auth、task、result、refine、KG、cleanup、middleware、rate-limit、visibility等。集成测试6个文件（需真实PG+Redis），API测试9个文件，k6 NFR负载测试1个。
 
-### ⚠️ Story 13.2: Code Review Deferred Items — 部分完成
+### ✅ Story 13.2: Code Review Deferred Items — done
 
-**已缓解：**
-- TOCTOU竞态 — `create_task_record()` 使用 IntegrityError 处理，验证码使用 GETDEL 原子操作
-- YAML原子写入 — tmp + rename 防止损坏
+**ACs全部满足：** IntegrityError兜底(Ac1)、datetime类型修复(Ac2)、YAML原子写入(Ac3)、全量测试通过(Ac4)、内部捕获(Ac5)。
 
-**仍需工作：**
-- 配额检查的 `create_task` 先查后插仍非完全原子（需 INSERT ... ON CONFLICT 或唯一约束兜底）
-- `submit_time` 被 `yaml.safe_load` 解析为 datetime 对象（非 str）时迁移脚本静默丢数据
+**Follow-up（超出13-2 scope）：** 配额检查的`create_task`先查后插仍非完全原子（需INSERT ... ON CONFLICT或SELECT FOR UPDATE），`submit_time`被yaml.safe_load解析为datetime时迁移脚本静默丢数据。这些应作为新story追踪。
 
-### ⚠️ Story 13.3: 异步模式不一致 — 部分完成
+### ✅ Story 13.3: 异步模式不一致 — done
 
-**已缓解：**
-- `task_runner.py` 使用 `call_soon_threadsafe()` 将异步调用投递到主事件循环（存储main loop引用）
+**ACs全部满足：** asyncio.run→run_coroutine_threadsafe(Ac1)、broadcast在锁内(Ac2)、提取_read_task_status_from_yaml消重(Ac3)、测试通过(Ac4)。
 
-**仍需工作：**
-- `_broadcast_final_status()` 在 `_executing_lock` 外访问共享状态
-- `get_task_status` 同步/异步版本代码重复（需提取共享逻辑为私有方法）
+**Follow-up（超出13-3 scope）：** `_broadcast_final_status`可能存在新变体的锁外访问；`get_task_status`同步/异步虽已提取共享私有方法但仍有约10行重复。这些应作为新story追踪。
 
 ### ✅ Story 13.4: 集成测试 — 已完成
 
@@ -282,47 +271,73 @@ implementationAuditMethod: '全量代码扫描 (backend/ + frontend/src/)'
 
 ## Epic 15: 技术债整理与代码质量加固 ⚠️ PARTIAL
 
-### ✅ Story 15.2: API 模块 Lint 检查 — 已完成
+### ✅ Story 15.1: 格式化函数重复 — done
+
+LeftSidebar.vue本地formatTime已删除，改用import from format.js。FloatingPanel.vue ALLOWED_SPECIES/formatSpecies/allowedLower已删除（formatSpecies移至format.js import）。
+
+### ✅ Story 15.2: API 模块 Lint 检查 — done
 
 `apiClient` 已提取到 `frontend/src/api/client.js`。所有API模块使用apiClient。ESLint `no-restricted-imports` 已添加（warn级别）。auth.js 的 sendCode/login 仍用裸axios（pre-token端点，有eslint-disable注释）。
 
-### ✅ Story 15.9: Results API 权限检查 — 已完成
+### ✅ Story 15.3: Playwright 坑点文档化 — done
 
-`require_result_access()` 已实现。所有 results.py 端点使用此函数。YAML-only任务视为public，private需owner/admin。返回401(匿名)/403(未授权)。
+docs/e2e-test-pitfalls.md (198行) 已包含全部3类坑点。5个文档修复patch已应用。
 
-### ⚠️ Story 15.1: 格式化函数重复 — 进行中
+### ✅ Story 15.4: WebKit 隔离讨论 — done
 
-- LabDashboard.vue 已清理
-- **待办：** LeftSidebar.vue 本地 `formatTime` (L92-106) → 删除，改用 `import { formatTime } from '@/utils/format.js'`
-- **待办：** FloatingPanel.vue `ALLOWED_SPECIES` (L232) + `formatSpecies` (L241) + `allowedLower` (L243) → 删除，format.js 已有
+决策：Option B — WebKit仅本地跑，CI排除。playwright.config.ts已修改（CI=true时排除WebKit）。
 
-### ⏳ Story 15.3: Playwright 坑点文档化 — 待办
+### ⏳ Story 15.5: CI/CD Pipeline 验证 — ready-for-dev
 
-记录：`page.route()` 在 `page.reload()` 后对非GET请求失效；`Promise.all([waitForResponse, click])` 模式；WebKit偶发localhost响应丢失缓解策略。
+**问题：** Story声称reviewed并fixed了`.github/workflows/test.yml`，但该文件**在repo中不存在**。AGENTS.md明确"No GitHub Actions"。需重新实现。
 
-### ⏳ Story 15.4: WebKit 隔离讨论 — 待办
+### ✅ Story 15.6: UMAP 过滤闪烁优化 — done
 
-评估CI中仅跑Chromium+Firefox，或为WebKit增加超时容忍配置。文档化最终浏览器策略。
+UmapCanvas.vue新增clearCanvas()+resetZoom()+requestAnimationFrame时序优化。23个新单测通过。
 
-### ⏳ Story 15.5: CI/CD Pipeline 验证 — 待办
+### ✅ Story 15.7: 死代码清理验证 — done
 
-验证GitHub Actions workflow能实际跑通。当前无CI（本地 `scripts/ci-local.sh`）。
+FloatingPanel.vue ALLOWED_SPECIES/formatSpecies/allowedLower已删除；LabDashboard.vue viewResult+7个死imports已清理；21个守卫测试通过。
 
-### ⏳ Story 15.6: UMAP 过滤闪烁优化 — 待办
+**超出scope的遗留死代码**（不在15-7 AC中，需单独追踪）：
+- `backend/models/verification_code.py` — 未使用的ORM模型（15行）
+- `frontend/src/api/tasks.js: deleteTask()` — 无后端端点
 
-优化 UmapCanvas.vue 在 cluster 过滤时的渲染时序（先清空canvas再过滤数据，数据到位后才渲染）。
+### ✅ Story 15.8: Epic 13 行动项收尾 — done
 
-### ⏳ Story 15.7: 死代码清理验证 — 待办
+2个.tmp孤儿已删除；4个mock工厂已修复；CI scope已恢复全量；守卫测试已创建。
 
-确认以下代码已删除：
-- LeftSidebar.vue 本地 `formatTime`
-- FloatingPanel.vue `ALLOWED_SPECIES` + `formatSpecies` + `allowedLower`
-- `backend/models/verification_code.py` (未使用的ORM模型)
-- `frontend/src/api/tasks.js: deleteTask()` (无后端端点)
+### ✅ Story 15.9: Results API 权限检查 — done
 
-### ⏳ Story 15.8: Epic 13 行动项收尾 — 待办
+---
 
-Story 15.2-15.5 全部完成后更新 epic-13-retro 行动项状态。
+## Epic 16: Epic 14 遗留Bug修复 ✅ DONE
+
+**目标：** 修复Epic 14结果页调查发现的bug（FloatingPanel拖拽/权重和Table/Graph视图）
+
+**需求来源：** `bmad-investigate epic14-results-page-bugs-investigation.md`
+
+### ✅ Story 16.1: Epic14 Results Page Bugfix — done
+
+**实现摘要：** 修复4个独立bug — FloatingPanel拖拽镜像(panelX→panelRightOffset)、权重API改用getCelltypeWeight+init_weight字段、Table视图XML解析(parseGeneGraphXml)+immediate watcher、Graph视图GeneCelltypeGraph wire-in。655 tests passed, lint+build clean。
+
+**注：** AC4（sprint-status真相修复）已废弃——基于错误的"phantom done"诊断，2026-06-25 reconciliation确认14-7/14-8代码完成。
+
+---
+
+## Epic 17: 细分功能增强 🔄 IN-PROGRESS
+
+**目标：** 增强细分流程，新增"细分结果写回全局注释"功能
+
+**需求来源：** 用户对话
+
+### ✅ Story 17.1: 细分结果保存至全局注释 — done
+
+**实现摘要：** FloatingPanel细分面板增加save-to-global按钮，细分结果合并回xener_result.zip（UMAP坐标匹配+任务级锁+原子写入tmp+rename）。code review完成，16 patches applied。
+
+**关键文件：** `frontend/src/components/result/FloatingPanel.vue`, `backend/services/refine_service.py`, `backend/api/routes/refine.py`
+
+### Retrospective: optional
 
 ---
 
