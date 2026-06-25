@@ -83,16 +83,9 @@ const EvidenceTableStub = {
   template: '<div class="evidence-table-stub" :data-cluster="filterCluster" :data-hasdata="!!evidenceData" data-testid="evidence-table-stub" />',
 }
 
-const ViewSwitcherStub = {
-  name: 'ViewSwitcher',
-  props: ['activeView'],
-  emits: ['view-change'],
-  template: '<div class="view-switcher-stub" :data-active="activeView" />',
-}
-
 const FloatingPanelStub = {
   name: 'FloatingPanel',
-  props: ['taskId', 'taskDetail', 'celltypes', 'selectedCluster'],
+  props: ['taskId', 'taskDetail', 'celltypes', 'selectedCluster', 'activeView'],
   template: '<div class="floating-panel-stub" :data-cluster="selectedCluster" data-testid="floating-panel-stub" />',
 }
 
@@ -109,7 +102,6 @@ async function mountResultPage() {
         UmapCanvas: UmapCanvasStub,
         GeneCelltypeGraph: GeneCelltypeGraphStub,
         EvidenceTable: EvidenceTableStub,
-        ViewSwitcher: ViewSwitcherStub,
         FloatingPanel: FloatingPanelStub,
         'el-select': true,
         'el-option': true,

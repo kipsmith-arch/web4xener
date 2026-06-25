@@ -125,11 +125,6 @@
           </div>
         </transition>
 
-        <ViewSwitcher
-          :active-view="currentView"
-          @view-change="currentView = $event"
-        />
-
         <FloatingPanel
           :task-id="taskId"
           :task-detail="taskDetail"
@@ -141,10 +136,12 @@
           :best-homolo-list="bestHomoloList"
           :highlight-path="highlightPath"
           :color-map="celltypeColorMap"
+          :active-view="currentView"
           @highlight-change="handleHighlightChange"
           @graph-expand-change="handleGraphExpandChange"
           @highlight-path-change="handleHighlightPathChange"
           @refine-saved="handleRefineSaved"
+          @view-change="currentView = $event"
         />
       </div>
     </template>
@@ -160,7 +157,6 @@ import { apiClient } from '@/api/tasks'
 import UmapCanvas from '@/components/result/UmapCanvas.vue'
 import EvidenceTable from '@/components/result/EvidenceTable.vue'
 import FloatingPanel from '@/components/result/FloatingPanel.vue'
-import ViewSwitcher from '@/components/common/ViewSwitcher.vue'
 import GeneCelltypeGraph from '@/components/GeneCelltypeGraph.vue'
 import { getGeneGraph } from '@/api/results'
 import { parseGeneGraphXml } from '@/utils/parse-gene-graph-xml.js'

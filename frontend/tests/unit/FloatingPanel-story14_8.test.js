@@ -176,9 +176,9 @@ describe('FloatingPanel.vue - Story 14.8', () => {
         celltypes: ['Leaf']
       })
       
-      const toggleBtn = wrapper.find('[data-testid="floating-panel-header"] button')
+      const toggleBtn = wrapper.find('[data-testid="floating-panel-collapse-btn"]')
       await toggleBtn.trigger('click')
-      
+
       expect(wrapper.vm.isCollapsed).toBe(true)
     })
   })

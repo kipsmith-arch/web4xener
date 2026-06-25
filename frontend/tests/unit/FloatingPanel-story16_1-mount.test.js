@@ -231,7 +231,7 @@ describe('FloatingPanel.vue - Story 16.1 mount behavior', () => {
       })
 
       // 折叠面板
-      await wrapper.find('[data-testid="floating-panel-header"] button').trigger('click')
+      await wrapper.find('[data-testid="floating-panel-collapse-btn"]').trigger('click')
       expect(wrapper.vm.isCollapsed).toBe(true)
 
       const before = wrapper.vm.panelRightOffset

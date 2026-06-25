@@ -13,9 +13,25 @@
       @touchstart="startDrag"
     >
       <span class="panel-title">{{ t('floatingPanel.title') }}</span>
+      <div
+        class="panel-view-buttons"
+        data-testid="view-switcher"
+      >
+        <el-button
+          v-for="view in views"
+          :key="view"
+          :type="view === activeView ? 'primary' : 'default'"
+          :data-testid="`view-btn-${view}`"
+          size="small"
+          @click.stop="$emit('view-change', view)"
+        >
+          {{ viewLabels[view] || view }}
+        </el-button>
+      </div>
       <el-button
         size="small"
         text
+        data-testid="floating-panel-collapse-btn"
         @click.stop="toggleCollapse"
       >
         {{ isCollapsed ? t('floatingPanel.expand') : t('floatingPanel.collapse') }}
@@ -379,9 +395,17 @@ const props = defineProps({
     type: Object,
     default: null,
   },
+  activeView: {
+    type: String,
+    default: 'umap',
+  },
 })
 
-const emit = defineEmits(['celltype-click', 'highlight-change', 'graph-expand-change', 'highlight-path-change', 'refine-saved'])
+const emit = defineEmits(['celltype-click', 'highlight-change', 'graph-expand-change', 'highlight-path-change', 'refine-saved', 'view-change'])
+
+// View-switcher (embedded in panel header)
+const views = ['umap', 'graph', 'table']
+const viewLabels = { umap: 'UMAP', graph: 'Graph', table: 'Table' }
 
 // Panel state
 const panelRef = ref(null)
@@ -768,8 +792,7 @@ onUnmounted(() => {
   user-select: none;
   top: 16px;
   right: 16px;
-  /* The panel sits at top-right and can stretch near full height,
-     vertically overlapping the right-edge ViewSwitcher.
+  /* The panel sits at top-right and can stretch near full height.
      Default to letting pointer events pass through the container;
      re-enable on the actual interactive children below. */
   pointer-events: none;
@@ -803,6 +826,36 @@ onUnmounted(() => {
 .panel-title {
   font-size: 14px;
   font-weight: var(--font-weight-semibold);
+  flex-shrink: 0;
+}
+
+.panel-view-buttons {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  margin-left: auto;
+  margin-right: 8px;
+}
+
+/* View-switch buttons inside the primary-coloured header:
+   inactive → subtle; active → solid light fill so it stands out. */
+.panel-view-buttons :deep(.el-button--default) {
+  --el-button-bg-color: transparent;
+  --el-button-border-color: rgba(255, 255, 255, 0.45);
+  --el-button-text-color: rgba(255, 255, 255, 0.85);
+  --el-button-hover-bg-color: rgba(255, 255, 255, 0.15);
+  --el-button-hover-border-color: rgba(255, 255, 255, 0.65);
+  --el-button-hover-text-color: #fff;
+}
+
+.panel-view-buttons :deep(.el-button--primary) {
+  --el-button-bg-color: rgba(255, 255, 255, 0.9);
+  --el-button-border-color: rgba(255, 255, 255, 0.9);
+  --el-button-text-color: var(--color-primary);
+  --el-button-hover-bg-color: #fff;
+  --el-button-hover-border-color: #fff;
+  --el-button-hover-text-color: var(--color-primary);
 }
 
 .panel-content {

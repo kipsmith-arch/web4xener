@@ -72,7 +72,6 @@ async function mountWithTaskId(taskId, overrides = {}) {
         'el-table': true,
         'el-table-column': true,
         UmapCanvas: { template: '<div class="umap-canvas-stub" />' },
-        ViewSwitcher: { template: '<div class="view-switcher-stub" />' },
       },
       directives: {
         loading: vi.fn(),
@@ -110,7 +109,6 @@ describe('ResultPage - Story 14.1/14.5', () => {
             'el-option': true,
             'el-empty': true,
             UmapCanvas: true,
-            ViewSwitcher: true,
           },
           directives: {
             loading: vi.fn(),
