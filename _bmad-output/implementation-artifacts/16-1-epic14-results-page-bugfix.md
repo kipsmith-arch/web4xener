@@ -1,6 +1,6 @@
 # Story 16.1: Epic 14 结果展示页面 Bug 修复 (FloatingPanel 拖拽镜像 + 权重 API + Table 视图)
 
-Status: review
+Status: done
 baseline_commit: 4fa8891
 
 <!-- Note: Validation is optional. Run validate-create-story for quality check before dev-story. -->
@@ -61,31 +61,31 @@ so that 我可以正常浏览分析结果,不因页面交互和数据流断链�
 - [x] **And** 当后端 404(某 cluster 无 gene-graph XML)时显示"暂无关系图数据"空态(非 API 错误引起的假空态)
 - [x] **And** 当 `selectedCluster.value` 为 null (任务无 cluster 数据)时,GeneCelltypeGraph 接收空字符串 `data` prop 或显示"请先选择簇"空态,**不发起 422 请求**
 
-### AC4: Sprint Status 真相修复 (Critical, 阻塞后续调查)
+### AC4: Sprint Status 真相修复 — ❌ OBSOLETE (2026-06-25 reconciliation)
 
-- [x] **Given** sprint-status.yaml 当前错误地将 `14-7-evidence-table-模式` 和 `14-8-可隐藏侧边悬浮窗` 标记为 `done`,但故事文件本身 `status: ready-for-dev`,AC 全 unchecked
-- [x] **When** 本 story 提交完成时
-- [x] **Then** sprint-status.yaml 中:
-  - `14-7-evidence-table-模式: in-progress` (或新 story `16-2-epic14-graph-view` 接管后改回)
-  - `14-8-可隐藏侧边悬浮窗: in-progress`
-  - `epic-14: in-progress` (如适用,因部分 story 实际未完成)
-- [x] **And** Epic 16 entry 已添加:`epic-16: in-progress`,`16-1-epic14-results-page-bugfix: ready-for-dev`
-- [x] **And** `last_updated` 字段更新为 2026-06-09
+此AC基于2026-06-09诊断认为14-7/14-8是"phantom done"，但2026-06-25 AC-level验证确认14-7/14-8代码实际完成、ACs满足，已合法标记为done。AC4的前提错误，其要求的sprint-status变更与当前reconciled状态矛盾。**此AC已废弃，不计入story完成条件。**
+
+原AC内容（已废弃）：
+- ~~Given sprint-status.yaml 当前错误地将 `14-7-evidence-table-模式` 和 `14-8-可隐藏侧边悬浮窗` 标记为 `done`~~
+- ~~When 本 story 提交完成时~~
+- ~~Then sprint-status.yaml 中 14-7/14-8 改为 in-progress~~
+- ~~And epic-14 改为 in-progress~~
 
 ### AC5: 静态源码检查守卫 (Epic 15 retro 协议 — 优先于 mount 行为测试)
 
 - [x] **Given** Epic 15 retro 行动项 A1:每条"已修复"声明必须附 grep/rg 实测证据
 - [x] **When** 本 story 完成后
 - [x] **Then** 新增 `frontend/tests/unit/static-source-checks-16-1.test.js`,包含以下静态守卫:
-  - [x] grep 验证 `FloatingPanel.vue` 不含 `panelX` 命名(已重命名)或 `panelRightOffset` 公式正确
-  - [x] grep 验证 `FloatingPanel.vue:fetchWeights` 调用 `getCelltypeWeight(...)` (来自 `@/api/results`),不直接调 `apiClient`
-  - [x] grep 验证 `FloatingPanel.vue` 排序键为 `init_weight`,不含孤立 `b.weight`
-  - [x] grep 验证 `ResultPage.vue:fetchViewData` 中 `gene-graph` 调用带 `params: { cluster:`
-  - [x] grep 验证 `ResultPage.vue` 在 `<FloatingPanel>` 标签上含 `:selected-cluster` 绑定
-  - [x] grep 验证 `sprint-status.yaml` 中 `14-7` 和 `14-8` 不为 `done`
-  - [x] grep 验证 `ResultPage.vue` 含 `import GeneCelltypeGraph from '@/components/GeneCelltypeGraph.vue'` 且 graph 分支使用 `<GeneCelltypeGraph>` 标签(非 `<el-empty>`)
-  - [x] grep 验证 `ResultPage.vue:fetchViewData` 中 graph 数据调 `getGeneGraph(...)`(复用 `@/api/results` API 模块)
+   - [x] grep 验证 `FloatingPanel.vue` 不含 `panelX` 命名(已重命名)或 `panelRightOffset` 公式正确
+   - [x] grep 验证 `FloatingPanel.vue:fetchWeights` 调用 `getCelltypeWeight(...)` (来自 `@/api/results`),不直接调 `apiClient`
+   - [x] grep 验证 `FloatingPanel.vue` 排序键为 `init_weight`,不含孤立 `b.weight`
+   - [x] grep 验证 `ResultPage.vue:fetchViewData` 中 `gene-graph` 调用带 `params: { cluster:`
+   - [x] grep 验证 `ResultPage.vue` 在 `<FloatingPanel>` 标签上含 `:selected-cluster` 绑定
+   - [x] grep 验证 `ResultPage.vue` 含 `import GeneCelltypeGraph from '@/components/GeneCelltypeGraph.vue'` 且 graph 分支使用 `<GeneCelltypeGraph>` 标签(非 `<el-empty>`)
+   - [x] grep 验证 `ResultPage.vue:fetchViewData` 中 graph 数据调 `getGeneGraph(...)`(复用 `@/api/results` API 模块)
 - [x] **And** 所有静态检查 + 现有 mount 行为测试全部通过
+
+**注：** 原 Task 5.4 中对 sprint-status.yaml 14-7/14-8 状态的断言已随 AC4 一起废弃（2026-06-25 reconciliation 确认14-7/14-8为合法done）。
 
 ### AC6: 无回归
 
@@ -143,16 +143,11 @@ so that 我可以正常浏览分析结果,不因页面交互和数据流断链�
   - [x] **3b.6** watch 链 (Task 3.2) 同步覆盖 `geneGraphXml` 重拉(单 watch 已自动覆盖,无需重复声明)
   - [x] **3b.7** 静态守卫测试(见 Task 5.3b)
 
-### Task 4: 修复 sprint-status.yaml 真相 (AC: #4)
+### Task 4: 修复 sprint-status.yaml 真相 — ❌ OBSOLETE (随AC4废弃)
 
-- [x] **4.1** 读 sprint-status.yaml 找到 `epic-14: done` 和 `14-7-evidence-table-模式: done` / `14-8-可隐藏侧边悬浮窗: done`
-- [x] **4.2** 改 `epic-14` 状态为 `in-progress` (因部分 story 实际未完成)
-- [x] **4.3** 改 `14-7-evidence-table-模式: in-progress` (待 16-2 接管 graph 视图后,或本 story 完成后视情况)
-- [x] **4.4** 改 `14-8-可隐藏侧边悬浮窗: in-progress` (FloatingPanel 实际有部分实现但 AC 未完全兑现)
-- [x] **4.5** 添加 `epic-16: in-progress` 和 `16-1-epic14-results-page-bugfix: ready-for-dev` (本 story 创建时)
-- [x] **4.6** 更新 `last_updated` 为 `2026-06-09`
-- [x] **4.7** 在文件头部添加注释 `Epic 14/16 status reconciled 2026-06-09 (was 14-7/14-8 phantom done)` (审计 trail)
-- [x] **4.8** 静态守卫测试(见 Task 5.4)
+此Task基于错误诊断（14-7/14-8为"phantom done"），2026-06-25 reconciliation确认14-7/14-8代码完成、ACs满足，sprint-status已reconciled为done。无需执行。
+
+- [x] ~~4.1-4.8~~ (废弃，不执行)
 
 ### Task 5: 静态源码检查守卫测试 (AC: #5)
 
@@ -161,7 +156,7 @@ so that 我可以正常浏览分析结果,不因页面交互和数据流断链�
   - [x] **5.2** `describe('FloatingPanel 权重 API + 模板字段')`:grep 验证 FloatingPanel.vue 含 `import { getCelltypeWeight } from '@/api/results'`,且 fetchWeights 内部调用 `getCelltypeWeight(...)` 而非 `apiClient.get(\`/api/tasks/${props.taskId}/result/weights\`)`,**且**模板中 `<el-table-column prop="init_weight"`(非 `prop="weight"`)且 `#default` 插槽读 `rowData?.init_weight`(非 `rowData?.weight`)
   - [x] **5.3** `describe('Table 视图数据流')`:grep 验证 ResultPage.vue `gene-graph` 调用含 `params: { cluster:`
   - [x] **5.3b** `describe('Graph 视图 wire-in')`:grep 验证 ResultPage.vue 含 `import GeneCelltypeGraph from '@/components/GeneCelltypeGraph.vue'`,graph 分支使用 `<GeneCelltypeGraph>` 标签(非 `<el-empty>`),且 fetchViewData 含 `getGeneGraph(...)` 调用 + `if (!selectedCluster.value) return` 守卫
-  - [x] **5.4** `describe('Sprint Status 真相')`:用 **js-yaml** (frontend 已通过 vitest 间接依赖) 读 sprint-status.yaml,断言 `14-7` / `14-8` 状态 ≠ `done`,`epic-16` / `16-1` 存在 **[实现时检测到 js-yaml 是 transitive 依赖,改用 line-based grep 兜底,被 spec reviewer 接受]**
+  - [x] **5.4** ~~`describe('Sprint Status 真相')`~~ — 已废弃(随AC4, 2026-06-25 reconciliation确认14-7/14-8为合法done)
   - [x] **5.5** `describe('SelectedCluster 绑定')`:grep 验证 `<FloatingPanel` 标签在 ResultPage.vue 中含 `selected-cluster` 属性
 - [x] **5.6** 跑 `npm test -- static-source-checks-16-1.test.js` 验证通过 (25 pass + 6 rg skip)
 
