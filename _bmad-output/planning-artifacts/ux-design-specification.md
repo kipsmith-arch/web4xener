@@ -2,7 +2,7 @@
 
 **Author:** Kip
 **Date:** 2026-04-13
-**Updated:** 2026-06-25
+**Updated:** 2026-06-27
 
 ---
 
@@ -23,6 +23,9 @@ Xener生物信息学算法Web应用平台，用于植物单细胞转录组数据
 | 登录与验证 | 邮箱验证码登录（首次自动注册） | 无需密码，快速完成身份验证 |
 | 提交私有任务 | 登录后提交仅自己可见的任务 | 需要任务隐私保护 |
 | 管理员登录 | 管理员密码登录进入后台 | 后台管理入口 |
+| Agent 简报与验收 | 审阅 Agent 自动生成的注释简报并确认 | 自动化流程中缺乏掌控感和信任 |
+| Agent 协作调整 | 与 Agent 对话讨论并调整注释结果 | 不确定 Agent 注释依据，需要解释和干预 |
+| Agent 细分建议 | 发现权重接近的 cluster 并执行细分 | 难以识别哪些 cluster 需要进一步细分 |
 
 ## 1.3 用户画像
 
@@ -68,13 +71,14 @@ Xener生物信息学算法Web应用平台，用于植物单细胞转录组数据
 │  │          │  │                    │  │          │  │  │
 │  │ [+提交]  │  │ AssemblyLine       │  │ TaskForm │  │  │
 │  │ 任务列表 │  │ UmapCanvas         │  │ 或       │  │  │
-│  │ - label  │  │ (el-empty 闲置态)  │  │ TaskDetail│  │  │
-│  │ - 日期   │  │                    │  │          │  │  │
+│  │ - label  │  │   +💡badges        │  │ TaskDetail│  │  │
+│  │ - 日期   │  │ (el-empty 闲置态)  │  │          │  │  │
 │  │ - 状态   │  │                    │  │          │  │  │
 │  └──────────┘  └────────────────────┘  └──────────┘  │  │
 │  └──────────────────────────────────────────────────────┘  │
 │              │                                              │
 │              ├── 点击"Browse Results" → /result/:taskId     │
+│              ├── 点击💡badge → /result/:taskId?cluster=X   │
 │              │                                              │
 │              ▼ (管理员)                                     │
 │  ┌──────────────────────────────────────────────────────┐  │
@@ -84,11 +88,18 @@ Xener生物信息学算法Web应用平台，用于植物单细胞转录组数据
 │  └──────────────────────────────────────────────────────┘  │
 │                                                             │
 │  ┌─── 结果展示页 (/result/:taskId — ResultPage) ───────┐  │
-│  │  Cluster选择器 + ViewSwitcher (UMAP/Graph/Table)    │  │
-│  │  UmapCanvas / GeneCelltypeGraph / EvidenceTable     │  │
-│  │  FloatingPanel (图例/参数/权重/BestHomolo/细分)      │  │
-│  │  三态图模型: State1(celltype-only) → State2(expand) │  │
-│  │              → State3(path-highlight)               │  │
+│  │  ┌─────────┬─────────────────────────────────────┐  │  │
+│  │  │ Agent   │  顶部导航栏                          │  │  │
+│  │  │ 对话栏  ├─────────────────────────────────────┤  │  │
+│  │  │ (320px) │  可视化区                            │  │  │
+│  │  │ 默认展开│  UMAP +💡badges / Graph / Table      │  │  │
+│  │  │ 可收起  │  + FloatingPanel (可拖拽)            │  │  │
+│  │  │         │  + RestoreFocus (条件性)             │  │  │
+│  │  └─────────┴─────────────────────────────────────┘  │  │
+│  │                                                      │  │
+│  │  双向联动: 对话↔可视化                                │  │
+│  │  委托-验收: 简报卡片 → 确认/调整                      │  │
+│  │  两层调整: 局部(步骤6-7) / 全局(步骤1-5)              │  │
 │  └──────────────────────────────────────────────────────┘  │
 │                                                             │
 └─────────────────────────────────────────────────────────────┘
@@ -113,31 +124,47 @@ Xener生物信息学算法Web应用平台，用于植物单细胞转录组数据
 │  │左栏  │ 中间区域             │ 右栏             │ │
 │  │任务列│ AssemblyLine         │ TaskForm(无选中) │ │
 │  │表    │ UmapCanvas(完成后)   │ TaskDetail(选中) │ │
+│  │      │  +💡badges(细分建议) │                  │ │
 │  └──────┴──────────────────────┴──────────────────┘ │
 └──────────────────────────────────────────────────────┘
        │               ▲              │
        │ 点击"登录"    │ 登录成功     │ 点击"Browse Results"
-       ▼               │              ▼
-┌──────────────┐       │      ┌──────────────────────────┐
-│  LoginModal  │───────┘      │ 结果展示页                │
-│  (两步弹窗)  │              │ /result/:taskId          │
-└──────┬───────┘              │                           │
-       │ 管理员登录成功       │  ViewSwitcher切换:         │
-       ▼                      │  [UMAP] [Graph] [Table]   │
-┌──────────────┐              │  FloatingPanel:           │
-│  AdminPage   │              │  [图例][参数][权重]       │
-│  (/admin)    │              │  [BestHomolo][细分]       │
-│  Vue Router  │              │                           │
-└──────────────┘              │  三态图交互模型            │
-                              │  跨组件联动 (单源真相)     │
-                              └──────────────────────────┘
-                                         │
-                                         │ 点击 "← 返回"
-                                         ▼
-                               ┌─────────────────────┐
-                               │ 回到主页面，保持选中  │
-                               │ (query.selectTask)  │
-                               └─────────────────────┘
+       ▼               │              │
+┌──────────────┐       │              │
+│  LoginModal  │───────┘              │
+│  (两步弹窗)  │                      │
+└──────┬───────┘                      │
+       │ 管理员登录成功               │
+       ▼                              ▼
+┌──────────────┐      ┌──────────────────────────────────────┐
+│  AdminPage   │      │ 结果展示页 /result/:taskId            │
+│  (/admin)    │      │ ┌──────────┬────────────────────────┐ │
+└──────────────┘      │ │ Agent    │  可视化区               │ │
+                      │ │ 对话栏   │  UMAP +💡 / Graph / Table│ │
+                      │ │ (可收起) │  + FloatingPanel        │ │
+                      │ │          │  + RestoreFocus 条件按钮 │ │
+                      │ └──────────┴────────────────────────┘ │
+                      │                                      │
+                      │ 委托-验收: 简报→确认/调整循环          │
+                      │ 双向联动: 对话↔可视化                  │
+                      │ 两层调整: 局部(6-7)/全局(1-5)          │
+                      └──────────────────────────────────────┘
+                                 │
+                          💡badge 点击
+                                 │ (LabDashboard)
+                                 ▼
+                      ┌──────────────────────────────────────┐
+                      │ 跳转至结果页                           │
+                      │ 自动选中对应 cluster                   │
+                      │ Agent 对话栏展开细分建议               │
+                      └──────────────────────────────────────┘
+                                 │
+                                 │ 点击 "← 返回"
+                                 ▼
+                      ┌──────────────────────────────────────┐
+                      │ 回到主页面，保持选中                    │
+                      │ (query.selectTask)                    │
+                      └──────────────────────────────────────┘
 ```
 
 ## 2.3 交互设计原则
@@ -147,6 +174,9 @@ Xener生物信息学算法Web应用平台，用于植物单细胞转录组数据
 3. **容错设计**: 错误信息友好，提供解决建议
 4. **一致性**: 相同操作在不同场景下行为一致
 5. **单源真相**: 跨组件交互状态由父组件统一管理，子组件通过props/emits通信
+6. **委托-验收**: Agent 自主执行后呈现简报供验收，用户始终拥有最终决策权
+7. **锁定聚焦+可打断**: Agent 提及对象时自动聚焦可视化，用户可手动打断，打断后提供恢复路径
+8. **对话-可视化双向联动**: 对话与可视化互为上下文，提及→高亮、点击→展开，降低认知切换成本
 
 ---
 
@@ -162,6 +192,11 @@ Xener生物信息学算法Web应用平台，用于植物单细胞转录组数据
 | 执行成功 | 满足 | UMAP自动淡入显示 + "Browse Results"按钮出现 |
 | 执行失败 | 沮丧 | 错误信息内联显示在TaskDetail中 |
 | 结果查看 | 成就 | 三种可视化视图切换 + 悬浮面板完整信息 + 下载支持 |
+| Agent 简报呈现 | 信任/掌控 | 简报卡片清晰展示注释依据和置信度，用户验收后定稿 |
+| Agent 协作调整 | 参与 | 对话中追问和调整，Agent 解释证据链，调整后自动更新简报 |
+| Agent 细分建议 | 洞察 | 💡浮动徽标直观标注权重接近的 cluster，采纳后展示细分缩略图 |
+| Agent LLM 降级 | 安心 | 降级横幅提示 Agent 不可用，结果可视化仍完整可用 |
+| 全局调整后旧版对话 | 警觉 | 旧版警告横幅 + diff 高亮变更 cluster，避免用户参考过期信息 |
 
 ---
 
@@ -258,6 +293,29 @@ Xener生物信息学算法Web应用平台，用于植物单细胞转录组数据
 | Gene | #7FC8C9 | 浅青色 |
 | Homolo | #F59E0B | 琥珀色 (同accent) |
 | Celltype | #E63946 | 红色 |
+
+### Agent 对话栏色彩
+
+| 用途 | 色值 | CSS变量 | 说明 |
+|------|------|---------|------|
+| Agent 面板背景 | #F0F8F8 | `--color-agent-bg` | 同primary-lighter |
+| Agent 消息气泡背景 | #FFFFFF | `--color-agent-bubble` | 白底 |
+| Agent 消息气泡边框 | #E2E8F0 | `--color-agent-bubble-border` | 同border |
+| 用户消息气泡背景 | #E8F4F4 | `--color-user-bubble` | 同primary-light |
+| 简报卡片左边框 | #F59E0B | `--color-briefing-accent` | 琥珀强调 |
+| 简报卡片背景 | #FFFBF0 | `--color-briefing-bg` | 暖白 |
+| 命令芯片背景 | #E8F4F4 | `--color-chip-bg` | 同primary-light |
+| 命令芯片边框 | #0D7377 | `--color-chip-border` | 同primary |
+| 命令芯片文字 | #0D7377 | `--color-chip-text` | 同primary |
+| 降级横幅背景 | #FEF3CD | `--color-degradation-bg` | 同accent-light |
+| 降级横幅边框 | #F59E0B | `--color-degradation-border` | 同accent |
+| 降级横幅文字 | #92400E | `--color-degradation-text` | 深棕 |
+| 旧版警告背景 | #FEF3CD | `--color-stale-bg` | 同accent-light |
+| 旧版警告文字 | #92400E | `--color-stale-text` | 深棕 |
+| 浮动徽标背景 | #F59E0B | `--color-badge-bg` | 同accent |
+| 浮动徽标文字 | #FFFFFF | `--color-badge-text` | 白 |
+| 恢复聚焦按钮 | #0D7377 | `--color-focus-restore` | 同primary |
+| 流式光标 | #0D7377 | `--color-streaming-cursor` | 同primary |
 
 ### 细胞类型色彩 (UMAP)
 
@@ -451,6 +509,12 @@ Xener生物信息学算法Web应用平台，用于植物单细胞转录组数据
 - **图例**: 可拖拽图例框 (mousedown/touchstart开始)，点击切换单celltype高亮 (非高亮点0.15透明度)
 - **小地图**: 140×90px，灰色全局点 + 彩色选中cluster点
 - **模式**: 受控模式 (ResultPage驱动highlight prop) / 非受控模式 (LabDashboard自管理)
+- **💡浮动徽标 (LabDashboard + ResultPage)**: Agent 检测到权重接近 cluster (top-2 celltype init_weight 比值 > 0.5) 时，UMAP 上对应 cluster 质心旁显示💡徽标
+  - 徽标样式: 20×20px 琥珀色圆形，白色💡图标，微弱脉冲动画
+  - 悬停: tooltip "Cluster X: Close annotation weights — Click to view suggestion"
+  - 点击 (LabDashboard): 导航至 `/result/:taskId?cluster=X`，自动选中对应 cluster 并展开 Agent 细分建议
+  - 点击 (ResultPage): 选中对应 cluster + Agent 对话栏展开细分建议
+  - 用户采纳/拒绝建议后徽标消失
 - **响应式**: ResizeObserver + 150ms防抖重绘
 - **居中**: 均值中心 + 20%边距
 - **DPR感知**: Canvas像素比适配
@@ -572,30 +636,38 @@ Xener生物信息学算法Web应用平台，用于植物单细胞转录组数据
 
 ### 5.4.1 整体布局
 
+独立全屏页面（非弹窗），`hideNavHeader: true`。左侧 Agent 对话栏 + 右侧可视化区。
+
 ```
-+--------------------------------------------------------------------+
-|  [← Back]  结果展示 - PRJNA662627     [Cluster ▼]  [Download .zip]  |
-+--------------------------------------------------------------------+
-|                                                                      |
-|  +-- 主展示区 -----------------------------------------------------+ |
-|  |  ViewSwitcher (右侧浮动，纵向):                                 | |
-|  |  +------+                                                       | |
-|  |  | UMAP |  ← 切换视图                                           | |
-|  |  +------+                                                       | |
-|  |  | Graph|                                                       | |
-|  |  +------+                                                       | |
-|  |  | Table|                                                       | |
-|  |  +------+                                                       | |
-|  |                                                                  | |
-|  |  [UMAP]: UmapCanvas (受控模式)                                  | |
-|  |  [Graph]: GeneCelltypeGraph (三态模型)                          | |
-|  |  [Table]: EvidenceTable (始终展开，高亮聚焦)                    | |
-|  +------------------------------------------------------------------+ |
-|                                                                      |
-|  FloatingPanel (可拖拽悬浮面板):                                      |
-|  [Legend] [Parameters] [Weights] [Best Homolo] [Subcluster]         |
-+--------------------------------------------------------------------+
+┌────────────┬──────────────────────────────────────────┐
+│  Agent     │  顶部导航栏: ← 返回 │ 标签 │ 簇选择 │ 下载  │
+│  对话栏    ├──────────────────────────────────────────┤
+│  (可收起)  │          可视化区                         │
+│  ~320px    │  ViewSwitcher (右侧浮动，纵向)            │
+│  默认展开  │  UMAP +💡 / Graph / Table                │
+│            │  + FloatingPanel (可拖拽)                 │
+│            │  + RestoreFocus 按钮 (条件性)             │
+│            │                                          │
+└────────────┴──────────────────────────────────────────┘
 ```
+
+**Agent 对话栏** (左侧，固有组件):
+- 默认展开，用户可点击收起按钮折叠为窄条 (48px，仅显示图标 + 最新消息摘要 + 未读指示器)
+- 对话上下文绑定当前选中 cluster，顶部显示当前 cluster ID
+- 消息类型: 用户气泡(右对齐)、Agent 气泡(左对齐)、简报卡片(全宽可展开)、调整结果卡片(全宽)
+- 流式渲染: WebSocket 逐 token 推送，打字指示器 + 流式光标
+- 双向联动: 对话提及对象 → 右侧可视化锁定聚焦; 可视化点击对象 → 对话展开相关讨论
+- 简报卡片: 结构化嵌入对话 (整体概览 + 各 cluster 注释 + 置信度 + quality gate 信号)
+- 命令芯片组: 输入框上方，用户手动调整视图后显示上下文相关推荐命令
+- 恢复聚焦: 用户打断 Agent 聚焦后，浮动按钮 "Restore Agent Focus" 可恢复
+- 旧版对话警告横幅 (全局调整后受影响 cluster 的对话标记为旧版)
+- 收起后: 48px 窄条，最新消息摘要截断 + 未读计数徽标
+- 详见 §5.7 AgentChatPanel 组件规格
+
+**主显示区**: 三种视图通过 ViewSwitcher（右侧玻璃态按钮组）切换：
+- **UMAP**: UmapCanvas 组件 (受控模式 + 💡浮动徽标)
+- **Graph**: GeneCelltypeGraph 组件
+- **Table**: EvidenceTable 组件
 
 ### 5.4.2 跨组件交互架构 (单源真相)
 
@@ -603,13 +675,21 @@ Xener生物信息学算法Web应用平台，用于植物单细胞转录组数据
 
 | 状态 | 类型 | 驱动组件 | 消费组件 |
 |------|------|---------|---------|
-| `activeHighlight` | celltype高亮 | UmapCanvas图例 / FloatingPanel图例 | UmapCanvas + FloatingPanel |
-| `graphUpstreamCelltype` | 图展开哪个celltype | Graph节点点击 / 权重表行点击 / Table celltype点击 | GeneCelltypeGraph (State2) |
-| `highlightPath` | {gene, homolo, celltype} | BestHomolo行点击 | GeneCelltypeGraph (State3) + EvidenceTable |
-| `celltypeColorMap` | d3.scaleOrdinal(schemeCategory10) | ResultPage computed | UmapCanvas + FloatingPanel |
+| `activeHighlight` | celltype高亮 | UmapCanvas图例 / FloatingPanel图例 / Agent对话提及 | UmapCanvas + FloatingPanel + AgentChatPanel |
+| `graphUpstreamCelltype` | 图展开哪个celltype | Graph节点点击 / 权重表行点击 / Table celltype点击 / Agent对话提及 | GeneCelltypeGraph (State2) |
+| `highlightPath` | {gene, homolo, celltype} | BestHomolo行点击 / Agent对话提及 | GeneCelltypeGraph (State3) + EvidenceTable |
+| `celltypeColorMap` | d3.scaleOrdinal(schemeCategory10) | ResultPage computed | UmapCanvas + FloatingPanel + AgentChatPanel |
 | `bestHomoloList` | 最佳同源列表 | ResultPage computed | FloatingPanel |
+| `agentFocusTarget` | Agent 建议的聚焦对象 | AgentChatPanel (对话提及) | UmapCanvas (锁定聚焦) |
+| `userBrokeFocus` | boolean | UmapCanvas (用户手动操作) | AgentChatPanel (显示恢复按钮+命令芯片) |
+| `selectedCluster` | 当前选中cluster | 顶部导航cluster选择器 / 💡badge点击 / Agent对话 | UmapCanvas + FloatingPanel + AgentChatPanel |
 
 **Toggle行为**: 点击同一celltype/行 → 折叠; 点击不同 → 切换。
+
+**双向联动协议**:
+- **对话→可视化**: Agent 消息中提及 cluster/gene/celltype → 设置 `agentFocusTarget` → UMAP 自动缩放+高亮 → `userBrokeFocus = false`
+- **可视化→对话**: 用户点击可视化中的对象 → 设置 `userBrokeFocus = true` → AgentChatPanel 显示命令芯片 + 恢复聚焦按钮 → 对话滚动至相关讨论
+- **恢复聚焦**: 用户点击 "Restore Agent Focus" → `userBrokeFocus = false` → UMAP 恢复至 `agentFocusTarget`
 
 ### 5.4.3 数据获取
 
@@ -713,6 +793,378 @@ Xener生物信息学算法Web应用平台，用于植物单细胞转录组数据
 - 三个虚线边框占位卡片: System Status / User Management / Task Management
 - 所有卡片: "Specific admin features will be implemented in upcoming iterations."
 - 返回主页链接
+
+## 5.7 Agent 对话栏 (AgentChatPanel.vue — 结果页面左侧固有组件)
+
+### 5.7.1 整体布局
+
+Agent 对话栏为结果页面的固有组件，非条件性渲染。混合式布局：讨论用气泡，简报/调整结果用独立可展开卡片。
+
+```
+┌────────────────────────┐
+│ Cluster: 3     [<<]    │  ← Header: 当前 cluster ID + 收起按钮
+├────────────────────────┤
+│ ⚠️ Results updated      │  ← 旧版警告横幅 (条件性)
+│ since last discussion   │
+│ [View Changes]          │
+├────────────────────────┤
+│                        │
+│ ┌─ Briefing Card ────┐ │  ← 简报卡片 (全宽，可展开/折叠)
+│ │ │ Overview          │ │    琥珀左边框 + 暖白背景
+│ │ │ Cluster 0: X ✓   │ │
+│ │ │ Cluster 3: Y ⚠️  │ │    ← 置信度 + quality gate
+│ │ │ Cluster 5: Z 💡  │ │    ← 💡表示细分建议
+│ │ │ [Confirm] [Adjust]│ │
+│ └─────────────────────┘ │
+│                        │
+│ 🤖 Agent message       │  ← Agent 气泡 (左对齐, 白底+边框)
+│                        │
+│        User msg ◀──── │  ← 用户气泡 (右对齐, primary-light背景)
+│                        │
+│ 🤖 Agent reply...█    │  ← 流式渲染中 (光标闪烁)
+│                        │
+├────────────────────────┤
+│ [Refine cluster 5]     │  ← 命令芯片组 (条件性，用户打断聚焦后显示)
+│ [Adjust cluster 5]     │
+│ [Why cluster 5 as X?]  │
+├────────────────────────┤
+│ ┌────────────────────┐ │
+│ │ Ask Agent...       │ │  ← 输入框 (动态 placeholder)
+│ └────────────────────┘ │
+│ [Send]                 │
+├────────────────────────┤
+│ [⟲ Restore Focus]     │  ← 恢复聚焦按钮 (条件性，用户打断聚焦后显示)
+└────────────────────────┘
+```
+
+### 5.7.2 展开状态 vs 收起状态
+
+**展开状态** (默认, 320px):
+- 完整对话区域 + 输入框 + 命令芯片
+- 可滚动消息列表，自动滚动至底部（流式渲染期间）
+- 顶部 header 显示当前 cluster ID + 收起按钮
+
+**收起状态** (48px 窄条):
+```
+┌──────┐
+│ 💬   │  ← 对话图标
+│ Agent │  ← 标签 (竖排或截断)
+│ ...  │  ← 最新消息摘要 (截断为1行)
+│ ②    │  ← 未读计数徽标 (红色圆点)
+└──────┘
+```
+- 点击窄条 → 展开面板
+- 未读指示器: 新消息到达时显示计数徽标
+- 收起时仍接收 WebSocket 消息推送，更新摘要和计数
+
+### 5.7.3 消息类型
+
+| 类型 | 对齐 | 背景 | 边框 | 特征 |
+|------|------|------|------|------|
+| 用户气泡 | 右 | `--color-user-bubble` (#E8F4F4) | 无 | 圆角，用户头像首字母 |
+| Agent 气泡 | 左 | `--color-agent-bubble` (#FFFFFF) | `--color-agent-bubble-border` (#E2E8F0) | 圆角，🤖 图标 |
+| 简报卡片 | 全宽 | `--color-briefing-bg` (#FFFBF0) | 左边框 `--color-briefing-accent` (#F59E0B) | 可展开/折叠，结构化内容 |
+| 调整结果卡片 | 全宽 | #FFFFFF | 左边框 success/danger | 局部调整=绿色, 全局调整=琥珀色 |
+| 系统消息 | 居中 | 无 | 无 | `--color-text-muted` 弱化文字，如 "Session restored" |
+
+### 5.7.4 简报卡片 (BriefingCard)
+
+Agent 注释完成后自动生成的结构化简报，作为特殊消息嵌入对话流。
+
+**结构**:
+```
+┌────────────────────────────────┐
+│ 📋 Annotation Briefing    [▼] │  ← 可折叠 header
+├────────────────────────────────┤
+│                                │
+│ Overall: 8 clusters annotated │  ← 整体概览
+│ Quality Gate: 2 warnings      │
+│                                │
+│ ┌────────────────────────────┐ │
+│ │ Cluster 0: mesophyll  ✓   │ │  ← 各 cluster 注释结果
+│ │ Confidence: 0.89           │ │    ✓=high, ⚠️=medium, 💡=suggest refine
+│ │                            │ │
+│ │ Cluster 3: guard cell  ⚠️ │ │  ← medium confidence
+│ │ Confidence: 0.62           │ │
+│ │ Top-2 ratio: 0.71          │ │
+│ │                            │ │
+│ │ Cluster 5: epidermis   💡  │ │  ← 细分建议
+│ │ Confidence: 0.55           │ │
+│ │ Top-2 ratio: 0.82 (>0.5)  │ │  ← 触发💡浮动徽标
+│ └────────────────────────────┘ │
+│                                │
+│ [✓ Confirm Results]            │  ← 验收按钮
+│ [✏ Request Adjustments]        │  ← 调整按钮
+└────────────────────────────────┘
+```
+
+**交互**:
+- 点击 cluster 行 → 双向联动: UMAP 锁定聚焦至对应 cluster
+- 点击 💡 标记 → 选中该 cluster + 展开 Agent 细分建议对话
+- "Confirm Results" → 注释定稿，Agent 发送确认消息
+- "Request Adjustments" → 输入框聚焦，显示命令芯片引导用户描述调整需求
+
+**quality gate 信号**:
+- ✓ High confidence (init_weight > 0.7)
+- ⚠️ Medium confidence (0.5 < init_weight ≤ 0.7)
+- 💡 Suggest refine (top-2 ratio > 0.5)
+
+### 5.7.5 流式渲染
+
+- Agent 回复通过 WebSocket 逐 token 推送
+- 渲染流程: 打字指示器 (三点脉冲) → 首 token 到达 → 逐字追加渲染 → 流式光标 (闪烁竖线 `█`) → 完成时光标消失
+- 流式渲染期间自动滚动至底部
+- 流式渲染期间用户可向上滚动查看历史（暂停自动滚动），新消息到达后显示"New messages ↓"跳转提示
+- Props: `streamingMessage`, `isStreaming`
+
+### 5.7.6 双向联动
+
+**对话 → 可视化 (锁定聚焦)**:
+1. Agent 消息中提及对象 (cluster/gene/celltype) → 设置 `agentFocusTarget`
+2. UMAP 自动缩放+高亮至提及对象，非高亮区域 0.15 透明度
+3. 用户可手动操作可视化打断聚焦 → 设置 `userBrokeFocus = true`
+4. 打断后:
+   - AgentChatPanel 显示 "Restore Agent Focus" 按钮
+   - 输入框上方显示命令芯片组 (基于用户手动选择的对象推断意图)
+5. 用户点击 "Restore Agent Focus" → 恢复 `agentFocusTarget` 聚焦
+
+**可视化 → 对话**:
+1. 用户点击可视化中的对象 → `userBrokeFocus = true`
+2. 对话栏自动滚动至提及该对象的最近对话
+3. 若无相关对话，输入框聚焦并显示相关命令芯片
+4. 命令芯片示例:
+   - 点击 cluster → "Refine cluster X", "Adjust cluster X annotation", "Why is cluster X annotated as Y?"
+   - 点击 gene → "Explain gene X role", "Which celltypes express gene X?"
+
+### 5.7.7 两层调整模型
+
+**局部调整** (步骤6-7，仅影响当前 cluster):
+1. 用户在对话中要求调整某 cluster 的注释
+2. Agent 直接执行，无需确认影响范围
+3. 执行完成 → 调整结果卡片嵌入对话（绿色左边框）
+4. 卡片内容: 变更前后对比 + 更新后的置信度
+5. 用户可接受或继续调整
+
+**全局调整** (步骤1-5，影响所有 cluster):
+1. 用户要求全局调整 (如"换个参考物种重跑")
+2. Agent 先展示影响范围确认:
+   ```
+   ┌────────────────────────────────┐
+   │ ⚠️ Global Adjustment Impact    │
+   │                                │
+   │ Action: Change model_species   │
+   │ Affected steps: 1-5            │
+   │ All clusters will be re-run    │
+   │                                │
+   │ [Confirm] [Cancel]            │
+   └────────────────────────────────┘
+   ```
+3. 用户确认 → Agent 从受影响步骤起重跑
+4. 重跑完成 → 生成更新简报，自动 diff 标记变化 cluster
+5. 受影响 cluster 的旧版对话标记为旧版 (见 §5.7.8)
+
+### 5.7.8 旧版对话警告
+
+全局调整后，受影响 cluster 的对话区顶部显示警告横幅:
+
+```
+┌────────────────────────────────────┐
+│ ⚠️ Annotation results for this     │
+│ cluster have been updated.         │
+│ Previous discussion may be outdated │
+│ [View Changes] [Dismiss]           │
+└────────────────────────────────────┘
+```
+
+- 横幅样式: `--color-stale-bg` 背景 + `--color-stale-text` 文字
+- "View Changes" → 高亮 UMAP 中变更的 cluster (diff 标记)
+- "Dismiss" → 关闭横幅，标记该 cluster 对话已读
+- 横幅为 per-cluster: 每个 cluster 独立显示/隐藏
+
+### 5.7.9 Agent 细分建议
+
+Agent 在简报中主动标注权重接近的 cluster，同时在 UMAP 上显示💡浮动徽标 (见 §5.1.4)。
+
+**对话中的建议流程**:
+1. 简报卡片中 💡 标记的 cluster → Agent 生成建议消息:
+   ```
+   🤖 Cluster 5 has close annotation weights
+   (top-2 ratio: 0.82). Subclustering may
+   improve accuracy.
+
+   [Refine Cluster 5]  ← 可点击芯片
+   ```
+2. 用户点击芯片 → Agent 调用 xener 执行细分
+3. 细分完成 → Agent 展示细分结果缩略 UMAP (内嵌在对话中)
+4. Agent 建议是否保存到全局注释:
+   ```
+   🤖 Subclustering complete for cluster 5.
+   Results show improved separation.
+
+   [Save to Global] [Skip]
+   ```
+5. 手动细分入口 (浮动面板 Subcluster 区域) 始终可用，Agent 建议不替代手动操作
+
+### 5.7.10 Cluster 上下文切换
+
+- 切换 cluster 时:
+  - 对话历史按 cluster 分组保留 (每个 cluster 独立会话)
+  - Header 更新为新 cluster ID
+  - 输入焦点刷新到新 cluster
+  - 若新 cluster 有未读消息，自动滚动至最新
+- Agent 同时拥有全局视角 (所有 cluster 总结) + 当前 cluster 上下文
+- Cluster 切出时生成对话摘要汇入全局状态 (§3.1.10 分层上下文)
+
+### 5.7.11 会话恢复 (三阶段模型)
+
+**阶段 A — 摘要式恢复 (默认)**:
+
+用户关闭浏览器后重新打开结果页，默认显示摘要视图:
+
+```
+┌────────────────────────────────┐
+│ Cluster: 3             [<<]   │
+├────────────────────────────────┤
+│                                │
+│ ┌─ Briefing Card ────────────┐│
+│ │ (最新简报，折叠或展开)       ││
+│ └─────────────────────────────┘│
+│                                │
+│ Key conclusions:               │
+│ • Cluster 3 annotated as guard │
+│   cell (confidence: 0.62)      │
+│ • Refine suggested for cluster │
+│   5 (top-2 ratio: 0.82)       │
+│                                │
+│ ┌─ Conversation Summary ─────┐│
+│ │ Discussed cluster 3        ││
+│ │ annotation basis and       ││
+│ │ explored 3 adjustment      ││
+│ │ options...                  ││
+│ │ [Expand Full History]       ││  ← 展开/折叠摘要
+│ └─────────────────────────────┘│
+│                                │
+│ [Continue Conversation]        │  ← 转入阶段 B
+└────────────────────────────────┘
+```
+
+- 仅显示最新简报卡片 + 关键结论 + 对话历史摘要
+- 对话历史折叠为摘要段落 (由 Agent 在 cluster 切出时生成)
+
+**阶段 B — 完整历史恢复**:
+
+用户点击 "Continue Conversation" 后切换:
+
+```
+┌────────────────────────────────┐
+│ Cluster: 3             [<<]   │
+├────────────────────────────────┤
+│ ℹ️ Last conversation 35 min ago│  ← 时间提示横幅
+│ [View Summary]                 │  ← 可返回摘要
+├────────────────────────────────┤
+│                                │
+│ (完整对话历史)                  │
+│ ...                            │
+│                                │
+│ [Chip] [Chip]                  │
+│ ┌────────────────────┐        │
+│ │ Ask Agent...       │        │
+│ └────────────────────┘        │
+└────────────────────────────────┘
+```
+
+- 显示完整对话历史 + "上次对话于 X 分钟前" 横幅
+- "View Summary" 链接 → 返回摘要视图 (阶段 A)，方便回忆和对比
+- 输入框可用，Agent 基于历史上下文继续对话
+
+**摘要↔历史双向切换**: 阶段 B 中 "View Summary" 按钮 → 打开摘要叠加层 (不丢失历史滚动位置)，关闭叠加层回到历史视图。
+
+**摘要叠加层详细交互**:
+
+```
+┌────────────────────────────────────┐
+│ [✕ Close]           Summary        │  ← 叠加层 header
+├────────────────────────────────────┤
+│                                    │
+│ ┌─ Briefing Card ────────────────┐│
+│ │ (最新简报)                      ││
+│ └─────────────────────────────────┘│
+│                                    │
+│ Key conclusions:                   │
+│ • Cluster 3: guard cell (0.62)    │
+│ • Suggest refine cluster 5        │
+│                                    │
+│ ┌─ Conversation Summary ─────────┐│
+│ │ Discussed cluster 3 annotation ││
+│ │ basis and explored 3           ││
+│ │ adjustment options...          ││
+│ └─────────────────────────────────┘│
+│                                    │
+│ ── Jump to in conversation ────── │  ← 快捷锚点
+│ [→ Cluster 3 discussion]          │    点击跳转到历史中
+│ [→ Adjustment request]            │    对应位置
+│ [→ Refine suggestion]             │
+└────────────────────────────────────┘
+```
+
+叠加层特征:
+- 半透明背景 (`rgba(15,23,42,0.4)`) 覆盖在历史对话上方
+- 底部 "Jump to in conversation" 锚点区: 列出摘要中关键结论对应的对话位置，点击后关闭叠加层 + 自动滚动至历史中对应消息
+- 叠加层本身不可滚动历史对话，仅展示摘要内容
+- 关闭方式: ✕ 按钮 / Escape 键 / 点击叠加层外区域
+- 叠加层关闭后，历史对话滚动位置不丢失
+- 从阶段 A 点击 "Continue Conversation" 进入阶段 B 时，默认不自动打开叠加层; 叠加层仅由用户主动点击 "View Summary" 触发
+
+### 5.7.12 LLM 降级状态
+
+LLM 服务不可用时:
+
+```
+┌────────────────────────────────┐
+│ Cluster: 3             [<<]   │
+├────────────────────────────────┤
+│ ⚠️ Agent is temporarily        │  ← 降级横幅
+│ unavailable. Results           │    --color-degradation-bg/border/text
+│ visualization remains          │
+│ fully functional.              │
+├────────────────────────────────┤
+│                                │
+│ (历史对话仍可浏览和滚动)        │  ← 只读模式
+│ ...                            │
+│                                │
+├────────────────────────────────┤
+│ ┌────────────────────┐        │
+│ │ Agent unavailable   │        │  ← 输入框禁用
+│ └────────────────────┘        │    灰色遮罩
+└────────────────────────────────┘
+```
+
+- 降级横幅: `--color-degradation-bg` 背景 + `--color-degradation-border` 上边框
+- 历史对话完全可读 (滚动、搜索、点击联动仍可用)
+- 输入框 disabled + 灰色遮罩
+- LLM 恢复后横幅自动消失，输入框重新启用
+
+### 5.7.13 组件 Props 与 Events
+
+**Props**:
+- `taskId`: 当前任务 ID
+- `selectedCluster`: 当前选中 cluster
+- `sessionData`: 从 API 恢复的会话数据 (JSONB)
+- `agentFocusTarget`: Agent 建议的聚焦对象
+- `userBrokeFocus`: 用户是否已打断聚焦
+- `isLlmAvailable`: LLM 服务是否可用
+- `celltypeColorMap`: d3.scaleOrdinal 色彩映射
+- `streamingMessage`: 当前流式渲染消息
+- `isStreaming`: 是否正在流式渲染
+
+**Events**:
+- `mention-object({type, id})`: Agent 提及对象 → 驱动可视化锁定聚焦
+- `visual-click({type, id})`: 可视化对象被点击 (从 ResultPage 传入)
+- `confirm-briefing`: 用户确认简报 → 注释定稿
+- `request-adjustment({type, scope})`: 用户请求调整 (局部/全局)
+- `restore-focus`: 用户请求恢复 Agent 聚焦
+- `send-message(text)`: 用户发送消息
+- `chip-click(chipText)`: 用户点击命令芯片
 
 ---
 
@@ -824,6 +1276,79 @@ useAuth()
 - 可保存到全局注释: POST `/api/tasks/:id/refine/save` → 触发父组件刷新UMAP数据
 - Save session计数器防止cluster切换后的过期结果 (P6竞态修复)
 
+## 6.9 Agent 委托-验收模式
+
+| 阶段 | 用户操作 | Agent 行为 | UI 表现 |
+|------|---------|-----------|---------|
+| 委托 | 提交任务 | 自主跑完全流程 | AssemblyLine 进度可视化 |
+| 简报 | 无 (自动) | 生成简报卡片 | BriefingCard 嵌入对话栏 |
+| 验收 | 点击 Confirm 或 Adjust | 等待用户决策 | Confirm/Adjust 按钮在简报卡片内 |
+| 协作调整 | 在对话栏描述调整 | 从受影响步骤起重跑 | 调整结果卡片 + 更新简报 |
+| 再验收 | 确认更新简报 | 定稿注释 | Agent 发送确认消息 |
+
+## 6.10 Agent 双向联动模式
+
+| 方向 | 触发 | 视觉响应 | 用户打断 | 恢复路径 |
+|------|------|---------|---------|---------|
+| 对话→可视化 | Agent 提及对象 | UMAP 锁定聚焦 (缩放+高亮+非高亮0.15透明度) | 用户手动操作可视化 → `userBrokeFocus=true` | "Restore Agent Focus" 按钮 |
+| 可视化→对话 | 用户点击可视化对象 | 对话滚动至相关讨论 + 命令芯片组显示 | N/A (用户主动触发) | N/A |
+
+**命令芯片上下文推断**:
+- 用户点击 cluster → 芯片: "Refine cluster X", "Adjust cluster X annotation", "Why is cluster X annotated as Y?"
+- 用户点击 gene → 芯片: "Explain gene X role", "Which celltypes express gene X?"
+- 用户调整视图 (缩放/平移) → 芯片: 基于当前视图中心 cluster 推断
+
+## 6.11 Agent 两层调整模式
+
+| 调整类型 | 影响范围 | 确认方式 | 对话标记 |
+|---------|---------|---------|---------|
+| 局部 (步骤6-7) | 仅当前 cluster | 无需确认，Agent 直接执行 | 调整结果卡片 (绿色左边框) |
+| 全局 (步骤1-5) | 所有 cluster | 影响范围确认弹窗 → 用户确认 | 旧版警告横幅 + diff 高亮变更 cluster |
+
+**全局调整 diff 流程**:
+1. 确认重跑 → Agent 从受影响步骤起重跑
+2. 重跑完成 → 生成更新简报
+3. 自动 diff: 标记注释结果变化的 cluster
+4. 受影响 cluster 对话 → 旧版警告横幅
+5. UMAP 中变更 cluster 短暂闪烁高亮
+
+## 6.12 Agent 会话恢复模式
+
+三阶段模型 (见 §5.7.11 详细规格):
+
+| 阶段 | 触发 | 显示内容 | 用户操作 |
+|------|------|---------|---------|
+| A (摘要) | 浏览器重开后默认 | 最新简报 + 关键结论 + 对话摘要 | 点击 "Continue Conversation" → 阶段 B |
+| B (完整历史) | 用户主动切换 | 完整对话历史 + 时间提示 + "View Summary" 链接 | "View Summary" → 叠加摘要层; 正常对话 |
+| 摘要叠加 | 阶段 B 中点击 "View Summary" | 摘要叠加层 (不丢失历史滚动位置) | 关闭叠加 → 回到阶段 B |
+
+## 6.13 Agent LLM 降级模式
+
+| 状态 | 触发 | 对话栏表现 | 可视化表现 |
+|------|------|-----------|-----------|
+| 正常 | LLM 可用 | 完整功能 | 完整功能 + 双向联动 |
+| 降级 | LLM 不可用 | 降级横幅 + 历史只读 + 输入禁用 | 完整功能，无 Agent 联动 |
+| 恢复 | LLM 恢复 | 横幅消失 + 输入启用 | 联动恢复 |
+
+## 6.14 Agent 流式渲染模式
+
+| 阶段 | 持续时间 | UI 表现 |
+|------|---------|---------|
+| 等待 | 首 token 到达前 | 打字指示器 (三点脉冲动画) |
+| 流式 | token 持续到达 | 逐字追加渲染 + 光标闪烁 `█` |
+| 完成 | 流结束 | 光标消失 + 自动滚动至底部 |
+
+**滚动行为**: 流式渲染期间自动滚动; 用户向上滚动暂停自动滚动 + "New messages ↓" 跳转提示
+
+## 6.15 Agent 💡浮动徽标模式
+
+| 位置 | 显示条件 | 悬停 | 点击 | 消失 |
+|------|---------|------|------|------|
+| LabDashboard UMAP | top-2 ratio > 0.5 | tooltip: "Cluster X: Close weights — Click to view" | 导航至 /result/:taskId?cluster=X | 用户采纳/拒绝建议 |
+| ResultPage UMAP | top-2 ratio > 0.5 | tooltip 同上 | 选中 cluster + Agent 展开细分建议 | 用户采纳/拒绝建议 |
+
+**徽标样式**: 20×20px `--color-badge-bg` 圆形 + 白色💡图标 + 微弱脉冲动画
+
 ---
 
 # 7. Accessibility & Responsiveness
@@ -835,10 +1360,15 @@ useAuth()
 | 跳转链接 | Landing页 `<a class="skip" href="#hero">` |
 | ARIA | `aria-label`, `aria-modal`, `role` 全局使用 |
 | 焦点环 | `focus-visible` 仅键盘 (2px primary, 2px offset) |
-| 减弱动画 | `prefers-reduced-motion` 禁用Landing页所有动画 |
+| 减弱动画 | `prefers-reduced-motion` 禁用Landing页所有动画 + Agent 💡徽标脉冲动画 + 流式光标闪烁 |
 | 语义HTML | 正确的heading层级、landmark区域 |
 | 表单关联 | Element Plus内置 `aria-describedby` |
 | 测试标识 | 所有交互元素 `data-testid` 属性 |
+| Agent 对话栏 | `role="log"` + `aria-live="polite"` 用于消息流; `aria-label` 用于命令芯片; 简报卡片 `role="region"` |
+| Agent 流式渲染 | 屏幕阅读器延迟播报 (流式完成后再更新 `aria-live` 区域) |
+| 💡浮动徽标 | `aria-label="Subclustering suggestion for cluster X"` + `role="button"` |
+| 恢复聚焦按钮 | `aria-label="Restore Agent focus"` + 焦点管理 |
+| 降级横幅 | `role="alert"` + `aria-live="assertive"` |
 
 ## 7.2 国际化
 
@@ -850,6 +1380,6 @@ useAuth()
 
 ---
 
-*文档版本: 2.0*
+*文档版本: 3.0*
 *创建日期: 2026-04-13*
-*最后更新: 2026-06-25 (全量重写，对齐实际实现)*
+*最后更新: 2026-06-27 (v3.0: 新增 AI Agent 协作模块 UX 设计)*
