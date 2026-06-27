@@ -7,13 +7,13 @@ stepsCompleted:
 inputDocuments:
   - name: design.md
     path: d:\data\university\BGI\researchgroup\mission\web4xener\design.md
-  - name: brainstorm-ai-agent-annotation-2026-06-23
-    path: _bmad-output/brainstorming/brainstorm-ai-agent-annotation-2026-06-23/brainstorm-intent.md
+  - name: brainstorm-agent-platform-deepening-2026-06-27
+    path: _bmad-output/brainstorming/brainstorm-agent-platform-deepening-2026-06-27/brainstorm-intent.md
 workflowType: 'prd'
 documentCounts:
   briefCount: 0
   researchCount: 0
-  brainstormingCount: 1
+  brainstormingCount: 2
   projectDocsCount: 1
 lastEdited: '2026-06-27'
 editHistory:
@@ -27,8 +27,10 @@ editHistory:
     changes: '全面对齐实际实现：重写页面设计(§5)反映三栏布局/全页结果/三种视图；更新功能模块(§3)反映子进程执行/双存储/分块上传/细化保存全局等；更新系统架构(§4)反映YAML+PG双写/子进程隔离/Redis验证码；更新验收标准(§7)；删除所有与实现不符的过期描述'
   - date: '2026-06-26'
     changes: '引入AI Agent模块：更新产品愿景(§1)和价值主张；新增Agent用户场景(§2.2场景八/九/十)；新增§3.1.10 AI Agent协作模块（委托-验收/对话栏/双向联动/分层上下文/两层调整/细分建议/会话管理）；更新注释流程(§3.1.4)描述委托-验收模型；更新系统架构(§4.1)添加Agent Loop层；更新结果页布局(§5.3)添加Agent对话栏；新增§6.6 Agent性能与可靠性需求；新增§7.3 Agent验收标准和§7.4 Agent错误处理'
-  - date: '2026-06-27'
+  - date: '2026-06-27-v1'
     changes: '注入分布式架构需求：§3.1.10 Agent执行架构移除架构决策（ASSUMPTION标签、Harness选型、组件表），改为业务能力表；§3.1.10 Agent会话管理移除ASSUMPTION标签和Harness选型行；§4.1 系统架构图移除技术实现细节（JWT/Redis/multiprocessing等），改为纯逻辑分层；§6.6 新增分布式扩展需求（多Worker并行消费/跨实例状态广播/全链路追踪/中间件降级）'
+  - date: '2026-06-27-v2'
+    changes: 'Agent平台深化设计：核心范式从委托-验收改为Autopilot值守（系统永不阻塞等用户决策）；单Agent拆为三Agent混合编排（Quality Gate/Optimizer/Counselor）；新增Autopilot参数表和局部重试模型；新增candidate_annotation闭世界约束；新增RAG记忆体系和审计日志；新增事后叙事；新增MoSCoW优先级；更新产品愿景(§1.2)、价值主张(§1.3)、用户场景(§2.2)、注释流程(§3.1.4)、Agent模块(§3.1.10)、系统架构(§4.1)、非功能需求(§6.6)、验收标准(§7.3/7.4)'
 ---
 
 # 产品需求文档 - Xener生信算法Web应用
@@ -47,12 +49,13 @@ Xener是一个用于单细胞转录组数据分析的生物信息学算法工具
 
 ### 1.2 产品愿景
 
-打造一款简洁易用的Web应用平台，让用户能够通过可视化界面上传数据、配置参数、提交任务并查看分析结果，从而降低Xener算法的使用门槛，扩大其应用范围。AI Agent 作为产品的固有组成部分，以委托-验收模式陪伴用户完成注释流程——Agent 自主执行注释、生成简报供用户验收，并通过对话栏与用户协作调整和细分建议，消除用户在自动化流程中的失控感和不信任感。
+打造一款简洁易用的Web应用平台，让用户能够通过可视化界面上传数据、配置参数、提交任务并查看分析结果，从而降低Xener算法的使用门槛，扩大其应用范围。AI Agent 以 Autopilot 值守模式运行——系统永不阻塞等待用户决策，自主监控并优化注释流程，用户事后审阅完整报告即可。三Agent混合编排（Quality Gate / Optimizer / Counselor）将确定性逻辑与LLM判断力结合，实现无人值守自主优化。
 
 ### 1.3 核心价值主张
 
 - **简化操作流程**: 用户无需编写代码，通过Web界面即可完成复杂的生物信息学分析
-- **AI Agent 委托-验收**: Agent 自主执行注释流程并生成简报，用户验收后可通过对话栏协作调整，无需手动控制每一步
+- **Autopilot 值守优化**: Agent 自主监控注释流程，Quality Gate 检测质量不达标时 Optimizer 自动调参重试（单向推进、局部重试上限3次），系统永不阻塞等待用户决策
+- **事后叙事与审阅**: 注释完成后 Counselor 生成可读叙事报告，用户事后查看完整决策链与优化轨迹，无需全程看守
 - **任务管理**: 支持多任务队列管理，用户可随时查看任务状态和历史记录
 - **多维度可视化**: 提供UMAP散点图、基因-细胞类型关系力导向图、三列证据表三种视图
 - **双向联动**: Agent 对话栏与可视化区域双向联动——对话提及对象时可视化高亮，可视化点击对象时对话展开
@@ -120,25 +123,26 @@ Xener是一个用于单细胞转录组数据分析的生物信息学算法工具
 2. 管理员在验证码输入框中输入管理员密码，后端校验通过后签发的JWT含`is_admin`标识
 3. 登录后可访问/admin页面（当前为占位页面，含Status/Users/Tasks三张占位卡片）
 
-**场景八：Agent 简报与验收**
-1. 注释流程完成后，Agent 自动生成任务简报，通过结果页左侧对话栏呈现给用户
-2. 简报包含：整体注释概览、各 cluster 的注释结果及置信度、质量门控信号（baseline-relative quality gate 转换的置信度标注）
-3. 用户浏览简报，可点击简报中的对象（cluster、基因、细胞类型），右侧可视化区联动高亮对应元素
-4. 用户对简报满意则确认验收，注释结果定稿；不满意则进入协作调整（场景九）
+**场景八：Autopilot 值守与事后审阅**
+1. 用户提交任务后，Agent 以 Autopilot 模式自主运行全流程，系统不阻塞等待用户决策
+2. 每个步骤完成后 Quality Gate 自动检测质量：达标则推进，不达标则 Optimizer 调参重试（局部重试上限3次）
+3. Optimizer 调参产出因果对（参数变更→指标变化），写入审计日志和 RAG 记忆
+4. 注释完成后 Counselor 生成叙事报告，通过结果页左侧对话栏呈现：整体概览、各 cluster 注释结果、优化轨迹（哪些参数被调整、指标如何变化）、疑点标注
+5. 用户回来查看叙事报告，可点击提及对象联动可视化高亮；满意则确认，有疑问则进入协作讨论（场景九）
 
-**场景九：Agent 协作调整**
-1. 用户在对话栏中与 Agent 讨论某 cluster 的注释结果（如"cluster 3 的注释理由是什么？"）
-2. Agent 解释证据链：哪些标记基因→哪些同源→哪些细胞类型，对话提及对象时可视化联动高亮
+**场景九：Agent 协作讨论与调整**
+1. 用户在对话栏中与 Counselor 讨论某 cluster 的注释结果（如"cluster 3 的注释理由是什么？"）
+2. Counselor 解释证据链：哪些标记基因→哪些同源→哪些细胞类型，对话提及对象时可视化联动高亮
 3. 用户可要求调整（如"换个参考物种重跑"或"调整 cluster 5 的注释"）
-4. **局部调整**（步骤6-7，仅影响当前 cluster）：Agent 直接执行，生成更新简报供验收
-5. **全局调整**（步骤1-5，影响所有 cluster）：Agent 提示影响范围并确认，从受影响步骤起重跑，自动 diff 标记变化 cluster 对话为旧版
-6. 调整完成后再简报→验收循环，直至用户确认
+4. **局部调整**（步骤6细胞注释，仅影响当前 cluster）：Optimizer 在 candidate_annotation 闭世界约束下（仅从首次运行候选中选取）调参重试，Counselor 生成更新叙事
+5. **全局调整**（步骤1-5，影响所有 cluster）：Counselor 提示影响范围并确认，Optimizer 从受影响步骤起重跑，自动 diff 标记变化 cluster 对话为旧版
+6. 调整完成后再叙事→审阅循环，直至用户确认
 
 **场景十：Agent 细分建议**
-1. Agent 在简报中主动标注权重接近的 cluster（top-2 celltype 的 init_weight 比值 > 0.5），建议执行细分
-2. 用户可选择采纳 Agent 建议或手动选择细分参数
-3. 细分完成后 Agent 展示细分结果缩略 UMAP，并建议是否保存到全局注释
-4. 细分操作的手动入口始终可用（浮动面板 Subcluster 区域），Agent 建议不替代手动操作
+1. Counselor 在叙事中主动标注权重接近的 cluster（top-2 celltype 的 init_weight 比值 > 0.5），建议执行细分
+2. 用户可选择采纳 Counselor 建议或手动选择细分参数
+3. 细分完成后 Counselor 展示细分结果缩略 UMAP，并建议是否保存到全局注释
+4. 细分操作的手动入口始终可用（浮动面板 Subcluster 区域），Counselor 建议不替代手动操作
 
 ---
 
@@ -193,7 +197,7 @@ Xener是一个用于单细胞转录组数据分析的生物信息学算法工具
 
 每个步骤具有幂等性：若中间结果已存在则跳过，支持断点恢复。
 
-**Agent 委托-验收模型**：Agent 首轮自主跑完全流程后生成简报供用户验收。调整时利用步骤幂等性从受影响步骤起重跑，前序中间结果复用——步骤1-5为全局断点（影响所有 cluster），步骤6-7为局部断点（仅影响当前 cluster）。详见 §3.1.10。
+**Agent Autopilot 值守模型**：Agent 以 Autopilot 模式自主运行全流程，系统永不阻塞等待用户决策。每步完成后 Quality Gate 自动检测质量，不达标时 Optimizer 在局部重试上限内调参重跑（Step5 topk 重试上限3次，Step6 candidate_annotation 重试上限3次）。调整时利用步骤幂等性从受影响步骤起重跑，前序中间结果复用——步骤1-5为全局断点（影响所有 cluster），步骤6-7为局部断点（仅影响当前 cluster）。详见 §3.1.10。
 
 #### 3.1.5 细分流程模块
 
@@ -399,36 +403,99 @@ Xener是一个用于单细胞转录组数据分析的生物信息学算法工具
 |------|------|------|
 | `/api/public/download` | GET | 从 `PUBLIC_FILE_DIR` 下载文件（query: `file`） |
 
-#### 3.1.10 AI Agent 协作模块
+#### 3.1.10 AI Agent Autopilot 模块
 
-Agent 是产品的固有组成部分，不是可选模式。不存在"自动模式"与"Agent模式"的区分——用户提交任务后 pipeline 自动执行，Agent 对话栏始终在结果页面可用。Agent 为注释流程提供认知层：简报、解释、调整、细分建议。
+Agent 是产品的固有组成部分，不是可选模式。不存在"自动模式"与"Agent模式"的区分——用户提交任务后 pipeline 自动执行，Agent 对话栏始终在结果页面可用。Agent 为注释流程提供认知层：Autopilot 值守优化、质量门控、事后叙事、协作调整。
 
-##### 核心范式：委托-验收
+##### 核心范式：Autopilot 值守
 
-| 阶段 | 描述 |
+| 原则 | 描述 |
 |------|------|
-| 委托 | 用户提交任务，Agent 自主跑完全流程 |
-| 简报 | Agent 生成任务简报（整体注释概览 + 各 cluster 注释结果及置信度 + quality gate 信号） |
-| 验收 | 用户审阅简报，确认或要求调整 |
-| 协作调整 | 用户与 Agent 对话讨论，Agent 从受影响步骤起重跑，生成更新简报 |
-| 再验收 | 循环直至用户确认 |
+| 永不阻塞 | 系统永远不阻塞等待用户决策，Agent 全程监控并自主调整参数，用户事后查看完整报告即可 |
+| 单向推进 | Agent 只能调整当前步骤参数提升质量，不能回滚到更早步骤，保证流程单向推进 |
+| 局部重试 | Step5 可调 topk 重跑（上限3次），Step6 可调 candidate_annotation 重跑（上限3次），不循环不回滚 |
+| 疑点推进 | 深层问题记录疑点继续推进，而非阻塞等待；Counselor 在叙事中标注疑点供用户审阅 |
+| Step3 暂不优化 | marker_weight_method 作用有限且缺乏明确质量指标，暂不自主优化，留待 xener 策略扩展 |
+
+##### 三 Agent 混合编排
+
+Agent 平台不等于全 LLM——确定性逻辑用代码，LLM 仅用于需要判断力的环节：
+
+```
+Quality Gate（规则代码）
+  ↓ 不达标
+Optimizer（LLM 混合：规则判定 + LLM 调参策略）
+  ↓ 执行调参重跑
+Counselor（LLM：疑点解释 + 事后叙事 + 用户交互）
+```
+
+| Agent | 类型 | 职责 | LLM 使用 |
+|-------|------|------|----------|
+| Quality Gate | 纯代码 | 确定性指标计算 + 阈值判定 + 疑点标记 | 无 |
+| Optimizer | 混合 | Quality Gate 判定是否达标 → 不达标时 LLM 决定调参策略 → 规则代码执行调参并重跑 → 循环 | 仅"判断"环节 |
+| Counselor | 纯 LLM | 疑点解释、事后叙事生成、用户交互对话 | 全程 |
+
+##### Autopilot 参数表
+
+| 步骤 | 可调参数 | 质量指标 | LLM 策略 | 重试上限 |
+|------|----------|----------|----------|----------|
+| Step1 分群 | resolution, 簇数 | silhouette 系数, 簇大小分布 | LLM 调参量级 | 3 |
+| Step4 同源映射 | model_species | 同源命中率 | LLM 亲缘判断 | 3 |
+| Step5 topk 基因 | topk | KG 一致性得分 | LLM 增量策略 | 3 |
+| Step6 细胞注释 | candidate_annotation | 置信度 + KG 一致性 | LLM 生物学合理性 | 3 |
+| Step3 基因权重 | （暂无可调参数） | （暂无明确指标） | 暂不优化 | 0 |
+
+##### candidate_annotation 闭世界约束
+
+Step6 细胞注释首次运行时 candidate_annotation 必须为空（由 xener 自行推断），后续优化只能从首次运行返回的候选类型中选取，防止 LLM 幻觉引入不存在于知识图谱的细胞类型。闭世界约束 + KG 一致性检查 = 双重防幻觉。
 
 ##### Agent 对话栏
 
 | 功能描述 | 技术要求 |
 |---------|---------|
 | 对话栏为结果页面固有组件 | 默认展开，用户可收起；非条件性组件 |
-| 对话上下文绑定当前选中 cluster | 切换 cluster 时保留对话历史、刷新输入焦点；Agent 同时拥有全局视角 |
-| 流式消息渲染 | WebSocket 流式推送 Agent 回复，逐 token 渲染 |
+| 对话上下文绑定当前选中 cluster | 切换 cluster 时保留对话历史、刷新输入焦点；Counselor 同时拥有全局视角 |
+| 流式消息渲染 | WebSocket 流式推送 Counselor 回复，逐 token 渲染 |
 | 双向联动 | 对话提及对象 → 可视化高亮；可视化点击对象 → 对话展开相关讨论 |
 
 ##### 分层上下文
 
 | 层级 | 内容 | 注入方式 |
 |------|------|---------|
-| 全局状态 | 任务参数、整体注释概览、各 cluster 总结 | 结构化为 LLM system prompt 注入每个 cluster 会话 |
-| cluster 上下文 | 当前 cluster 的标记基因、同源映射、权重、注释结果 | 作为对话上下文前缀 |
-| 对话历史 | 当前 cluster 的用户-Agent 交互记录 | 会话内累积；cluster 切出时生成总结汇入全局状态 |
+| 全局状态 | 任务参数、整体注释概览、各 cluster 总结、Autopilot 优化轨迹 | 结构化为 LLM system prompt 注入每个 cluster 会话 |
+| cluster 上下文 | 当前 cluster 的标记基因、同源映射、权重、注释结果、Quality Gate 疑点 | 作为对话上下文前缀 |
+| 对话历史 | 当前 cluster 的用户-Counselor 交互记录 | 会话内累积；cluster 切出时生成总结汇入全局状态 |
+
+##### 审计日志
+
+审计日志贯穿全流程，是 Autopilot 运行的基础数据源：
+
+| 功能描述 | 要求 |
+|---------|------|
+| 全程记录 | 每个步骤的输入参数、输出指标、Quality Gate 判定、Optimizer 调参决策均记入审计日志 |
+| 因果对 | Optimizer 每次调参产出因果对：参数 A 调为 B → 指标从 X 变 Y |
+| 不可篡改 | 审计日志追加写入，不支持修改或删除 |
+| 同源写入 | 审计日志、RAG 记忆、事后叙事共享同一数据流——一次写入，三种读取模式：审计看原始事件流，RAG 做因果对检索，叙事做时序聚合 |
+
+##### RAG 记忆体系（Should 级）
+
+| 环节 | 描述 |
+|------|------|
+| 写入 | Optimizer 循环产出的因果对（参数变更→指标变化）+ 审计日志事件流，结构化摘要后做 embedding |
+| 检索 | Embedding 语义检索（模糊匹配历史相似场景）+ KG 路径检索（精确因果链），混合排序 |
+| 消费 | Optimizer 读取相似历史调参效果反馈策略；Counselor 读取因果链生成叙事 |
+| 隔离 | 按用户隔离，不跨用户共享记忆 |
+
+##### 事后叙事（Should 级）
+
+注释完成后 Counselor 基于审计日志和 RAG 因果链自动生成可读叙事报告，包含：
+- 整体注释概览
+- 各 cluster 注释结果及置信度
+- Autopilot 优化轨迹（哪些参数被调整、指标如何变化、重试了几次）
+- 疑点标注（Quality Gate 标记但无法自主解决的深层问题）
+- 细分建议（权重接近的 cluster）
+
+叙事报告以结构化卡片形式嵌入对话栏，用户可点击提及对象联动可视化。
 
 ##### 两层调整模型
 
@@ -436,17 +503,17 @@ xener 的 step-by-step 断点入口直接映射为局部/全局调整的边界�
 
 | 调整类型 | 影响步骤 | 影响范围 | 执行方式 |
 |---------|---------|---------|---------|
-| 局部调整 | 步骤6（细胞注释）、步骤7（保存结果） | 仅当前 cluster | Agent 直接执行，生成更新简报 |
-| 全局调整 | 步骤1-5（init→get_topk_gene） | 所有 cluster | Agent 提示影响范围→用户确认→从受影响步骤起重跑→自动 diff→标记变化 cluster 对话为旧版 |
+| 局部调整 | 步骤6（细胞注释） | 仅当前 cluster | Optimizer 在闭世界约束下调参重试，Counselor 生成更新叙事 |
+| 全局调整 | 步骤1-5（init→get_topk_gene） | 所有 cluster | Counselor 提示影响范围→用户确认→Optimizer 从受影响步骤起重跑→自动 diff→标记变化 cluster 对话为旧版 |
 
 ##### Agent 细分建议
 
 | 功能描述 | 技术要求 |
 |---------|---------|
-| 主动建议 | 当某 cluster 的 top-2 celltype init_weight 比值 > 0.5 时，Agent 在简报中主动建议执行细分 |
-| 非强制性 | Agent 建议不替代手动操作；浮动面板 Subcluster 手动入口始终可用 |
+| 主动建议 | 当某 cluster 的 top-2 celltype init_weight 比值 > 0.5 时，Counselor 在叙事中主动建议执行细分 |
+| 非强制性 | Counselor 建议不替代手动操作；浮动面板 Subcluster 手动入口始终可用 |
 | 细分执行 | 用户采纳建议后，Agent 调用 xener skill 执行细分，展示细分结果缩略 UMAP |
-| 保存建议 | Agent 根据细分质量建议是否保存到全局注释 |
+| 保存建议 | Counselor 根据细分质量建议是否保存到全局注释 |
 
 ##### Agent 执行架构
 
@@ -456,19 +523,31 @@ Agent 需具备以下业务能力：
 
 | 能力 | 描述 |
 |------|------|
-| tool-use 编排 | 接收用户消息，决定调用哪个 tool，生成简报和回复 |
-| 业务 tool 集 | 断点重跑、quality gate、细分；图谱查询；参数调整 |
-| 流式推送 | Agent 回复逐 token 流式推送至用户 |
-| 双向联动 | Agent 回复中提及对象时驱动可视化高亮；可视化点击时驱动对话展开 |
+| Quality Gate | 确定性指标计算 + 阈值判定 + 疑点标记（纯代码，无需 LLM） |
+| Optimizer 编排 | Quality Gate 判定 → 不达标时 LLM 决定调参策略 → 规则代码执行调参并重跑 → 循环（混合架构） |
+| Counselor 交互 | 事后叙事生成、疑点解释、用户对话、细分建议（纯 LLM） |
+| 流式推送 | Counselor 回复逐 token 流式推送至用户 |
+| 双向联动 | Counselor 回复中提及对象时驱动可视化高亮；可视化点击时驱动对话展开 |
+| 审计日志 | 全程追加写入，产出因果对供 RAG 和叙事消费 |
+| RAG 记忆 | 因果对结构化摘要 → Embedding + KG 混合检索 → Optimizer 策略反馈 |
 
 ##### Agent 会话管理
 
 | 功能描述 | 要求 |
 |---------|------|
-| 会话创建 | 任务完成后自动创建 Agent 会话，绑定任务 ID |
+| 会话创建 | 任务完成后自动创建 Counselor 会话，绑定任务 ID |
 | 会话持久化 | 会话历史需持久化存储，支持跨会话恢复 |
 | 会话恢复 | 用户关闭浏览器后重新打开，可恢复上次对话上下文 |
-| 旧版对话标记 | 全局调整后，受影响 cluster 的对话标记为旧版，Agent 提示用户结果已变更 |
+| 旧版对话标记 | 全局调整后，受影响 cluster 的对话标记为旧版，Counselor 提示用户结果已变更 |
+
+##### MoSCoW 优先级
+
+| 级别 | 内容 |
+|------|------|
+| **Must** | Autopilot 值守优化（单向推进+局部重试）、三 Agent 混合编排（Quality Gate 代码+Optimizer LLM 混合）、审计日志全程记录、candidate_annotation 闭世界约束 |
+| **Should** | RAG 记忆体系（结构化摘要 embedding+语义检索）、事后叙事（运行结束后 Counselor 生成可读叙事报告） |
+| **Could** | Embedding 语义检索增强、Optimizer 学习反馈（历史调参效果反馈到策略） |
+| **Won't** | 全 LLM 架构、回滚机制、跨用户记忆共享 |
 
 ### 3.2 用户输入参数
 
@@ -525,9 +604,9 @@ Agent 需具备以下业务能力：
 └──────────────────────┬──────────────────────────────────┘
                        │
 ┌──────────────────────▼──────────────────────────────────┐
-│               Agent 协作层                                │
+│               Agent Autopilot 层                          │
 ├─────────────────────────────────────────────────────────┤
-│  对话管理 │ tool-use 编排 │ 流式推送 │ 双向联动           │
+│  Quality Gate │ Optimizer │ Counselor │ 审计日志 │ RAG    │
 └──────────────────────┬──────────────────────────────────┘
                        │
 ┌──────────────────────▼──────────────────────────────────┐
@@ -757,7 +836,7 @@ homolo2celltype: null
 - 对话上下文绑定当前选中 cluster，顶部显示当前 cluster ID
 - 消息流式渲染（WebSocket 逐 token 推送）
 - 双向联动：对话提及对象 → 右侧可视化高亮；可视化点击对象 → 对话展开相关讨论
-- 简报以结构化卡片形式嵌入对话（整体概览 + 各 cluster 注释 + 置信度 + quality gate 信号）
+- 叙事报告以结构化卡片形式嵌入对话（整体概览 + 各 cluster 注释 + 置信度 + Quality Gate 信号 + 优化轨迹 + 疑点标注）
 - 旧版对话警告横幅（全局调整后受影响 cluster 的对话标记为旧版）
 - 收起后仅显示最新一条消息摘要和未读指示器
 
@@ -875,23 +954,50 @@ Teleported 覆盖层弹窗，两步流程：
 
 ### 6.6 AI Agent 性能与可靠性需求
 
+#### Quality Gate 可靠性
+
+- Quality Gate 为纯代码确定性逻辑，不依赖 LLM，判定结果可重复
+- 质量指标计算延迟 < 1秒（不增加 pipeline 步骤间等待）
+- 疑点标记覆盖率 > 95%（已知质量问题的步骤不遗漏标记）
+
+#### Optimizer 可靠性
+
+- Optimizer 单步局部重试上限严格执行（Step5 topk 3次、Step6 candidate_annotation 3次），超过上限立即停止并标记疑点推进
+- candidate_annotation 闭世界约束严格执行：后续优化仅从首次运行候选中选取，不得引入新类型
+- Optimizer 调参决策全程记入审计日志，因果对（参数变更→指标变化）完整可追溯
+- LLM 调参策略失败（格式错误/参数越界）时回退至保守默认值，不阻塞流程
+
 #### 延迟与响应性
 
-- Agent 回复首 token 延迟 < 3秒（LLM 推理 + system prompt 构建）
-- 流式推送：Agent 回复逐 token 通过 WebSocket 推送，用户无需等待完整回复
+- Counselor 回复首 token 延迟 < 3秒（LLM 推理 + system prompt 构建）
+- 流式推送：Counselor 回复逐 token 通过 WebSocket 推送，用户无需等待完整回复
 - 双向联动响应延迟 < 200ms（对话提及 → 可视化高亮 / 可视化点击 → 对话展开）
-- 简报生成延迟 < 10秒（注释完成后 Agent 基于已有数据组装简报，不含 LLM 重推理）
+- 事后叙事生成延迟 < 15秒（注释完成后 Counselor 基于审计日志和因果链生成叙事）
+
+#### 审计日志需求
+
+- 审计日志追加写入，不可修改、不可删除
+- 每个步骤的输入参数、输出指标、Quality Gate 判定、Optimizer 调参决策均记入
+- 因果对数据结构：`{step, parameter, old_value, new_value, metric_before, metric_after, timestamp}`
+- 审计日志、RAG 记忆、事后叙事共享同一数据流——一次写入，三种读取模式
+
+#### RAG 记忆需求（Should 级）
+
+- 因果对结构化摘要后做 embedding 存储
+- 检索时 Embedding 语义检索 + KG 路径检索两路并行，结果融合排序
+- RAG 记忆按用户隔离，不跨用户共享
+- 冷启动阶段（无历史因果对）Optimizer 仅依赖内置规则，不依赖 RAG
 
 #### 会话可靠性
 
-- Agent 会话持久化至 PostgreSQL（JSONB），用户关闭浏览器后可恢复
+- Counselor 会话持久化至 PostgreSQL（JSONB），用户关闭浏览器后可恢复
 - 会话恢复时间 < 2秒
 - 全局调整后旧版对话标记准确率 100%（无遗漏）
 - 对话历史不丢失：即使 WebSocket 断连，消息通过 HTTP API 补偿同步
 
 #### LLM 可用性
 
-- Agent Loop 在 LLM 服务不可用时优雅降级：提示用户 Agent 暂时不可用，结果可视化仍可正常使用
+- Agent Autopilot 在 LLM 服务不可用时：Quality Gate 继续运行（纯代码），Optimizer 降级为保守默认值，Counselor 不可用但结果可视化仍可正常使用
 - LLM 调用超时时间可配置（`AGENT_LLM_TIMEOUT`，默认 60 秒）
 - Agent 不会因 LLM 异常而阻塞 pipeline 执行——pipeline 与 Agent Loop 解耦
 
@@ -899,7 +1005,7 @@ Teleported 覆盖层弹窗，两步流程：
 
 - **多 Worker 并行消费**：Agent 任务需支持多 Worker 实例并行消费，保证至少一次语义（At-Least-Once）——同一任务不会被多个 Worker 重复执行至结果冲突，偶发重复消费不破坏数据一致性
 - **跨实例状态广播**：Agent 状态变更需支持跨实例实时广播，使任意实例上的 WebSocket 连接都能收到状态更新，WebSocket 连接可路由到任意实例
-- **全链路追踪**：Agent 调用链路需支持全链路追踪，通过 trace_id 串联 LLM 调用、tool 执行、状态变更等环节，便于问题定位和性能分析
+- **全链路追踪**：Agent 调用链路需支持全链路追踪，通过 trace_id 串联 Quality Gate 判定、Optimizer 调参、Counselor 生成等环节，便于问题定位和性能分析
 - **中间件降级**：消息中间件不可用时 Agent 系统需降级运行（如退化为单实例内存队列），保证基本可用性；降级状态下需记录降级事件并在恢复后自动切回
 
 ---
@@ -943,18 +1049,22 @@ Teleported 覆盖层弹窗，两步流程：
 | 功能 | 验收条件 |
 |-----|---------|
 | Agent 对话栏 | 结果页左侧固有组件，默认展开，可收起为窄条；非条件性渲染 |
-| 简报生成 | 注释完成后 Agent 自动生成简报：整体概览 + 各 cluster 注释 + 置信度 + quality gate 信号 |
-| 验收流程 | 用户可确认简报（注释定稿）或要求调整 |
-| 对话交互 | 用户可在对话栏中与 Agent 讨论，Agent 回复包含证据链解释 |
-| 双向联动-对话→可视化 | Agent 回复中提及对象时，右侧可视化联动高亮 |
+| Autopilot 值守 | 注释流程全程不阻塞等用户决策；Quality Gate 自动检测质量，不达标时 Optimizer 调参重试 |
+| 局部重试 | Step5 topk 重试上限3次、Step6 candidate_annotation 重试上限3次，超过上限标记疑点推进 |
+| 闭世界约束 | Step6 后续优化仅从首次运行候选中选取，不引入新类型 |
+| 事后叙事 | 注释完成后 Counselor 自动生成叙事报告：整体概览 + 各 cluster 注释 + 优化轨迹 + 疑点标注 |
+| 审计日志 | 全程追加写入不可篡改；因果对（参数变更→指标变化）完整可追溯 |
+| 对话交互 | 用户可在对话栏中与 Counselor 讨论，Counselor 回复包含证据链解释 |
+| 双向联动-对话→可视化 | Counselor 回复中提及对象时，右侧可视化联动高亮 |
 | 双向联动-可视化→对话 | 用户点击可视化中的对象时，对话栏展开相关讨论 |
-| 局部调整 | Agent 对步骤6-7调整仅影响当前 cluster，直接执行后生成更新简报 |
-| 全局调整 | Agent 对步骤1-5调整提示影响范围→用户确认→重跑→diff→标记旧版对话 |
-| 细分建议 | Agent 在 top-2 celltype 比值 > 0.5 时主动建议细分，用户可选择采纳或手动操作 |
+| 局部调整 | Optimizer 对步骤6调整在闭世界约束下执行，仅影响当前 cluster |
+| 全局调整 | Counselor 提示影响范围→用户确认→Optimizer 重跑→diff→标记旧版对话 |
+| 细分建议 | Counselor 在 top-2 celltype 比值 > 0.5 时主动建议细分，用户可选择采纳或手动操作 |
 | 会话持久化 | 用户关闭浏览器后重新打开，可恢复上次对话上下文 |
 | 旧版对话标记 | 全局调整后受影响 cluster 的对话显示旧版警告横幅 |
-| LLM 降级 | LLM 不可用时提示用户，结果可视化仍可正常使用 |
-| 流式渲染 | Agent 回复逐 token 流式渲染，首 token 延迟 < 3秒 |
+| LLM 降级 | LLM 不可用时 Quality Gate 继续运行，Optimizer 降级为默认值，Counselor 不可用但可视化正常 |
+| 流式渲染 | Counselor 回复逐 token 流式渲染，首 token 延迟 < 3秒 |
+| RAG 记忆 | 因果对结构化摘要做 embedding，检索时 Embedding+KG 混合排序返回 |
 
 ### 7.4 错误处理验收
 
@@ -970,9 +1080,12 @@ Teleported 覆盖层弹窗，两步流程：
 | 任何登录校验失败 | 统一提示"验证码错误或已过期"，不区分普通用户/管理员，不暴露账户是否存在 |
 | 登录频率超限 | 返回429"请求过于频繁，请稍后再试" |
 | 标签重复 | 异步校验时提示标签已被使用 |
-| LLM 服务不可用 | Agent 对话栏提示"Agent 暂时不可用"，结果可视化仍可正常使用 |
-| LLM 调用超时 | Agent 对话栏提示"Agent 响应超时，请稍后重试" |
-| Agent tool 调用失败 | Agent 在对话中解释失败原因，建议用户手动操作或调整参数 |
+| LLM 服务不可用 | Quality Gate 继续运行，Optimizer 降级为保守默认值，Counselor 提示"Agent 暂时不可用"，结果可视化仍可正常使用 |
+| LLM 调用超时 | Optimizer 回退至保守默认值，Counselor 提示"Agent 响应超时，请稍后重试" |
+| Optimizer 调参策略失败 | 回退至保守默认值，不阻塞流程，记入审计日志 |
+| Agent tool 调用失败 | Counselor 在对话中解释失败原因，建议用户手动操作或调整参数 |
+| 重试超限 | Optimizer 停止重试，标记疑点推进，Counselor 在叙事中标注疑点 |
+| 闭世界约束越界 | Optimizer 拒绝引入首次运行候选之外的类型，记录越界尝试到审计日志 |
 
 ---
 
@@ -1007,6 +1120,6 @@ Teleported 覆盖层弹窗，两步流程：
 
 ---
 
-*文档版本: 3.1*
+*文档版本: 4.0*
 *创建日期: 2026-04-13*
-*更新日期: 2026-06-27 (v3.1: 注入分布式架构需求，PRD移除架构决策)*
+*更新日期: 2026-06-27 (v4.0: Agent平台深化设计——Autopilot值守、三Agent混合编排、RAG记忆、审计日志、事后叙事)*
