@@ -29,8 +29,10 @@ editHistory:
     changes: '引入AI Agent模块：更新产品愿景(§1)和价值主张；新增Agent用户场景(§2.2场景八/九/十)；新增§3.1.10 AI Agent协作模块（委托-验收/对话栏/双向联动/分层上下文/两层调整/细分建议/会话管理）；更新注释流程(§3.1.4)描述委托-验收模型；更新系统架构(§4.1)添加Agent Loop层；更新结果页布局(§5.3)添加Agent对话栏；新增§6.6 Agent性能与可靠性需求；新增§7.3 Agent验收标准和§7.4 Agent错误处理'
   - date: '2026-06-27-v1'
     changes: '注入分布式架构需求：§3.1.10 Agent执行架构移除架构决策（ASSUMPTION标签、Harness选型、组件表），改为业务能力表；§3.1.10 Agent会话管理移除ASSUMPTION标签和Harness选型行；§4.1 系统架构图移除技术实现细节（JWT/Redis/multiprocessing等），改为纯逻辑分层；§6.6 新增分布式扩展需求（多Worker并行消费/跨实例状态广播/全链路追踪/中间件降级）'
-  - date: '2026-06-27-v2'
-    changes: 'Agent平台深化设计：核心范式从委托-验收改为Autopilot值守（系统永不阻塞等用户决策）；单Agent拆为三Agent混合编排（Quality Gate/Optimizer/Counselor）；新增Autopilot参数表和局部重试模型；新增candidate_annotation闭世界约束；新增RAG记忆体系和审计日志；新增事后叙事；新增MoSCoW优先级；更新产品愿景(§1.2)、价值主张(§1.3)、用户场景(§2.2)、注释流程(§3.1.4)、Agent模块(§3.1.10)、系统架构(§4.1)、非功能需求(§6.6)、验收标准(§7.3/7.4)'
+  - date: '2026-07-01'
+    changes: '对齐分布式架构：三Agent→通用Skill-Agent(skill注入)；QG纯代码→分层(script硬地板+agent弹性评估)；Retry硬编码→SKILL.md定义+agent自管理+30min全局超时；架构图→Master-Worker-Agent分布式；新增uploading状态机状态；新增step_executions(JSONB)/Qdrant/RabbitMQ/gRPC/取消传播链/优雅关停/admin端点/Worker PG只读/队列状态API；技术选型更新为分布式栈'
+  - date: '2026-07-01-v2'
+    changes: '三文档对齐：§4.1 Master改为Go/Gin；§4.3 移除get_markers独立状态；§5.1 AssemblyLine 7站→6站；§5.3 结果页重构为ReportPage长页面+右侧CurtainDrawer+Pinia store+矢量导出；§8.2 技术选型对齐Go Master栈；补充矢量导出/CurtainDrawer/会话恢复/命令芯片功能'
 ---
 
 # 产品需求文档 - Xener生信算法Web应用
@@ -49,13 +51,13 @@ Xener是一个用于单细胞转录组数据分析的生物信息学算法工具
 
 ### 1.2 产品愿景
 
-打造一款简洁易用的Web应用平台，让用户能够通过可视化界面上传数据、配置参数、提交任务并查看分析结果，从而降低Xener算法的使用门槛，扩大其应用范围。AI Agent 以 Autopilot 值守模式运行——系统永不阻塞等待用户决策，自主监控并优化注释流程，用户事后审阅完整报告即可。三Agent混合编排（Quality Gate / Optimizer / Counselor）将确定性逻辑与LLM判断力结合，实现无人值守自主优化。
+打造一款简洁易用的Web应用平台，让用户能够通过可视化界面上传数据、配置参数、提交任务并查看分析结果，从而降低Xener算法的使用门槛，扩大其应用范围。AI Agent 以 Autopilot 值守模式运行——系统永不阻塞等待用户决策，自主监控并优化注释流程，用户事后审阅完整报告即可。通用 Skill-Agent（单 agent + skill 知识注入）将确定性守卫（script 硬地板）与 LLM 弹性评估结合，实现无人值守自主优化。
 
 ### 1.3 核心价值主张
 
 - **简化操作流程**: 用户无需编写代码，通过Web界面即可完成复杂的生物信息学分析
-- **Autopilot 值守优化**: Agent 自主监控注释流程，Quality Gate 检测质量不达标时 Optimizer 自动调参重试（单向推进、局部重试上限3次），系统永不阻塞等待用户决策
-- **事后叙事与审阅**: 注释完成后 Counselor 生成可读叙事报告，用户事后查看完整决策链与优化轨迹，无需全程看守
+- **Autopilot 值守优化**: Agent 自主监控注释流程，script 硬地板检测致命质量问题时 agent 自主调参重试（重试上限由 SKILL.md 定义），系统永不阻塞等待用户决策
+- **事后叙事与审阅**: 注释完成后 Agent 生成可读叙事报告，用户事后查看完整决策链与优化轨迹，无需全程看守
 - **任务管理**: 支持多任务队列管理，用户可随时查看任务状态和历史记录
 - **多维度可视化**: 提供UMAP散点图、基因-细胞类型关系力导向图、三列证据表三种视图
 - **双向联动**: Agent 对话栏与可视化区域双向联动——对话提及对象时可视化高亮，可视化点击对象时对话展开
@@ -125,24 +127,24 @@ Xener是一个用于单细胞转录组数据分析的生物信息学算法工具
 
 **场景八：Autopilot 值守与事后审阅**
 1. 用户提交任务后，Agent 以 Autopilot 模式自主运行全流程，系统不阻塞等待用户决策
-2. 每个步骤完成后 Quality Gate 自动检测质量：达标则推进，不达标则 Optimizer 调参重试（局部重试上限3次）
-3. Optimizer 调参产出因果对（参数变更→指标变化），写入审计日志和 RAG 记忆
-4. 注释完成后 Counselor 生成叙事报告，通过结果页左侧对话栏呈现：整体概览、各 cluster 注释结果、优化轨迹（哪些参数被调整、指标如何变化）、疑点标注
+2. 每个步骤完成后 script 硬地板自动检测致命质量问题：通过则推进，不达标则 Agent 自主调参重试（重试上限由 SKILL.md 定义）
+3. Agent 调参产出因果对（参数变更→指标变化），写入审计日志和 RAG 记忆
+4. 注释完成后 Agent 生成叙事报告，通过结果页左侧对话栏呈现：整体概览、各 cluster 注释结果、优化轨迹（哪些参数被调整、指标如何变化）、疑点标注
 5. 用户回来查看叙事报告，可点击提及对象联动可视化高亮；满意则确认，有疑问则进入协作讨论（场景九）
 
 **场景九：Agent 协作讨论与调整**
-1. 用户在对话栏中与 Counselor 讨论某 cluster 的注释结果（如"cluster 3 的注释理由是什么？"）
-2. Counselor 解释证据链：哪些标记基因→哪些同源→哪些细胞类型，对话提及对象时可视化联动高亮
+1. 用户在对话栏中与 Agent 讨论某 cluster 的注释结果（如"cluster 3 的注释理由是什么？"）
+2. Agent 解释证据链：哪些标记基因→哪些同源→哪些细胞类型，对话提及对象时可视化联动高亮
 3. 用户可要求调整（如"换个参考物种重跑"或"调整 cluster 5 的注释"）
-4. **局部调整**（步骤6细胞注释，仅影响当前 cluster）：Optimizer 在 candidate_annotation 闭世界约束下（仅从首次运行候选中选取）调参重试，Counselor 生成更新叙事
-5. **全局调整**（步骤1-5，影响所有 cluster）：Counselor 提示影响范围并确认，Optimizer 从受影响步骤起重跑，自动 diff 标记变化 cluster 对话为旧版
+4. **局部调整**（步骤6细胞注释，仅影响当前 cluster）：Agent 在 candidate_annotation 闭世界约束下（仅从首次运行候选中选取）调参重试，生成更新叙事
+5. **全局调整**（步骤1-5，影响所有 cluster）：Agent 提示影响范围并确认，从受影响步骤起重跑，自动 diff 标记变化 cluster 对话为旧版
 6. 调整完成后再叙事→审阅循环，直至用户确认
 
 **场景十：Agent 细分建议**
-1. Counselor 在叙事中主动标注权重接近的 cluster（top-2 celltype 的 init_weight 比值 > 0.5），建议执行细分
-2. 用户可选择采纳 Counselor 建议或手动选择细分参数
-3. 细分完成后 Counselor 展示细分结果缩略 UMAP，并建议是否保存到全局注释
-4. 细分操作的手动入口始终可用（浮动面板 Subcluster 区域），Counselor 建议不替代手动操作
+1. Agent 在叙事中主动标注权重接近的 cluster（top-2 celltype 的 init_weight 比值 > 0.5），建议执行细分
+2. 用户可选择采纳 Agent 建议或手动选择细分参数
+3. 细分完成后 Agent 展示细分结果缩略 UMAP，并建议是否保存到全局注释
+4. 细分操作的手动入口始终可用（浮动面板 Subcluster 区域），Agent 建议不替代手动操作
 
 ---
 
@@ -197,7 +199,7 @@ Xener是一个用于单细胞转录组数据分析的生物信息学算法工具
 
 每个步骤具有幂等性：若中间结果已存在则跳过，支持断点恢复。
 
-**Agent Autopilot 值守模型**：Agent 以 Autopilot 模式自主运行全流程，系统永不阻塞等待用户决策。每步完成后 Quality Gate 自动检测质量，不达标时 Optimizer 在局部重试上限内调参重跑（Step5 topk 重试上限3次，Step6 candidate_annotation 重试上限3次）。调整时利用步骤幂等性从受影响步骤起重跑，前序中间结果复用——步骤1-5为全局断点（影响所有 cluster），步骤6-7为局部断点（仅影响当前 cluster）。详见 §3.1.10。
+**Agent Autopilot 值守模型**：Agent 以 Autopilot 模式自主运行全流程，系统永不阻塞等待用户决策。每步完成后 script 硬地板自动检测致命质量问题（script 内确定性判定），不达标时 Agent 自主调参重跑（重试上限由各 skill SKILL.md 定义，agent 自行遵守，30min 全局超时为唯一硬性安全天花板）。调整时利用步骤幂等性从受影响步骤起重跑，前序中间结果复用——步骤1-5为全局断点（影响所有 cluster），步骤6-7为局部断点（仅影响当前 cluster）。详见 §3.1.10。
 
 #### 3.1.5 细分流程模块
 
@@ -213,34 +215,26 @@ Xener是一个用于单细胞转录组数据分析的生物信息学算法工具
 
 #### 3.1.6 结果展示模块
 
-结果以独立全屏页面展示（/result/:taskId），提供三种视图和浮动面板：
+结果以独立全屏长页面展示（/result/:taskId），实验报告风格：
 
-**视图一：UMAP散点图**
-- Canvas渲染，D3缩放/平移
-- 悬停提示（最近点查询，quadtree加速）
-- 图例可点击高亮、可拖拽
-- 小地图覆盖层
-- 双击重置视图
-- 支持按簇过滤显示
+**四行网格布局**（50:50 列宽比，所有 Section 同屏可见）：
 
-**视图二：基因-细胞类型关系图**
-- D3力导向布局，渲染GEXF格式XML
-- 三态交互：State1仅细胞类型节点 → State2展开上游基因/同源 → State3高亮特定路径
-- 节点类型：基因（青色圆形）、同源（琥珀色矩形）、细胞类型（红色矩形）
-- 支持缩放/平移/拖拽
+| 行 | 左栏 | 右栏 |
+|----|------|------|
+| Row1 | 全量 UMAP (正方形 UmapCanvas, filter-cluster=null) | 元信息 (MetaInfo) |
+| Row2 | 当前 cluster UMAP (正方形 UmapCanvas, filter-cluster=selected) | 权重表 + Best Homolo (50:50) |
+| Row3 | Evidence Table (min-height 400px) | GeneCelltypeGraph (min-height 400px) |
+| Row4 | 两列 CandidateList | SubclusterPanel |
 
-**视图三：证据表**
-- D3 SVG三列布局（基因 | 同源 | 细胞类型），有向边连接
-- Barycenter交叉减少排序
-- 点击交互：细胞类型→共享状态驱动图展开；基因/同源→局部聚焦
-- 支持行内拖拽重排（临时，数据变更后重置）
+**GeneCelltypeGraph 三态模型**: State1 仅 celltype 节点 → State2 展开上游 gene+homolo → State3 高亮 gene→homolo→celltype 路径
 
-**浮动面板**（可拖拽，可折叠各区域）：
-- 图例：细胞类型色块，点击可高亮UMAP
-- 参数：组织、物种、Cluster Key、提交时间
-- 权重表：按init_weight降序，含权重条可视化，可点击驱动图展开
-- 最佳同源：每基因最佳同源表（由GEXF XML relation_confidence计算），可点击驱动State3
-- 细分：两个细胞类型选择器 + "Generate"按钮 + 缩略UMAP + "Save to Global"按钮
+**EvidenceTable 三列布局**: Gene | Homolo | Celltype，barycenter 交叉减少，点击 celltype→驱动 graph 展开并聚拢
+
+**跨组件交互**: Pinia store (`useReportStore`) 统一管理高亮/聚焦/选中状态，操作某 Section 只改变共享状态，其他 Section 静默联动不自动滚动
+
+**窗帘抽屉 (CurtainDrawer)**: 右侧覆盖层，半透明毛玻璃，拖拽手柄调宽，含 Agent 对话功能
+
+**矢量导出**: 逐 Section 导出 SVG；整页 PDF 通过 `window.print()` + `@media print` CSS
 
 **文件下载**：xener_result.zip、refine结果文件
 
@@ -405,7 +399,7 @@ Xener是一个用于单细胞转录组数据分析的生物信息学算法工具
 
 #### 3.1.10 AI Agent Autopilot 模块
 
-Agent 是产品的固有组成部分，不是可选模式。不存在"自动模式"与"Agent模式"的区分——用户提交任务后 pipeline 自动执行，Agent 对话栏始终在结果页面可用。Agent 为注释流程提供认知层：Autopilot 值守优化、质量门控、事后叙事、协作调整。
+Agent 是产品的固有组成部分，不是可选模式。不存在"自动模式"与"Agent模式"的区分——用户提交任务后 pipeline 自动执行，Agent 对话栏始终在结果页面可用。Agent 为注释流程提供认知层：Autopilot 值守优化、分层质量评估、事后叙事、协作调整。
 
 ##### 核心范式：Autopilot 值守
 
@@ -413,86 +407,100 @@ Agent 是产品的固有组成部分，不是可选模式。不存在"自动模�
 |------|------|
 | 永不阻塞 | 系统永远不阻塞等待用户决策，Agent 全程监控并自主调整参数，用户事后查看完整报告即可 |
 | 单向推进 | Agent 只能调整当前步骤参数提升质量，不能回滚到更早步骤，保证流程单向推进 |
-| 局部重试 | Step5 可调 topk 重跑（上限3次），Step6 可调 candidate_annotation 重跑（上限3次），不循环不回滚 |
-| 疑点推进 | 深层问题记录疑点继续推进，而非阻塞等待；Counselor 在叙事中标注疑点供用户审阅 |
+| SKILL.md 定义重试 | 每个步骤的可调参数、质量指标、重试上限均由各 skill 的 SKILL.md 定义，Agent 自行遵守。30min 全局超时（Master 通过 PG `tasks.submit_time` + 定时扫描检测）为唯一硬性安全天花板 |
+| 疑点推进 | 深层问题记录疑点继续推进，而非阻塞等待；Agent 在叙事中标注疑点供用户审阅 |
 | Step3 暂不优化 | marker_weight_method 作用有限且缺乏明确质量指标，暂不自主优化，留待 xener 策略扩展 |
 
-##### 三 Agent 混合编排
+##### 通用 Skill-Agent 架构
 
-Agent 平台不等于全 LLM——确定性逻辑用代码，LLM 仅用于需要判断力的环节：
+Agent 平台不等于全 LLM——确定性守卫用 script 硬地板，LLM 仅用于需要判断力的环节：
 
 ```
-Quality Gate（规则代码）
-  ↓ 不达标
-Optimizer（LLM 混合：规则判定 + LLM 调参策略）
-  ↓ 执行调参重跑
-Counselor（LLM：疑点解释 + 事后叙事 + 用户交互）
+通用 Skill-Agent（单 agent + skill 知识注入）
+  ├─ Skill Registry → Agent 启动时注入 skill 列表
+  ├─ Skill Core → Agent 按需加载 SKILL.md（领域知识、步骤定义、参数、重试上限）
+  ├─ Skill Reference → Agent 推理中按需 RAG 检索详细文档
+  └─ Tool-calling loop → Agent 自主决定何时调用哪个 MCP 工具
 ```
 
-| Agent | 类型 | 职责 | LLM 使用 |
-|-------|------|------|----------|
-| Quality Gate | 纯代码 | 确定性指标计算 + 阈值判定 + 疑点标记 | 无 |
-| Optimizer | 混合 | Quality Gate 判定是否达标 → 不达标时 LLM 决定调参策略 → 规则代码执行调参并重跑 → 循环 | 仅"判断"环节 |
-| Counselor | 纯 LLM | 疑点解释、事后叙事生成、用户交互对话 | 全程 |
+| 层面 | 类型 | 职责 | LLM 使用 |
+|------|------|------|----------|
+| Script 硬地板 | 纯代码 | 确定性指标计算 + 硬性下限判定 + 疑点标记（每个 step 的 script 自行检查，不依赖 LLM） | 无 |
+| Agent 弹性评估 | LLM | 硬地板通过后，agent 结合 SKILL.md 知识 + 上下文评估质量，自主决定推进或调参 | 仅"判断"环节 |
+| Agent 对话交互 | LLM | 疑点解释、事后叙事生成、用户交互对话 | 全程 |
+
+Agent Service 使用 LangGraph 构建通用 agent（tool-calling loop），不包含任何领域特定逻辑——所有领域知识来自 skill。Worker 暴露通用 MCP 工具集（run_script/read_file/write_file/list_files/query_data），是 skill scripts 的执行环境，同样不含领域特定逻辑。新增 skill 只需在 `skills/` 下加目录，零代码改动。
+
+##### 分层质量评估
+
+| 层级 | 位置 | 确定性 | 描述 |
+|------|------|--------|------|
+| 代码硬地板 | script 内部 | 确定性 | 每个 step 的 script 自行检查硬性下限（如 silhouette 系数、同源命中率），不达标返回 `success:false` |
+| LLM 弹性评估 | agent 层 | LLM 判断 | 硬地板通过后，agent 结合 SKILL.md 知识 + 步骤上下文评估质量，自主决定推进或调参。无硬编码阈值 |
+
+**降级策略**：LLM 全不可用时——script 硬地板仍生效挡致命错误，弹性评估跳过（默认 passed 推进），对话功能提示不可用。
 
 ##### Autopilot 参数表
 
-| 步骤 | 可调参数 | 质量指标 | LLM 策略 | 重试上限 |
-|------|----------|----------|----------|----------|
-| Step1 分群 | resolution, 簇数 | silhouette 系数, 簇大小分布 | LLM 调参量级 | 3 |
-| Step4 同源映射 | model_species | 同源命中率 | LLM 亲缘判断 | 3 |
-| Step5 topk 基因 | topk | KG 一致性得分 | LLM 增量策略 | 3 |
-| Step6 细胞注释 | candidate_annotation | 置信度 + KG 一致性 | LLM 生物学合理性 | 3 |
-| Step3 基因权重 | （暂无可调参数） | （暂无明确指标） | 暂不优化 | 0 |
+参数和重试上限由各 skill SKILL.md 定义（以下为 xener skill 的初始配置，后续 skill 可不同）：
+
+| 步骤 | 可调参数 | 硬地板指标 | Agent 弹性评估维度 | 重试上限（SKILL.md） |
+|------|----------|------------|---------------------|---------------------|
+| Step1 分群 | resolution, 簇数 | silhouette 系数下限 | 簇大小分布合理性 | 3 |
+| Step4 同源映射 | model_species | 同源命中率下限 | 亲缘远近判断 | 3 |
+| Step5 topk 基因 | topk | KG 一致性得分下限 | 增量策略合理性 | 3 |
+| Step6 细胞注释 | candidate_annotation | 置信度下限 | 生物学合理性 | 3 |
+| Step3 基因权重 | （暂无可调参数） | （暂无硬地板） | 暂不优化 | 0 |
 
 ##### candidate_annotation 闭世界约束
 
-Step6 细胞注释首次运行时 candidate_annotation 必须为空（由 xener 自行推断），后续优化只能从首次运行返回的候选类型中选取，防止 LLM 幻觉引入不存在于知识图谱的细胞类型。闭世界约束 + KG 一致性检查 = 双重防幻觉。
+Step6 细胞注释首次运行时 candidate_annotation 必须为空（由 xener 自行推断），后续优化只能从首次运行返回的候选类型中选取，防止 LLM 幻觉引入不存在于知识图谱的细胞类型。闭世界约束在 xener skill 的 step6_annotate.py script 内部实现（script 检查 candidate 列表，超出范围返回 error），不是 Worker 层级的守卫。
 
 ##### Agent 对话栏
 
 | 功能描述 | 技术要求 |
 |---------|---------|
 | 对话栏为结果页面固有组件 | 默认展开，用户可收起；非条件性组件 |
-| 对话上下文绑定当前选中 cluster | 切换 cluster 时保留对话历史、刷新输入焦点；Counselor 同时拥有全局视角 |
-| 流式消息渲染 | WebSocket 流式推送 Counselor 回复，逐 token 渲染 |
-| 双向联动 | 对话提及对象 → 可视化高亮；可视化点击对象 → 对话展开相关讨论 |
+| 对话上下文绑定当前选中 cluster | 切换 cluster 时保留对话历史、刷新输入焦点；Agent 同时拥有全局视角 |
+| 流式消息渲染 | Agent 回复逐 token 流式推送，WebSocket `cluster_highlight` 事件驱动可视化联动 |
+| 双向联动 | 对话提及对象 → 可视化高亮（Agent 输出含 `<<cluster:N>>` 标记 → Master 解析 → WS 推送）；可视化点击对象 → POST /api/sessions/{id}/focus → Agent 注入上下文 → 对话展开 |
 
 ##### 分层上下文
 
 | 层级 | 内容 | 注入方式 |
 |------|------|---------|
 | 全局状态 | 任务参数、整体注释概览、各 cluster 总结、Autopilot 优化轨迹 | 结构化为 LLM system prompt 注入每个 cluster 会话 |
-| cluster 上下文 | 当前 cluster 的标记基因、同源映射、权重、注释结果、Quality Gate 疑点 | 作为对话上下文前缀 |
-| 对话历史 | 当前 cluster 的用户-Counselor 交互记录 | 会话内累积；cluster 切出时生成总结汇入全局状态 |
+| cluster 上下文 | 当前 cluster 的标记基因、同源映射、权重、注释结果、script 硬地板疑点 | 作为对话上下文前缀 |
+| Skill 知识 | SKILL.md 定义（步骤、参数、质量指标、重试上限）+ skill reference 文档 | Skill Registry/Core/Reference 三层按需注入 |
+| 对话历史 | 当前 cluster 的用户-Agent 交互记录 | 会话内累积；cluster 切出时生成总结汇入全局状态 |
 
 ##### 审计日志
 
-审计日志贯穿全流程，是 Autopilot 运行的基础数据源：
+审计日志贯穿全流程，是 Autopilot 运行的基础数据源，写入 PG `step_executions` 表（JSONB columns: metrics/output_files/errors/debug_info）：
 
 | 功能描述 | 要求 |
 |---------|------|
-| 全程记录 | 每个步骤的输入参数、输出指标、Quality Gate 判定、Optimizer 调参决策均记入审计日志 |
-| 因果对 | Optimizer 每次调参产出因果对：参数 A 调为 B → 指标从 X 变 Y |
-| 不可篡改 | 审计日志追加写入，不支持修改或删除 |
-| 同源写入 | 审计日志、RAG 记忆、事后叙事共享同一数据流——一次写入，三种读取模式：审计看原始事件流，RAG 做因果对检索，叙事做时序聚合 |
+| 全程记录 | 每个步骤的输入参数、输出指标、script 硬地板判定、Agent 弹性评估决策均记入 `step_executions` |
+| 因果对 | Agent 每次调参产出因果对：参数 A 调为 B → 指标从 X 变 Y，写入 JSONB `debug_info` |
+| 不可篡改 | `step_executions` 追加写入，不支持修改或删除 |
+| 同源写入 | 审计日志、RAG 记忆、事后叙事共享同一数据流——一次写入 `step_executions`，三种读取模式：审计看原始事件流，RAG 做因果对检索（Qdrant embedding），叙事做时序聚合 |
 
 ##### RAG 记忆体系（Should 级）
 
 | 环节 | 描述 |
 |------|------|
-| 写入 | Optimizer 循环产出的因果对（参数变更→指标变化）+ 审计日志事件流，结构化摘要后做 embedding |
+| 写入 | Agent 循环产出的因果对（参数变更→指标变化）+ `step_executions` 事件流，结构化摘要后做 embedding 写入 Qdrant |
 | 检索 | Embedding 语义检索（模糊匹配历史相似场景）+ KG 路径检索（精确因果链），混合排序 |
-| 消费 | Optimizer 读取相似历史调参效果反馈策略；Counselor 读取因果链生成叙事 |
-| 隔离 | 按用户隔离，不跨用户共享记忆 |
+| 消费 | Agent 读取相似历史调参效果反馈策略；叙事生成读取因果链 |
+| 隔离 | Qdrant 按 `user_id` 做 payload filter——用户只检索自己的因果对 embedding。Skill reference 文档为全局共享（无 user_id 过滤）。任务清除时级联删除该用户该任务的 embedding |
 
 ##### 事后叙事（Should 级）
 
-注释完成后 Counselor 基于审计日志和 RAG 因果链自动生成可读叙事报告，包含：
+注释完成后 Agent 基于审计日志（`step_executions`）和 RAG 因果链自动生成可读叙事报告，包含：
 - 整体注释概览
 - 各 cluster 注释结果及置信度
 - Autopilot 优化轨迹（哪些参数被调整、指标如何变化、重试了几次）
-- 疑点标注（Quality Gate 标记但无法自主解决的深层问题）
+- 疑点标注（script 硬地板标记但 agent 弹性评估无法自主解决的深层问题）
 - 细分建议（权重接近的 cluster）
 
 叙事报告以结构化卡片形式嵌入对话栏，用户可点击提及对象联动可视化。
@@ -503,51 +511,52 @@ xener 的 step-by-step 断点入口直接映射为局部/全局调整的边界�
 
 | 调整类型 | 影响步骤 | 影响范围 | 执行方式 |
 |---------|---------|---------|---------|
-| 局部调整 | 步骤6（细胞注释） | 仅当前 cluster | Optimizer 在闭世界约束下调参重试，Counselor 生成更新叙事 |
-| 全局调整 | 步骤1-5（init→get_topk_gene） | 所有 cluster | Counselor 提示影响范围→用户确认→Optimizer 从受影响步骤起重跑→自动 diff→标记变化 cluster 对话为旧版 |
+| 局部调整 | 步骤6（细胞注释） | 仅当前 cluster | Agent 在闭世界约束下通过 MCP `run_script` 调用 step6_annotate.py 调参重试，生成更新叙事 |
+| 全局调整 | 步骤1-5（init→get_topk_gene） | 所有 cluster | Agent 提示影响范围→用户确认→Agent 从受影响步骤起通过 MCP `run_script` 重跑→自动 diff→标记变化 cluster 对话为旧版 |
 
 ##### Agent 细分建议
 
 | 功能描述 | 技术要求 |
 |---------|---------|
-| 主动建议 | 当某 cluster 的 top-2 celltype init_weight 比值 > 0.5 时，Counselor 在叙事中主动建议执行细分 |
-| 非强制性 | Counselor 建议不替代手动操作；浮动面板 Subcluster 手动入口始终可用 |
-| 细分执行 | 用户采纳建议后，Agent 调用 xener skill 执行细分，展示细分结果缩略 UMAP |
-| 保存建议 | Counselor 根据细分质量建议是否保存到全局注释 |
+| 主动建议 | 当某 cluster 的 top-2 celltype init_weight 比值 > 0.5 时，Agent 在叙事中主动建议执行细分 |
+| 非强制性 | Agent 建议不替代手动操作；浮动面板 Subcluster 手动入口始终可用 |
+| 细分执行 | 用户采纳建议后，Agent 通过 MCP `run_script` 调用 xener skill 执行细分，展示细分结果缩略 UMAP |
+| 保存建议 | Agent 根据细分质量建议是否保存到全局注释 |
 
 ##### Agent 执行架构
 
-Agent 不修改现有 pipeline 执行逻辑，通过 tool-use 调用同一 xener 引擎。最终产物均为相同的 xener_result.zip。
+Agent 不修改现有 pipeline 执行逻辑，通过 MCP 工具调用 Worker 执行同一 xener skill scripts。最终产物均为相同的 xener_result.zip。
 
-Agent 需具备以下业务能力：
+Agent 架构为通用 Skill-Agent + 通用 Worker 执行器，支持多 skill 注册和按需加载：
 
 | 能力 | 描述 |
 |------|------|
-| Quality Gate | 确定性指标计算 + 阈值判定 + 疑点标记（纯代码，无需 LLM） |
-| Optimizer 编排 | Quality Gate 判定 → 不达标时 LLM 决定调参策略 → 规则代码执行调参并重跑 → 循环（混合架构） |
-| Counselor 交互 | 事后叙事生成、疑点解释、用户对话、细分建议（纯 LLM） |
-| 流式推送 | Counselor 回复逐 token 流式推送至用户 |
-| 双向联动 | Counselor 回复中提及对象时驱动可视化高亮；可视化点击时驱动对话展开 |
-| 审计日志 | 全程追加写入，产出因果对供 RAG 和叙事消费 |
-| RAG 记忆 | 因果对结构化摘要 → Embedding + KG 混合检索 → Optimizer 策略反馈 |
+| Skill-Agent 推理 | 通用 agent（LangGraph tool-calling loop），不包含领域逻辑；所有领域知识来自 skill（SKILL.md + reference） |
+| 分层质量评估 | script 硬地板（确定性）+ agent 弹性评估（LLM 判断） |
+| 流式推送 | Agent 回复通过 gRPC `StreamTokens` RPC 逐 token 流式推送至 Master → WebSocket → 前端 |
+| 双向联动 | Agent 输出含 `<<cluster:N>>` 标记 → Master 解析 → WS `cluster_highlight`；前端点击 → POST `/api/sessions/{id}/focus` → Master → Agent gRPC `FocusCluster` |
+| 审计日志 | 写入 PG `step_executions`（JSONB），追加不可篡改，产出因果对供 RAG 和叙事消费 |
+| RAG 记忆 | 因果对 embedding → Qdrant（按 `user_id` payload filter 隔离）→ Agent 策略反馈 |
+| 多 Skill 支持 | Skill Registry（启动注入）→ Skill Core（按需加载）→ Skill Reference（RAG 检索），新增 skill 零代码改动 |
+| 取消传播 | 用户取消 → Master gRPC `CancelTask` → Agent 标记 cancelled → Worker script_runner terminate PID |
 
 ##### Agent 会话管理
 
 | 功能描述 | 要求 |
 |---------|------|
-| 会话创建 | 任务完成后自动创建 Counselor 会话，绑定任务 ID |
-| 会话持久化 | 会话历史需持久化存储，支持跨会话恢复 |
-| 会话恢复 | 用户关闭浏览器后重新打开，可恢复上次对话上下文 |
-| 旧版对话标记 | 全局调整后，受影响 cluster 的对话标记为旧版，Counselor 提示用户结果已变更 |
+| 会话创建 | 任务完成后自动创建 Agent 会话，绑定任务 ID，持久化至 PG `agent_sessions`（JSONB） |
+| 会话持久化 | 会话历史持久化至 PG（JSONB），支持跨会话恢复 |
+| 会话恢复 | 用户关闭浏览器后重新打开，可恢复上次对话上下文（< 2秒） |
+| 旧版对话标记 | 全局调整后，受影响 cluster 的对话标记为旧版，Agent 提示用户结果已变更 |
 
 ##### MoSCoW 优先级
 
 | 级别 | 内容 |
 |------|------|
-| **Must** | Autopilot 值守优化（单向推进+局部重试）、三 Agent 混合编排（Quality Gate 代码+Optimizer LLM 混合）、审计日志全程记录、candidate_annotation 闭世界约束 |
-| **Should** | RAG 记忆体系（结构化摘要 embedding+语义检索）、事后叙事（运行结束后 Counselor 生成可读叙事报告） |
-| **Could** | Embedding 语义检索增强、Optimizer 学习反馈（历史调参效果反馈到策略） |
-| **Won't** | 全 LLM 架构、回滚机制、跨用户记忆共享 |
+| **Must** | Autopilot 值守优化（单向推进+script硬地板+agent弹性评估）、通用 Skill-Agent 架构（单 agent + skill 注入）、审计日志全程记录（`step_executions`）、candidate_annotation 闭世界约束（script 内实现） |
+| **Should** | RAG 记忆体系（Qdrant `user_id` payload filter 隔离）、事后叙事（运行结束后 Agent 生成可读叙事报告） |
+| **Could** | Embedding 语义检索增强、Agent 学习反馈（历史调参效果反馈到策略） |
+| **Won't** | 三 Agent 拆分架构、回滚机制、跨用户记忆共享 |
 
 ### 3.2 用户输入参数
 
@@ -598,21 +607,24 @@ Agent 需具备以下业务能力：
 └──────────────────────┬──────────────────────────────────┘
                        │
 ┌──────────────────────▼──────────────────────────────────┐
-│                  业务服务层 (FastAPI)                      │
+│             Master 服务层 (Go/Gin)                        │
 ├─────────────────────────────────────────────────────────┤
-│  任务管理 │ 文件处理 │ 用户服务 │ 限流/超时 │ WebSocket   │
+│  API网关+鉴权 │ 任务调度 │ 文件上传(边收边转) │ KG代理    │
+│  RabbitMQ 消息 │ Agent会话路由 │ WebSocket │ 管理端点    │
 └──────────────────────┬──────────────────────────────────┘
-                       │
+                       │  gRPC  │  RabbitMQ commands/results
 ┌──────────────────────▼──────────────────────────────────┐
-│               Agent Autopilot 层                          │
+│             Agent Service (通用 Skill-Agent)              │
 ├─────────────────────────────────────────────────────────┤
-│  Quality Gate │ Optimizer │ Counselor │ 审计日志 │ RAG    │
+│  LangGraph agent │ Skill Registry/Core/Reference │ RAG   │
+│  分层质量评估 │ 审计日志 │ 会话管理 │ MCP client          │
 └──────────────────────┬──────────────────────────────────┘
-                       │
+                       │  MCP (HTTP+SSE)
 ┌──────────────────────▼──────────────────────────────────┐
-│               任务执行层                                  │
+│             Worker Service (通用 script 执行器)            │
 ├─────────────────────────────────────────────────────────┤
-│  队列调度 │ 算法流程执行 │ 状态追踪                        │
+│  MCP Server │ gRPC Server │ script_runner │ PG 只读      │
+│  Skill scripts 执行环境 │ 通用工具集                       │
 └──────────────────────┬──────────────────────────────────┘
                        │
 ┌──────────────────────▼──────────────────────────────────┐
@@ -624,11 +636,13 @@ Agent 需具备以下业务能力：
 ┌──────────────────────▼──────────────────────────────────┐
 │                  存储层                                   │
 ├─────────────────────────────────────────────────────────┤
-│  文件系统 │ 关系数据库 │ 缓存/消息                        │
+│  文件系统 │ PostgreSQL │ Redis │ RabbitMQ │ Qdrant       │
 └─────────────────────────────────────────────────────────┘
 ```
 
-**双写策略说明**：任务数据同时写入文件和数据库，文件为执行真源，数据库为查询源。队列重建时数据库优先、文件兜底。
+**Master-Worker-Agent 分布式架构**：Go Master（Gin）为唯一入口与认证边界，负责 API 网关+鉴权、任务调度、文件上传边收边转、KG 只读代理、WebSocket 状态广播、Agent 会话路由。Agent Service 运行通用 Skill-Agent（LangGraph tool-calling loop），通过 MCP 协议同步调用 Worker 工具。Worker 是通用 script 执行器（MCP Server + gRPC Server 同进程），文件与执行同位。任务通过 RabbitMQ 分发，状态通过 RabbitMQ task.status topic 广播。Worker 不监听公网可达端口。
+
+**step_executions 为状态真源**：每个步骤执行写入 PG `step_executions` 表（JSONB columns: metrics/output_files/errors/debug_info），YAML 仅用于算法引擎执行时的临时配置文件。任务数据文件为执行真源，PG 为查询源和审计源。
 
 ### 4.2 配置文件格式
 
@@ -721,9 +735,9 @@ homolo2celltype: null
 
 | 状态 | 说明 |
 |-----|------|
+| uploading | 文件上传进行中（仅对任务所有者可见，不出现在公共列表） |
 | queued | 正在排队 |
 | init | 初始化任务（内联计算markers，预生成UMAP） |
-| get_markers | 获取标记基因（仅断点恢复用，正常流程跳过） |
 | get_gene_weight | 计算基因权重 |
 | mapping | 同源映射 |
 | get_topk_gene | 获取Top基因 |
@@ -731,8 +745,17 @@ homolo2celltype: null
 | saving | 保存结果 |
 | finished | 成功完成 |
 | failed | 执行失败 |
-| timeout | 运行超时 |
-| cancelled | 已取消（内部可达，暂无用户API） |
+| timeout | 运行超时（超过全局超时30min） |
+| cancelled | 已取消（用户→Master→Agent→Worker传播取消） |
+
+**状态转换关键路径**：
+- `(新) → uploading`：用户提交 → Master 创建任务(PG status=uploading) + 分配 Worker + 创建上传目标路径
+- `uploading → queued`：Master（上传完成）——所有块已接收 + MD5 校验通过
+- `uploading → failed`：Master（上传超时 1h）
+- `uploading → cancelled`：用户取消上传
+- `queued → init → ... → finished`：Worker 执行各步骤
+- `any → timeout`：Master（超过全局超时 30min）
+- `any → cancelled`：用户 → Master gRPC CancelTask → Agent 标记 cancelled → Worker script_runner terminate PID
 
 ### 4.4 任务队列重建逻辑
 
@@ -789,7 +812,7 @@ homolo2celltype: null
 
 **中央区域**:
 - 选中已完成任务 → 展示 UmapCanvas（带淡入动画）
-- 选中运行中任务 → 展示 AssemblyLine 进度条（7站：Init→Markers→Weight→Mapping→TopK→Annotation→Saving，完成站显示绿色勾，运行站高亮放大）
+- 选中运行中任务 → 展示 AssemblyLine 进度条（6站：Init→Weight→Mapping→TopK→Annotation→Saving，完成站显示绿色勾，运行站高亮放大）
 - 未选中 → 空状态提示
 
 **右侧栏 (RightSidebar)**:
@@ -814,49 +837,117 @@ homolo2celltype: null
 
 **提交流程**: 校验 → 上传文件（大文件自动分块，支持重试） → 创建任务 → 重置表单
 
-### 5.3 结果页面 (/result/:taskId)
+### 5.3 结果报告页 (/result/:taskId)
 
-独立全屏页面（非弹窗），`hideNavHeader: true`。
-
-**布局**: 左侧 Agent 对话栏 + 右侧可视化区
+独立全屏长页面（非弹窗），`hideNavHeader: true`。实验报告风格的垂直长页面 + 右侧窗帘抽屉。
 
 ```
-┌────────────┬──────────────────────────────────────────┐
-│  Agent     │  顶部导航栏: ← 返回 │ 标签 │ 簇选择 │ 下载  │
-│  对话栏    ├──────────────────────────────────────────┤
-│  (可收起)  │          可视化区                         │
-│  ~320px    │  UMAP / Graph / Table (ViewSwitcher)     │
-│  默认展开  │  + FloatingPanel (可拖拽)                │
-│            │                                          │
-└────────────┴──────────────────────────────────────────┘
+┌─ ReportHeader ─────────────────────────────────────────────────┐
+│  Results - {taskDetail.label}            [Cluster 选择器] [导出▼]│
+├────────────────────────────┬───────────────────────────────────┤
+│                            │                                   │
+│  全量 UMAP (正方形)         │  元信息 (MetaInfo)                │
+│  UmapCanvas                │  organ / species / cluster_key    │
+│  :filter-cluster=null      │  submitTime / clusters数 / ...    │
+│                            │                                   │
+├────────────────────────────┼───────────────────────────────────┤
+│                            │ ┌─────────────┬─────────────────┐│
+│  当前 cluster UMAP         │ │ 权重表       │ Best Homolo     ││
+│  (正方形)                  │ │ WeightTable  │ BestHomoloTable ││
+│  UmapCanvas                │ │             │                 ││
+│  :filter-cluster=selected  │ └─────────────┴─────────────────┘│
+│                            │                                   │
+├────────────────────────────┼───────────────────────────────────┤
+│                            │                                   │
+│  Evidence Table            │  关系图                           │
+│  EvidenceTable             │  GeneCelltypeGraph                │
+│                            │                                   │
+├────────────────────────────┼───────────────────────────────────┤
+│ ┌────────────┬────────────┐│                                   │
+│ │ celltype1  │ celltype2  ││  细分结果                         │
+│ │ Candidate  │ Candidate  ││  SubclusterPanel                 │
+│ │ List       │ List       ││  (subcluster UMAP + 保存按钮)     │
+│ └────────────┴────────────┘│                                   │
+└────────────────────────────┴───────────────────────────────────┘
+
+                    ← CurtainDrawer (覆盖层) →
 ```
 
-**Agent 对话栏** (左侧，固有组件):
-- 默认展开，用户可点击收起按钮折叠为窄条（仅显示图标）
-- 对话上下文绑定当前选中 cluster，顶部显示当前 cluster ID
-- 消息流式渲染（WebSocket 逐 token 推送）
-- 双向联动：对话提及对象 → 右侧可视化高亮；可视化点击对象 → 对话展开相关讨论
-- 叙事报告以结构化卡片形式嵌入对话（整体概览 + 各 cluster 注释 + 置信度 + Quality Gate 信号 + 优化轨迹 + 疑点标注）
-- 旧版对话警告横幅（全局调整后受影响 cluster 的对话标记为旧版）
-- 收起后仅显示最新一条消息摘要和未读指示器
+**布局规格**:
+- 行间间距: 0px，行间分隔: 1px solid var(--color-border)
+- 列间距: 16px，左右列宽比: 50% : 50%
+- UMAP 容器: aspect-ratio: 1/1 (正方形)
+- 页面最大宽度: 1440px，居中，左右 padding: 24px，行内 padding: 16px
 
-**主显示区**: 三种视图通过 ViewSwitcher（右侧玻璃态按钮组）切换：
-- **UMAP**: UmapCanvas 组件
-- **Graph**: GeneCelltypeGraph 组件
-- **Table**: EvidenceTable 组件
+**核心设计变化** (vs 旧 ResultPage):
+- 视图从互斥切换 (UMAP/Graph/Table 三选一) → 长页面同时可见
+- FloatingPanel 拆散，内容分发到各 Section 内部
+- ViewSwitcher 删除
+- Agent 对话栏从左侧固定 320px → 右侧窗帘抽屉 (半透明毛玻璃)
+- 状态管理从 ResultPage props/emit → Pinia store (`useReportStore`)
 
-**浮动面板 (FloatingPanel)**:
-- 可拖拽覆盖层，280px宽，各区可折叠
-- **Legend**: 细胞类型色块，点击高亮UMAP
-- **Parameters**: 组织、物种、Cluster Key、提交时间
-- **Weights**: 权重表（按init_weight降序，含权重条），可点击驱动Graph展开
-- **Best Homolo**: 基因→最佳同源表，可点击驱动Graph State3
-- **Subcluster**: 两个细胞类型选择器 + "Generate"按钮 + 缩略UMAP + "Save to Global"按钮
+**ReportHeader**:
+- 高度: 48px，背景: var(--color-surface)，底边框: 1px solid var(--color-border)
+- 左侧: 标题 "Results - {taskDetail.label}"
+- 右侧: Cluster 选择器 (el-select) + 导出下拉按钮
+- 导出下拉菜单项: 导出 UMAP (SVG) / 导出 Graph (SVG) / 导出 Table (SVG) / 分割线 / 导出整页 (PDF)
 
-**交互状态模型**:
-- State1: 仅显示细胞类型节点
-- State2: 点击某细胞类型 → 展开其上游基因/同源节点
-- State3: 点击特定路径 → 高亮 gene→homolo→celltype 完整路径
+**Section 组件**:
+
+| Section | 左栏 | 右栏 |
+|---------|------|------|
+| Row1: SectionOverview | UmapCanvas (filter-cluster=null, show-legend, 正方形) | MetaInfo — key-value 纵向列表 (organ, species, cluster_key, submitTime, clusters数, celltypes数, 下载ZIP按钮) |
+| Row2: SectionCluster | UmapCanvas (filter-cluster=selected, 正方形) | WeightTable + BestHomoloTable (50:50, gap:12px) |
+| Row3: SectionEvidence | EvidenceTable (min-height 400px) | GeneCelltypeGraph (min-height 400px) |
+| Row4: SectionSubcluster | 两列 CandidateList (celltype1/celltype2) | SubclusterPanel — 细分按钮+保存按钮+细分UMAP(正方形) |
+
+**跨组件交互架构 (Pinia Store)**：
+
+所有跨组件状态由 `useReportStore` (`frontend/src/stores/report.js`) 统一管理：
+
+| 状态 | 类型 | 驱动组件 | 消费组件 |
+|------|------|---------|---------|
+| `activeHighlight` | celltype高亮 | UmapCanvas图例 / WeightTable行 / Agent对话提及 | 全量UMAP + Cluster UMAP + EvidenceTable |
+| `graphUpstreamCelltype` | 图展开哪个celltype | WeightTable行点击 / EvidenceTable celltype点击 / Graph节点点击 / Agent对话提及 | GeneCelltypeGraph (State2) + EvidenceTable (聚拢) |
+| `highlightPath` | {gene, homolo, celltype} | BestHomoloTable行点击 / Agent对话提及 | GeneCelltypeGraph (State3) + EvidenceTable |
+| `celltypeColorMap` | d3.scaleOrdinal(schemeCategory10) | store computed | UmapCanvas + WeightTable + CandidateList + CurtainDrawer |
+| `selectedCluster` | 当前选中cluster | ReportHeader cluster选择器 / 💡badge点击 / Agent对话 | UmapCanvas (cluster UMAP) + WeightTable + GeneCelltypeGraph + EvidenceTable |
+| `agentFocusTarget` | Agent建议的聚焦对象 | CurtainDrawer (对话提及) | UmapCanvas (锁定聚焦) |
+| `userBrokeFocus` | boolean | UmapCanvas (用户手动操作) | CurtainDrawer (显示恢复按钮+命令芯片) |
+
+静默联动：操作某 Section 只改变共享状态，所有 Section 同步高亮/聚焦，不自动滚动。Toggle行为：点击同一celltype/行→折叠；点击不同→切换。
+
+**双向联动协议**:
+- **对话→报告**: Agent 消息中提及 cluster/gene/celltype → `store.setHighlight()` / `store.expandCelltype()` / `store.selectCluster()` → 报告中对应 Section 静默高亮
+- **报告→对话**: 用户点击报告中的对象 → `store.setHighlight()` → CurtainDrawer 命令芯片更新 + 恢复聚焦按钮显示
+- **恢复聚焦**: 用户点击 "Restore Agent Focus" → `userBrokeFocus = false` → UMAP 恢复至 `agentFocusTarget`
+
+**窗帘抽屉 (CurtainDrawer)**:
+- 从右侧滑出的覆盖层，position: fixed，半透明毛玻璃效果 (backdrop-filter: blur(20px))
+- 拖拽手柄调整宽度 (minWidth: 320px, maxWidth: 60vw)，支持边缘触发区展开和吸合关闭
+- Agent 对话功能：默认展开，可收起为窄条；对话上下文绑定当前选中 cluster
+- 消息流式渲染（WebSocket 逐 token 推送），双向联动
+- 简报卡片（琥珀左边框 + 暖白背景）嵌入对话流，含 Confirm/Adjust 按钮
+- 两层调整：局部（步骤6，绿色左边框卡片）和全局（步骤1-5，影响范围确认弹窗）
+- 旧版对话警告横幅（全局调整后受影响 cluster）
+- 三阶段会话恢复：摘要恢复→完整历史→摘要叠加
+- LLM 降级横幅 + 历史只读 + 输入禁用
+
+**UmapCanvas 改造**:
+- 正方形约束：父容器 CSS `aspect-ratio: 1/1; width: 100%`
+- Minimap：`showMinimap` prop (default: false)，报告模式不显示
+- `exportSVG()` 方法：正常用 Canvas 渲染，导出时用 SVG 重绘矢量输出
+- 💡浮动徽标：Agent 检测到 top-2 celltype init_weight 比值 > 0.5 时，UMAP 上对应 cluster 质心旁显示 20×20px 琥珀色圆形徽标
+
+**矢量导出机制**:
+
+| Section | 导出方法 | 格式 | 文件名 |
+|---------|---------|------|--------|
+| UMAP (全量/cluster) | `UmapCanvas.exportSVG()` — Canvas 重绘为 SVG | SVG | `{taskId}_umap_full.svg` / `{taskId}_umap_cluster{N}.svg` |
+| Graph | 序列化 SVG DOM + 内联 CSS | SVG | `{taskId}_gene_graph.svg` |
+| Table | 序列化 SVG DOM + 内联 CSS | SVG | `{taskId}_evidence_table.svg` |
+
+整页 PDF 导出：浏览器打印 API (`window.print()`) + `@media print` 专用 CSS，零依赖全矢量。
 
 ### 5.4 任务详情 (TaskDetail)
 
@@ -954,59 +1045,72 @@ Teleported 覆盖层弹窗，两步流程：
 
 ### 6.6 AI Agent 性能与可靠性需求
 
-#### Quality Gate 可靠性
+#### 分层质量评估可靠性
 
-- Quality Gate 为纯代码确定性逻辑，不依赖 LLM，判定结果可重复
+- **Script 硬地板**：每个 step 的 script 自行检查硬性下限（确定性，不依赖 LLM），不达标返回 `success:false`。硬地板判定结果可重复
+- **Agent 弹性评估**：硬地板通过后，agent 结合 SKILL.md 知识 + 上下文评估质量，自主决定推进或调参。无硬编码阈值
 - 质量指标计算延迟 < 1秒（不增加 pipeline 步骤间等待）
 - 疑点标记覆盖率 > 95%（已知质量问题的步骤不遗漏标记）
 
-#### Optimizer 可靠性
+#### Agent 重试可靠性
 
-- Optimizer 单步局部重试上限严格执行（Step5 topk 3次、Step6 candidate_annotation 3次），超过上限立即停止并标记疑点推进
-- candidate_annotation 闭世界约束严格执行：后续优化仅从首次运行候选中选取，不得引入新类型
-- Optimizer 调参决策全程记入审计日志，因果对（参数变更→指标变化）完整可追溯
+- 每个步骤的重试上限由各 skill SKILL.md 定义，Agent 自行遵守。30min 全局超时（Master 通过 PG `tasks.submit_time` + 定时扫描检测）为唯一硬性安全天花板
+- candidate_annotation 闭世界约束在 xener skill 的 step6_annotate.py script 内部实现，后续优化仅从首次运行候选中选取，不得引入新类型
+- Agent 调参决策全程记入 `step_executions` JSONB `debug_info`，因果对（参数变更→指标变化）完整可追溯
 - LLM 调参策略失败（格式错误/参数越界）时回退至保守默认值，不阻塞流程
 
 #### 延迟与响应性
 
-- Counselor 回复首 token 延迟 < 3秒（LLM 推理 + system prompt 构建）
-- 流式推送：Counselor 回复逐 token 通过 WebSocket 推送，用户无需等待完整回复
-- 双向联动响应延迟 < 200ms（对话提及 → 可视化高亮 / 可视化点击 → 对话展开）
-- 事后叙事生成延迟 < 15秒（注释完成后 Counselor 基于审计日志和因果链生成叙事）
+- Agent 回复首 token 延迟 < 3秒（LLM 推理 + system prompt 构建，通过 gRPC `StreamTokens` 推送至 Master → WebSocket → 前端）
+- 流式推送：Agent 回复逐 token 通过 gRPC `StreamTokens` → Master → WebSocket 推送，用户无需等待完整回复
+- 双向联动响应延迟 < 200ms（Agent 输出 `<<cluster:N>>` → Master 解析 → WS `cluster_highlight`；前端点击 → POST `/api/sessions/{id}/focus` → Master → Agent gRPC `FocusCluster`）
+- 事后叙事生成延迟 < 15秒（注释完成后 Agent 基于审计日志和因果链生成叙事）
 
 #### 审计日志需求
 
-- 审计日志追加写入，不可修改、不可删除
-- 每个步骤的输入参数、输出指标、Quality Gate 判定、Optimizer 调参决策均记入
-- 因果对数据结构：`{step, parameter, old_value, new_value, metric_before, metric_after, timestamp}`
-- 审计日志、RAG 记忆、事后叙事共享同一数据流——一次写入，三种读取模式
+- `step_executions` 表追加写入，不可修改、不可删除
+- 每个步骤的输入参数、输出指标、script 硬地板判定、Agent 弹性评估决策均记入 JSONB columns（metrics/output_files/errors/debug_info）
+- 因果对数据结构写入 JSONB `debug_info`：`{step, parameter, old_value, new_value, metric_before, metric_after, timestamp}`
+- `step_executions`、RAG 记忆（Qdrant）、事后叙事共享同一数据流——一次写入 `step_executions`，三种读取模式
 
 #### RAG 记忆需求（Should 级）
 
-- 因果对结构化摘要后做 embedding 存储
+- 因果对结构化摘要后做 embedding 写入 Qdrant
 - 检索时 Embedding 语义检索 + KG 路径检索两路并行，结果融合排序
-- RAG 记忆按用户隔离，不跨用户共享
-- 冷启动阶段（无历史因果对）Optimizer 仅依赖内置规则，不依赖 RAG
+- RAG 数据隔离：Qdrant 按 `user_id` 做 payload filter——用户只检索自己的因果对 embedding。Skill reference 文档为全局共享（无 user_id 过滤）
+- 冷启动阶段（无历史因果对）Agent 仅依赖 SKILL.md 知识和 script 硬地板，不依赖 RAG
 
 #### 会话可靠性
 
-- Counselor 会话持久化至 PostgreSQL（JSONB），用户关闭浏览器后可恢复
+- Agent 会话持久化至 PostgreSQL（`agent_sessions` JSONB），用户关闭浏览器后可恢复
 - 会话恢复时间 < 2秒
 - 全局调整后旧版对话标记准确率 100%（无遗漏）
 - 对话历史不丢失：即使 WebSocket 断连，消息通过 HTTP API 补偿同步
 
 #### LLM 可用性
 
-- Agent Autopilot 在 LLM 服务不可用时：Quality Gate 继续运行（纯代码），Optimizer 降级为保守默认值，Counselor 不可用但结果可视化仍可正常使用
+- Agent Autopilot 在 LLM 服务不可用时：script 硬地板继续运行（确定性判定），Agent 弹性评估跳过（默认 passed 推进），对话功能提示不可用但结果可视化仍可正常使用
 - LLM 调用超时时间可配置（`AGENT_LLM_TIMEOUT`，默认 60 秒）
-- Agent 不会因 LLM 异常而阻塞 pipeline 执行——pipeline 与 Agent Loop 解耦
+- Agent 不会因 LLM 异常而阻塞 pipeline 执行——pipeline（Worker script_runner）与 Agent Service 解耦
 
-#### 分布式扩展需求
+#### 分布式架构需求
 
-- **多 Worker 并行消费**：Agent 任务需支持多 Worker 实例并行消费，保证至少一次语义（At-Least-Once）——同一任务不会被多个 Worker 重复执行至结果冲突，偶发重复消费不破坏数据一致性
-- **跨实例状态广播**：Agent 状态变更需支持跨实例实时广播，使任意实例上的 WebSocket 连接都能收到状态更新，WebSocket 连接可路由到任意实例
-- **全链路追踪**：Agent 调用链路需支持全链路追踪，通过 trace_id 串联 Quality Gate 判定、Optimizer 调参、Counselor 生成等环节，便于问题定位和性能分析
-- **中间件降级**：消息中间件不可用时 Agent 系统需降级运行（如退化为单实例内存队列），保证基本可用性；降级状态下需记录降级事件并在恢复后自动切回
+- **多 Worker 并行消费**：任务通过 RabbitMQ commands queue 分发到 Worker，保证至少一次语义——同一任务不会被多个 Worker 重复执行至结果冲突。Worker 容量由 `MAX_PARALLEL_TASKS` 控制，Master 选择 least-loaded Worker 分配任务
+- **跨实例状态广播**：Agent 状态变更通过 RabbitMQ `task.status` topic 广播，Master 订阅后推送至任意实例上的 WebSocket 连接。WebSocket 连接可路由到任意 Master 实例
+- **全链路追踪**：`step_executions` 表含 `trace_id` 字段，串联 script 硬地板判定、Agent 弹性评估、调参决策等环节，便于问题定位和性能分析
+- **中间件降级**：RabbitMQ 不可用时 Master 退化为单实例内存队列（保证基本可用性）；降级状态下记录降级事件，RabbitMQ 恢复后自动切回
+- **Worker PG 只读范围**：Worker 通过 PG 只读连接读取 `tasks`（断点恢复+上下文）、`step_executions`（前置步骤结果）、`upload_sessions`（文件块状态）。使用专用 `worker_readonly` 角色（GRANT SELECT ON 上述三表），不允许写
+- **取消传播链**：用户取消 → POST /api/tasks/{id}/cancel → Master 写 PG cancelled + RabbitMQ task.status 广播 → Master gRPC CancelTask → Agent Service 标记 cancelled → Worker script_runner 查 task_id→PID 进程表 → terminate + kill 子进程 → 清理部分输出文件
+- **优雅关停**：Master 收 SIGTERM → 标记 draining → 停止接受新任务 → gRPC 通知所有 Worker/Agent Service `PrepareShutdown` → Worker MCP Server 发 SSE shutdown 通知 → 停止接受新 MCP 调用 → 当前 step 执行完 → 断开 gRPC → Master 等待所有注销（超时 60s）→ 关闭自身。`stop_grace_period: 120s`
+
+#### 管理端点
+
+- `/api/admin/*`：管理员专用端点（JWT 含 `is_admin` 标识）
+- `admin_actions` audit table：记录所有管理员操作（操作类型、目标、时间、结果）
+
+#### 队列状态 API
+
+- `GET /api/queue/status`：返回 RabbitMQ commands queue 深度 + 各 Worker 当前负载（active_slots/total_slots） + 预估等待时间
 
 ---
 
@@ -1049,22 +1153,25 @@ Teleported 覆盖层弹窗，两步流程：
 | 功能 | 验收条件 |
 |-----|---------|
 | Agent 对话栏 | 结果页左侧固有组件，默认展开，可收起为窄条；非条件性渲染 |
-| Autopilot 值守 | 注释流程全程不阻塞等用户决策；Quality Gate 自动检测质量，不达标时 Optimizer 调参重试 |
-| 局部重试 | Step5 topk 重试上限3次、Step6 candidate_annotation 重试上限3次，超过上限标记疑点推进 |
-| 闭世界约束 | Step6 后续优化仅从首次运行候选中选取，不引入新类型 |
-| 事后叙事 | 注释完成后 Counselor 自动生成叙事报告：整体概览 + 各 cluster 注释 + 优化轨迹 + 疑点标注 |
-| 审计日志 | 全程追加写入不可篡改；因果对（参数变更→指标变化）完整可追溯 |
-| 对话交互 | 用户可在对话栏中与 Counselor 讨论，Counselor 回复包含证据链解释 |
-| 双向联动-对话→可视化 | Counselor 回复中提及对象时，右侧可视化联动高亮 |
-| 双向联动-可视化→对话 | 用户点击可视化中的对象时，对话栏展开相关讨论 |
-| 局部调整 | Optimizer 对步骤6调整在闭世界约束下执行，仅影响当前 cluster |
-| 全局调整 | Counselor 提示影响范围→用户确认→Optimizer 重跑→diff→标记旧版对话 |
-| 细分建议 | Counselor 在 top-2 celltype 比值 > 0.5 时主动建议细分，用户可选择采纳或手动操作 |
-| 会话持久化 | 用户关闭浏览器后重新打开，可恢复上次对话上下文 |
+| Autopilot 值守 | 注释流程全程不阻塞等用户决策；script 硬地板自动检测致命质量问题，不达标时 Agent 自主调参重试 |
+| 分层质量评估 | script 硬地板（确定性）判定致命问题；Agent 弹性评估（LLM）评估非致命质量问题 |
+| SKILL.md 重试 | 各步骤重试上限由 SKILL.md 定义，Agent 自行遵守；30min 全局超时为硬性天花板 |
+| 闭世界约束 | Step6 后续优化仅从首次运行候选中选取，不引入新类型（script 内实现） |
+| 事后叙事 | 注释完成后 Agent 自动生成叙事报告：整体概览 + 各 cluster 注释 + 优化轨迹 + 疑点标注 |
+| 审计日志 | `step_executions` 追加写入不可篡改；因果对（参数变更→指标变化）完整可追溯 |
+| 对话交互 | 用户可在对话栏中与 Agent 讨论，Agent 回复包含证据链解释 |
+| 双向联动-对话→可视化 | Agent 输出含 `<<cluster:N>>` 标记 → Master 解析 → WS `cluster_highlight` → 可视化高亮 |
+| 双向联动-可视化→对话 | 用户点击可视化对象 → POST `/api/sessions/{id}/focus` → Agent 注入上下文 → 对话展开 |
+| 局部调整 | Agent 对步骤6调整在闭世界约束下通过 MCP `run_script` 执行，仅影响当前 cluster |
+| 全局调整 | Agent 提示影响范围→用户确认→Agent 重跑→diff→标记旧版对话 |
+| 细分建议 | Agent 在 top-2 celltype 比值 > 0.5 时主动建议细分，用户可选择采纳或手动操作 |
+| 会话持久化 | 用户关闭浏览器后重新打开，可恢复上次对话上下文（< 2秒） |
 | 旧版对话标记 | 全局调整后受影响 cluster 的对话显示旧版警告横幅 |
-| LLM 降级 | LLM 不可用时 Quality Gate 继续运行，Optimizer 降级为默认值，Counselor 不可用但可视化正常 |
-| 流式渲染 | Counselor 回复逐 token 流式渲染，首 token 延迟 < 3秒 |
-| RAG 记忆 | 因果对结构化摘要做 embedding，检索时 Embedding+KG 混合排序返回 |
+| LLM 降级 | LLM 不可用时 script 硬地板继续运行，Agent 弹性评估跳过（默认 passed 推进），对话功能提示不可用，可视化正常 |
+| 流式渲染 | Agent 回复逐 token 流式渲染（gRPC StreamTokens → Master → WS），首 token 延迟 < 3秒 |
+| RAG 记忆 | 因果对 embedding 写入 Qdrant（`user_id` payload filter 隔离），检索时 Embedding+KG 混合排序返回 |
+| Skill 多技能 | 新增 skill 只需在 `skills/` 下加目录，零代码改动；Agent 通过 Registry/Core/Reference 三层按需加载 |
+| 取消传播 | 用户取消 → Master gRPC CancelTask → Agent 标记 cancelled → Worker terminate PID，完整链路 |
 
 ### 7.4 错误处理验收
 
@@ -1080,12 +1187,12 @@ Teleported 覆盖层弹窗，两步流程：
 | 任何登录校验失败 | 统一提示"验证码错误或已过期"，不区分普通用户/管理员，不暴露账户是否存在 |
 | 登录频率超限 | 返回429"请求过于频繁，请稍后再试" |
 | 标签重复 | 异步校验时提示标签已被使用 |
-| LLM 服务不可用 | Quality Gate 继续运行，Optimizer 降级为保守默认值，Counselor 提示"Agent 暂时不可用"，结果可视化仍可正常使用 |
-| LLM 调用超时 | Optimizer 回退至保守默认值，Counselor 提示"Agent 响应超时，请稍后重试" |
-| Optimizer 调参策略失败 | 回退至保守默认值，不阻塞流程，记入审计日志 |
-| Agent tool 调用失败 | Counselor 在对话中解释失败原因，建议用户手动操作或调整参数 |
-| 重试超限 | Optimizer 停止重试，标记疑点推进，Counselor 在叙事中标注疑点 |
-| 闭世界约束越界 | Optimizer 拒绝引入首次运行候选之外的类型，记录越界尝试到审计日志 |
+| LLM 服务不可用 | script 硬地板继续运行（确定性），Agent 弹性评估跳过（默认 passed 推进），对话功能提示"Agent 暂时不可用"，结果可视化仍可正常使用 |
+| LLM 调用超时 | Agent 弹性评估回退至保守默认值，对话功能提示"Agent 响应超时，请稍后重试" |
+| Agent 调参策略失败 | 回退至保守默认值，不阻塞流程，记入 `step_executions` JSONB `debug_info` |
+| Agent MCP tool 调用失败 | Agent 在对话中解释失败原因，建议用户手动操作或调整参数 |
+| 重试超限（SKILL.md 定义） | Agent 停止重试，标记疑点推进，在叙事中标注疑点 |
+| 闭世界约束越界 | step6_annotate.py script 拒绝引入首次运行候选之外的类型，记录越界尝试到 `step_executions` JSONB `errors` |
 
 ---
 
@@ -1103,23 +1210,29 @@ Teleported 覆盖层弹窗，两步流程：
 
 ### 8.2 后端技术
 
-- **Web框架**: FastAPI (async)
-- **任务执行**: 自定义单线程 TaskRunner + multiprocessing.Process 子进程隔离
-- **数据存储**: PostgreSQL (asyncpg) + Redis（验证码/token黑名单/缓存/去重键）
-- **双写策略**: YAML（子进程真源） + PostgreSQL（API查询源）
-- **文件处理**: Pandas、Scanpy
-- **限流**: slowapi + asyncio.Semaphore per-IP并发控制
-- **邮件**: aiosmtplib（支持TLS/STARTTLS）
+- **Master 服务**: Go 1.23+ / Gin 1.10+ — API 网关+JWT 鉴权+限流+CORS + 任务调度(RabbitMQ) + 文件上传边收边转(gRPC streaming) + KG 只读代理 + WebSocket 状态广播 + Agent 会话路由 + 管理端点 + gRPC client/server
+- **Agent Service**: Python 3.11+ / LangGraph (通用 Skill-Agent) — tool-calling loop + skill 按需加载(Registry/Core/Reference) + gRPC RPCs (StreamTokens/CancelTask/FocusCluster/PrepareShutdown) + MCP Client + LiteLLM 多模型 + RAG (Qdrant) + 审计日志追加写
+- **Worker 服务**: Python 3.11+ — MCP Server (HTTP+SSE, 通用工具集: run_script/read_file/write_file/list_files/query_data) + gRPC Server 同进程 + script_runner (通用执行器, task_id级互斥) + PG 只读 (worker_readonly 角色) + xener 子进程隔离
+- **消息中间件**: RabbitMQ 4.1+ — task.dispatch (direct, 任务分发) + task.status (fanout, 状态广播) + DLQ (死信队列, 重试3次 30s/60s/120s)
+- **数据存储**: PostgreSQL 16+ (asyncpg) — `tasks` + `step_executions` (JSONB: metrics/output_files/errors/debug_info) + `agent_sessions` (JSONB) + `admin_actions` + `upload_sessions` + `processed_messages` (幂等去重, TTL 1h)
+- **向量存储**: Qdrant 1.8+ — 因果对 embedding (user_id payload filter 隔离) + skill reference 文档 (全局共享)
+- **缓存**: Redis 7.4+ — 验证码存储 + token 黑名单 + 速率限制计数器 + 任务列表缓存（退化为纯缓存，不再承担通信职责）
+- **可观测性**: OpenTelemetry SDK (Go+Python) + Jaeger v2 + Prometheus + Grafana + Alertmanager
+- **Schema 迁移**: golang-migrate — Master 启动时独占执行
 
 ### 8.3 数据存储
 
-- **用户数据**: 文件系统(USER_DATA目录) + PostgreSQL + Redis
-- **任务配置**: YAML文件（子进程读写） + PG Task表（API查询）
+- **用户数据**: 文件系统(USER_DATA目录) + PostgreSQL + Redis + Qdrant
+- **任务状态**: PG `tasks` 表（API查询源）+ PG `step_executions` 表（步骤审计真源，JSONB）+ 文件系统（执行真源）
+- **Agent 会话**: PG `agent_sessions`（JSONB 持久化）
+- **审计日志**: PG `step_executions`（追加不可篡改，JSONB columns: metrics/output_files/errors/debug_info）
+- **RAG 记忆**: Qdrant（因果对 embedding, `user_id` payload filter 隔离）
 - **验证码**: Redis（非PostgreSQL）
 - **Token黑名单**: Redis
+- **管理员审计**: PG `admin_actions`
 
 ---
 
-*文档版本: 4.0*
+*文档版本: 5.0*
 *创建日期: 2026-04-13*
-*更新日期: 2026-06-27 (v4.0: Agent平台深化设计——Autopilot值守、三Agent混合编排、RAG记忆、审计日志、事后叙事)*
+*更新日期: 2026-07-01 (v5.0: 对齐分布式架构——通用Skill-Agent取代三Agent、分层QG取代纯代码QG、SKILL.md定义Retry取代硬编码上限、Master-Worker-Agent分布式取代单进程、新增uploading状态、新增step_executions/Qdrant/RabbitMQ/gRPC)*

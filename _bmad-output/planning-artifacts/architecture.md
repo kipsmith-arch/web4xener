@@ -1,10 +1,18 @@
 ---
-status: 'complete'
+status: 'deprecated'
+deprecatedAt: '2026-07-01'
+deprecatedReason: '架构转向分布式：Go Master + Python Worker(MCP Server) + Python Agent Service'
+supersededBy:
+  - path: '_bmad-output/planning-artifacts/architecture/architecture-web4xener-2026-06-27/ARCHITECTURE-SPINE.md'
+    name: 'Architecture Spine (v3.1, 35 AD)'
+    updatedAt: '2026-07-01'
 completedAt: '2026-05-12'
-updatedAt: '2026-06-25'
+updatedAt: '2026-07-01'
 inputDocuments:
   - name: design.md
     path: design.md
+  - name: 'Architecture Spine (v3.1, 35 AD)'
+    path: '_bmad-output/planning-artifacts/architecture/architecture-web4xener-2026-06-27/ARCHITECTURE-SPINE.md'
 workflowType: 'architecture'
 project_name: web4xener
 user_name: Kip
@@ -13,7 +21,42 @@ date: '2026-04-13'
 
 # Architecture — Xener生信算法Web应用
 
-本文档描述项目实际实现的架构。过期的规划性内容已移除。
+> ## ⚠️ DEPRECATED — 本文档已废弃
+>
+> **废弃原因（2026-07-01）：** 架构转向分布式（Go Master + Python Worker MCP Server + Python Agent Service），新的权威架构文档为 [Architecture Spine v3.1](architecture/architecture-web4xener-2026-06-27/ARCHITECTURE-SPINE.md)（35 AD，含 AD-32/33/34/35 脚本调用契约、MCP 重试幂等、uploading→queued 通知、双写互斥）。
+>
+> **本文档保留为历史参考**：记录 FastAPI 单体架构期的实现状态与 AD-1~6 决策（subprocess 隔离、YAML 持久化、配置集中化、Pinia、Redis 降级等），可作为分布式架构迁移前的对比基线。
+>
+> ### 与新 spine 的冲突（不可用）
+>
+> | 本文档（已废弃） | 新 spine（权威） |
+> |---|---|
+> | §4 后端架构（FastAPI 单体） | AD-1 Go Master 为唯一入口；AD-23 代码迁移归属 |
+> | AD-1 子进程（`multiprocessing.Process`） | AD-2 Worker 同位 + AD-21 Skill scripts 自包含 + AD-4 Worker MCP Server |
+> | AD-2 认证为可选（不强制登录） | AD-10 JWT 在 Master 验；Worker 不验 |
+> | AD-3 YAML 为持久源 + PG 镜像 | **AD-22 PG 唯一真相；YAML 仅 xener 子进程配置文件** |
+> | AD-4 配置集中化（Settings 单例） | AD-22 PG 唯一真相；新架构保留 `core/config.py` 但去除 YAML 迁移逻辑 |
+> | AD-6 Redis 操作有超时和降级 | AD-9 LiteLLM；Redis 退化为纯缓存（验证码 + 黑名单） |
+> | §6 数据架构（PG + Redis + 文件系统） | 新增 RabbitMQ + Qdrant；AD-7 Qdrant 管向量 + AD-11 审计日志不可篡改 |
+> | §8 API 端点（旧 `/api/*`） | 端点保留但由 Go Master 实现 + AD-28 WebSocket 消息格式统一 + AD-30 边收边转 |
+>
+> ### 仍适用的部分（保留参考）
+>
+> | 章节 | 说明 |
+> |---|---|
+> | §12 项目结构 | 当前 FastAPI 单体的目录布局作为分布式迁移的"出发态"基线 |
+> | §13 实施模式与一致性规则 | 命名/格式/前端规则在分布式版本中部分沿用 |
+> | AD-5 Pinia（ReportPage 用 Pinia，其余 ref()） | **仍适用**——spine "Deferred" 表中明确"当前仅 ReportPage 使用 Pinia store（其余保持 ref() 单例）" |
+>
+> ### 迁移路径参考
+>
+> - Epic 拆分：`epics-v2-architecture-overhaul.md`（Epic 18-23，39 stories）
+> - 设计决策变更：spine `INTERVIEW-PREP.md`（13 个核心转折问答）
+> - 实施细节：spine `SOLUTION-DESIGN.md`
+>
+> ---
+
+本文档描述项目**旧版本**（FastAPI 单体）的实际实现架构。仅作为历史参考；所有新设计请参考上方 spine。
 
 ---
 
@@ -42,7 +85,7 @@ Xener是用于植物单细胞转录组数据分析的算法工具，主要功能
 │  - Element Plus (UI组件库)                  │
 │  - Axios (HTTP客户端, 统一apiClient封装)     │
 │  - D3.js 7 (Canvas UMAP + 力导向图 + 表格) │
-│  - 状态管理: plain ref() (Pinia未启用)      │
+│  - 状态管理: ref() + Pinia(ReportPage)       │
 └────────────────────┬────────────────────────┘
                      │ REST API + WebSocket
 ┌────────────────────▼────────────────────────┐
@@ -241,7 +284,7 @@ queued → init → get_gene_weight → mapping → get_topk_gene → cell_annot
 |------|------|
 | `Landing.vue` | 营销落地页, 纯静态内容 |
 | `LabDashboard.vue` | 三栏布局: LeftSidebar(任务列表) + 中间(AssemblyLine+UmapCanvas) + RightSidebar(TaskForm/TaskDetail) |
-| `ResultPage.vue` | 全页结果: cluster选择器 + UMAP/Graph/Table视图切换 + FloatingPanel |
+| `ResultPage.vue` → `ReportPage.vue` | 全屏长页面报告: 四行网格布局 (SectionOverview/Cluster/Evidence/Subcluster) + 右侧CurtainDrawer + Pinia store |
 
 **Layout (3)**:
 
@@ -273,7 +316,9 @@ queued → init → get_gene_weight → mapping → get_topk_gene → cell_annot
 
 | 组件 | 职责 |
 |------|------|
-| `FloatingPanel.vue` | 可拖拽悬浮面板, 5可折叠区域(Legend/Parameters/Weights/BestHomolo/Subcluster) |
+| ~~`FloatingPanel.vue`~~ (已拆散) | 内容分发至各 Section 组件内部：MetaInfo, WeightTable+BestHomoloTable, SubclusterPanel |
+| `CurtainDrawer.vue` | 右侧覆盖层窗帘抽屉：拖拽手柄调宽、边缘触发区、MCP毛玻璃、含Agent对话功能 |
+| `stores/report.js` | Pinia store: useReportStore — 跨Section高亮/聚焦/选中状态管理，静默联动 |
 
 **Task (2)**:
 
@@ -307,9 +352,10 @@ queued → init → get_gene_weight → mapping → get_topk_gene → cell_annot
 
 ### 5.4 状态管理
 
-- **认证**: `composables/useAuth.js` — 模块级`ref()`单例, **不是Pinia**
-- Pinia在`package.json`中列为依赖, 但`createPinia()`从未调用
-- `currentUser`(ref) / `isLoggedIn`(computed) / `isAdmin`(computed)
+- **认证/全局**: `composables/useAuth.js` — 模块级`ref()`单例（保持不变）
+- **ReportPage**: `stores/report.js` — Pinia store (`useReportStore`)，管理跨 Section 高亮/聚焦/选中状态
+- `createPinia()` 在 `main.js` 中调用（仅 ReportPage 及子组件使用）
+- 认证状态：`currentUser`(ref) / `isLoggedIn`(computed) / `isAdmin`(computed)
 - token存储在`localStorage.xener_token`
 - `checkAuth()`启动时检查token有效性(401→清空, 网络错误→保留)
 
@@ -662,11 +708,11 @@ Vite代理: `/api` → `http://localhost:8000`, `/ws` → WebSocket
 - **Prevents**: 重复加载; 配置分散无校验; 子模块绕过统一入口
 - **Rule**: 非空路径必须绝对; 禁止子模块调用`load_dotenv()`
 
-### AD-5: 前端状态管理使用plain ref()而非Pinia
+### AD-5 — 前端状态管理：ReportPage使用Pinia，其余保持ref()
 
-- **Binds**: `useAuth.js`使用模块级`ref()`单例, `createPinia()`从未调用
-- **Prevents**: Pinia与现有ref()模式冲突; 引入不必要的复杂度
-- **Rule**: Pinia保留为依赖但未启用, 未来可能迁移
+- **Binds**: `useAuth.js`使用模块级`ref()`单例；ReportPage 因跨 Section 静默联动需求，使用 Pinia store (`useReportStore`)
+- **Prevents**: ReportPage 多组件高亮/聚焦联动用 props/emit 无法维护；全局共享组件（useAuth）保持简单 ref() 无需 Pinia
+- **Rule**: `createPinia()` 在 `main.js` 中调用；仅 ReportPage 及其子组件使用 Pinia store；其他共享状态（auth、locale）继续使用 composable ref() 单例
 
 ### AD-6: Redis操作有超时和降级策略
 
@@ -754,7 +800,7 @@ web4xener/
 │       ├── views/
 │       │   ├── Landing.vue           # 落地页 /
 │       │   ├── LabDashboard.vue      # 三栏 /try
-│       │   └── ResultPage.vue        # 结果 /result/:taskId
+│       │   └── ReportPage.vue        # 结果报告 /result/:taskId
 │       ├── api/
 │       │   ├── client.js             # Axios单例+JWT拦截器
 │       │   ├── auth.js               # 认证API(4端点)
@@ -776,13 +822,15 @@ web4xener/
 │       │   │   ├── LeftSidebar.vue
 │       │   │   └── RightSidebar.vue
 │       │   ├── result/
-│       │   │   ├── UmapCanvas.vue     # Canvas+D3.zoom
+│       │   │   ├── UmapCanvas.vue     # Canvas+D3.zoom + exportSVG()
 │       │   │   ├── GeneCelltypeGraph.vue → 顶层, 不在此
 │       │   │   ├── EvidenceTable.vue  # SVG三列表格
-│       │   │   └── FloatingPanel.vue
+│       │   │   └── CurtainDrawer.vue  # 右侧覆盖层窗户抽屉
 │       │   └── task/
 │       │       ├── TaskForm.vue
 │       │       └── TaskDetail.vue
+│       ├── stores/
+│       │   └── report.js          # Pinia store: useReportStore
 │       ├── composables/
 │       │   └── useAuth.js            # ref()单例, 不是Pinia
 │       ├── i18n/

@@ -2,7 +2,7 @@
 
 **Author:** Kip
 **Date:** 2026-04-13
-**Updated:** 2026-06-27
+**Updated:** 2026-07-01
 
 ---
 
@@ -77,7 +77,7 @@ Xener生物信息学算法Web应用平台，用于植物单细胞转录组数据
 │  └──────────┘  └────────────────────┘  └──────────┘  │  │
 │  └──────────────────────────────────────────────────────┘  │
 │              │                                              │
-│              ├── 点击"Browse Results" → /result/:taskId     │
+│              ├── 点击"Browse Results" → /result/:taskId (ReportPage)     │
 │              ├── 点击💡badge → /result/:taskId?cluster=X   │
 │              │                                              │
 │              ▼ (管理员)                                     │
@@ -87,17 +87,21 @@ Xener生物信息学算法Web应用平台，用于植物单细胞转录组数据
 │  │  占位功能区域 (系统状态/用户管理/任务管理)             │  │
 │  └──────────────────────────────────────────────────────┘  │
 │                                                             │
-│  ┌─── 结果展示页 (/result/:taskId — ResultPage) ───────┐  │
-│  │  ┌─────────┬─────────────────────────────────────┐  │  │
-│  │  │ Agent   │  顶部导航栏                          │  │  │
-│  │  │ 对话栏  ├─────────────────────────────────────┤  │  │
-│  │  │ (320px) │  可视化区                            │  │  │
-│  │  │ 默认展开│  UMAP +💡badges / Graph / Table      │  │  │
-│  │  │ 可收起  │  + FloatingPanel (可拖拽)            │  │  │
-│  │  │         │  + RestoreFocus (条件性)             │  │  │
-│  │  └─────────┴─────────────────────────────────────┘  │  │
-│  │                                                      │  │
-│  │  双向联动: 对话↔可视化                                │  │
+│  ┌─── 结果报告页 (/result/:taskId — ReportPage) ──────┐  │
+│  │  ┌────────────────────────────────────────────────┐  │  │
+│  │  │ Header: "Results - {label}" + Cluster选择器    │  │  │
+│  │  │ + 导出下拉                                      │  │  │
+│  │  ├────────────────────────────────────────────────┤  │  │
+│  │  │ Row1: 全量UMAP(正方形) │ 元信息                │  │  │
+│  │  ├────────────────────────────────────────────────┤  │  │
+│  │  │ Row2: Cluster UMAP    │ 权重表 | Best Homolo   │  │  │
+│  │  ├────────────────────────────────────────────────┤  │  │
+│  │  │ Row3: Evidence Table  │ 关系图                │  │  │
+│  │  ├────────────────────────────────────────────────┤  │  │
+│  │  │ Row4: 候选列表(ct1|ct2)│ 细分结果             │  │  │
+│  │  └────────────────────────────────────────────────┘  │  │
+│  │                               ← CurtainDrawer →     │  │
+│  │  静默联动: Pinia store        (右侧毛玻璃窗帘)       │  │
 │  │  委托-验收: 简报卡片 → 确认/调整                      │  │
 │  │  两层调整: 局部(步骤6-7) / 全局(步骤1-5)              │  │
 │  └──────────────────────────────────────────────────────┘  │
@@ -136,27 +140,32 @@ Xener生物信息学算法Web应用平台，用于植物单细胞转录组数据
 └──────┬───────┘                      │
        │ 管理员登录成功               │
        ▼                              ▼
-┌──────────────┐      ┌──────────────────────────────────────┐
-│  AdminPage   │      │ 结果展示页 /result/:taskId            │
-│  (/admin)    │      │ ┌──────────┬────────────────────────┐ │
-└──────────────┘      │ │ Agent    │  可视化区               │ │
-                      │ │ 对话栏   │  UMAP +💡 / Graph / Table│ │
-                      │ │ (可收起) │  + FloatingPanel        │ │
-                      │ │          │  + RestoreFocus 条件按钮 │ │
-                      │ └──────────┴────────────────────────┘ │
-                      │                                      │
-                      │ 委托-验收: 简报→确认/调整循环          │
-                      │ 双向联动: 对话↔可视化                  │
-                      │ 两层调整: 局部(6-7)/全局(1-5)          │
-                      └──────────────────────────────────────┘
+┌──────────────┐      ┌──────────────────────────────────────────────────┐
+│  AdminPage   │      │ 结果报告页 /result/:taskId (ReportPage)           │
+│  (/admin)    │      │ ┌──────────────────────────────────────────────┐ │
+└──────────────┘      │ │ Header: "Results - {label}" + Cluster + 导出│ │
+                       │ ├──────────────────────┬───────────────────────┤ │
+                       │ │ 全量UMAP(正方形)      │ 元信息                │ │
+                       │ ├──────────────────────┼───────────────────────┤ │
+                       │ │ Cluster UMAP(正方形)  │ 权重表│Best Homolo   │ │
+                       │ ├──────────────────────┼───────────────────────┤ │
+                       │ │ Evidence Table        │ 关系图                │ │
+                       │ ├──────────────────────┼───────────────────────┤ │
+                       │ │ ct1候选│ct2候选       │ 细分结果              │ │
+                       │ └──────────────────────┴───────────────────────┘ │
+                       │                            ← CurtainDrawer →    │
+                       │ 静默联动 (Pinia store)     (右侧毛玻璃窗帘)      │
+                       │ 委托-验收: 简报→确认/调整循环                      │
+                       │ 两层调整: 局部(6-7)/全局(1-5)                      │
+                       └──────────────────────────────────────────────────┘
                                  │
                           💡badge 点击
                                  │ (LabDashboard)
                                  ▼
                       ┌──────────────────────────────────────┐
-                      │ 跳转至结果页                           │
-                      │ 自动选中对应 cluster                   │
-                      │ Agent 对话栏展开细分建议               │
+                       │ 跳转至报告页                           │
+                       │ 自动选中对应 cluster                   │
+                       │ 窗帘抽屉展开细分建议                   │
                       └──────────────────────────────────────┘
                                  │
                                  │ 点击 "← 返回"
@@ -173,10 +182,10 @@ Xener生物信息学算法Web应用平台，用于植物单细胞转录组数据
 2. **即时反馈**: 每个操作都有明确的loading或成功/失败提示
 3. **容错设计**: 错误信息友好，提供解决建议
 4. **一致性**: 相同操作在不同场景下行为一致
-5. **单源真相**: 跨组件交互状态由父组件统一管理，子组件通过props/emits通信
+5. **单源真相**: 跨组件交互状态由 Pinia store 统一管理，所有 Section 组件直接读写 store，静默联动不自动滚动
 6. **委托-验收**: Agent 自主执行后呈现简报供验收，用户始终拥有最终决策权
-7. **锁定聚焦+可打断**: Agent 提及对象时自动聚焦可视化，用户可手动打断，打断后提供恢复路径
-8. **对话-可视化双向联动**: 对话与可视化互为上下文，提及→高亮、点击→展开，降低认知切换成本
+7. **锁定聚焦+可打断**: Agent 提及对象时自动聚焦可视化，用户可手动打断，打断后提供恢复路径；长页面中联动为静默高亮，不自动滚动
+8. **对话-可视化双向联动**: 对话与可视化互为上下文，提及→高亮、点击→展开，降低认知切换成本；窗帘抽屉覆盖报告，半透明保证内容可见
 
 ---
 
@@ -188,7 +197,7 @@ Xener生物信息学算法Web应用平台，用于植物单细胞转录组数据
 |------|---------|---------|
 | 首次访问 | 好奇 | 落地页四步流水线演示 + 知识图谱示意 + 功能卡片 |
 | 任务提交 | 期待 | 提交成功后列表自动刷新，任务出现在左侧 |
-| 等待执行 | 焦虑 | AssemblyLine 七步进度可视化 + 状态点脉冲动画 + WebSocket实时推送 |
+| 等待执行 | 焦虑 | AssemblyLine 六步进度可视化 + 状态点脉冲动画 + WebSocket实时推送 |
 | 执行成功 | 满足 | UMAP自动淡入显示 + "Browse Results"按钮出现 |
 | 执行失败 | 沮丧 | 错误信息内联显示在TaskDetail中 |
 | 结果查看 | 成就 | 三种可视化视图切换 + 悬浮面板完整信息 + 下载支持 |
@@ -259,6 +268,7 @@ Xener生物信息学算法Web应用平台，用于植物单细胞转录组数据
 | 完成 (finished) | #10B981 | `--color-status-finished` |
 | 失败 (failed) | #EF4444 | `--color-status-failed` |
 | 运行中 (running) | #F59E0B (脉冲动画) | `--color-status-running` |
+| 上传中 (uploading) | #F59E0B (静态) | `--color-status-uploading` |
 | 排队 (queued/init) | #94A3B8 | `--color-status-queued` |
 | 超时 (timeout) | #D97706 | `--color-status-timeout` |
 
@@ -319,7 +329,19 @@ Xener生物信息学算法Web应用平台，用于植物单细胞转录组数据
 
 ### 细胞类型色彩 (UMAP)
 
-使用 `d3.scaleOrdinal(d3.schemeCategory10)` 动态分配，单源真相由 ResultPage 管理，传递给 UmapCanvas 和 FloatingPanel。
+使用 `d3.scaleOrdinal(d3.schemeCategory10)` 动态分配，单源真相由 Pinia store (`useReportStore`) 管理，传递给 UmapCanvas 和各 Section 组件。
+
+### 窗帘抽屉色彩 (CurtainDrawer)
+
+| 用途 | 色值 | CSS变量 | 说明 |
+|------|------|---------|------|
+| 窗帘背景 | rgba(255,255,255,0.15) | `--color-curtain-bg` | 半透明白底 |
+| 窗帘毛玻璃模糊 | blur(20px) | `--curtain-blur` | backdrop-filter |
+| 窗帘左边框 | rgba(255,255,255,0.25) | `--color-curtain-border` | 细线分隔 |
+| 窗帘阴影 | -4px 0 24px rgba(15,23,42,0.08) | `--shadow-curtain` | 左侧投影 |
+| 拖拽手柄 | rgba(13,115,119,0.3) | `--color-curtain-handle` | 半透明主色 |
+| 拖拽手柄悬停 | rgba(13,115,119,0.6) | `--color-curtain-handle-hover` | 主色加深 |
+| 边缘触发区 | transparent | — | 右边缘 20px 宽不可见区域 |
 
 ## 4.3 字体方案
 
@@ -477,6 +499,7 @@ Xener生物信息学算法Web应用平台，用于植物单细胞转录组数据
 - 任务项展示: `label` + `提交日期(降序)` + `状态点` + `可见性标签`
 - 选中任务: 左边框高亮 + 浅青背景
 - 任务排序: public在前，private在后，同可见性按submitTime降序
+- 排队中任务：显示预估等待时间（来自 `GET /api/queue/status` 的 `estimated_wait_s` 字段），格式为 "≈ X min"
 - 点击任务 → 右栏切换到TaskDetail，中栏加载进度/UMAP
 - 点击"+"按钮 → 中栏显示el-empty，右栏显示TaskForm
 - Props: `tasks`, `selectedTaskId`, `loading`
@@ -488,15 +511,15 @@ Xener生物信息学算法Web应用平台，用于植物单细胞转录组数据
 
 ```
 ┌──────────────────────────────────────────────────────┐
-│  🔬 ──→ 🧬 ──→ ⚖️ ──→ 🔄 ──→ 🎯 ──→ ✏️ ──→ 💾    │
-│  Init  Markers Weight Mapping TopK  Annot.  Saving   │
+│  🔬 ──→ ⚖️ ──→ 🔄 ──→ 🎯 ──→ ✏️ ──→ 💾    │
+│  Init   Weight Mapping TopK  Annot.  Saving   │
 │         ↑NPC (当前位置)                               │
 │                                                      │
 │  闲置状态: "Submit a task to begin analysis"          │
 └──────────────────────────────────────────────────────┘
 ```
 
-- 七个工位 (Emoji图标): Init → Markers → Weight → Mapping → TopK → Annotation → Saving + Done旗帜
+- 六工位 (Emoji图标): Init → Weight → Mapping → TopK → Annotation → Saving + Done旗帜
 - 工位状态: `finished` (绿色背景+勾), `running` (主色背景+缩放+脉冲箭头+阴影), `pending` (灰色)
 - `compact` 模式: 完成任务时收缩，减小padding和图标
 - Props: `taskStatus`, `stepName`, `compact`
@@ -610,7 +633,7 @@ Xener生物信息学算法Web应用平台，用于植物单细胞转录组数据
 │  Organ: Leaf                │
 │  Species: Oryza sativa, ... │
 │                              │
-│  Status: ● Running  [3/7]   │
+│  Status: ● Running  [3/6]   │
 │  ████████░░░░░░ 60%         │
 │  Current: Computing weights  │
 │  (错误时: 红色错误信息)       │
@@ -632,63 +655,83 @@ Xener生物信息学算法Web应用平台，用于植物单细胞转录组数据
 - 可见性区: el-switch (仅任务所有者 `task.user_id === currentUser.id`)
 - 错误状态: 进度条显示 exception/warning 样式
 
-## 5.4 结果展示页 (ResultPage.vue — 路由 `/result/:taskId`)
+## 5.4 结果报告页 (ReportPage.vue — 路由 `/result/:taskId`)
 
 ### 5.4.1 整体布局
 
-独立全屏页面（非弹窗），`hideNavHeader: true`。左侧 Agent 对话栏 + 右侧可视化区。
+独立全屏长页面（非弹窗），`hideNavHeader: true`。实验报告风格的垂直长页面 + 右侧窗帘抽屉。
 
 ```
-┌────────────┬──────────────────────────────────────────┐
-│  Agent     │  顶部导航栏: ← 返回 │ 标签 │ 簇选择 │ 下载  │
-│  对话栏    ├──────────────────────────────────────────┤
-│  (可收起)  │          可视化区                         │
-│  ~320px    │  ViewSwitcher (右侧浮动，纵向)            │
-│  默认展开  │  UMAP +💡 / Graph / Table                │
-│            │  + FloatingPanel (可拖拽)                 │
-│            │  + RestoreFocus 按钮 (条件性)             │
-│            │                                          │
-└────────────┴──────────────────────────────────────────┘
+┌─ ReportHeader ─────────────────────────────────────────────────┐
+│  Results - {taskDetail.label}            [Cluster 选择器] [导出▼]│
+├────────────────────────────┬───────────────────────────────────┤
+│                            │                                   │
+│  全量 UMAP (正方形)         │  元信息 (MetaInfo)                │
+│  UmapCanvas                │  organ / species / cluster_key    │
+│  :filter-cluster=null      │  submitTime / ...                 │
+│                            │                                   │
+├────────────────────────────┼───────────────────────────────────┤
+│                            │ ┌─────────────┬─────────────────┐│
+│  当前 cluster UMAP         │ │ 权重表       │ Best Homolo     ││
+│  (正方形)                  │ │ WeightTable  │ BestHomoloTable ││
+│  UmapCanvas                │ │             │                 ││
+│  :filter-cluster=selected  │ └─────────────┴─────────────────┘│
+│                            │                                   │
+├────────────────────────────┼───────────────────────────────────┤
+│                            │                                   │
+│  Evidence Table            │  关系图                           │
+│  EvidenceTable             │  GeneCelltypeGraph                │
+│                            │                                   │
+├────────────────────────────┼───────────────────────────────────┤
+│ ┌────────────┬────────────┐│                                   │
+│ │ celltype1  │ celltype2  ││  细分结果                         │
+│ │ Candidate  │ Candidate  ││  SubclusterPanel                 │
+│ │ List       │ List       ││  (subcluster UMAP + 保存按钮)     │
+│ └────────────┴────────────┘│                                   │
+└────────────────────────────┴───────────────────────────────────┘
+
+                    ← CurtainDrawer (覆盖层) →
 ```
 
-**Agent 对话栏** (左侧，固有组件):
-- 默认展开，用户可点击收起按钮折叠为窄条 (48px，仅显示图标 + 最新消息摘要 + 未读指示器)
-- 对话上下文绑定当前选中 cluster，顶部显示当前 cluster ID
-- 消息类型: 用户气泡(右对齐)、Agent 气泡(左对齐)、简报卡片(全宽可展开)、调整结果卡片(全宽)
-- 流式渲染: WebSocket 逐 token 推送，打字指示器 + 流式光标
-- 双向联动: 对话提及对象 → 右侧可视化锁定聚焦; 可视化点击对象 → 对话展开相关讨论
-- 简报卡片: 结构化嵌入对话 (整体概览 + 各 cluster 注释 + 置信度 + quality gate 信号)
-- 命令芯片组: 输入框上方，用户手动调整视图后显示上下文相关推荐命令
-- 恢复聚焦: 用户打断 Agent 聚焦后，浮动按钮 "Restore Agent Focus" 可恢复
-- 旧版对话警告横幅 (全局调整后受影响 cluster 的对话标记为旧版)
-- 收起后: 48px 窄条，最新消息摘要截断 + 未读计数徽标
-- 详见 §5.7 AgentChatPanel 组件规格
+**布局规格**:
+- 行间间距: 0px
+- 行间分隔: 1px solid var(--color-border)
+- 列间距: 16px
+- 左右列宽比: 50% : 50%
+- UMAP 容器: aspect-ratio: 1/1 (正方形)
+- 页面最大宽度: 1440px, 居中
+- 页面左右 padding: 24px
+- 行内 padding: 16px
 
-**主显示区**: 三种视图通过 ViewSwitcher（右侧玻璃态按钮组）切换：
-- **UMAP**: UmapCanvas 组件 (受控模式 + 💡浮动徽标)
-- **Graph**: GeneCelltypeGraph 组件
-- **Table**: EvidenceTable 组件
+**核心设计变化** (vs 旧 ResultPage):
+- 视图从互斥切换 (UMAP/Graph/Table 三选一) → 长页面同时可见
+- FloatingPanel 拆散，内容分发到各 Section 内部
+- ViewSwitcher 删除
+- Agent 对话栏从左侧固定 320px → 右侧窗帘抽屉 (半透明毛玻璃)
+- 状态管理从 ResultPage props/emit → Pinia store
 
-### 5.4.2 跨组件交互架构 (单源真相)
+### 5.4.2 跨组件交互架构 (Pinia Store)
 
-所有跨组件状态由 ResultPage 统一管理:
+所有跨组件状态由 Pinia store (`useReportStore`, `frontend/src/stores/report.js`) 统一管理:
 
 | 状态 | 类型 | 驱动组件 | 消费组件 |
 |------|------|---------|---------|
-| `activeHighlight` | celltype高亮 | UmapCanvas图例 / FloatingPanel图例 / Agent对话提及 | UmapCanvas + FloatingPanel + AgentChatPanel |
-| `graphUpstreamCelltype` | 图展开哪个celltype | Graph节点点击 / 权重表行点击 / Table celltype点击 / Agent对话提及 | GeneCelltypeGraph (State2) |
-| `highlightPath` | {gene, homolo, celltype} | BestHomolo行点击 / Agent对话提及 | GeneCelltypeGraph (State3) + EvidenceTable |
-| `celltypeColorMap` | d3.scaleOrdinal(schemeCategory10) | ResultPage computed | UmapCanvas + FloatingPanel + AgentChatPanel |
-| `bestHomoloList` | 最佳同源列表 | ResultPage computed | FloatingPanel |
-| `agentFocusTarget` | Agent 建议的聚焦对象 | AgentChatPanel (对话提及) | UmapCanvas (锁定聚焦) |
-| `userBrokeFocus` | boolean | UmapCanvas (用户手动操作) | AgentChatPanel (显示恢复按钮+命令芯片) |
-| `selectedCluster` | 当前选中cluster | 顶部导航cluster选择器 / 💡badge点击 / Agent对话 | UmapCanvas + FloatingPanel + AgentChatPanel |
+| `activeHighlight` | celltype高亮 | UmapCanvas图例 / WeightTable行 / Agent对话提及 | 全量UMAP + Cluster UMAP + EvidenceTable |
+| `graphUpstreamCelltype` | 图展开哪个celltype | WeightTable行点击 / EvidenceTable celltype点击 / Graph节点点击 / Agent对话提及 | GeneCelltypeGraph (State2) + EvidenceTable (聚拢) |
+| `highlightPath` | {gene, homolo, celltype} | BestHomoloTable行点击 / Agent对话提及 | GeneCelltypeGraph (State3) + EvidenceTable |
+| `celltypeColorMap` | d3.scaleOrdinal(schemeCategory10) | store computed | UmapCanvas + WeightTable + CandidateList + CurtainDrawer |
+| `selectedCluster` | 当前选中cluster | ReportHeader cluster选择器 / 💡badge点击 / Agent对话 | UmapCanvas (cluster UMAP) + WeightTable + GeneCelltypeGraph + EvidenceTable |
+| `bestHomoloList` | 最佳同源列表 | store computed | BestHomoloTable |
+| `agentFocusTarget` | Agent 建议的聚焦对象 | CurtainDrawer (对话提及) | UmapCanvas (锁定聚焦) |
+| `userBrokeFocus` | boolean | UmapCanvas (用户手动操作) | CurtainDrawer (显示恢复按钮+命令芯片) |
+
+**静默联动**: 操作某 Section 只改变共享状态，所有 Section 同步高亮/聚焦，不自动滚动。
 
 **Toggle行为**: 点击同一celltype/行 → 折叠; 点击不同 → 切换。
 
 **双向联动协议**:
-- **对话→可视化**: Agent 消息中提及 cluster/gene/celltype → 设置 `agentFocusTarget` → UMAP 自动缩放+高亮 → `userBrokeFocus = false`
-- **可视化→对话**: 用户点击可视化中的对象 → 设置 `userBrokeFocus = true` → AgentChatPanel 显示命令芯片 + 恢复聚焦按钮 → 对话滚动至相关讨论
+- **对话→报告**: Agent 消息中提及 cluster/gene/celltype → `store.setHighlight()` / `store.expandCelltype()` / `store.selectCluster()` → 报告中对应 Section 静默高亮
+- **报告→对话**: 用户点击报告中的对象 → `store.setHighlight()` → CurtainDrawer 命令芯片更新 + 恢复聚焦按钮显示
 - **恢复聚焦**: 用户点击 "Restore Agent Focus" → `userBrokeFocus = false` → UMAP 恢复至 `agentFocusTarget`
 
 ### 5.4.3 数据获取
@@ -698,17 +741,43 @@ Xener生物信息学算法Web应用平台，用于植物单细胞转录组数据
 | `fetchTaskDetail()` | GET `/api/tasks/:taskId` | 页面加载 |
 | `fetchClusters()` | GET `/api/tasks/:taskId/result/clusters` | 页面加载 (数值排序) |
 | `fetchViewData()` | GET umap + gene-graph (并行) | cluster切换 (静默，无loading闪) |
+| `fetchWeights()` | GET `/api/tasks/:taskId/result/celltype-weight` | WeightTable 展开且 selectedCluster 有值 |
 
 **Watch架构**: taskId变化 → 完整 `loadPageData()` (含loading); selectedCluster变化 → 仅静默 `fetchViewData()` (不重新fetchClusters)。
 
-### 5.4.4 ViewSwitcher.vue
+### 5.4.4 ReportHeader
 
-- 绝对定位在画布右侧中央
-- 半透明背景 + backdrop blur
-- 纵向按钮组: UMAP / Graph / Table
-- Props: `activeView`, `views` (默认: `['umap', 'graph', 'table']`)
+- 高度: 48px, 背景: var(--color-surface), 底边框: 1px solid var(--color-border)
+- 左侧: 标题 "Results - {taskDetail.label}"
+- 右侧: Cluster 选择器 (el-select) + 导出下拉按钮
+- 导出下拉菜单项:
+  - 导出 UMAP (SVG)
+  - 导出 Graph (SVG)
+  - 导出 Table (SVG)
+  - ────────────
+  - 导出整页 (PDF)
 
-### 5.4.5 GeneCelltypeGraph.vue — 三态显示模型
+### 5.4.5 Section 组件
+
+**SectionOverview (Row 1)**:
+- 左栏: UmapCanvas (`:filter-cluster=null`, `:show-legend`, `:highlight`, 正方形容器)
+- 右栏: MetaInfo — key-value 纵向列表 (organ, species, cluster_key, submitTime, clusters数, celltypes数, 下载ZIP按钮)
+
+**SectionCluster (Row 2)**:
+- 左栏: UmapCanvas (`:filter-cluster=selectedCluster`, 正方形容器)
+- 右栏: 权重表 + Best Homolo 并排 (50:50, gap: 12px)
+  - WeightTable: celltype + init_weight (weight bar 可视化), 行点击 → `store.expandCelltype(celltype)`
+  - BestHomoloTable: gene + best homolo, 行点击 → `store.setHighlightPath({gene, homolo})`
+
+**SectionEvidence (Row 3)**:
+- 左栏: EvidenceTable (min-height 400px, 自适应高度)
+- 右栏: GeneCelltypeGraph (min-height 400px, 自适应高度)
+
+**SectionSubcluster (Row 4)**:
+- 左栏: 两列 CandidateList (celltype1 / celltype2), 点击 → 设置 `store.subclusterCelltype1/2`
+- 右栏: SubclusterPanel — 生成细分按钮 + 保存到全局按钮 + 细分 UMAP Canvas (正方形)
+
+### 5.4.6 GeneCelltypeGraph.vue — 三态显示模型
 
 | 状态 | 触发 | 显示内容 |
 |------|------|---------|
@@ -723,38 +792,50 @@ Xener生物信息学算法Web应用平台，用于植物单细胞转录组数据
 - 缩放/平移: `d3.zoom()` (0.1-4)
 - 有向边箭头标记，边颜色按权重梯度
 - 节点颜色/半径: 共享 `node-display.js` 模块
-- SVG导出方法
+- SVG导出方法 (原生 SVG, 直接序列化 DOM)
 - ResizeObserver响应式
 - Props: `data`(XML), `width`/`height`, `baseColor`(#0D7377), `showAllUpstream`, `highlightPath`
 
-### 5.4.6 EvidenceTable.vue — 三列证据表
+### 5.4.7 EvidenceTable.vue — 三列证据表
 
 - **始终展开模式**: 所有三列节点始终显示，选择仅将高亮节点聚拢到列中心并暗淡其余
 - **列顺序优化**: 重心法 (barycenter) 交叉减少
 - **聚焦系统**: `computeTableHighlight` 根据共享状态+本地 `selectedNode` 决定高亮集，动画过渡重定位节点，非高亮0.18透明度
 - **垂直拖拽**: 列内节点可拖拽重排序
 - **交互**:
-  - celltype节点点击 → emit `celltype-click` (驱动共享 `graphUpstreamCelltype`)
+  - celltype节点点击 → `store.expandCelltype(celltype)` (驱动共享 graphUpstreamCelltype)
   - gene/homolo点击 → 本地 `selectedNode` (仅table内部)
 - **箭头标记**: gene→homolo (teal), homolo→celltype (amber)
 - **粘性头部**: 列标签固定
 - Props: `taskId`, `filterCluster`, `evidenceData`, `graphUpstream`, `highlightPath`
 
-### 5.4.7 FloatingPanel.vue — 可拖拽悬浮面板
+### 5.4.8 矢量导出机制
 
-**可折叠区段**:
+**逐 Section 导出**:
 
-| 区段 | 内容 | 交互 |
-|------|------|------|
-| **Legend** | Celltype色彩项 | 点击切换高亮 (与UmapCanvas双向同步); 非当前cluster的celltype暗淡且不可点击 |
-| **Parameters** | Organ, Species, Cluster Key, Submit Time | 只读 |
-| **Weights** | el-table: Celltype / Init_weight | 可排序; 内联权重条可视化 (`--bar-pct`); 行点击驱动图展开 |
-| **Best Homolo** | el-table: Gene → Best Homolo | 行点击驱动图State3路径高亮 |
-| **Subcluster** | 两个celltype选择器 + "Generate"按钮 | 调用refine API → 渲染mini UMAP; "Save to Global" 保存到全局注释 |
+| Section | 导出方法 | 格式 | 文件名 |
+|---------|---------|------|--------|
+| UMAP (全量/cluster) | `UmapCanvas.exportSVG()` — Canvas 重绘为 SVG | SVG | `{taskId}_umap_full.svg` / `{taskId}_umap_cluster{N}.svg` |
+| Graph | 序列化 SVG DOM + 内联 CSS | SVG | `{taskId}_gene_graph.svg` |
+| Table | 序列化 SVG DOM + 内联 CSS | SVG | `{taskId}_evidence_table.svg` |
 
-**拖拽**: 鼠标/触摸拖拽header (document级move/end监听)，右偏移定位
-**下拉方向**: 根据面板相对视口中心位置翻转
-**权重条**: CSS `--bar-pct` 自定义属性实现百分比背景填充
+**整页 PDF 导出**: 使用浏览器打印 API (`window.print()`) + 打印专用 CSS (`@media print`)。零依赖，全矢量，排版与页面一致。
+
+```css
+@media print {
+  .curtain-drawer, .drag-handle, .export-dropdown { display: none !important; }
+  .report-grid { max-width: none; padding: 0; }
+  .report-row { break-inside: avoid; page-break-inside: avoid; }
+  body { background: white; }
+}
+```
+
+### 5.4.9 UmapCanvas 改造
+
+- **正方形约束**: 父容器 CSS `aspect-ratio: 1/1; width: 100%`，UmapCanvas 的 ResizeObserver 自动适配
+- **Minimap**: 新增 `showMinimap` prop (default: false)，报告模式不显示
+- **exportSVG() 方法** (路线 B): 正常用 Canvas 渲染保证性能，导出时用 SVG 重绘一版矢量输出。使用与 Canvas render 相同的 scales 和 data，逐点创建 SVG `<circle>` 元素 + legend
+- **defineExpose**: `{ exportPNG, exportSVG }`
 
 ## 5.5 登录弹窗 (LoginModal.vue)
 
@@ -794,68 +875,91 @@ Xener生物信息学算法Web应用平台，用于植物单细胞转录组数据
 - 所有卡片: "Specific admin features will be implemented in upcoming iterations."
 - 返回主页链接
 
-## 5.7 Agent 对话栏 (AgentChatPanel.vue — 结果页面左侧固有组件)
+## 5.7 AI 窗帘抽屉 (CurtainDrawer.vue — 报告页面右侧覆盖层)
 
 ### 5.7.1 整体布局
 
-Agent 对话栏为结果页面的固有组件，非条件性渲染。混合式布局：讨论用气泡，简报/调整结果用独立可展开卡片。
+AI 窗帘为报告页面的覆盖层组件，从右侧滑出，半透明毛玻璃效果，覆盖在报告内容上方。
 
 ```
-┌────────────────────────┐
-│ Cluster: 3     [<<]    │  ← Header: 当前 cluster ID + 收起按钮
-├────────────────────────┤
-│ ⚠️ Results updated      │  ← 旧版警告横幅 (条件性)
-│ since last discussion   │
-│ [View Changes]          │
-├────────────────────────┤
-│                        │
-│ ┌─ Briefing Card ────┐ │  ← 简报卡片 (全宽，可展开/折叠)
-│ │ │ Overview          │ │    琥珀左边框 + 暖白背景
-│ │ │ Cluster 0: X ✓   │ │
-│ │ │ Cluster 3: Y ⚠️  │ │    ← 置信度 + quality gate
-│ │ │ Cluster 5: Z 💡  │ │    ← 💡表示细分建议
-│ │ │ [Confirm] [Adjust]│ │
-│ └─────────────────────┘ │
-│                        │
-│ 🤖 Agent message       │  ← Agent 气泡 (左对齐, 白底+边框)
-│                        │
-│        User msg ◀──── │  ← 用户气泡 (右对齐, primary-light背景)
-│                        │
-│ 🤖 Agent reply...█    │  ← 流式渲染中 (光标闪烁)
-│                        │
-├────────────────────────┤
-│ [Refine cluster 5]     │  ← 命令芯片组 (条件性，用户打断聚焦后显示)
-│ [Adjust cluster 5]     │
-│ [Why cluster 5 as X?]  │
-├────────────────────────┤
-│ ┌────────────────────┐ │
-│ │ Ask Agent...       │ │  ← 输入框 (动态 placeholder)
-│ └────────────────────┘ │
-│ [Send]                 │
-├────────────────────────┤
-│ [⟲ Restore Focus]     │  ← 恢复聚焦按钮 (条件性，用户打断聚焦后显示)
-└────────────────────────┘
+┌─────────────────────────────┐  ← 页面右边缘
+│         │                   │
+│  报告    │  ║  AI 对话窗栏   │
+│  内容    │  ║  (毛玻璃)      │
+│  (可见)  │  ║               │
+│         │  ║  [对话内容]    │
+│         │  ║               │
+│         │  ║               │
+│         │  ║               │
+└─────────│──╨───────────────┘
+           ↑
+        拖拽手柄
 ```
 
-### 5.7.2 展开状态 vs 收起状态
+**窗栏交互**:
+- **展开**: 鼠标移入右边缘 20px 触发区 → 显示拖拽手柄 → 向左拖拽拉出窗栏
+- **收回**: 拖拽手柄向右推回 / 点击窗栏外区域 → 窗栏关闭
+- **保持**: 拖拽手柄拉出后窗栏停在任意位置，不自动收回
+- **吸合**: 宽度拖到 < minWidth (320px) → 自动吸合到 0 (关闭)
 
-**展开状态** (默认, 320px):
-- 完整对话区域 + 输入框 + 命令芯片
-- 可滚动消息列表，自动滚动至底部（流式渲染期间）
-- 顶部 header 显示当前 cluster ID + 收起按钮
+**窗栏样式**:
+- position: fixed, top: 0, right: 0, height: 100vh
+- background: var(--color-curtain-bg) (半透明白)
+- backdrop-filter: var(--curtain-blur) (blur 20px)
+- border-left: 1px solid var(--color-curtain-border)
+- box-shadow: var(--shadow-curtain)
+- z-index: 200
 
-**收起状态** (48px 窄条):
+**拖拽手柄**:
+- position: absolute, left: -4px, top: 0, width: 8px, height: 100%
+- cursor: col-resize
+- 默认: rgba(13,115,119,0.3)
+- 悬停: rgba(13,115,119,0.6), width 展至 12px
+
+**尺寸约束**:
+- minWidth: 320px
+- maxWidth: window.innerWidth * 0.6
+
+### 5.7.2 对话内容
+
+窗栏内部布局与原 AgentChatPanel 一致，混合式布局：讨论用气泡，简报/调整结果用独立可展开卡片。
+
 ```
-┌──────┐
-│ 💬   │  ← 对话图标
-│ Agent │  ← 标签 (竖排或截断)
-│ ...  │  ← 最新消息摘要 (截断为1行)
-│ ②    │  ← 未读计数徽标 (红色圆点)
-└──────┘
+┌────────────────────────────────┐
+│ Cluster: 3              [收起] │  ← Header: 当前 cluster ID + 收起按钮
+├────────────────────────────────┤
+│ ⚠️ Results updated              │  ← 旧版警告横幅 (条件性)
+│ since last discussion           │
+│ [View Changes]                  │
+├────────────────────────────────┤
+│                                │
+│ ┌─ Briefing Card ────────────┐│  ← 简报卡片 (全宽，可展开/折叠)
+│ │ Overview                    ││    琥珀左边框 + 暖白背景
+│ │ Cluster 0: X ✓             ││
+│ │ Cluster 3: Y ⚠️            ││    ← 置信度 + quality gate
+│ │ Cluster 5: Z 💡            ││    ← 💡表示细分建议
+│ │ [Confirm] [Adjust]         ││
+│ └─────────────────────────────┘│
+│                                │
+│ 🤖 Agent message               │  ← Agent 气泡 (左对齐, 白底+边框)
+│                                │
+│        User msg ◀────         │  ← 用户气泡 (右对齐, primary-light背景)
+│                                │
+│ 🤖 Agent reply...█            │  ← 流式渲染中 (光标闪烁)
+│                                │
+├────────────────────────────────┤
+│ [Refine cluster 5]             │  ← 命令芯片组 (条件性)
+│ [Adjust cluster 5]             │
+│ [Why cluster 5 as X?]          │
+├────────────────────────────────┤
+│ ┌────────────────────┐        │
+│ │ Ask Agent...       │        │  ← 输入框
+│ └────────────────────┘        │
+│ [Send]                         │
+├────────────────────────────────┤
+│ [⟲ Restore Focus]             │  ← 恢复聚焦按钮 (条件性)
+└────────────────────────────────┘
 ```
-- 点击窄条 → 展开面板
-- 未读指示器: 新消息到达时显示计数徽标
-- 收起时仍接收 WebSocket 消息推送，更新摘要和计数
 
 ### 5.7.3 消息类型
 
@@ -899,8 +1003,8 @@ Agent 注释完成后自动生成的结构化简报，作为特殊消息嵌入�
 ```
 
 **交互**:
-- 点击 cluster 行 → 双向联动: UMAP 锁定聚焦至对应 cluster
-- 点击 💡 标记 → 选中该 cluster + 展开 Agent 细分建议对话
+- 点击 cluster 行 → `store.selectCluster(cluster)` + `store.setHighlight(celltype)` → 报告静默高亮
+- 点击 💡 标记 → 选中该 cluster + 窗栏展开细分建议对话
 - "Confirm Results" → 注释定稿，Agent 发送确认消息
 - "Request Adjustments" → 输入框聚焦，显示命令芯片引导用户描述调整需求
 
@@ -917,22 +1021,20 @@ Agent 注释完成后自动生成的结构化简报，作为特殊消息嵌入�
 - 流式渲染期间用户可向上滚动查看历史（暂停自动滚动），新消息到达后显示"New messages ↓"跳转提示
 - Props: `streamingMessage`, `isStreaming`
 
-### 5.7.6 双向联动
+### 5.7.6 与报告联动 (静默联动)
 
-**对话 → 可视化 (锁定聚焦)**:
-1. Agent 消息中提及对象 (cluster/gene/celltype) → 设置 `agentFocusTarget`
-2. UMAP 自动缩放+高亮至提及对象，非高亮区域 0.15 透明度
-3. 用户可手动操作可视化打断聚焦 → 设置 `userBrokeFocus = true`
+**窗栏 → 报告 (静默高亮)**:
+1. Agent 消息中提及对象 (cluster/gene/celltype) → `store.setHighlight()` / `store.expandCelltype()` / `store.selectCluster()`
+2. 报告中对应 Section 静默高亮，不自动滚动
+3. 用户可手动打断聚焦 → `userBrokeFocus = true`
 4. 打断后:
-   - AgentChatPanel 显示 "Restore Agent Focus" 按钮
+   - 窗栏显示 "Restore Agent Focus" 按钮
    - 输入框上方显示命令芯片组 (基于用户手动选择的对象推断意图)
-5. 用户点击 "Restore Agent Focus" → 恢复 `agentFocusTarget` 聚焦
+5. 用户点击 "Restore Agent Focus" → 恢复聚焦
 
-**可视化 → 对话**:
-1. 用户点击可视化中的对象 → `userBrokeFocus = true`
-2. 对话栏自动滚动至提及该对象的最近对话
-3. 若无相关对话，输入框聚焦并显示相关命令芯片
-4. 命令芯片示例:
+**报告 → 窗栏**:
+1. 用户点击报告中的对象 → `store.setHighlight()` → 窗栏命令芯片更新 + 恢复聚焦按钮显示
+2. 命令芯片示例:
    - 点击 cluster → "Refine cluster X", "Adjust cluster X annotation", "Why is cluster X annotated as Y?"
    - 点击 gene → "Explain gene X role", "Which celltypes express gene X?"
 
@@ -977,7 +1079,7 @@ Agent 注释完成后自动生成的结构化简报，作为特殊消息嵌入�
 ```
 
 - 横幅样式: `--color-stale-bg` 背景 + `--color-stale-text` 文字
-- "View Changes" → 高亮 UMAP 中变更的 cluster (diff 标记)
+- "View Changes" → 报告中变更 cluster 静默高亮
 - "Dismiss" → 关闭横幅，标记该 cluster 对话已读
 - 横幅为 per-cluster: 每个 cluster 独立显示/隐藏
 
@@ -1003,7 +1105,7 @@ Agent 在简报中主动标注权重接近的 cluster，同时在 UMAP 上显示
 
    [Save to Global] [Skip]
    ```
-5. 手动细分入口 (浮动面板 Subcluster 区域) 始终可用，Agent 建议不替代手动操作
+5. 手动细分入口 (SectionSubcluster 的 CandidateList + SubclusterPanel) 始终可用，Agent 建议不替代手动操作
 
 ### 5.7.10 Cluster 上下文切换
 
@@ -1013,17 +1115,17 @@ Agent 在简报中主动标注权重接近的 cluster，同时在 UMAP 上显示
   - 输入焦点刷新到新 cluster
   - 若新 cluster 有未读消息，自动滚动至最新
 - Agent 同时拥有全局视角 (所有 cluster 总结) + 当前 cluster 上下文
-- Cluster 切出时生成对话摘要汇入全局状态 (§3.1.10 分层上下文)
+- Cluster 切出时生成对话摘要汇入全局状态 (分层上下文)
 
 ### 5.7.11 会话恢复 (三阶段模型)
 
 **阶段 A — 摘要式恢复 (默认)**:
 
-用户关闭浏览器后重新打开结果页，默认显示摘要视图:
+用户关闭浏览器后重新打开报告页，默认显示摘要视图:
 
 ```
 ┌────────────────────────────────┐
-│ Cluster: 3             [<<]   │
+│ Cluster: 3             [收起] │
 ├────────────────────────────────┤
 │                                │
 │ ┌─ Briefing Card ────────────┐│
@@ -1041,15 +1143,12 @@ Agent 在简报中主动标注权重接近的 cluster，同时在 UMAP 上显示
 │ │ annotation basis and       ││
 │ │ explored 3 adjustment      ││
 │ │ options...                  ││
-│ │ [Expand Full History]       ││  ← 展开/折叠摘要
+│ │ [Expand Full History]       ││
 │ └─────────────────────────────┘│
 │                                │
 │ [Continue Conversation]        │  ← 转入阶段 B
 └────────────────────────────────┘
 ```
-
-- 仅显示最新简报卡片 + 关键结论 + 对话历史摘要
-- 对话历史折叠为摘要段落 (由 Agent 在 cluster 切出时生成)
 
 **阶段 B — 完整历史恢复**:
 
@@ -1057,7 +1156,7 @@ Agent 在简报中主动标注权重接近的 cluster，同时在 UMAP 上显示
 
 ```
 ┌────────────────────────────────┐
-│ Cluster: 3             [<<]   │
+│ Cluster: 3             [收起] │
 ├────────────────────────────────┤
 │ ℹ️ Last conversation 35 min ago│  ← 时间提示横幅
 │ [View Summary]                 │  ← 可返回摘要
@@ -1072,10 +1171,6 @@ Agent 在简报中主动标注权重接近的 cluster，同时在 UMAP 上显示
 │ └────────────────────┘        │
 └────────────────────────────────┘
 ```
-
-- 显示完整对话历史 + "上次对话于 X 分钟前" 横幅
-- "View Summary" 链接 → 返回摘要视图 (阶段 A)，方便回忆和对比
-- 输入框可用，Agent 基于历史上下文继续对话
 
 **摘要↔历史双向切换**: 阶段 B 中 "View Summary" 按钮 → 打开摘要叠加层 (不丢失历史滚动位置)，关闭叠加层回到历史视图。
 
@@ -1097,8 +1192,8 @@ Agent 在简报中主动标注权重接近的 cluster，同时在 UMAP 上显示
 │ ┌─ Conversation Summary ─────────┐│
 │ │ Discussed cluster 3 annotation ││
 │ │ basis and explored 3           ││
-│ │ adjustment options...          ││
-│ └─────────────────────────────────┘│
+│ │ adjustment options...           ││
+│ └────────────────────────────────┘│
 │                                    │
 │ ── Jump to in conversation ────── │  ← 快捷锚点
 │ [→ Cluster 3 discussion]          │    点击跳转到历史中
@@ -1107,21 +1202,13 @@ Agent 在简报中主动标注权重接近的 cluster，同时在 UMAP 上显示
 └────────────────────────────────────┘
 ```
 
-叠加层特征:
-- 半透明背景 (`rgba(15,23,42,0.4)`) 覆盖在历史对话上方
-- 底部 "Jump to in conversation" 锚点区: 列出摘要中关键结论对应的对话位置，点击后关闭叠加层 + 自动滚动至历史中对应消息
-- 叠加层本身不可滚动历史对话，仅展示摘要内容
-- 关闭方式: ✕ 按钮 / Escape 键 / 点击叠加层外区域
-- 叠加层关闭后，历史对话滚动位置不丢失
-- 从阶段 A 点击 "Continue Conversation" 进入阶段 B 时，默认不自动打开叠加层; 叠加层仅由用户主动点击 "View Summary" 触发
-
 ### 5.7.12 LLM 降级状态
 
 LLM 服务不可用时:
 
 ```
 ┌────────────────────────────────┐
-│ Cluster: 3             [<<]   │
+│ Cluster: 3             [收起] │
 ├────────────────────────────────┤
 │ ⚠️ Agent is temporarily        │  ← 降级横幅
 │ unavailable. Results           │    --color-degradation-bg/border/text
@@ -1158,8 +1245,8 @@ LLM 服务不可用时:
 - `isStreaming`: 是否正在流式渲染
 
 **Events**:
-- `mention-object({type, id})`: Agent 提及对象 → 驱动可视化锁定聚焦
-- `visual-click({type, id})`: 可视化对象被点击 (从 ResultPage 传入)
+- `mention-object({type, id})`: Agent 提及对象 → 驱动报告静默高亮
+- `visual-click({type, id})`: 报告对象被点击 (从 store 传入)
 - `confirm-briefing`: 用户确认简报 → 注释定稿
 - `request-adjustment({type, scope})`: 用户请求调整 (局部/全局)
 - `restore-focus`: 用户请求恢复 Agent 聚焦
@@ -1191,7 +1278,7 @@ LLM 服务不可用时:
 | 任务列表加载 | `loading` prop → LeftSidebar展示loading状态 |
 | 中间区域闲置 | `el-empty` 组件 + 提示文字 |
 | 按钮提交 | 按钮loading + disabled |
-| 任务进度 | AssemblyLine七步可视化 + TaskDetail进度条 |
+| 任务进度 | AssemblyLine六步可视化 + TaskDetail进度条 |
 | 结果页加载 | 局部loading spinner (仅taskId变化时，cluster切换静默) |
 | 骨架屏 | Element Plus el-skeleton (CSS变量已配置) |
 
@@ -1290,8 +1377,8 @@ useAuth()
 
 | 方向 | 触发 | 视觉响应 | 用户打断 | 恢复路径 |
 |------|------|---------|---------|---------|
-| 对话→可视化 | Agent 提及对象 | UMAP 锁定聚焦 (缩放+高亮+非高亮0.15透明度) | 用户手动操作可视化 → `userBrokeFocus=true` | "Restore Agent Focus" 按钮 |
-| 可视化→对话 | 用户点击可视化对象 | 对话滚动至相关讨论 + 命令芯片组显示 | N/A (用户主动触发) | N/A |
+| 对话→报告 | Agent 提及对象 | 报告静默高亮 (不滚动) | 用户手动操作 → `userBrokeFocus=true` | "Restore Agent Focus" 按钮 |
+| 报告→窗栏 | 用户点击报告中的对象 | 窗栏命令芯片更新 + 恢复聚焦按钮显示 | N/A (用户主动触发) | N/A |
 
 **命令芯片上下文推断**:
 - 用户点击 cluster → 芯片: "Refine cluster X", "Adjust cluster X annotation", "Why is cluster X annotated as Y?"
@@ -1380,6 +1467,6 @@ useAuth()
 
 ---
 
-*文档版本: 3.0*
+*文档版本: 4.1*
 *创建日期: 2026-04-13*
-*最后更新: 2026-06-27 (v3.0: 新增 AI Agent 协作模块 UX 设计)*
+*最后更新: 2026-07-01 (v4.1: AssemblyLine 6站对齐ARCH-SPINE + 补充uploading状态/队列预估时间UI)*
