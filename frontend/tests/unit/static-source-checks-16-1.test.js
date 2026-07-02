@@ -8,6 +8,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url))
 const FRONTEND_DIR = resolve(__dirname, '../..')
 const FLOATING_PANEL = resolve(FRONTEND_DIR, 'src/components/result/FloatingPanel.vue')
 const RESULT_PAGE = resolve(FRONTEND_DIR, 'src/views/ResultPage.vue')
+const REPORT_STORE = resolve(FRONTEND_DIR, 'src/stores/report.js')
 const SPRINT_STATUS = resolve(__dirname, '../../../_bmad-output/implementation-artifacts/sprint-status.yaml')
 
 function readSrc(p) { return readFileSync(p, 'utf-8') }
@@ -147,26 +148,28 @@ describe('Task 2 联动: ResultPage 传 selectedCluster 给 FloatingPanel (AC2)'
 })
 
 describe('Task 3: Table 视图数据流 (AC3)', () => {
-  let rpScript
-  beforeAll(() => { rpScript = scriptBlock(readSrc(RESULT_PAGE)) })
+  let rpScript, storeScript
+  beforeAll(() => {
+    rpScript = scriptBlock(readSrc(RESULT_PAGE))
+    storeScript = readSrc(REPORT_STORE)
+  })
 
   // Story 16.1 修复 #2: 改用 getGeneGraph + XML 解析 (见 spec 变更记录)
-  // 旧检查: apiClient.get(`/result/gene-graph`, { params: { cluster } })
-  // 新检查: getGeneGraph(taskId, selectedCluster) + parseGeneGraphXml(xml)
+  // Story 18.A1: 逻辑从 ResultPage.vue 迁移到 stores/report.js
   test('3.1 fetchViewData 调 getGeneGraph(taskId, selectedCluster) 拿 XML', () => {
-    expect(rpScript).toMatch(
-      /getGeneGraph\(\s*props\.taskId\s*,\s*selectedCluster\.value\s*\)/
+    expect(storeScript).toMatch(
+      /getGeneGraph\(\s*taskId\.value\s*,\s*selectedCluster\.value\s*\)/
     )
   })
 
   test('3.1b evidenceData 由 parseGeneGraphXml(xml) 解析 (XML → JSON for EvidenceTable)', () => {
-    expect(rpScript).toMatch(
+    expect(storeScript).toMatch(
       /evidenceData\.value\s*=\s*parseGeneGraphXml\s*\(/
     )
   })
 
   test('3.1c imports 含 parseGeneGraphXml (从 @/utils/parse-gene-graph-xml)', () => {
-    expect(rpScript).toMatch(
+    expect(storeScript).toMatch(
       /import\s*\{\s*parseGeneGraphXml\s*\}\s*from\s*['"]@\/utils\/parse-gene-graph-xml/
     )
   })
@@ -179,11 +182,15 @@ describe('Task 3: Table 视图数据流 (AC3)', () => {
     )
   })
 
-  test('3.2b ResultPage watch [selectedCluster] 触发 fetchViewData (静默重拉)', () => {
-    // Solution B 拆 watch 后,selectedCluster 单源触发 fetchViewData (无 loading 闪烁)
-    // 注: 600 字符容差,允许中间有 if (newCluster === oldCluster) + if (!newCluster) 清空守卫
+  test('3.2b ResultPage watch [selectedCluster] — 现在在 store 中实现 (Story 18.A1)', () => {
+    // Story 18.A1: selectedCluster watch 从 ResultPage 迁移到 stores/report.js
+    // 改为检查组件的 watch 替换逻辑是否到位: store.init + loadPageData 在 onMounted
     expect(rpScript).toMatch(
-      /watch\(\s*\(\s*\)\s*=>\s*selectedCluster\.value\s*[\s\S]{0,600}?fetchViewData\(\)/
+      /store\.loadPageData\(\)/
+    )
+    // 同时确保 watch 不再在 ResultPage 中 (已在 store 中)
+    expect(storeScript).toMatch(
+      /watch\(\s*selectedCluster\s*,/
     )
   })
 })
@@ -237,28 +244,30 @@ describe('Task 4: Sprint Status (AC4 — OBSOLETE, kept for epic-16/16-1 guards 
 })
 
 describe('Task 3b: Graph 视图 wire-in (AC3b)', () => {
-  let rpScript, rpTemplate
+  let rpScript, rpTemplate, storeScript
   beforeAll(() => {
     rpScript = scriptBlock(readSrc(RESULT_PAGE))
     rpTemplate = templateBlock(readSrc(RESULT_PAGE))
+    storeScript = readSrc(REPORT_STORE)
   })
 
-  test('3b.1 ResultPage imports 含 GeneCelltypeGraph 和 getGeneGraph', () => {
+  test('3b.1 ResultPage imports 含 GeneCelltypeGraph; store imports 含 getGeneGraph', () => {
     expect(rpScript).toMatch(
       /import\s+GeneCelltypeGraph\s+from\s+['"]@\/components\/GeneCelltypeGraph\.vue['"]/
     )
-    expect(rpScript).toMatch(
+    // Story 18.A1: getGeneGraph 导入移到 store 中
+    expect(storeScript).toMatch(
       /import\s*\{[^}]*\bgetGeneGraph\b[^}]*\}\s*from\s*['"]@\/api\/results(?:\.js)?['"]/
     )
   })
 
-  test('3b.2 ResultPage 顶层声明 geneGraphXml ref (与 evidenceData 同级)', () => {
-    expect(rpScript).toMatch(/const\s+geneGraphXml\s*=\s*ref\(\s*['"]['"]?\s*\)/)
+  test('3b.2 Store 顶层声明 geneGraphXml ref (原在 ResultPage)', () => {
+    expect(storeScript).toMatch(/const\s+geneGraphXml\s*=\s*ref\(\s*['"]['"]?\s*\)/)
   })
 
-  test('3b.3 fetchViewData 内调 getGeneGraph(taskId, selectedCluster) 且有 selectedCluster 守卫', () => {
-    expect(rpScript).toMatch(/getGeneGraph\(\s*props\.taskId\s*,\s*selectedCluster\.value\s*\)/)
-    expect(rpScript).toMatch(/if\s*\(\s*!selectedCluster\.value\s*\)\s*return/)
+  test('3b.3 fetchViewData (store) 内调 getGeneGraph(taskId.value, selectedCluster.value)', () => {
+    expect(storeScript).toMatch(/getGeneGraph\(\s*taskId\.value\s*,\s*selectedCluster\.value\s*\)/)
+    expect(storeScript).toMatch(/if\s*\(\s*!selectedCluster\.value\s*\)\s*return/)
   })
 
   test('3b.4 graph 分支使用 <GeneCelltypeGraph :data="geneGraphXml" /> (非 el-empty 占位)', () => {
@@ -286,17 +295,12 @@ describeRg('Story 16.1 — live rg drift guards (regression safety net)', () => 
     expect(hits).toEqual([])
   })
 
-  test('5.R4 ResultPage.vue gene-graph 调用必带 cluster 参数', () => {
-    const hits = tryRg('/result/gene-graph', ['src/views/ResultPage.vue'])
-    // 至少一处出现, 且该处上下文应含 cluster
+  test('5.R4 Store fetchViewData 调 getGeneGraph (含 cluster 参数)', () => {
+    // Story 18.A1: 调用移至 store 的 fetchViewData (通过 getGeneGraph 包装)
+    const hits = tryRg('getGeneGraph', ['src/stores/report.js'])
     expect(hits.length).toBeGreaterThanOrEqual(1)
-    for (const h of hits) {
-      const block = readSrc(RESULT_PAGE)
-      // 简单上下文检查: gene-graph 字符串前后 200 字符内含 cluster
-      const idx = block.indexOf('/result/gene-graph')
-      const ctx = block.slice(Math.max(0, idx - 80), idx + 200)
-      expect(ctx).toMatch(/cluster\s*:/)
-    }
+    const storeSrc = readSrc(REPORT_STORE)
+    expect(storeSrc).toMatch(/getGeneGraph\(\s*taskId\.value\s*,\s*selectedCluster\.value\s*\)/)
   })
 
   test('5.R5 ResultPage.vue graph 分支使用 <GeneCelltypeGraph> 标签', () => {

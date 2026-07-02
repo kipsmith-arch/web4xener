@@ -8,8 +8,12 @@
  * every test sees en-US by default. Tests that need a specific locale
  * can still override via `options.i18n.locale` once vue-i18n supports
  * the runtime locale setter, or via a fresh i18n instance.
+ *
+ * Version 2 (Story 18.A1): Also installs Pinia so components using
+ * useReportStore can mount in tests.
  */
 import { mount } from '@vue/test-utils'
+import { createPinia } from 'pinia'
 import i18n from '@/i18n'
 
 export function mountWithI18n(component, options = {}) {
@@ -19,7 +23,7 @@ export function mountWithI18n(component, options = {}) {
     ...rest,
     global: {
       ...global,
-      plugins: [i18n, ...existingPlugins],
+      plugins: [i18n, createPinia(), ...existingPlugins],
     },
   })
 }

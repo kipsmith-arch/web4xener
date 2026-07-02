@@ -519,3 +519,9 @@ Epic 10（配置集中化）后将路径解析从环境变量 `USER_DATA_PATH` �
 - **子簇 celltype 选择变更后不自动清除已生成 UMAP** [`frontend/src/components/result/FloatingPanel.vue`] — celltype 选择变了但保存按钮仍然绑定旧的 UMAP 数据。建议在 celltype watch 中清除 `subclusterUmapData`。预存模式，非本改动引入。
 - **权重数据为空时 select 零选项无视觉反馈** [`frontend/src/components/result/FloatingPanel.vue`] — `celltype1Options`/`celltype2Options` 为空时 `el-select` 处于无选项但不禁用、不加载状态。预存 UX 问题。
 - **子簇画布在折叠后渲染静默失败** [`frontend/src/components/result/FloatingPanel.vue:570-591`] — `v-show` 隐藏时 canvas `getBoundingClientRect()` 返回 0x0，渲染不可见；重新展开小节不触发重绘。预存问题。
+
+## Deferred from: code review of 18-A1-Pinia-useReportStore-骨架 (2026-07-02)
+
+- **`fetchViewData` fetchId 竞态防护** [`frontend/src/stores/report.js:233-267`] — 无 fetchId 模式跟踪最近一次请求，快速切换 cluster 时后到达的过期响应可能覆盖最新数据。超出本 story 范围，建议后续 story 补充。
+- **d3 全量导入 → 按需导入优化** [`frontend/src/stores/report.js:3`] — `import * as d3 from 'd3'` 仅为 `celltypeColorMap` 的 `d3.scaleOrdinal(d3.schemeCategory10)` 一个用途，引入整个 D3 库（约 25KB gzip）。打包优化超出本 story 范围。
+- **EvidenceTable `deep: true` watcher 冗余** [`frontend/src/components/result/EvidenceTable.vue:526-529`] — `watch` 使用 `{ deep: true }` 但仅比较引用变更，无需 deep。既存代码，非本 story 变更。
