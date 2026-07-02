@@ -101,8 +101,7 @@ project: web4xener
 project_key: NOKEY
 tracking_system: file-system
 story_location: _bmad-output/implementation-artifacts
-last_updated: 2026-07-02 (18-B1: done; 18-B2: backlog → ready-for-dev → in-progress → review → done)
-# 18-B2 story implementation: done (code review complete, 11 patches applied, 16 tests pass, lint + build clean), 2026-07-02
+last_updated: 2026-07-02 (18-C2 → done)
 generated: 2026-04-13T00:00:00.000Z
 generated_via: "bmad-sprint-planning (v4.1 增量: Epic 18-23 重编号为 Track-based ID, 50 stories)"
 
@@ -309,7 +308,7 @@ development_status:
   18-B3-MetaInfo-+-WeightTable-组件: backlog
   18-B4-BestHomoloTable-+-SubclusterPanel-+-CandidateList-组件: backlog
   18-C1-CurtainDrawer-拖拽-UI-骨架（毛玻璃-+-手柄-+-边缘触发）: done
-  18-C2-useChatStream-mock-流式-+-联动钩子: backlog
+  18-C2-useChatStream-mock-流式-+-联动钩子: done
   18-C3-AssemblyLine-7-站-→-6-站重构-+-i18n-keys-全量准备: backlog
   epic-18-retrospective: optional
 

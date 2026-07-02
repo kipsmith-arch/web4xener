@@ -517,6 +517,12 @@ Epic 10（配置集中化）后将路径解析从环境变量 `USER_DATA_PATH` �
 - **解析器测试依赖组件挂载** [`CurtainDrawer-story18_C1.test.js:39`] — 可优化为直接导入但非阻塞，当前功能正确
 - **`handlePointerDown` 无 `stopPropagation`** [`CurtainDrawer.vue:105`] — 当前父组件不受影响，无害
 
+## Deferred from: code review of 18-C2-useChatStream-mock-流式-+-联动钩子 (2026-07-02)
+
+- **输入区域在滚动容器内部而非外部固定** [CurtainDrawer.vue template] — 非标准聊天布局，输入框随消息列表滚动。鉴于 spec 未要求固定输入栏，延迟处理。
+- **流式期间键盘打开/关闭无守卫** [CurtainDrawer.vue:210-220] — 关闭抽屉时隐藏流式内容但不中止。低使用场景，延迟处理。
+- **SAMPLE_REPLIES round-robin 索引为模块全局** [chat-sample-replies.js:19] — 多实例场景下回复序列会交错。当前仅单实例设计，延迟处理。
+
 ## Deferred from: code review of spec-subcluster-candidate-position (2026-06-17)
 
 - **`PANEL_WIDTH` 硬编码耦合 CSS** [`frontend/src/components/result/FloatingPanel.vue:368`] — `const PANEL_WIDTH = 280` 与 CSS `width: 280px` 耦合，CSS 变更时 `selectPlacement` 的定位计算偏移。建议通过 `getBoundingClientRect()` 读取面板实际宽度替代硬编码。预存问题（面板宽度原即 280px 硬编码），非本改动引入。

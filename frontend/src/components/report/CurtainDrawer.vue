@@ -37,7 +37,11 @@
       @keydown.escape.prevent="handleKeyboardClose"
     />
 
-    <div class="curtain-content">
+    <div
+      ref="curtainContentRef"
+      class="curtain-content"
+      @scroll="handleContentScroll"
+    >
       <div class="curtain-messages">
         <div
           v-for="msg in messages"
@@ -48,14 +52,66 @@
             {{ msg.content }}
           </div>
         </div>
+
+        <!-- 流式消息渲染区域 (AC5) -->
+        <div
+          v-if="isStreaming"
+          class="curtain-streaming"
+        >
+          <!-- 等待首 token → 打字指示器 -->
+          <div
+            v-if="!streamingMessage.length"
+            class="curtain-typing-indicator"
+          >
+            <span class="dot" /><span class="dot" /><span class="dot" />
+          </div>
+          <!-- 正在流式渲染 -->
+          <div
+            v-else
+            class="curtain-message curtain-message--assistant"
+          >
+            <div class="curtain-message-content">
+              {{ streamingMessage }}<span class="curtain-streaming-cursor">&#9608;</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 新消息跳转提示 -->
+      <div
+        v-if="!isAtBottom"
+        class="curtain-new-messages-hint"
+        @click="scrollToBottom"
+      >
+        {{ STATIC_TEXTS.newMessages }}
+      </div>
+
+      <!-- 输入区域 (AC4) -->
+      <div class="curtain-input-area">
+        <input
+          v-model="currentInput"
+          class="curtain-input"
+          :placeholder="STATIC_TEXTS.inputPlaceholder"
+          :disabled="isStreaming"
+          @keydown.enter.prevent="handleSend"
+        >
+        <button
+          class="curtain-send-btn"
+          :disabled="isStreaming || !currentInput.trim()"
+          @click="handleSend"
+        >
+          {{ STATIC_TEXTS.sendBtn }}
+        </button>
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, watch, onMounted, onUnmounted } from 'vue'
+import { ref, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import { parseMarkers } from '@/utils/parse-markers.js'
+import { useChatStream } from '@/composables/useChatStream.js'
+import { useReportStore } from '@/stores/report.js'
 
 /**
  * @typedef {Object} DrawerMessage
@@ -65,22 +121,33 @@ import { parseMarkers } from '@/utils/parse-markers.js'
  */
 
 const VALID_ROLES = ['user', 'assistant']
+const MAX_MESSAGES = 100
+
+/**
+ * Static UI text. Placed here as a single object so that Story 18.C3
+ * can replace it with `$t('curtain.*')` i18n keys in one pass.
+ */
+const STATIC_TEXTS = {
+  inputPlaceholder: 'Ask Agent...',
+  sendBtn: '发送',
+  newMessages: 'New messages ↓',
+}
 
 const props = defineProps({
   visible: {
     type: Boolean,
-    default: true
+    default: true,
   },
   minWidth: {
     type: Number,
     default: 320,
-    validator: (v) => v > 0
+    validator: (v) => v > 0,
   },
   maxWidth: {
     type: Number,
     default: () => window.innerWidth * 0.6,
-    validator: (v) => v > 0
-  }
+    validator: (v) => v > 0,
+  },
 })
 
 // ===================== Internal State =====================
@@ -104,6 +171,23 @@ let _msgCounter = 0
 
 const tabIndex = ref(0)
 const drawerRef = ref(null)
+
+// ===================== Chat / Input State =====================
+/** @type {import('vue').Ref<string>} */
+const currentInput = ref('')
+const curtainContentRef = ref(null)
+/** @type {import('vue').Ref<boolean>} */
+const isAtBottom = ref(true)
+
+// ===================== Pinia Store =====================
+const store = useReportStore()
+
+// ===================== useChatStream =====================
+const {
+  send: chatSend,
+  isStreaming,
+  streamingMessage,
+} = useChatStream({ store, pushMessage, parseMarkers })
 
 // ===================== Edge Zone =====================
 function handleEdgeHover () {
@@ -232,6 +316,57 @@ function handleWindowResize () {
   }
 }
 
+// ===================== Chat Input =====================
+/**
+ * Send the current input text and clear the input field (AC4).
+ * Empty or streaming guards are handled inside `chatSend`.
+ */
+function handleSend () {
+  const text = currentInput.value
+  if (!text || !text.trim()) return
+  if (isStreaming.value) return
+
+  // Push user message into the list (use trimmed text — patch #9)
+  pushMessage('user', text.trim())
+  currentInput.value = ''
+
+  // Trigger mock AI streaming reply
+  chatSend(text)
+}
+
+// ===================== Auto-Scroll =====================
+/**
+ * Scroll the .curtain-content element to its bottom.
+ * Called after new content arrives during streaming (AC5.4).
+ */
+function scrollToBottom () {
+  nextTick(() => {
+    if (!isAtBottom.value) return // User scrolled up during microtask gap — don't fight (patch #10)
+    const el = curtainContentRef.value
+    if (el) {
+      el.scrollTop = el.scrollHeight
+    }
+  })
+}
+
+/**
+ * Handle scroll events on the content container (AC5.4, AC5.5).
+ * Determines whether the user is at the bottom of the scroll area.
+ */
+function handleContentScroll () {
+  const el = curtainContentRef.value
+  if (!el) return
+  const threshold = 60
+  isAtBottom.value = el.scrollHeight - el.scrollTop - el.clientHeight < threshold
+}
+
+// Watch streamingMessage → auto-scroll if user is at bottom (skip empty reset — patch #5)
+watch(streamingMessage, (newVal) => {
+  if (isAtBottom.value && newVal.length > 0) {
+    scrollToBottom()
+  }
+})
+
 // ===================== Watchers =====================
 watch(() => props.visible, (newVal) => {
   if (newVal) {
@@ -268,14 +403,16 @@ onUnmounted(() => {
   document.removeEventListener('touchmove', handleTouchMove)
   document.removeEventListener('touchend', handlePointerUp)
   document.removeEventListener('mousedown', handleDocumentPointerDown)
-  document.removeEventListener('touchstart', handleDocumentPointerDown)
+  document.removeEventListener('touchstart', handleDocumentPointerDown, { passive: true })
   window.removeEventListener('resize', handleWindowResize)
   if (handleHoverTimer) clearTimeout(handleHoverTimer)
+  // useChatStream cleanup is handled by its own onUnmounted
 })
 
 // ===================== Expose Methods =====================
 /**
- * Push a message to the messages array.
+ * Push a message to the messages array (AC4, AC5).
+ * Enforces MAX_MESSAGES limit — oldest messages are removed when exceeded.
  * @param {'user' | 'assistant'} role
  * @param {string} content
  */
@@ -285,13 +422,23 @@ function pushMessage (role, content) {
   messages.value.push({
     role,
     content,
-    id: _msgCounter
+    id: _msgCounter,
   })
+
+  // Enforce MAX_MESSAGES cap, protecting first 2 welcome messages from eviction (patch #4)
+  if (messages.value.length > MAX_MESSAGES) {
+    const overflow = messages.value.length - MAX_MESSAGES
+    const spliceStart = Math.min(2, messages.value.length - 1)
+    messages.value.splice(spliceStart, overflow)
+  }
 }
 
 defineExpose({
   pushMessage,
-  parseMarkers
+  parseMarkers,
+  chatSend: chatSend,
+  isStreaming,
+  streamingMessage,
 })
 </script>
 
@@ -401,5 +548,128 @@ defineExpose({
   background: var(--color-surface, #FFFFFF);
   color: #1E293B;
   border: 1px solid var(--color-border, #E2E8F0);
+}
+
+/* ===================== Streaming Area (AC5) ===================== */
+.curtain-streaming {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* ===================== Typing Indicator (AC5.1) ===================== */
+.curtain-typing-indicator {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 12px;
+}
+
+.curtain-typing-indicator .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-text-secondary, #94A3B8);
+  animation: curtain-dot-pulse 1.4s ease-in-out infinite;
+}
+
+.curtain-typing-indicator .dot:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.curtain-typing-indicator .dot:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+@keyframes curtain-dot-pulse {
+  0%, 60%, 100% {
+    opacity: 0.3;
+    transform: scale(0.8);
+  }
+  30% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+
+/* ===================== Streaming Cursor (AC5.3) ===================== */
+.curtain-streaming-cursor {
+  animation: curtain-cursor-blink 1s step-end infinite;
+  color: var(--color-streaming-cursor, #0D7377);
+}
+
+@keyframes curtain-cursor-blink {
+  0%, 50% {
+    opacity: 1;
+  }
+  51%, 100% {
+    opacity: 0;
+  }
+}
+
+/* ===================== New Messages Hint (AC5.5) ===================== */
+.curtain-new-messages-hint {
+  text-align: center;
+  font-size: 12px;
+  color: var(--color-primary, #0D7377);
+  cursor: pointer;
+  padding: 4px 0;
+  user-select: none;
+}
+
+.curtain-new-messages-hint:hover {
+  text-decoration: underline;
+}
+
+/* ===================== Input Area (AC4) ===================== */
+.curtain-input-area {
+  display: flex;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-curtain-border, rgba(255, 255, 255, 0.25));
+  margin-top: 12px;
+  flex-shrink: 0;
+}
+
+.curtain-input {
+  flex: 1;
+  padding: 8px 12px;
+  border: 1px solid var(--color-curtain-border, rgba(255, 255, 255, 0.25));
+  border-radius: 6px;
+  font-size: 14px;
+  background: var(--color-surface, #FFFFFF);
+  color: var(--color-text, #1E293B);
+  outline: none;
+  transition: border-color 0.2s ease;
+}
+
+.curtain-input:focus {
+  border-color: var(--color-primary, #0D7377);
+}
+
+.curtain-input:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.curtain-send-btn {
+  padding: 8px 16px;
+  border: none;
+  border-radius: 6px;
+  font-size: 14px;
+  background: var(--color-primary, #0D7377);
+  color: #FFFFFF;
+  cursor: pointer;
+  transition: background 0.2s ease;
+  white-space: nowrap;
+}
+
+.curtain-send-btn:hover:not(:disabled) {
+  background: var(--color-primary-hover, #095B5E);
+}
+
+.curtain-send-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 </style>
