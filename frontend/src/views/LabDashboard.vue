@@ -23,7 +23,10 @@
             v-if="showUmap"
             class="umap-background"
           >
-            <UmapCanvas :task-id="selectedTask?.task_id || selectedTask?.label" />
+            <UmapCanvas
+              :task-id="selectedTask?.task_id || selectedTask?.label"
+              :show-minimap="true"
+            />
           </div>
         </transition>
         <div

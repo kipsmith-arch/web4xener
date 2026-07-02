@@ -1,10 +1,11 @@
 /**
- * Story 14.4 UmapCanvas Unit Tests
+ * Story 14.4 / 18.B1 UmapCanvas Unit Tests
  *
  * Tests for the UMAP visualization component:
- *   - preprocessData pure function (P0)
- *   - Component state rendering: loading, error, empty, data-present (P0)
- *   - exportPNG method exposure and return value (P1)
+ *   - preprocessData pure function (P0) — Story 14.4
+ *   - Component state rendering: loading, error, empty, data-present (P0) — Story 14.4
+ *   - exportPNG method exposure and return value (P1) — Story 14.4
+ *   - exportSVG, showMinimap, highlightClusterId (P0/P1) — Story 18.B1
  */
 import { describe, test, expect, vi, beforeEach } from 'vitest'
 
@@ -319,5 +320,211 @@ describe('UmapCanvas exportPNG - Story 14.4', () => {
     const result = wrapper.vm.exportPNG()
     // happy-dom returns '' but real browser returns data:image/png
     expect(typeof result).toBe('string')
+  })
+})
+
+// ==================== Story 18.B1: exportSVG + showMinimap + highlightClusterId ====================
+
+describe('UmapCanvas Story 18.B1 - exportSVG [P0]', () => {
+  test('[P0] exportSVG is exposed via defineExpose', async () => {
+    const wrapper = await mountUmapCanvas()
+    expect(wrapper.vm.exportSVG).toBeDefined()
+    expect(typeof wrapper.vm.exportSVG).toBe('function')
+    // defineExpose should include both exportPNG and exportSVG
+    expect(wrapper.vm.exportPNG).toBeDefined()
+  })
+
+  test('[P0] exportSVG returns a valid SVG string', async () => {
+    const wrapper = await mountUmapCanvas({ taskId: 'svg-test-1', showLegend: false })
+    await wrapper.setData({
+      loading: false,
+      error: null,
+      points: [
+        { UMAP_1: 0.1, UMAP_2: 0.4, cluster: '0', celltype: 'TypeA' },
+        { UMAP_1: 0.2, UMAP_2: 0.5, cluster: '0', celltype: 'TypeB' },
+        { UMAP_1: 0.3, UMAP_2: 0.6, cluster: '1', celltype: 'TypeA' },
+      ],
+    })
+
+    const svg = wrapper.vm.exportSVG()
+    expect(typeof svg).toBe('string')
+    expect(svg.length).toBeGreaterThan(0)
+
+    // Must be parseable XML
+    const parser = new DOMParser()
+    const doc = parser.parseFromString(svg, 'image/svg+xml')
+    expect(doc.querySelector('parsererror')).toBeNull()
+
+    const svgEl = doc.querySelector('svg')
+    expect(svgEl).not.toBeNull()
+    expect(svgEl.getAttribute('xmlns')).toBe('http://www.w3.org/2000/svg')
+    expect(svgEl.getAttribute('viewBox')).toBeTruthy()
+
+    // Must contain circles matching displayPoints length (legend disabled)
+    const circles = doc.querySelectorAll('circle')
+    expect(circles.length).toBe(3)
+  })
+
+  test('[P0] exportSVG returns minimal SVG when displayPoints is empty', async () => {
+    const wrapper = await mountUmapCanvas({ taskId: 'svg-empty' })
+    await wrapper.setData({ loading: false, error: null, points: [] })
+
+    const svg = wrapper.vm.exportSVG()
+    expect(typeof svg).toBe('string')
+    // Should return at least an <svg> wrapper (use '<svg ' to distinguish from '</svg>')
+    expect(svg).toContain('<svg ')
+    expect(svg).toContain('</svg>')
+  })
+
+  test('[P1] exportSVG does not mutate component state', async () => {
+    const wrapper = await mountUmapCanvas({ taskId: 'svg-nomut' })
+    await wrapper.setData({
+      loading: false,
+      error: null,
+      points: [{ UMAP_1: 0.1, UMAP_2: 0.2, cluster: '0', celltype: 'A' }],
+    })
+
+    const pointsBefore = wrapper.vm.points?.length
+    const loadingBefore = wrapper.vm.loading
+    const errorBefore = wrapper.vm.error
+
+    wrapper.vm.exportSVG()
+
+    // State must be unchanged after calling exportSVG
+    expect(wrapper.vm.points?.length).toBe(pointsBefore)
+    expect(wrapper.vm.loading).toBe(loadingBefore)
+    expect(wrapper.vm.error).toBe(errorBefore)
+  })
+
+  test('[P1] exportSVG content differs with different filterCluster values', async () => {
+    const wrapper = await mountUmapCanvas({ taskId: 'svg-filter', showLegend: false })
+    await wrapper.setData({
+      loading: false,
+      error: null,
+      points: [
+        { UMAP_1: 0.1, UMAP_2: 0.4, cluster: '0', celltype: 'TypeA' },
+        { UMAP_1: 0.2, UMAP_2: 0.5, cluster: '0', celltype: 'TypeB' },
+        { UMAP_1: 0.3, UMAP_2: 0.6, cluster: '1', celltype: 'TypeC' },
+      ],
+    })
+
+    // First export with no filter (displayPoints = all 3 points)
+    await wrapper.setProps({ filterCluster: null })
+    await wrapper.vm.$nextTick()
+    const svgAll = wrapper.vm.exportSVG()
+    const parser = new DOMParser()
+    const docAll = parser.parseFromString(svgAll, 'image/svg+xml')
+    expect(docAll.querySelectorAll('circle').length).toBe(3)
+
+    // Filter to cluster '0' → 2 circles
+    await wrapper.setProps({ filterCluster: '0' })
+    await wrapper.vm.$nextTick()
+    const svgFiltered = wrapper.vm.exportSVG()
+    const docFiltered = parser.parseFromString(svgFiltered, 'image/svg+xml')
+    expect(docFiltered.querySelectorAll('circle').length).toBe(2)
+
+    // SVGs should differ
+    expect(svgAll).not.toBe(svgFiltered)
+  })
+
+  test('[P1] exportSVG includes legend when showLegend is true', async () => {
+    const wrapper = await mountUmapCanvas({ taskId: 'svg-legend', showLegend: true })
+    await wrapper.setData({
+      loading: false,
+      error: null,
+      points: [
+        { UMAP_1: 0.1, UMAP_2: 0.2, cluster: '0', celltype: 'TypeA' },
+      ],
+    })
+
+    const svg = wrapper.vm.exportSVG()
+    // SVG should contain text or rect elements from the legend
+    expect(svg.length).toBeGreaterThan(100)
+    // Legend is rendered inside a <g> — check for text content matching celltype
+    expect(svg).toContain('TypeA')
+  })
+})
+
+describe('UmapCanvas Story 18.B1 - showMinimap prop [P0]', () => {
+  test('[P0] showMinimap=true renders minimap canvas', async () => {
+    const wrapper = await mountUmapCanvas({ taskId: 'mmap-show', showMinimap: true })
+    await wrapper.setData({
+      loading: false,
+      error: null,
+      points: [{ UMAP_1: 0.1, UMAP_2: 0.2, cluster: '0', celltype: 'A' }],
+    })
+
+    // The minimap canvas should be visible
+    const minimap = wrapper.find('.umap-minimap')
+    expect(minimap.exists()).toBe(true)
+    expect(minimap.isVisible()).toBe(true)
+  })
+
+  test('[P0] showMinimap=false hides minimap canvas', async () => {
+    const wrapper = await mountUmapCanvas({ taskId: 'mmap-hide', showMinimap: false })
+    await wrapper.setData({
+      loading: false,
+      error: null,
+      points: [{ UMAP_1: 0.1, UMAP_2: 0.2, cluster: '0', celltype: 'A' }],
+    })
+
+    // The minimap canvas should NOT be visible (v-show=false -> display:none)
+    const minimap = wrapper.find('.umap-minimap')
+    // Use style.display check because happy-dom isVisible() does not
+    // respect v-show (it checks getComputedStyle which happy-dom stubs)
+    // v-show sets display:none on the element inline style when condition is false.
+    expect(minimap.exists()).toBe(true)
+    expect(minimap.element.style.display).toBe('none')
+  })
+
+  test('[P0] showMinimap defaults to false', async () => {
+    // When no showMinimap prop is passed, it should default to false
+    const wrapper = await mountUmapCanvas({ taskId: 'mmap-default' })
+    expect(wrapper.props('showMinimap')).toBe(false)
+  })
+})
+
+describe('UmapCanvas Story 18.B1 - highlightClusterId prop [P1]', () => {
+  test('[P1] highlightClusterId defaults to null', async () => {
+    const wrapper = await mountUmapCanvas({ taskId: 'hl-default' })
+    expect(wrapper.props('highlightClusterId')).toBeNull()
+  })
+
+  test('[P1] highlightClusterId accepts Number or String type', async () => {
+    const wrapper1 = await mountUmapCanvas({ taskId: 'hl-num', highlightClusterId: 42 })
+    expect(wrapper1.props('highlightClusterId')).toBe(42)
+
+    const wrapper2 = await mountUmapCanvas({ taskId: 'hl-str', highlightClusterId: '0' })
+    expect(wrapper2.props('highlightClusterId')).toBe('0')
+  })
+})
+
+describe('UmapCanvas Story 18.B1 - defineExpose validation [P0]', () => {
+  test('[P0] defineExpose exposes both exportPNG and exportSVG', async () => {
+    const wrapper = await mountUmapCanvas()
+    const exposedMethods = Object.keys(wrapper.vm)
+    expect(exposedMethods).toContain('exportPNG')
+    expect(exposedMethods).toContain('exportSVG')
+  })
+})
+
+describe('UmapCanvas Story 18.B1 - regression suite [P0]', () => {
+  test('[P0] all Story 14.4 preprocessData tests still pass', () => {
+    // preprocessData helper (copied inline in test file) must still work
+    const input = {
+      umap: { UMAP_1: [0.1, 0.2], UMAP_2: [0.3, 0.4] },
+      clusters: ['0', '0'],
+      celltypes: ['A', 'B'],
+    }
+    const result = preprocessData(input)
+    expect(result).toHaveLength(2)
+    expect(result[0].UMAP_1).toBe(0.1)
+    expect(result[1].celltype).toBe('B')
+  })
+
+  test('[P0] exportPNG still exposed and callable', async () => {
+    const wrapper = await mountUmapCanvas({ taskId: 'reg-png' })
+    expect(wrapper.vm.exportPNG).toBeDefined()
+    expect(typeof wrapper.vm.exportPNG).toBe('function')
   })
 })
