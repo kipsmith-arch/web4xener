@@ -193,10 +193,32 @@ export default {
     noRelated: 'No related nodes',
     empty: '—',
   },
-  // ReportPage Section placeholders (Story 18.A2 — placeholder text until 18.B3+ fills real components)
+  // ReportPage Section (Epic 18 — report page components)
+  // Merge of Story 18.A2 placeholders, 18-B2 header, and 18-B3 MetaInfo+WeightTable keys.
   report: {
+    title: 'Results - {label}',
+    clusterPlaceholder: 'Select cluster',
+    export: 'Export',
+    exportUmapFull: 'Export UMAP SVG',
+    exportUmapCluster: 'Export Cluster UMAP SVG',
+    exportGraph: 'Export Graph SVG',
+    exportTable: 'Export Table SVG',
+    exportPDF: 'Export Full PDF',
     meta: {
-      title: 'Meta Information',
+      title: 'Task Info',
+      organ: 'Organ',
+      species: 'Species',
+      clusterKey: 'Cluster Key',
+      submitTime: 'Submit Time',
+      clusters: 'Clusters',
+      celltypes: 'Cell Types',
+      downloadZip: 'Download ZIP',
+    },
+    weight: {
+      title: 'Cell Type Weights',
+      celltype: 'Celltype',
+      initWeight: 'Init Weight',
+      empty: 'No weight data available',
     },
     cluster: {
       title: 'Cluster Analysis',
@@ -216,16 +238,5 @@ export default {
     cardTasks: 'Task Management',
     placeholder: 'Specific admin features will be implemented in upcoming iterations',
     // backHome is reused from result.* — no separate key
-  },
-  // ReportHeader.vue — Epic 18 report page header (18-B2)
-  report: {
-    title: 'Results - {label}',
-    clusterPlaceholder: 'Select cluster',
-    export: 'Export',
-    exportUmapFull: 'Export UMAP SVG',
-    exportUmapCluster: 'Export Cluster UMAP SVG',
-    exportGraph: 'Export Graph SVG',
-    exportTable: 'Export Table SVG',
-    exportPDF: 'Export Full PDF',
   },
 }

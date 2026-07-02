@@ -186,10 +186,32 @@ export default {
     noRelated: '无相连节点',
     empty: '—',
   },
-  // ReportPage Section 占位符 (Story 18.A2 — 18.B3+ 填充实际组件前的占位文本)
+  // ReportPage Section (Epic 18 — 报告页组件)
+  // Story 18.A2 占位、18-B2 头部、18-B3 MetaInfo+WeightTable keys 合并。
   report: {
+    title: '结果 - {label}',
+    clusterPlaceholder: '选择簇',
+    export: '导出',
+    exportUmapFull: '导出 UMAP SVG',
+    exportUmapCluster: '导出 Cluster UMAP SVG',
+    exportGraph: '导出 Graph SVG',
+    exportTable: '导出 Table SVG',
+    exportPDF: '导出整页 PDF',
     meta: {
-      title: '元信息',
+      title: '任务信息',
+      organ: '组织',
+      species: '物种',
+      clusterKey: '簇键',
+      submitTime: '提交时间',
+      clusters: '簇数',
+      celltypes: '细胞类型',
+      downloadZip: '下载 ZIP',
+    },
+    weight: {
+      title: '细胞类型权重',
+      celltype: '细胞类型',
+      initWeight: '初始权重',
+      empty: '暂无权重数据',
     },
     cluster: {
       title: '簇分析',
@@ -209,16 +231,5 @@ export default {
     cardTasks: '任务管理',
     placeholder: '具体管理功能将在后续迭代中实现',
     // 返回主页复用 result.* — 不另设 key
-  },
-  // ReportHeader.vue — Epic 18 结果页头部 (18-B2)
-  report: {
-    title: '结果 - {label}',
-    clusterPlaceholder: '选择簇',
-    export: '导出',
-    exportUmapFull: '导出 UMAP SVG',
-    exportUmapCluster: '导出 Cluster UMAP SVG',
-    exportGraph: '导出 Graph SVG',
-    exportTable: '导出 Table SVG',
-    exportPDF: '导出整页 PDF',
   },
 }

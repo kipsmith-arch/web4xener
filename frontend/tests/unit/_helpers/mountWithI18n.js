@@ -11,19 +11,30 @@
  *
  * Version 2 (Story 18.A1): Also installs Pinia so components using
  * useReportStore can mount in tests.
+ *
+ * If a test needs to inject a specific Pinia instance (e.g. the same
+ * one populated via setActivePinia/createPinia), pass it via
+ * options.pinia, and mountWithI18n will use that instead of creating
+ * a new one. This ensures the component sees the same store state.
+ *
+ * NOTE: ElementPlus is NOT auto-installed here to avoid conflicts
+ * with test files that mock element-plus. Tests that need Element Plus
+ * components should pass ElementPlus as a plugin in their own mount
+ * call: mountWithI18n(Component, { plugins: [ElementPlus] }).
  */
 import { mount } from '@vue/test-utils'
 import { createPinia } from 'pinia'
 import i18n from '@/i18n'
 
 export function mountWithI18n(component, options = {}) {
-  const { global = {}, ...rest } = options
+  const { global = {}, pinia, ...rest } = options
   const existingPlugins = global.plugins || []
+  const piniaInstance = pinia || createPinia()
   return mount(component, {
     ...rest,
     global: {
       ...global,
-      plugins: [i18n, createPinia(), ...existingPlugins],
+      plugins: [i18n, piniaInstance, ...existingPlugins],
     },
   })
 }
