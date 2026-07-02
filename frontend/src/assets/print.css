@@ -1,0 +1,32 @@
+/* ==========================================================================
+   Print Styles — Report Page PDF Export
+   ==========================================================================
+   Story 18.B2: Hides export-time UI chrome and optimises layout for
+   PDF output when using browser "Save as PDF".
+   ========================================================================== */
+
+@media print {
+  /* Hide export/UI chrome elements */
+  .curtain-drawer,
+  .drag-handle,
+  .export-dropdown {
+    display: none !important;
+  }
+
+  /* Full-width report grid for print */
+  .report-grid {
+    max-width: none;
+    padding: 0;
+  }
+
+  /* Keep report rows together on one page if possible */
+  .report-row {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  /* White background for clean PDF output */
+  body {
+    background: white;
+  }
+}

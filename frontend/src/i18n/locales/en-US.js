@@ -217,4 +217,15 @@ export default {
     placeholder: 'Specific admin features will be implemented in upcoming iterations',
     // backHome is reused from result.* — no separate key
   },
+  // ReportHeader.vue — Epic 18 report page header (18-B2)
+  report: {
+    title: 'Results - {label}',
+    clusterPlaceholder: 'Select cluster',
+    export: 'Export',
+    exportUmapFull: 'Export UMAP SVG',
+    exportUmapCluster: 'Export Cluster UMAP SVG',
+    exportGraph: 'Export Graph SVG',
+    exportTable: 'Export Table SVG',
+    exportPDF: 'Export Full PDF',
+  },
 }

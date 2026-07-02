@@ -210,4 +210,15 @@ export default {
     placeholder: '具体管理功能将在后续迭代中实现',
     // 返回主页复用 result.* — 不另设 key
   },
+  // ReportHeader.vue — Epic 18 结果页头部 (18-B2)
+  report: {
+    title: '结果 - {label}',
+    clusterPlaceholder: '选择簇',
+    export: '导出',
+    exportUmapFull: '导出 UMAP SVG',
+    exportUmapCluster: '导出 Cluster UMAP SVG',
+    exportGraph: '导出 Graph SVG',
+    exportTable: '导出 Table SVG',
+    exportPDF: '导出整页 PDF',
+  },
 }

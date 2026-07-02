@@ -526,6 +526,12 @@ Epic 10（配置集中化）后将路径解析从环境变量 `USER_DATA_PATH` �
 - **权重数据为空时 select 零选项无视觉反馈** [`frontend/src/components/result/FloatingPanel.vue`] — `celltype1Options`/`celltype2Options` 为空时 `el-select` 处于无选项但不禁用、不加载状态。预存 UX 问题。
 - **子簇画布在折叠后渲染静默失败** [`frontend/src/components/result/FloatingPanel.vue:570-591`] — `v-show` 隐藏时 canvas `getBoundingClientRect()` 返回 0x0，渲染不可见；重新展开小节不触发重绘。预存问题。
 
+## Deferred from: code review of 18-B2-矢量导出-utils-+-ReportHeader-导出下拉 (2026-07-02)
+
+- **Print CSS 引用不存在的 class** [`frontend/src/assets/print.css`] — `.curtain-drawer`, `.drag-handle`, `.report-grid`, `.report-row` 是未来 Epic 18 组件（18-C1 CurtainDrawer, 18-A2 ReportPage）的 class，当前 story 先行添加 CSS 规则但无对应 DOM。CSS 加载于启动时零效果，等后续组件实现后自然生效。
+- **ReportHeader 当前死代码（等待 18-A2 ReportPage）** [`frontend/src/components/report/ReportHeader.vue`] — 组件设计给 ReportPage.vue（18-A2, backlog）使用，当前路径 `/result/:taskId` 仍用旧 ResultPage.vue。组件、locale keys、export-svg.js 完全可运行但不可达。18-A2 落地后自动激活。
+- **`el-dropdown-item` stub 绕过真实下拉交互** [`frontend/tests/unit/ReportHeader.test.js:48-54`] — stubs 将所有菜单项同时渲染到 DOM，不验证下拉按钮→打开→点击→关闭的完整 el-dropdown 交互。已知单元测试局限，E2E 测试可覆盖完整交互流。
+
 ## Deferred from: code review of 18-A1-Pinia-useReportStore-骨架 (2026-07-02)
 
 - **`fetchViewData` fetchId 竞态防护** [`frontend/src/stores/report.js:233-267`] — 无 fetchId 模式跟踪最近一次请求，快速切换 cluster 时后到达的过期响应可能覆盖最新数据。超出本 story 范围，建议后续 story 补充。
