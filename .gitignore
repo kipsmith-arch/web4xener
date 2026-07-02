@@ -19,14 +19,14 @@ frontend/frontend_dist/
 .trae/
 playwright-report/
 temp_uploads/
-# .agents/
+.agents/
 .vscode/
 frontend/test-results/
 public_dir/
 test_data/
 frontend/nul
 0git
-# .opencode
+.opencode
 _bmad
 _bmad-output/planning-artifacts/ux-designs
 skill
