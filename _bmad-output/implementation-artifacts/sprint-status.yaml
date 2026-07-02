@@ -13,7 +13,7 @@
 # 15-7 story review: done, 2026-06-03
 # 15-10-results-api-404-alignment: P1 follow-up, 10 endpoints unify to 404 per tasks.py pattern, target: 15-x backlog
 # 15-11-yaml-only-backfill: P1 follow-up, backfill YAML-only tasks with visibility='public' on first PG hit
-# last_updated: 2026-07-02 (v4.1: Epic 18-23 renumbered; 18-B1 story created)
+# last_updated: 2026-07-02 (v4.1: Epic 18-23 renumbered; 18-B1 story created; 18-B2 story created)
 # 15-7 story implementation: review, 2026-06-03 (43 lines dead code removed: FloatingPanel.vue -17, LabDashboard.vue -26; 18 new tests pass; lint clean; build ok; pre-existing 18 axios.create mock failures unchanged)
 # 15-7 story review: done (10 patches applied via code review: 1 D1 resolved (relax AC4 + remove 7 dead format.js imports in LabDashboard.vue) + 9 P (P1 CI vitest job + ripgrep install, P2 tryRg ENOENT skip, P3 viewResult/formatSpecies arrow-function guard, P4 script-scope substring check, P5 quote-class inject/provide, P6 ALLOWED_SPECIES keyword broadening + comment skip, P7 rg function whitespace tolerance, P8 {{ formattedSpecies }} template binding guard, P9 .js optional in import regex); 1 new test added (P8); 2 defer (App.vue.tmp stranded, format.js list provenance); 21 dismissed; net diff +208 lines (FloatingPanel -17, LabDashboard -33, test +222, CI +36); 19 new tests pass + 501 total; lint clean; build ok; pre-existing 18 axios.create mock failures unchanged), 2026-06-03
 # 15-7 re-review: done (5 patches applied: spec line count 222→234 drift fix, P3 export prefix for arrow detection, P5 backtick quote class, test.todo for Subtask 3.4-extended silent return, apt-get continue-on-error + rg verify step; net diff +226 lines after re-review; 19 tests still pass; lint clean; build ok), 2026-06-03
@@ -101,7 +101,8 @@ project: web4xener
 project_key: NOKEY
 tracking_system: file-system
 story_location: _bmad-output/implementation-artifacts
-last_updated: 2026-07-02 (18-B1: in-progress → review after implementation; code review done → done)
+last_updated: 2026-07-02 (18-B1: done; 18-B2: backlog → ready-for-dev → in-progress → review → done)
+# 18-B2 story implementation: done (code review complete, 11 patches applied, 16 tests pass, lint + build clean), 2026-07-02
 generated: 2026-04-13T00:00:00.000Z
 generated_via: "bmad-sprint-planning (v4.1 增量: Epic 18-23 重编号为 Track-based ID, 50 stories)"
 
@@ -298,12 +299,13 @@ development_status:
   # Epic 18: 前端结果页重构（论文配图就绪）
   # v4.1 3 track x 4 round, 10 stories (A1-A3 + B1-B4 + C1-C3) | FR23, UX-DR1~10, UX-DR14~20
   # 18-B1 story created: ready-for-dev, 2026-07-02
+  # 18-B2 story created: ready-for-dev, 2026-07-02
   epic-18: in-progress
   18-A1-Pinia-useReportStore-骨架（state-+-actions-stubs-+-类型契约）: backlog
   18-A2-ReportPage-四行网格布局-+-4-个-Section-容器壳: backlog
   18-A3-跨-Section-联动验证（9-种映射）+-ResultPage-重定向收尾: backlog
   18-B1-UmapCanvas-改造（exportSVG-+-showMinimap-+-💡徽标接口预留）: done
-  18-B2-矢量导出-utils-+-ReportHeader-导出下拉: backlog
+  18-B2-矢量导出-utils-+-ReportHeader-导出下拉: done
   18-B3-MetaInfo-+-WeightTable-组件: backlog
   18-B4-BestHomoloTable-+-SubclusterPanel-+-CandidateList-组件: backlog
   18-C1-CurtainDrawer-拖拽-UI-骨架（毛玻璃-+-手柄-+-边缘触发）: backlog
