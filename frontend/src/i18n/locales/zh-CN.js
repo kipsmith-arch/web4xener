@@ -186,6 +186,21 @@ export default {
     noRelated: '无相连节点',
     empty: '—',
   },
+  // ReportPage Section 占位符 (Story 18.A2 — 18.B3+ 填充实际组件前的占位文本)
+  report: {
+    meta: {
+      title: '元信息',
+    },
+    cluster: {
+      title: '簇分析',
+    },
+    evidence: {
+      title: '证据与基因图谱',
+    },
+    subcluster: {
+      title: '细分优化',
+    },
+  },
   // AdminPage.vue — 管理员着陆页
   admin: {
     title: '管理后台',

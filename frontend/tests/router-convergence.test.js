@@ -11,7 +11,7 @@
  *   - scrollBehavior (savedPosition / top)
  *
  * Acceptance Criteria covered:
- *   AC1: Routes / -> LabDashboard, /result/:taskId -> ResultPage, /admin -> AdminPage
+ *   AC1: Routes / -> LabDashboard, /result/:taskId -> ReportPage, /admin -> AdminPage
  *   AC2: Router uses createWebHistory()
  *   AC3: Lazy-loaded components via () => import('@/views/...')
  *   AC4: Route params: /result/:taskId passes taskId as prop
@@ -27,7 +27,7 @@ import { describe, test, expect, vi } from 'vitest'
 // without requiring @ alias configuration in vitest.
 
 vi.mock('@/views/LabDashboard.vue', () => ({ default: { template: '<div>Dashboard</div>' } }))
-vi.mock('@/views/ResultPage.vue', () => ({ default: { template: '<div>Result</div>' } }))
+vi.mock('@/views/ReportPage.vue', () => ({ default: { template: '<div>Result</div>' } }))
 vi.mock('@/components/AdminPage.vue', () => ({ default: { template: '<div>Admin</div>' } }))
 
 // ==================== Mock vue-router ====================
@@ -125,10 +125,10 @@ describe('Router Convergence - Story 14.1', () => {
       expect(route.name).toBe('LabDashboard')
     })
 
-    test('should define "/result/:taskId" route named "ResultPage" with taskId param', () => {
+    test('should define "/result/:taskId" route named "ReportPage" with taskId param', () => {
       const route = findRouteByPath('/result/:taskId')
       expect(route).toBeDefined()
-      expect(route.name).toBe('ResultPage')
+      expect(route.name).toBe('ReportPage')
       // Verify the route has a dynamic segment
       expect(route.path).toContain(':taskId')
     })
@@ -156,7 +156,7 @@ describe('Router Convergence - Story 14.1', () => {
       expect(result).toBeInstanceOf(Promise)
     })
 
-    test('ResultPage component should be a lazy function returning a Promise', () => {
+    test('ReportPage component should be a lazy function returning a Promise', () => {
       const route = findRouteByPath('/result/:taskId')
       expect(typeof route.component).toBe('function')
       const result = route.component()
@@ -177,7 +177,7 @@ describe('Router Convergence - Story 14.1', () => {
       expect(mod.default).toBeDefined()
     })
 
-    test('ResultPage should resolve to a Vue component with a default export', async () => {
+    test('ReportPage should resolve to a Vue component with a default export', async () => {
       const route = findRouteByPath('/result/:taskId')
       const mod = await route.component()
       expect(mod).toBeDefined()
@@ -299,7 +299,7 @@ describe('Router Convergence - Story 14.1', () => {
 
       const savedPosition = { left: 100, top: 250 }
       const result = scrollBehavior(
-        { path: '/result/123', name: 'ResultPage' },
+        { path: '/result/123', name: 'ReportPage' },
         { path: '/', name: 'LabDashboard' },
         savedPosition,
       )
@@ -329,7 +329,7 @@ describe('Router Convergence - Story 14.1', () => {
     test('should scroll to top on route change with no saved position regardless of from/to routes', () => {
       const scrollBehavior = router.options.scrollBehavior
       const result = scrollBehavior(
-        { path: '/result/abc-123', name: 'ResultPage' },
+        { path: '/result/abc-123', name: 'ReportPage' },
         { path: '/', name: 'LabDashboard' },
         null,
       )

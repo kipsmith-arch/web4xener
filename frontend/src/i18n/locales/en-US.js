@@ -193,6 +193,21 @@ export default {
     noRelated: 'No related nodes',
     empty: '—',
   },
+  // ReportPage Section placeholders (Story 18.A2 — placeholder text until 18.B3+ fills real components)
+  report: {
+    meta: {
+      title: 'Meta Information',
+    },
+    cluster: {
+      title: 'Cluster Analysis',
+    },
+    evidence: {
+      title: 'Evidence & Gene Graph',
+    },
+    subcluster: {
+      title: 'Subcluster Refinement',
+    },
+  },
   // AdminPage.vue — admin landing
   admin: {
     title: 'Admin Panel',

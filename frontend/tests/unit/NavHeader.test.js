@@ -70,14 +70,14 @@ describe('NavHeader - Story 14.1', () => {
       expect(wrapper.find('[data-testid="back-btn"]').exists()).toBe(false)
     })
 
-    test('should show back button on ResultPage route', () => {
-      mockRoute.name = 'ResultPage'
+    test('should show back button on ReportPage route', () => {
+      mockRoute.name = 'ReportPage'
       const wrapper = createWrapper()
       expect(wrapper.find('[data-testid="back-btn"]').exists()).toBe(true)
     })
 
     test('should call router.push("/try") when back button is clicked', () => {
-      mockRoute.name = 'ResultPage'
+      mockRoute.name = 'ReportPage'
       const wrapper = createWrapper()
       wrapper.find('[data-testid="back-btn"]').trigger('click')
       expect(mockPush).toHaveBeenCalledWith('/try')

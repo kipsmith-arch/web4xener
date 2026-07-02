@@ -15,8 +15,8 @@ const routes = [
   },
   {
     path: '/result/:taskId',
-    name: 'ResultPage',
-    component: () => import('@/views/ResultPage.vue'),
+    name: 'ReportPage',
+    component: () => import('@/views/ReportPage.vue'),
     props: true,
     meta: { hideNavHeader: true },
   },

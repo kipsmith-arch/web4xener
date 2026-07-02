@@ -1,0 +1,73 @@
+/* ==========================================================================
+   ReportPage Grid Layout — 四行网格布局
+   Story 18.A2: ReportPage 4-Row, 2-Column CSS Grid
+   ==========================================================================
+   Imported by ReportPage.vue (/result/:taskId).
+   Global utility classes — NOT scoped.
+   ========================================================================== */
+
+/* ---- Grid Container ---- */
+.report-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 16px;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 0 24px;
+  min-width: 1024px;
+}
+
+/* ---- Row Wrapper (invisible — delegates children to parent grid) ---- */
+.report-row {
+  display: contents;
+}
+
+/* ---- Row Inner (visible box: border-bottom + padding) ---- */
+.report-row-inner {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 16px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+/* Last row: no separator */
+.report-row:last-child .report-row-inner {
+  border-bottom: none;
+}
+
+/* ---- Cell: occupies half the row by default ---- */
+.report-cell {
+  flex: 1;
+  min-width: 0;
+}
+
+/* ---- Cell: occupies full row width ---- */
+.report-cell-full {
+  flex: 1;
+}
+
+/* ---- UMAP Square Container (1:1 aspect ratio) ---- */
+.umap-square {
+  aspect-ratio: 1 / 1;
+  width: 100%;
+  overflow: hidden;
+}
+
+/* ---- Section Placeholder (empty slot waiting for future components) ---- */
+.section-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 200px;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+/* ---- Sub-grid: two columns inside a cell (e.g. WeightTable + BestHomolo) ---- */
+.sub-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  height: 100%;
+}

@@ -101,7 +101,7 @@ project: web4xener
 project_key: NOKEY
 tracking_system: file-system
 story_location: _bmad-output/implementation-artifacts
-last_updated: 2026-07-02 (18-C1 → done, 17 patches applied via code review)
+last_updated: 2026-07-02 (18-A2 → done, code review: 1 patch applied + 2 deferred)
 generated: 2026-04-13T00:00:00.000Z
 generated_via: "bmad-sprint-planning (v4.1 增量: Epic 18-23 重编号为 Track-based ID, 50 stories)"
 
@@ -300,7 +300,7 @@ development_status:
   # 18-B1 story created: ready-for-dev, 2026-07-02
   epic-18: in-progress
   18-A1-Pinia-useReportStore-骨架（state-+-actions-stubs-+-类型契约）: done
-  18-A2-ReportPage-四行网格布局-+-4-个-Section-容器壳: backlog
+  18-A2-ReportPage-四行网格布局-+-4-个-Section-容器壳: done
   18-A3-跨-Section-联动验证（9-种映射）+-ResultPage-重定向收尾: backlog
   18-B1-UmapCanvas-改造（exportSVG-+-showMinimap-+-💡徽标接口预留）: done
   18-B2-矢量导出-utils-+-ReportHeader-导出下拉: backlog
