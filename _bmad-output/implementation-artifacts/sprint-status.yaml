@@ -305,7 +305,7 @@ development_status:
   18-A3-跨-Section-联动验证（9-种映射）+-ResultPage-重定向收尾: backlog
   18-B1-UmapCanvas-改造（exportSVG-+-showMinimap-+-💡徽标接口预留）: done
   18-B2-矢量导出-utils-+-ReportHeader-导出下拉: done
-  18-B3-MetaInfo-+-WeightTable-组件: backlog
+  18-B3-MetaInfo-+-WeightTable-组件: done
   18-B4-BestHomoloTable-+-SubclusterPanel-+-CandidateList-组件: backlog
   18-C1-CurtainDrawer-拖拽-UI-骨架（毛玻璃-+-手柄-+-边缘触发）: done
   18-C2-useChatStream-mock-流式-+-联动钩子: done

@@ -202,10 +202,17 @@ export default {
     noRelated: 'No related nodes',
     empty: '—',
   },
-  // ReportPage Section 占位符 (Story 18.A2 — placeholder text until 18.B3+ fills real components)
-  // 注意：合并前原有 section placeholders + ReportHeader 各独立一个 report{} 对象，
-  // 导致后者覆盖前者。此处合并为一个 report{}。
+  // ReportPage Section (Epic 18 — report page components)
+  // Merge of Story 18.A2 placeholders, 18-B2 header, and 18-B3 MetaInfo+WeightTable keys.
   report: {
+    title: 'Results - {label}',
+    clusterPlaceholder: 'Select cluster',
+    export: 'Export',
+    exportUmapFull: 'Export UMAP SVG',
+    exportUmapCluster: 'Export Cluster UMAP SVG',
+    exportGraph: 'Export Graph SVG',
+    exportTable: 'Export Table SVG',
+    exportPDF: 'Export Full PDF',
     // Section placeholder — 仅占位标题（18.A2）
     section: {
       meta: { title: 'Meta Information' },
@@ -224,7 +231,20 @@ export default {
     exportPDF: 'Export Full PDF',
     // MetaInfo（18.B3）
     meta: {
-      title: 'Meta Information',
+      title: 'Task Info',
+      organ: 'Organ',
+      species: 'Species',
+      clusterKey: 'Cluster Key',
+      submitTime: 'Submit Time',
+      clusters: 'Clusters',
+      celltypes: 'Cell Types',
+      downloadZip: 'Download ZIP',
+    },
+    weight: {
+      title: 'Cell Type Weights',
+      celltype: 'Celltype',
+      initWeight: 'Init Weight',
+      empty: 'No weight data available',
       organ: 'Organ:',
       species: 'Species:',
       clusterKey: 'Cluster Key:',
@@ -278,5 +298,4 @@ export default {
     placeholder: 'Specific admin features will be implemented in upcoming iterations',
     // backHome is reused from result.* — no separate key
   },
-  // ReportHeader keys are now merged into the single report{} object above
 }

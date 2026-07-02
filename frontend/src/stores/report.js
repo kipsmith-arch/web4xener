@@ -268,7 +268,12 @@ export const useReportStore = defineStore('report', () => {
       const res = await apiClient.get(`/api/tasks/${taskId.value}/result/celltype-weight`, {
         params: { cluster: selectedCluster.value }
       })
-      weightsData.value = res.data?.weights || res.data
+      const raw = res.data?.weights || res.data || []
+      // Sort descending by init_weight, matching FloatingPanel behavior
+      if (Array.isArray(raw)) {
+        raw.sort((a, b) => (b.init_weight || 0) - (a.init_weight || 0))
+      }
+      weightsData.value = raw
     } catch (err) {
       console.error('Failed to load weights:', err)
     }
