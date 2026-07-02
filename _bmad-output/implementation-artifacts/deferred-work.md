@@ -511,6 +511,12 @@ Epic 10（配置集中化）后将路径解析从环境变量 `USER_DATA_PATH` �
 
 - **`drawLegend()` 修改 canvas 状态后未恢复** [`frontend/src/components/result/UmapCanvas.vue:208-268`] — `drawLegend()` 在 `ctx.restore()` 之后运行（第 192 行），其修改的 `ctx.font`、`ctx.fillStyle`、`ctx.strokeStyle`、`ctx.textAlign`、`ctx.lineWidth` 在函数返回后持续有效。后续若有新 canvas 绘制操作，起始状态被改变。建议用 `ctx.save()`/`ctx.restore()` 包裹图例绘制。预存问题，非本次改动引入。
 
+## Deferred from: code review of 18-C1-CurtainDrawer (2026-07-02)
+
+- **`pushMessage` 无长度上限** [`CurtainDrawer.vue:228`] — 流式对话实现时再处理（18.C2）
+- **解析器测试依赖组件挂载** [`CurtainDrawer-story18_C1.test.js:39`] — 可优化为直接导入但非阻塞，当前功能正确
+- **`handlePointerDown` 无 `stopPropagation`** [`CurtainDrawer.vue:105`] — 当前父组件不受影响，无害
+
 ## Deferred from: code review of spec-subcluster-candidate-position (2026-06-17)
 
 - **`PANEL_WIDTH` 硬编码耦合 CSS** [`frontend/src/components/result/FloatingPanel.vue:368`] — `const PANEL_WIDTH = 280` 与 CSS `width: 280px` 耦合，CSS 变更时 `selectPlacement` 的定位计算偏移。建议通过 `getBoundingClientRect()` 读取面板实际宽度替代硬编码。预存问题（面板宽度原即 280px 硬编码），非本改动引入。
