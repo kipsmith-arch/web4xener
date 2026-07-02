@@ -26,7 +26,7 @@ Backend tests need `PYTHONPATH=.`. Integration tests need PostgreSQL + Redis run
 
 ## Critical Constraints
 
-- **No Pinia stores** — `createPinia()` is never called. Use module-scoped `ref()` singletons in composables (see `frontend/src/composables/useAuth.js`).
+- **Pinia limited to ReportPage** — `createPinia()` is called in `main.js` solely for `useReportStore` (ReportPage, per Epic 18 / UX-DR1). All other shared state uses module-scoped `ref()` singletons in composables (see `frontend/src/composables/useAuth.js`). New components must NOT use Pinia stores — use composable singletons instead.
 - **No bare `import axios`** — ESLint enforces `no-restricted-imports`. Use `apiClient` from `src/api/client.js` (has token interceptor).
 - **No Alembic/migrations** — Tables created via `Base.metadata.create_all()` on startup.
 - **Config paths must be absolute** — Relative paths cause system exit at startup.

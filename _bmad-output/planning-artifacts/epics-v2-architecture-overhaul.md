@@ -2,10 +2,10 @@
 stepsCompleted: [1, 2, 3, 4]
 lastStep: 4
 status: 'draft'
-validationNote: 'v4.0 并行重排：43 stories（原 39 + 拆分新增 4），20/20 FR 覆盖保留，35 AD 全映射。每个 Epic 附 5 人并行编排方案（依赖图 + 轮次表 + 接口契约），story 重编号为 {epic}.{Track}{N}（如 18.A1）按 track 分组。'
+validationNote: 'v4.1 并行重排：50 stories，20/20 FR 覆盖保留，35 AD 全映射。每个 Epic 附 3 人并行编排方案（依赖图 + 轮次表 + 接口契约），story 重编号为 {epic}.{Track}{N}（如 18.A1）按 track 分组。v4.1 由 v4.0 的 5 人并行收敛为 3 人并行（Track A~C），story 内容/AC 不变，仅重组 track 归属与轮次。'
 createdAt: '2026-07-01'
-updatedAt: '2026-07-02 (v4.0 5人并行重排)'
-revisionNote: 'v4.0：基于 v3.1 内容重排为 5 人并行开发场景。每个 Epic 增加"并行编排方案"章节（依赖图/轮次表/接口契约/关键路径），story 拆分并重编号为 Track-based（A~E）。深度重写 AC 强调接口契约先行，使各 track 可独立开发。FR/NFR/AD 覆盖关系不变。'
+updatedAt: '2026-07-02 (v4.1 3人并行重排)'
+revisionNote: 'v4.1：基于 v4.0 收敛为 3 人并行开发场景（Dev A~C）。每个 Epic 拆为 3 track，track 内串行、track 间并行；轮次表重算（每轮最多 3 story）。story 重编号为 Track-based（A~C），原 v4.0 的 5 track（A~E）按亲和性合并为 3 track。接口契约先行原则保留，FR/NFR/AD 覆盖关系不变。'
 inputDocuments:
   - name: prd.md (v5.0)
     path: _bmad-output/planning-artifacts/prd.md
@@ -17,7 +17,7 @@ inputDocuments:
     path: design.md
 priorityNote: 'Epic 18 (前端重构) 在当前 Python FastAPI 单体上交付，可立即用于论文配图；Epic 19-23 是后续分布式架构升级路径。Worker 不内置任何 skill 特定代码——所有 skill scripts 由 skill 作者通过 Agent 侧 SKILL.md 提供。'
 uxSource: 'PRD §5.0~§5.6（页面设计）作为 UX 临时源，含 ReportPage/ReportHeader/CurtainDrawer/Section*/UmapCanvas/矢量导出等具体规格'
-parallelismNote: 'v4.0 假设 5 人团队（Dev A~E），仅 Epic 内编排（不跨 Epic 联动）。每 Epic 拆为 5 track，track 内串行、track 间并行；轮次间靠"接口契约"解耦，不靠"等待完成"。'
+parallelismNote: 'v4.1 假设 3 人团队（Dev A~C），仅 Epic 内编排（不跨 Epic 联动）。每 Epic 拆为 3 track，track 内串行、track 间并行；轮次间靠"接口契约"解耦，不靠"等待完成"。每轮最多 3 个并行 story（一人一个）。'
 ---
 
 # Xener生信算法Web应用 — Epic Breakdown v2（分布式架构升级路径）
@@ -38,12 +38,13 @@ parallelismNote: 'v4.0 假设 5 人团队（Dev A~E），仅 Epic 内编排（�
 - Worker 仅暴露通用工具集（run_script/read_file/write_file/list_files/query_data）
 - 这意味着 Epic 21 不包含"skill scripts 拆分"Story（v3.1 原 Story 21.2 已废弃，v4.0 中无对应 track）
 
-**v4.0 并行编排原则（5 人团队，仅 Epic 内编排）：**
-- 每个 Epic 拆为 5 条 track（Dev A~E），track 内串行、track 间并行
+**v4.1 并行编排原则（3 人团队，仅 Epic 内编排）：**
+- 每个 Epic 拆为 3 条 track（Dev A~C），track 内串行、track 间并行
 - 每个 Epic 开头有"并行编排方案"章节：依赖图 + 轮次表 + 接口契约 + 关键路径
-- Story 重编号为 `{epic}.{Track}{N}`（如 `18.A1`、`19.C2`），按 track 分组排列
+- Story 重编号为 `{epic}.{Track}{N}`（如 `18.A1`、`19.B3`）；story 按依赖逻辑顺序排列，**编排方案轮次表为权威并行顺序**（同一 track 的 story 由同一 Dev 串行认领）
 - **接口契约先行**：R1 启动前先对齐 schema/signature/props，使各 track 不需"等待完成"即可开工
-- 长关键路径上的 story 拆为更细粒度（如 19.5a→C1+C2+C3，19.9→C3+D2）
+- 原则：每轮最多 3 个并行 story（一人一个）；轮次表中有"联调/集成准备"表示该 track 当轮无新 story 但参与联调
+- 长关键路径上的 story 拆为更细粒度（如 19.5a→B3+B4+B5，19.9→B5+C2）
 - 跨 Epic 依赖仅在 story 的"基础前置"字段标注，不做跨 Epic 并行编排
 
 ## Requirements Inventory
@@ -466,12 +467,12 @@ UX-DR23 (AdminPage)      → Epic 18 (占位) + Epic 19 (Master 完整版)
 ### Epic List (Summary)
 
 ```
-Epic 18: 前端结果页重构（论文配图就绪）       — 5 track × 3 轮，10 stories (A1/A2/A3 + B1/B2 + C1/C2 + D1/D2 + E1)
-Epic 19: Go Master 服务核心                  — 5 track × 5 轮，12 stories (A1-A3 + B1/B2 + C1-C3 + D1/D2 + E1/E2)
-Epic 20: Proto/通信层与生命周期              — 5 track × 4 轮，7 stories  (A1 + B1 + C1/C2 + D1/D2 + E1)
-Epic 21: Python Worker — 通用 MCP Server     — 5 track × 3 轮，7 stories  (A1 + B1/B2 + C1 + D1/D2 + E1)
-Epic 22: Agent Service — 通用 Skill-Agent    — 5 track × 4 轮，8 stories  (A1/A2 + B1 + C1 + D1 + E1/E2/E3)
-Epic 23: 可观测性与部署基础设施              — 5 track × 3 轮，6 stories  (A1 + B1 + C1 + D1 + E1/E2)
+Epic 18: 前端结果页重构（论文配图就绪）       — 3 track × 4 轮，10 stories (A1/A2/A3 + B1-B4 + C1/C2/C3)
+Epic 19: Go Master 服务核心                  — 3 track × 6 轮，12 stories (A1-A3 + B1-B5 + C1-C4)
+Epic 20: Proto/通信层与生命周期              — 3 track × 4 轮，7 stories  (A1-A3 + B1/B2 + C1/C2)
+Epic 21: Python Worker — 通用 MCP Server     — 3 track × 5 轮，7 stories  (A1/A2 + B1/B2 + C1-C3)
+Epic 22: Agent Service — 通用 Skill-Agent    — 3 track × 6 轮，8 stories  (A1/A2 + B1-B3 + C1-C3)
+Epic 23: 可观测性与部署基础设施              — 3 track × 3 轮，6 stories  (A1/A2 + B1/B2 + C1/C2)
 ```
 合计 50 stories（v3.1 原 39 + 拆分新增 11）。
 
@@ -485,28 +486,31 @@ Epic 23: 可观测性与部署基础设施              — 5 track × 3 轮，6
 
 **FRs 覆盖：** FR23, UX-DR1~10, UX-DR14~20
 
-### 并行编排方案（5 人 × 3 轮）
+### 并行编排方案（3 人 × 4 轮）
 
-**关键路径：** A1 → A2 → A3（Store 骨架 → ReportPage 网格 → 跨 Section 联动验证）
-**并行解耦点：** Track A 在 R1 先产出 `useReportStore` 的 schema & action signatures（JSDoc 类型定义），B/C/D/E track 按此契约实现，不等 A2/A3 完成。
+**关键路径：** A1 → B3 → B4 → A3（Store 契约 → Section 组件 → BestHomolo/Subcluster 组件 → 跨 Section 联动验证）
+**并行解耦点：** Track A 在 R1 先产出 `useReportStore` 的 schema & action signatures（JSDoc 类型定义），B/C track 按此契约实现，不等 A2/A3 完成；C3 在 R1 一次性准备全量 i18n key，供 B/C track 引用。
 
 **依赖图：**
 ```
-R1 (5-way)   A1 ──┬── B1   C1   D1   E1
+R1 (3-way)   A1 ──┬── B1   C3
                  │
-R2 (4-way)   A2◄─A1  B2◄─B1  C2◄─A1  D2◄─A1
+R2 (3-way)   A2◄─A1  B3◄─A1  C1
                  │
-R3 (集成)    A3◄─A2+C2+D2  (B/C/D/E 做 E2E + polish)
+R3 (2-way)   B4◄─A1+B3  C2◄─A1+C1   (A 联调：A3 待 B4)
+                 │
+R4 (2-way)   A3◄─A2+B4+C2  B2◄─B1
 ```
 
-| 轮次 | Dev A (Store+Page) | Dev B (Umap+Export) | Dev C (Section 组件) | Dev D (CurtainDrawer) | Dev E (Assembly+i18n) |
-|------|------|------|------|------|------|
-| R1 | 18.A1 Store 骨架 | 18.B1 UmapCanvas 改造 | 18.C1 MetaInfo+WeightTable | 18.D1 CurtainDrawer UI 骨架 | 18.E1 AssemblyLine 6站+i18n |
-| R2 | 18.A2 ReportPage 网格 | 18.B2 矢量导出+ReportHeader | 18.C2 BestHomolo+Subcluster+CandidateList | 18.D2 useChatStream mock | (E1 收尾/E2E) |
-| R3 | 18.A3 跨 Section 联动验证 | E2E 导出验证 | 联动测试 | 联动测试 | i18n 校验+E2E |
+| 轮次 | Dev A (Store+Page+联动) | Dev B (Umap+Export+Section 组件) | Dev C (CurtainDrawer+Chat+i18n) |
+|------|------|------|------|
+| R1 | 18.A1 Store 骨架 | 18.B1 UmapCanvas 改造 | 18.C3 AssemblyLine 6站+i18n 全量 |
+| R2 | 18.A2 ReportPage 网格 | 18.B3 MetaInfo+WeightTable | 18.C1 CurtainDrawer UI 骨架 |
+| R3 | (A3 待 B4，做联调) | 18.B4 BestHomolo+Subcluster+CandidateList | 18.C2 useChatStream mock |
+| R4 | 18.A3 跨 Section 联动验证 | 18.B2 矢量导出+ReportHeader | (E2E + i18n 校验) |
 
 **接口契约（R1 启动前对齐，写入 `frontend/src/stores/report.d.ts`）：**
-- **Store schema**：`useReportStore` 的 state/computed/actions 签名（A1 先出 JSDoc 类型定义文件，B/C/D 按此实现，禁止 A1 完成前阻塞）
+- **Store schema**：`useReportStore` 的 state/computed/actions 签名（A1 先出 JSDoc 类型定义文件，B/C 按此实现，禁止 A1 完成前阻塞）
 - **Section 容器**：`SectionOverview/Cluster/Evidence/Subcluster` 仅接收 store 引用，不接收业务 props（避免 prop drilling）
 - **UmapCanvas 新增 props**：`showMinimap` (boolean, default false), `highlightClusterId` (number|null, default null)；暴露方法 `exportSVG()` 返回 SVG 字符串
 - **CurtainDrawer 暴露**：`pushMessage(role, content)`, `parseMarkers(text) → [{type:'cluster', id:N}]`；Props `visible` (default true)
@@ -521,7 +525,7 @@ I want 把 ResultPage 的所有状态和逻辑迁移到 Pinia store 并先产出
 So that 后续 B/C/D/E track 可按契约并行实现，不必等待 store 完整实现。
 
 **基础前置：** 无（首个 story，R1 启动）
-**所属 Track：** A（Store & Page Shell）
+**所属 Track：** A（Store+Page+联动）
 **并行解耦点：** 本 story 产出 `frontend/src/stores/report.d.ts` 类型定义 + store 骨架（state 初始化 + actions stubs），B/C/D/E track 按 d.ts 实现，A2/A3 后续填充真实逻辑。
 
 **Acceptance Criteria:**
@@ -542,7 +546,7 @@ So that 后续 B/C/D/E track 可按契约并行实现，不必等待 store 完�
 **And**
 - 现有所有交互正常（UMAP 缩放/平移、Cluster 选择、WeightTable 点击、GeneCelltypeGraph 三态、EvidenceTable 排序）
 - unit tests 覆盖 store actions（setHighlight 切换行为、expandCelltype toggle、setHighlightPath toggle、selectCluster 触发 fetchViewData 并重置 graphUpstreamCelltype）
-- `frontend/tests/unit/stores/report.test.js` 至少 8 个用例通过
+- `frontend/tests/unit/useReportStore.test.js` 至少 8 个用例通过
 
 **关键文件：** `frontend/src/stores/report.js`（新建）、`frontend/src/stores/report.d.ts`（新建）、`frontend/src/main.js`、`frontend/src/views/ResultPage.vue`
 
@@ -555,7 +559,7 @@ I want 把结果页改为长页面四行网格布局，所有 Section 同时可�
 So that 论文配图能展示完整的报告（不再需要 ViewSwitcher 切换）。
 
 **基础前置：** Story 18.A1（Pinia store 骨架）
-**所属 Track：** A（Store & Page Shell）
+**所属 Track：** A（Store+Page+联动）
 **并行解耦点：** Section 容器仅渲染壳子 + 从 store 读数据占位，具体组件（MetaInfo/WeightTable 等）由 Track C 在 18.C1/C2 填充。
 
 **Acceptance Criteria:**
@@ -567,10 +571,12 @@ So that 论文配图能展示完整的报告（不再需要 ViewSwitcher 切换�
 **Then**
 - `frontend/src/views/ReportPage.vue` 新建，路由从 ResultPage 重定向至 ReportPage
 - 4 个 Section 容器新建于 `frontend/src/components/report/`：
-  - `SectionOverview.vue`（Row 1：全量 UMAP + MetaInfo）—— 占位 slot，等 18.C1 填充
-  - `SectionCluster.vue`（Row 2：cluster UMAP + WeightTable/BestHomoloTable）—— 占位 slot
-  - `SectionEvidence.vue`（Row 3：EvidenceTable + GeneCelltypeGraph）—— 占位 slot
-  - `SectionSubcluster.vue`（Row 4：CandidateList 双列 + SubclusterPanel）—— 占位 slot
+  - `SectionOverview.vue`（Row 1：全量 UMAP + MetaInfo）—— UmapCanvas 由本 story 挂载，MetaInfo 占位 slot 等 18.C1 填充
+  - `SectionCluster.vue`（Row 2：cluster UMAP + WeightTable/BestHomoloTable）—— UmapCanvas 由本 story 挂载，WeightTable/BestHomoloTable 占位 slot 等 18.C1/C2 填充
+  - `SectionEvidence.vue`（Row 3：EvidenceTable + GeneCelltypeGraph）—— 占位 slot，等 18.A3 集成轮从 ResultPage 迁移挂载
+  - `SectionSubcluster.vue`（Row 4：CandidateList 双列 + SubclusterPanel）—— 占位 slot，等 18.C2 + 18.A3 集成
+- SectionOverview 挂载 1 个 UmapCanvas 实例（全量 UMAP，`:show-minimap="false"` `:highlight-cluster-id="null"`）
+- SectionCluster 挂载 1 个 UmapCanvas 实例（当前 cluster UMAP，`:show-minimap="false"` `:highlight-cluster-id="store.selectedCluster"`）
 - `.report-grid` CSS Grid 实现：`grid-template-columns: 1fr 1fr; gap: 0 16px; max-width: 1440px; margin: 0 auto; padding: 0 24px`
 - `.umap-square` CSS：`aspect-ratio: 1 / 1; width: 100%; overflow: hidden`
 - 所有 Section 同时渲染（删除 ViewSwitcher）
@@ -580,7 +586,7 @@ So that 论文配图能展示完整的报告（不再需要 ViewSwitcher 切换�
 - 页面无水平滚动条，1440px 宽度下完美显示
 - min-width: 1024px（与 LabDashboard 一致，非响应式）
 - 单元测试：ReportPage 渲染 4 个 Section，每个 Section 从 store 读取数据
-- `frontend/tests/unit/views/ReportPage.test.js` 至少 6 个用例通过
+- `frontend/tests/unit/ReportPage.test.js` 至少 6 个用例通过
 
 **关键文件：** `frontend/src/views/ReportPage.vue`（新建）、`frontend/src/components/report/Section*.vue`（4 个新建）、`frontend/src/router/index.js`、`frontend/src/assets/report-grid.css`
 
@@ -592,16 +598,23 @@ As a 用户,
 I want 任意 Section 的操作可联动其他 Section 静默高亮,
 So that 我在一个区域操作时其他区域同步反映状态。
 
-**基础前置：** Story 18.A2（ReportPage 网格）+ Story 18.C2（Section 组件就位）+ Story 18.D2（CurtainDrawer 联动钩子就位）
-**所属 Track：** A（Store & Page Shell）—— 集成验证轮
+**基础前置：** Story 18.A2（ReportPage 网格）+ Story 18.B4（Section 组件就位）+ Story 18.C2（CurtainDrawer 联动钩子就位）
+**所属 Track：** A（Store+Page+联动）—— 集成验证轮
 
 **Acceptance Criteria:**
 
-**Given** 所有 Section 组件（18.C1/C2）、CurtainDrawer（18.D1/D2）、UmapCanvas（18.B1）已就位，store actions 已实现
+**Given** 所有 Section 组件（18.B3/B4）、CurtainDrawer（18.C1/C2）、UmapCanvas（18.B1）已就位，store actions 已实现
 
 **When** 端到端验证跨 Section 联动
 
 **Then**
+- Section 组件挂载（集成 C-track 产出 + 迁移现有组件）：
+  - SectionOverview 右栏挂载 MetaInfo（18.C1）
+  - SectionCluster 右栏分 2 列（50:50, gap: 12px）挂载 WeightTable（18.C1）+ BestHomoloTable（18.C2）
+  - SectionSubcluster 左栏挂载两个 CandidateList（side=1 和 side=2）（18.C2）
+  - SectionSubcluster 右栏挂载 SubclusterPanel（18.C2）
+  - SectionEvidence 挂载 EvidenceTable + GeneCelltypeGraph（从旧 ResultPage 迁移）
+  - FloatingPanel.vue 删除（所有功能已被新组件替代）
 - 跨 Section 联动验证（9 种映射）：
   - 点击 WeightTable 行 → store.expandCelltype → EvidenceTable 列聚拢 + GeneCelltypeGraph 展开上游 + BestHomoloTable 更新
   - 点击 EvidenceTable celltype 节点 → store.expandCelltype → 同上
@@ -620,7 +633,7 @@ So that 我在一个区域操作时其他区域同步反映状态。
 - E2E 测试（Playwright）：访问已完成任务 → 报告页正常渲染 4 个 Section + ReportHeader + CurtainDrawer → 切换 cluster → 跨 Section 联动 → 导出 UMAP SVG → 文件下载
 - 单元测试：联动测试套件（mock store actions 验证调用链）
 
-**关键文件：** `frontend/src/views/ReportPage.vue`、`frontend/tests/unit/integration/cross-section-linkage.test.js`（新建）
+**关键文件：** `frontend/src/views/ReportPage.vue`、`frontend/tests/unit/cross-section-linkage.test.js`（新建）
 
 ---
 
@@ -631,7 +644,7 @@ I want UMAP 支持矢量导出且报告模式下不显示 minimap,
 So that 论文配图是矢量 SVG，且报告页面更简洁。
 
 **基础前置：** 无（独立改造，R1 启动）
-**所属 Track：** B（UmapCanvas & Export）
+**所属 Track：** B（Umap+Export+Section 组件）
 **并行解耦点：** 与 Track A 完全独立，不依赖 store；exportSVG() 方法签名在契约中对齐，18.B2 依赖此方法。
 
 **Acceptance Criteria:**
@@ -645,15 +658,14 @@ So that 论文配图是矢量 SVG，且报告页面更简洁。
 - 新增 prop `highlightClusterId`（number|null, default: null）—— 用于未来 💡徽标定位（Epic 22 接入数据源）
 - 新增方法 `exportSVG()` —— Canvas 内容重绘为 SVG（用 d3 scale + 相同 render 逻辑生成 circle 元素 + 背景 rect + 图例）
 - `defineExpose({ exportPNG, exportSVG })` 暴露两个方法
-- 父容器 CSS 控制正方形（`.umap-square { aspect-ratio: 1/1; width: 100%; overflow: hidden }`），UmapCanvas 内部不感知
+- UmapCanvas 不设置自身 aspect-ratio（由父容器控制正方形比例，组件内不硬编码 layout CSS）
 
 **And**
-- ReportPage 中两个 UmapCanvas 实例（全量 + cluster）均不显示 minimap（`:show-minimap="false"`）
 - LabDashboard 中现有 UmapCanvas 调用 `:show-minimap="false"` 保持一致
 - exportSVG() 返回 SVG 字符串（非空，width/height/viewBox 正确，含所有可见点）
 - exportSVG() 不修改 Canvas 状态（独立函数）
 - 单元测试：UmapCanvas exportSVG() 返回合法 SVG（XMLSerializer 可解析）/ showMinimap prop 控制 minimap 渲染 / 不同 filterCluster 下 SVG 内容不同
-- `frontend/tests/unit/components/result/UmapCanvas.test.js` 至少 5 个用例通过
+- `frontend/tests/unit/UmapCanvas.test.js` 至少 5 个用例通过
 
 **关键文件：** `frontend/src/components/result/UmapCanvas.vue`
 
@@ -666,7 +678,7 @@ I want 把 UMAP/Graph/Table 导出为 SVG，把整页导出为 PDF,
 So that 论文配图是矢量的、可直接插入 LaTeX。
 
 **基础前置：** Story 18.B1（UmapCanvas.exportSVG）
-**所属 Track：** B（UmapCanvas & Export）
+**所属 Track：** B（Umap+Export+Section 组件）
 
 **Acceptance Criteria:**
 
@@ -700,14 +712,14 @@ So that 论文配图是矢量的、可直接插入 LaTeX。
 
 ---
 
-### Story 18.C1: MetaInfo + WeightTable 组件
+### Story 18.B3: MetaInfo + WeightTable 组件
 
 As a 论文作者,
 I want 把 FloatingPanel 的图例/参数/权重表拆为独立组件,
 So that 每个面板可单独引用、可独立截图、可被 Paper 直接使用。
 
 **基础前置：** Story 18.A1（Store schema 契约，不依赖 A2 完成）
-**所属 Track：** C（Section Components）
+**所属 Track：** B（Umap+Export+Section 组件）
 **并行解耦点：** 仅依赖 18.A1 的 store d.ts 契约，不依赖 ReportPage 网格（A2）；组件可独立开发测试。
 
 **Acceptance Criteria:**
@@ -727,22 +739,22 @@ So that 每个面板可单独引用、可独立截图、可被 Paper 直接使�
 
 **And**
 - 原 FloatingPanel 交互保留（权重表点击展开）
-- i18n key：`report.meta.*` / `report.weight.*`（由 18.E1 预定义）
+- i18n key：`report.meta.*` / `report.weight.*`（由 18.C3 预定义）
 - 单元测试：MetaInfo 显示所有字段 / WeightTable 行点击触发 expandCelltype / 展开行高亮
-- `frontend/tests/unit/components/report/MetaInfo.test.js` + `WeightTable.test.js`，至少各 4 个用例通过
+- `frontend/tests/unit/MetaInfo.test.js` + `WeightTable.test.js`，至少各 4 个用例通过
 
 **关键文件：** `frontend/src/components/report/MetaInfo.vue`（新建）、`frontend/src/components/report/WeightTable.vue`（新建）
 
 ---
 
-### Story 18.C2: BestHomoloTable + SubclusterPanel + CandidateList 组件
+### Story 18.B4: BestHomoloTable + SubclusterPanel + CandidateList 组件
 
 As a 用户,
 I want 在细分面板中选择两个候选细胞类型并查看 Best Homolo,
 So that 我能执行细分分析；并且任意 Section 的操作可联动其他 Section。
 
-**基础前置：** Story 18.A1（Store schema 契约）+ Story 18.C1（Section 组件模式确立）
-**所属 Track：** C（Section Components）
+**基础前置：** Story 18.A1（Store schema 契约）+ Story 18.B3（Section 组件模式确立）
+**所属 Track：** B（Umap+Export+Section 组件）
 
 **Acceptance Criteria:**
 
@@ -763,31 +775,27 @@ So that 我能执行细分分析；并且任意 Section 的操作可联动其他
   - 选中行高亮（var(--color-primary-light)）
   - 排除另一列已选的 celltype
   - 点击 → 设置 store.subclusterCelltype1 或 store.subclusterCelltype2
-- SectionSubcluster 左栏容纳两个 CandidateList（side=1 和 side=2）
-- SectionCluster 右栏内部再分 2 列（50:50, gap: 12px）容纳 WeightTable + BestHomoloTable
-- SectionOverview 右栏容纳 MetaInfo
-- SectionSubcluster 右栏容纳 SubclusterPanel
-- FloatingPanel.vue 删除
+- 三个组件均为独立可测的 standalone 组件（从 store 读数据，不依赖 Section 容器）；Section 内挂载由 18.A3 集成轮完成
 
 **And**
 - 原所有 FloatingPanel 交互保留（Best Homolo 点击高亮路径、Generate 按钮 disabled 逻辑）
-- i18n key：`report.bestHomolo.*` / `report.subcluster.*` / `report.candidate.*`（由 18.E1 预定义）
+- i18n key：`report.bestHomolo.*` / `report.subcluster.*` / `report.candidate.*`（由 18.C3 预定义）
 - 单元测试：BestHomoloTable 行点击触发 setHighlightPath / SubclusterPanel 空态显示 / CandidateList 选中/排除逻辑
-- `frontend/tests/unit/components/report/BestHomoloTable.test.js` + `SubclusterPanel.test.js` + `CandidateList.test.js`，至少各 4 个用例通过
+- `frontend/tests/unit/BestHomoloTable.test.js` + `SubclusterPanel.test.js` + `CandidateList.test.js`，至少各 4 个用例通过
 
-**关键文件：** `frontend/src/components/report/BestHomoloTable.vue`、`SubclusterPanel.vue`、`CandidateList.vue`（新建）、`FloatingPanel.vue`（删除）
+**关键文件：** `frontend/src/components/report/BestHomoloTable.vue`、`SubclusterPanel.vue`、`CandidateList.vue`（新建）
 
 ---
 
-### Story 18.D1: CurtainDrawer 拖拽 UI 骨架（毛玻璃 + 手柄 + 边缘触发）
+### Story 18.C1: CurtainDrawer 拖拽 UI 骨架（毛玻璃 + 手柄 + 边缘触发）
 
 As a 论文作者,
 I want 在报告页面右侧有一个可拖拽的 AI 对话窗帘,
 So that 论文配图展示完整的报告界面（含 AI 交互区）。
 
 **基础前置：** 无（独立 UI 改造，R1 启动）
-**所属 Track：** D（CurtainDrawer）
-**并行解耦点：** UI 骨架不依赖 store；联动钩子（18.D2）依赖 store actions 契约。
+**所属 Track：** C（CurtainDrawer+Chat+i18n）
+**并行解耦点：** UI 骨架不依赖 store；联动钩子（18.C2）依赖 store actions 契约。
 
 **Acceptance Criteria:**
 
@@ -818,24 +826,24 @@ So that 论文配图展示完整的报告界面（含 AI 交互区）。
 **And**
 - `parseMarkers()` 工具函数独立可测：输入 `"该任务 <<cluster:3>> 显示 T 细胞特征"` → 返回 `[{type:'cluster', id:3}]`
 - 单元测试：CurtainDrawer 拖拽逻辑（mock mouse 事件）/ 宽度吸合逻辑 / parseMarkers 解析 / pushMessage 添加消息
-- `frontend/tests/unit/components/report/CurtainDrawer.test.js` 至少 6 个用例通过（UI 部分）
+- `frontend/tests/unit/CurtainDrawer.test.js` 至少 6 个用例通过（UI 部分）
 
 **关键文件：** `frontend/src/components/report/CurtainDrawer.vue`（新建）
 
 ---
 
-### Story 18.D2: useChatStream mock 流式 + 联动钩子
+### Story 18.C2: useChatStream mock 流式 + 联动钩子
 
 As a 论文作者,
 I want CurtainDrawer 有 mock 流式对话内容并能触发报告联动,
 So that 论文配图展示完整的 AI 交互（真实 WS 接入由 Epic 22 完成）。
 
-**基础前置：** Story 18.A1（Store actions 契约）+ Story 18.D1（CurtainDrawer UI）
-**所属 Track：** D（CurtainDrawer）
+**基础前置：** Story 18.A1（Store actions 契约）+ Story 18.C1（CurtainDrawer UI）
+**所属 Track：** C（CurtainDrawer+Chat+i18n）
 
 **Acceptance Criteria:**
 
-**Given** CurtainDrawer UI 已就位（18.D1），store actions 已定义（18.A1）
+**Given** CurtainDrawer UI 已就位（18.C1），store actions 已定义（18.A1）
 
 **When** 实现 mock 流式对话 + 联动钩子
 
@@ -848,25 +856,25 @@ So that 论文配图展示完整的 AI 交互（真实 WS 接入由 Epic 22 完�
 - CurtainDrawer 集成 useChatStream：
   - 用户在输入框打字 → 点击"发送" → useChatStream.send()
   - 流式回复中含 `<<cluster:N>>` 标记 → parseMarkers() 解析 → 调用 `store.setHighlight('...')` + `store.selectCluster('N')` → 报告对应 Section 高亮
-- 预留 WS 接口：useChatStream 接口签名与未来真实 WS 实现一致（Epic 22 Story 22.E2 替换 mock）
+- 预留 WS 接口：useChatStream 接口签名与未来真实 WS 实现一致（Epic 22 Story 22.C2 替换 mock）
 
 **And**
 - 单元测试：mock 流式响应 / 标记解析触发 store actions / cleanup 函数被调用 / setInterval 清除
-- `frontend/tests/unit/components/report/CurtainDrawer.test.js` 新增至少 4 个流式相关用例
+- `frontend/tests/unit/CurtainDrawer.test.js` 新增至少 4 个流式相关用例
 
 **关键文件：** `frontend/src/composables/useChatStream.js`（新建，mock 实现）、`frontend/src/components/report/CurtainDrawer.vue`
 
 ---
 
-### Story 18.E1: AssemblyLine 7 站 → 6 站重构 + i18n keys 全量准备
+### Story 18.C3: AssemblyLine 7 站 → 6 站重构 + i18n keys 全量准备
 
 As a 用户,
 I want LabDashboard 的 AssemblyLine 显示 6 站进度（init/weight/mapping/topk/annotation/saving）,
 So that 进度条对齐新的 6 步 pipeline 状态机。
 
 **基础前置：** 无（独立改造，R1 启动）
-**所属 Track：** E（AssemblyLine & i18n）
-**并行解耦点：** i18n keys 全量准备是跨 track 的依赖项——其他 track（C1/C2/D1/D2）引用的 i18n key 在此 story 一次性定义。
+**所属 Track：** C（CurtainDrawer+Chat+i18n）
+**并行解耦点：** i18n keys 全量准备是跨 track 的依赖项——其他 track（B3/B4/C1/C2）引用的 i18n key 在此 story 一次性定义。
 
 **Acceptance Criteria:**
 
@@ -895,11 +903,11 @@ So that 进度条对齐新的 6 步 pipeline 状态机。
 
 **And**
 - LabDashboard 中 AssemblyLine 显示 6 站且状态映射正确
-- ReportPage 中所有 i18n key 已添加（供其他 track 引用，避免 i18n missing warning）
+- i18n locale files（en-US.js + zh-CN.js）中所有 `report.*` / `curtain.*` / `assembly.steps.*` namespace key 已添加（供其他 track 引用，避免 i18n missing warning）
 - 单元测试：AssemblyLine 6 站渲染 / 不同 task.status 下高亮正确站 / i18n key 完整（遍历报告页所有 t() 调用，验证 key 存在）
-- `frontend/tests/unit/components/common/AssemblyLine.test.js` 至少 5 个用例更新通过
+- `frontend/tests/unit/AssemblyLine.test.js` 至少 5 个用例更新通过
 
-**关键文件：** `frontend/src/components/common/AssemblyLine.vue`、`frontend/src/i18n/locales/en-US.json`、`frontend/src/i18n/locales/zh-CN.json`
+**关键文件：** `frontend/src/components/common/AssemblyLine.vue`、`frontend/src/i18n/locales/en-US.js`、`frontend/src/i18n/locales/zh-CN.js`
 
 ---
 
@@ -909,32 +917,35 @@ So that 进度条对齐新的 6 步 pipeline 状态机。
 
 **基础前提：** 现有 Python FastAPI 单体可继续运行（双栈并行，AD-23 描述的迁移通过功能开关切换）
 
-**FRs 覆盖：** FR18, FR25, FR26, FR29, FR31, FR34(Master), FR35(Master), FR36(Master), FR37
+**FRs 覆盖：** FR18, FR25, FR26, FR29, FR31, FR34(Master), FR35(Master), FR36(schema only—路由逻辑在 22.C1), FR37
 
-### 并行编排方案（5 人 × 5 轮）
+### 并行编排方案（3 人 × 6 轮）
 
-**关键路径：** A1 → A2 → C1 → D1 → D2（Gateway → Auth → Scheduler → Upload → NotifyComplete）
-**并行解耦点：** Track B（migrations）纯 SQL 可独立编写；Track E（WebSocket/Admin）可基于接口桩先行。A1 产出 Gin 骨架 + 路由分组后，A2/C1/E2 共享中间件接口。
+**关键路径：** A1 → A2 → B3 → C1（Gateway → Auth → Scheduler → Upload）；Track B 的 5 story 串行链（B1→B2→B3→B4→B5）决定 Epic 总轮次。
+**并行解耦点：** Track B（migrations+scheduler）纯 SQL 可独立编写，B3 调度器需 A2 的路由分组；Track C（Upload/Realtime/Admin）C3 WS manager 可基于接口桩 R1 先行，C2 NotifyComplete 需 B2 的 tasks.version 列。A1 产出 Gin 骨架 + 路由分组后，A2/B3/C4 共享中间件接口。
 
 **依赖图：**
 ```
-R1 (3-way)   A1 ──┬── B1(SQL 独立)  E1(WS manager 桩)
+R1 (3-way)   A1 ──┬── B1(SQL 独立)  C3(WS manager 桩)
                  │
-R2 (4-way)   A2◄─A1  B2◄─B1  C1◄─A2+B1  E1(cont.)
-                 │       │      │
-R3 (5-way)   A3◄─A2  C2◄─C1  D1◄─C1  E2◄─A2  B2(cont.)
-                                  │
-R4 (2-way)                       D2◄─D1+A1  C3◄─B2+A1
-R5 (集成)    端到端联调（ops_force 写 + NotifyUploadComplete + WebSocket 广播）
+R2 (2-way)   A2◄─A1  B2◄─B1                    (C 待 B2/B3)
+                 │      │
+R3 (3-way)   A3◄─A2  B3◄─A2+B1  C2◄─A1+B2
+                          │
+R4 (2-way)             B4◄─B3  C1◄─B3          (A 联调)
+                          │
+R5 (2-way)             B5◄─A1+B2  C4◄─A2       (A 联调)
+R6 (集成)    端到端联调（ops_force 写 + NotifyUploadComplete + WebSocket 广播）
 ```
 
-| 轮次 | Dev A (Gateway+Auth) | Dev B (Schema) | Dev C (Scheduler) | Dev D (Upload) | Dev E (Realtime+Admin) |
-|------|------|------|------|------|------|
-| R1 | 19.A1 Go 骨架+中间件 | 19.B1 golang-migrate+初始 schema | (待 A2) | (待 C1) | 19.E1 WS manager 桩 |
-| R2 | 19.A2 JWT+Redis 黑名单 | 19.B2 worker_registry+version 迁移 | 19.C1 调度器+RabbitMQ producer | (待 C1) | (E1 收尾) |
-| R3 | 19.A3 验证码+邮件 | (B2 收尾) | 19.C2 队列状态 API | 19.D1 边收边转上传 | 19.E2 管理员端点+审计 |
-| R4 | (支持联调) | (支持联调) | 19.C3 双写互斥 ops_force | 19.D2 NotifyUploadComplete gRPC | (支持联调) |
-| R5 | 集成测试 | 集成测试 | 集成测试 | 集成测试 | 集成测试 |
+| 轮次 | Dev A (Gateway+Auth+验证码) | Dev B (Schema+Scheduler+Queue) | Dev C (Upload+Realtime+Admin) |
+|------|------|------|------|
+| R1 | 19.A1 Go 骨架+中间件 | 19.B1 golang-migrate+初始 schema | 19.C3 WS manager 桩 |
+| R2 | 19.A2 JWT+Redis 黑名单 | 19.B2 worker_registry+version 迁移 | (C 待 B2/B3，做联调准备) |
+| R3 | 19.A3 验证码+邮件 | 19.B3 调度器+RabbitMQ producer | 19.C2 NotifyUploadComplete gRPC |
+| R4 | (A 联调支持) | 19.B4 队列状态 API | 19.C1 边收边转上传 |
+| R5 | (A 联调支持) | 19.B5 双写互斥 ops_force | 19.C4 管理员端点+审计 |
+| R6 | 集成测试 | 集成测试 | 集成测试 |
 
 **接口契约（R1 启动前对齐）：**
 - **路由分组**：`/api/public/*`（无 auth）/ `/api/*`（RequireAuth 或 OptionalAuth）/ `/api/admin/*`（RequireAdmin）/ `/ws/*`（WebSocket）
@@ -942,7 +953,7 @@ R5 (集成)    端到端联调（ops_force 写 + NotifyUploadComplete + WebSocke
 - **PG schema 版本号**：B1 产出初始 schema v1，B2 产出 v2/v3 增量；Master 启动时 `migrate.Up()` 独占执行
 - **RabbitMQ exchange 命名**：`task.dispatch`（direct）/ `task.status`（fanout）/ `task.dlx`（DLX）
 - **tasks 表关键字段**（B1+B2 共维护）：`id/user_id/label/status/visibility/version/status_source/execution_id/worker_id/submit_time/finished_at/purged_at/error_msg`
-- **gRPC proto**：NotifyUploadComplete RPC 签名（D2 实现，C3/E2 引用）
+- **gRPC proto**：NotifyUploadComplete RPC 签名（C2 实现，B5/C4 引用）
 
 ---
 
@@ -953,8 +964,8 @@ I want 创建 Go Master 项目骨架并实现 API 网关 + 通用中间件,
 So that 所有外部请求经 Go 统一处理鉴权、限流、超时、CORS。
 
 **基础前置：** 无
-**所属 Track：** A（Gateway & Auth）
-**并行解耦点：** 产出 Gin 引擎 + 路由分组（public/authenticated/admin）+ 中间件接口，A2/C1/E2 按路由分组挂载业务端点。
+**所属 Track：** A（Gateway+Auth+验证码）
+**并行解耦点：** 产出 Gin 引擎 + 路由分组（public/authenticated/admin）+ 中间件接口，A2/B3/C4 按路由分组挂载业务端点。
 
 **Acceptance Criteria:**
 
@@ -996,7 +1007,7 @@ I want 登录后用 JWT token 访问 API,
 So that 我的身份在分布式系统中可验证，Master 统一管理 token 生命周期。
 
 **基础前置：** Story 19.A1（Gin 骨架 + 路由分组）
-**所属 Track：** A（Gateway & Auth）
+**所属 Track：** A（Gateway+Auth+验证码）
 
 **Acceptance Criteria:**
 
@@ -1037,7 +1048,7 @@ I want 输入邮箱后收到 6 位数字验证码,
 So that 我能登录系统（首次即自动注册）。
 
 **基础前置：** Story 19.A2（JWT 鉴权）
-**所属 Track：** A（Gateway & Auth）
+**所属 Track：** A（Gateway+Auth+验证码）
 
 **Acceptance Criteria:**
 
@@ -1075,7 +1086,7 @@ I want Master 启动时自动执行 schema 迁移,
 So that 多服务共享的 PG schema 始终一致。
 
 **基础前置：** 无（SQL 脚本可独立编写；Go 集成依赖 19.A1 骨架，但 SQL 作者可与 A1 并行）
-**所属 Track：** B（Schema & Migrations）
+**所属 Track：** B（Schema+Scheduler+Queue）
 **并行解耦点：** 初始 schema SQL 脚本可由 Dev B 独立编写，与 A1 Go 骨架并行；Go 集成代码（`migrate.Up()`）在 A1 完成后接入。
 
 **Acceptance Criteria:**
@@ -1087,7 +1098,7 @@ So that 多服务共享的 PG schema 始终一致。
 **Then**
 - `master/internal/migrate/migrate.go`：启动时执行 `migrate.Up()`（使用 `github.com/golang-migrate/migrate/v4` + `pgx` driver）
 - `deploy/migrations/` 迁移脚本目录（按时间戳命名 `YYYYMMDDHHMMSS_name.{up,down}.sql`）
-- 初始迁移：创建 `users` / `tasks` / `step_executions` / `agent_sessions` / `admin_actions` / `upload_sessions` / `processed_messages` / `schema_migrations`（golang-migrate 自动管理）
+- 初始迁移：创建 `users` / `tasks` / `step_executions` / `agent_sessions` / `upload_sessions` / `processed_messages` / `schema_migrations`（golang-migrate 自动管理；`admin_actions` / `worker_registry` / `upload_chunks` / `tasks.version` 等业务增量表在 19.B2 增量迁移中创建）
 - tasks 表字段：
   - `id` UUID PK, `user_id` FK, `label` unique, `organ`, `model_species` JSONB, `cluster_key`, `visibility` enum('public','private'), `status` enum(状态机所有状态), `error_msg`, `submit_time`, `finished_at`, `purged_at`, `worker_id`, `execution_id` UUID
 - Worker PG 只读角色：`worker_readonly` + `GRANT SELECT ON tasks, step_executions, upload_sessions TO worker_readonly`
@@ -1108,14 +1119,14 @@ So that 多服务共享的 PG schema 始终一致。
 
 As a 架构师,
 I want 为调度器/上传/管理员/双写互斥补充表结构,
-So that C1/D1/E2/C3 story 有 schema 基础。
+So that B3/C1/C4/B5 story 有 schema 基础。
 
 **基础前置：** Story 19.B1（初始 schema + golang-migrate 集成）
-**所属 Track：** B（Schema & Migrations）
+**所属 Track：** B（Schema+Scheduler+Queue）
 
 **Acceptance Criteria:**
 
-**Given** C1 需要 worker_registry、D1 需要 upload_chunks、E2 需要 admin_actions、C3 需要 tasks.version/status_source
+**Given** B3 需要 worker_registry、C1 需要 upload_chunks、C4 需要 admin_actions、B5 需要 tasks.version/status_source
 
 **When** 编写增量迁移脚本
 
@@ -1141,14 +1152,14 @@ So that C1/D1/E2/C3 story 有 schema 基础。
 
 ---
 
-### Story 19.C1: 任务调度器 + Worker 选优 + RabbitMQ Producer
+### Story 19.B3: 任务调度器 + Worker 选优 + RabbitMQ Producer
 
 As a 架构师,
 I want Master 接收任务提交后选 least-loaded Worker 并通过 RabbitMQ 分发,
 So that 任务在多 Worker 间负载均衡且不会被重复执行。
 
 **基础前置：** Story 19.A2（JWT）+ Story 19.B1（PG schema）
-**所属 Track：** C（Scheduler & Queue）
+**所属 Track：** B（Schema+Scheduler+Queue）
 
 **Acceptance Criteria:**
 
@@ -1176,14 +1187,14 @@ So that 任务在多 Worker 间负载均衡且不会被重复执行。
 
 ---
 
-### Story 19.C2: 队列状态 API (`/api/queue/status`)
+### Story 19.B4: 队列状态 API (`/api/queue/status`)
 
 As a 管理员/用户,
 I want 通过 `/api/queue/status` 实时查看队列深度、Worker 负载、预估等待时间,
 So that 我能监控任务调度状况，决定是否提交新任务。
 
-**基础前置：** Story 19.C1（任务调度器）
-**所属 Track：** C（Scheduler & Queue）
+**基础前置：** Story 19.B3（任务调度器）
+**所属 Track：** B（Schema+Scheduler+Queue）
 
 **Acceptance Criteria:**
 
@@ -1208,15 +1219,15 @@ So that 我能监控任务调度状况，决定是否提交新任务。
 
 ---
 
-### Story 19.C3: tasks.version 双写互斥（Master ops_force 写）+ audit_log
+### Story 19.B5: tasks.version 双写互斥（Master ops_force 写）+ audit_log
 
 As a Master 服务,
 I want 在 Worker dead / 强杀 / 全局超时等运维场景下，原子写 PG tasks.status='failed'（带 version 期望值）,
 So that 运维写与 Agent 业务写在并发场景下可控可追溯。
 
 **基础前置：** Story 19.A1（Master 骨架）+ Story 19.B2（tasks.version/status_source 迁移）
-**所属 Track：** C（Scheduler & Queue）
-**并行解耦点：** 与 D2（NotifyUploadComplete）并行——C3 实现 ops_force 写入器，D2 实现 uploading→queued 通知；两者共用 tasks.version 列但写入场景不重叠。
+**所属 Track：** B（Schema+Scheduler+Queue）
+**并行解耦点：** 与 C2（NotifyUploadComplete）并行——B5 实现 ops_force 写入器，C2 实现 uploading→queued 通知；两者共用 tasks.version 列但写入场景不重叠。
 
 **Acceptance Criteria:**
 
@@ -1244,14 +1255,14 @@ So that 运维写与 Agent 业务写在并发场景下可控可追溯。
 
 ---
 
-### Story 19.D1: 边收边转上传 + uploading 状态 + 断点续查
+### Story 19.C1: 边收边转上传 + uploading 状态 + 断点续查
 
 As a 用户,
 I want 上传大文件时分块上传 + 断点续传,
 So that 网络中断后能恢复上传，且 Master 不暂存 GB 级文件。
 
-**基础前置：** Story 19.C1（任务调度器，需要 worker_id 分配）
-**所属 Track：** D（Upload）
+**基础前置：** Story 19.B3（任务调度器，需要 worker_id 分配）
+**所属 Track：** C（Upload+Realtime+Admin）
 
 **Acceptance Criteria:**
 
@@ -1285,15 +1296,15 @@ So that 网络中断后能恢复上传，且 Master 不暂存 GB 级文件。
 
 ---
 
-### Story 19.D2: NotifyUploadComplete gRPC RPC + upload_complete handler
+### Story 19.C2: NotifyUploadComplete gRPC RPC + upload_complete handler
 
 As a Master 服务,
 I want 暴露 NotifyUploadComplete gRPC RPC 给 Agent Service,
 So that uploading→queued 状态切换走专用通道不复用 RabbitMQ。
 
-**基础前置：** Story 19.A1（Master 骨架）+ Story 19.D1（上传 + uploading 状态）+ Story 19.E1（WebSocket 状态广播，用于状态推送）
-**所属 Track：** D（Upload）
-**并行解耦点：** 与 C3（ops_force 写）并行——C3 处理运维写，D2 处理 uploading→queued 通知；proto 契约与 Agent Story 22.A2 字段一致。
+**基础前置：** Story 19.A1（Master 骨架）+ Story 19.C1（上传 + uploading 状态）+ Story 19.C3（WebSocket 状态广播，用于状态推送）
+**所属 Track：** C（Upload+Realtime+Admin）
+**并行解耦点：** 与 B5（ops_force 写）并行——B5 处理运维写，C2 处理 uploading→queued 通知；proto 契约与 Agent Story 22.A2 字段一致。
 
 **Acceptance Criteria:**
 
@@ -1307,7 +1318,7 @@ So that uploading→queued 状态切换走专用通道不复用 RabbitMQ。
   - 请求：`{task_id, execution_id, worker_id, file_count, total_md5}`
   - 响应：`{accepted, current_status, current_version}`
 - `master/internal/upload/upload_complete.go`：
-  - 接收上传完成（来自 Story 19.D1 的块接收完成事件）→ 校验 MD5 全部通过 → 调 Agent Service `NotifyUploadComplete(task_id, execution_id)`（gRPC client stub）
+  - 接收上传完成（来自 Story 19.C1 的块接收完成事件）→ 校验 MD5 全部通过 → 调 Agent Service `NotifyUploadComplete(task_id, execution_id)`（gRPC client stub）
   - 不复用 RabbitMQ task.dispatch（专门通道）
   - Agent Service 返回错误时 Master 重试 3 次（指数退避）+ 记 audit_log
 
@@ -1320,15 +1331,15 @@ So that uploading→queued 状态切换走专用通道不复用 RabbitMQ。
 
 ---
 
-### Story 19.E1: WebSocket 状态广播（订阅 RabbitMQ task.status fanout）
+### Story 19.C3: WebSocket 状态广播（订阅 RabbitMQ task.status fanout）
 
 As a 用户,
 I want 实时收到任务状态变化,
 So that 我能跟踪进度，连接失败时降级为 HTTP 轮询。
 
-**基础前置：** 无（WS manager 桩可在 R1 启动，订阅逻辑待 C1 RabbitMQ producer 就绪后接入）
-**所属 Track：** E（Realtime & Admin）
-**并行解耦点：** R1 可先实现 WS 连接管理 + 桩订阅；C1 完成后接入真实 RabbitMQ task.status fanout。
+**基础前置：** 无（WS manager 桩可在 R1 启动，订阅逻辑待 B3 RabbitMQ producer 就绪后接入）
+**所属 Track：** C（Upload+Realtime+Admin）
+**并行解耦点：** R1 可先实现 WS 连接管理 + 桩订阅；B3 完成后接入真实 RabbitMQ task.status fanout。
 
 **Acceptance Criteria:**
 
@@ -1355,14 +1366,14 @@ So that 我能跟踪进度，连接失败时降级为 HTTP 轮询。
 
 ---
 
-### Story 19.E2: 管理员端点 + admin_actions 审计表
+### Story 19.C4: 管理员端点 + admin_actions 审计表
 
 As a 管理员,
 I want 访问 /api/admin/* 查看系统状态、用户、任务并触发运维操作,
 So that 我能监控系统健康。
 
 **基础前置：** Story 19.A2（JWT 含 is_admin）
-**所属 Track：** E（Realtime & Admin）
+**所属 Track：** C（Upload+Realtime+Admin）
 
 **Acceptance Criteria:**
 
@@ -1397,28 +1408,28 @@ So that 我能监控系统健康。
 
 **FRs 覆盖：** FR24, FR26
 
-### 并行编排方案（5 人 × 4 轮）
+### 并行编排方案（3 人 × 4 轮）
 
-**关键路径：** A1 → C1 → C2（Proto → 注册心跳 → 优雅关停取消）
-**并行解耦点：** A1（proto）是 C1/D1/D2 的硬阻塞，但 B1（RabbitMQ 拓扑）只依赖 Epic 19 的 C1 producer，可与 A1 并行。E1（集成测试）可全程并行编写测试桩。
+**关键路径：** A1 → A2 → A3（Proto → 注册心跳 → 优雅关停取消）
+**并行解耦点：** A1（proto）是 A2/B2/C1 的硬阻塞，但 B1（RabbitMQ 拓扑）只依赖 Epic 19 的 B3 producer，可与 A1 并行。C2（集成测试）可全程并行编写测试桩。
 
 **依赖图：**
 ```
-R1 (2-way)   A1(proto) ──┬── B1(RabbitMQ 拓扑, deps Epic19.C1)
+R1 (3-way)   A1(proto) ──┬── B1(RabbitMQ 拓扑, deps Epic19.B3)  C2(测试桩)
                          │
-R2 (4-way)   C1◄─A1      D1◄─A1(mTLS)  D2◄─A1(OTel)  E1(测试桩)
+R2 (3-way)   A2◄─A1      B2◄─A1(mTLS)  C1◄─A1(OTel)
                │
-R3 (3-way)   C2◄─C1      D2(cont.)     E1(cont.)
+R3 (1-way)   A3◄─A2      (B/C 联调)
                │
-R4 (集成)    E1 finalize（proto conformance + RabbitMQ failover + lifecycle + mTLS 端到端）
+R4 (集成)    C2 finalize（proto conformance + RabbitMQ failover + lifecycle + mTLS 端到端）
 ```
 
-| 轮次 | Dev A (Proto) | Dev B (RabbitMQ) | Dev C (Lifecycle) | Dev D (Security+Tracing) | Dev E (Integration) |
-|------|------|------|------|------|------|
-| R1 | 20.A1 Proto+CI 生成 | 20.B1 RabbitMQ 拓扑+幂等 | (待 A1) | (待 A1) | 20.E1 测试桩+conformance |
-| R2 | (支持联调) | (支持联调) | 20.C1 注册+心跳+死检测 | 20.D1 mTLS / 20.D2 OTel SDK | (E1 收尾) |
-| R3 | (支持联调) | (支持联调) | 20.C2 优雅关停+取消传播 | 20.D2 Jaeger 部署 | (E1 收尾) |
-| R4 | 集成测试 | 集成测试 | 集成测试 | 集成测试 | 集成测试套件交付 |
+| 轮次 | Dev A (Proto+Lifecycle) | Dev B (RabbitMQ+mTLS) | Dev C (Tracing+集成测试) |
+|------|------|------|------|
+| R1 | 20.A1 Proto+CI 生成 | 20.B1 RabbitMQ 拓扑+幂等 | 20.C2 测试桩+conformance |
+| R2 | 20.A2 注册+心跳+死检测 | 20.B2 mTLS | 20.C1 OTel SDK |
+| R3 | 20.A3 优雅关停+取消传播 | (B 联调) | 20.C1 Jaeger 部署（cont.） |
+| R4 | 集成测试 | 集成测试 | 集成测试套件交付 |
 
 **接口契约（R1 启动前对齐）：**
 - **proto 文件清单**：`task.proto` / `task_state.proto` / `agent.proto` / `worker.proto` / `mcp_tools.proto`（AD-32 共维护）
@@ -1437,7 +1448,7 @@ I want 定义共享 proto 并在 proto PR 合并时自动生成 Go/Python 代码
 So that 三服务契约一致且同步更新。
 
 **基础前置：** Story 19.A1（Go 骨架，proto 生成代码落到 master/internal/proto/）
-**所属 Track：** A（Proto & CI）
+**所属 Track：** A（Proto+Lifecycle）
 
 **Acceptance Criteria:**
 
@@ -1490,8 +1501,8 @@ As a 架构师,
 I want 配置 RabbitMQ 拓扑（task.dispatch + task.status + DLQ）+ Agent Service 消费幂等,
 So that 消息不丢失不重复。
 
-**基础前置：** Story 19.C1（RabbitMQ producer 已在 Master）
-**所属 Track：** B（RabbitMQ）
+**基础前置：** Story 19.B3（RabbitMQ producer 已在 Master）
+**所属 Track：** B（RabbitMQ+mTLS）
 **并行解耦点：** 与 A1（proto）完全独立——B1 处理 RabbitMQ 拓扑 + 幂等表，不依赖 proto 定义。
 
 **Acceptance Criteria:**
@@ -1523,14 +1534,14 @@ So that 消息不丢失不重复。
 
 ---
 
-### Story 20.C1: Worker/Agent Service 注册 + 心跳 + 死检测
+### Story 20.A2: Worker/Agent Service 注册 + 心跳 + 死检测
 
 As a 架构师,
 I want Worker 和 Agent Service 启动时注册到 Master 并定期发送心跳,
 So that Master 实时掌握在线实例并能检测 dead 状态。
 
-**基础前置：** Story 20.A1（proto 定义）+ Story 19.C1（Worker 注册表）
-**所属 Track：** C（Lifecycle）
+**基础前置：** Story 20.A1（proto 定义）+ Story 19.B3（Worker 注册表）
+**所属 Track：** A（Proto+Lifecycle）
 
 **Acceptance Criteria:**
 
@@ -1556,14 +1567,14 @@ So that Master 实时掌握在线实例并能检测 dead 状态。
 
 ---
 
-### Story 20.C2: 优雅关停 + CancelTask 取消传播链
+### Story 20.A3: 优雅关停 + CancelTask 取消传播链
 
 As a 运维工程师,
 I want Master 收到 SIGTERM 后优雅关停（通知 Worker/Agent 完成当前 step）,
 So that 正在执行的任务不丢失，用户取消的 task 能完整传播。
 
-**基础前置：** Story 20.C1（生命周期）
-**所属 Track：** C（Lifecycle）
+**基础前置：** Story 20.A2（生命周期）
+**所属 Track：** A（Proto+Lifecycle）
 
 **Acceptance Criteria:**
 
@@ -1595,15 +1606,15 @@ So that 正在执行的任务不丢失，用户取消的 task 能完整传播。
 
 ---
 
-### Story 20.D1: mTLS 内部通信（集群 CA + gRPC 配置）
+### Story 20.B2: mTLS 内部通信（集群 CA + gRPC 配置）
 
 As a 安全工程师,
 I want Master↔Worker gRPC 使用 mTLS,
 So that 内部通信加密且证书可验证。
 
 **基础前置：** Story 20.A1（proto 定义）
-**所属 Track：** D（Security & Tracing）
-**并行解耦点：** 与 D2（OTel）并行——D1 处理传输层加密，D2 处理追踪层；两者都依赖 A1 proto 但互不依赖。
+**所属 Track：** B（RabbitMQ+mTLS）
+**并行解耦点：** 与 C1（OTel）并行——B2 处理传输层加密，C1 处理追踪层；两者都依赖 A1 proto 但互不依赖。
 
 **Acceptance Criteria:**
 
@@ -1628,14 +1639,14 @@ So that 内部通信加密且证书可验证。
 
 ---
 
-### Story 20.D2: OTel SDK + Jaeger v2 + 全链路 trace_id
+### Story 20.C1: OTel SDK + Jaeger v2 + 全链路 trace_id
 
 As a 安全工程师,
 I want OTel trace_id 贯穿 Master/Worker/Agent 全链路,
 So that 问题可追踪。
 
 **基础前置：** Story 20.A1（proto 定义，gRPC interceptor 需要 proto 生成代码）
-**所属 Track：** D（Security & Tracing）
+**所属 Track：** C（Tracing+集成测试）
 
 **Acceptance Criteria:**
 
@@ -1663,19 +1674,19 @@ So that 问题可追踪。
 
 ---
 
-### Story 20.E1: 通信层集成测试套件
+### Story 20.C2: 通信层集成测试套件
 
 As a QA 工程师,
 I want 通信层有完整的集成测试套件,
 So that proto/RabbitMQ/lifecycle/mTLS 变更有回归保障。
 
 **基础前置：** 无（测试桩可 R1 启动；真实断言随各 story 完成逐步接入）
-**所属 Track：** E（Integration Tests）
+**所属 Track：** C（Tracing+集成测试）
 **并行解耦点：** 测试套件全程并行编写，各 story 完成后接入对应断言。
 
 **Acceptance Criteria:**
 
-**Given** A1/B1/C1/C2/D1/D2 各 story 产出通信层能力
+**Given** A1/A2/A3/B1/B2/C1/C2 各 story 产出通信层能力
 
 **When** 编写通信层集成测试套件
 
@@ -1698,7 +1709,7 @@ So that proto/RabbitMQ/lifecycle/mTLS 变更有回归保障。
 
 **And**
 - 测试套件可独立运行（`pytest tests/integration/ -k "comm_layer"`）
-- CI 流水线（23.E1）引用此套件
+- CI 流水线（23.C1）引用此套件
 - 各 story 的集成测试断言汇集到此套件（避免散落）
 
 **关键文件：** `tests/integration/proto_conformance.py`、`rabbitmq_failover.py`、`lifecycle.py`、`mtls.py`
@@ -1717,25 +1728,30 @@ So that proto/RabbitMQ/lifecycle/mTLS 变更有回归保障。
 
 **FRs 覆盖：** FR19, FR25, FR26, FR32(Worker), FR33(Worker)
 
-### 并行编排方案（5 人 × 3 轮）
+### 并行编排方案（3 人 × 5 轮）
 
-**关键路径：** A1 → B1 → B2 → D2（MCP Server → script_runner → 契约统一 → MCP cancel）
-**并行解耦点：** A1（MCP+gRPC Server 同进程）是 B1/B2/D1/D2 的硬阻塞；C1（PG 只读）只依赖 Epic 19.B1 schema 可并行；E1（生命周期）只依赖 Epic 20.C1 proto 可并行。
+**关键路径：** A1 → B1 → B2（MCP Server → script_runner → 契约统一）；C3（MCP cancel）与 C2（幂等）都依赖 B1，在 Track C 串行。
+**并行解耦点：** A1（MCP+gRPC Server 同进程）是 B1/B2/C2/C3 的硬阻塞；C1（PG 只读）只依赖 Epic 19.B1 schema 可 R1 并行；A2（Worker 生命周期）只依赖 Epic 20.A2 lifecycle 骨架可 R2 并行。
 
 **依赖图：**
 ```
-R1 (3-way)   A1 ──┬── C1(deps Epic19.B1)  E1(deps Epic20.C1)
+R1 (2-way)   A1 ──┬── C1(deps Epic19.B1)
                  │
-R2 (4-way)   B1◄─A1  B2◄─A1  D1◄─B1  D2◄─B1+A1
-               │
-R3 (集成)    端到端联调（MCP 调用 → script 执行 → 取消传播 → 幂等重试）
+R2 (2-way)   A2(deps Epic20.A2)  B1◄─A1      (C 待 B1)
+                               │
+R3 (2-way)                     B2◄─A1+B1  C2◄─B1     (A 联调)
+                                          │
+R4 (1-way)                                C3◄─A1+B1  (A/B 联调)
+R5 (集成)    端到端联调（MCP 调用 → script 执行 → 取消传播 → 幂等重试）
 ```
 
-| 轮次 | Dev A (MCP Server) | Dev B (Script Runner) | Dev C (PG+YAML) | Dev D (Idempotency+Cancel) | Dev E (Lifecycle) |
-|------|------|------|------|------|------|
-| R1 | 21.A1 MCP+gRPC Server+工具集 | (待 A1) | 21.C1 PG 只读+YAML 降级 | (待 B1) | 21.E1 注册+心跳+关停 |
-| R2 | (支持联调) | 21.B1 script_runner+互斥 / 21.B2 契约统一 | (支持联调) | 21.D1 processed_messages / 21.D2 MCP cancel | (支持联调) |
-| R3 | 集成测试 | 集成测试 | 集成测试 | 集成测试 | 集成测试 |
+| 轮次 | Dev A (MCP Server+Lifecycle) | Dev B (Script Runner) | Dev C (PG+幂等+Cancel) |
+|------|------|------|------|
+| R1 | 21.A1 MCP+gRPC Server+工具集 | (待 A1) | 21.C1 PG 只读+YAML 降级 |
+| R2 | 21.A2 注册+心跳+关停 | 21.B1 script_runner+互斥 | (C 待 B1，做联调准备) |
+| R3 | (A 联调支持) | 21.B2 契约统一+allowlist | 21.C2 processed_messages |
+| R4 | (A 联调支持) | (B 联调支持) | 21.C3 MCP cancel endpoint |
+| R5 | 集成测试 | 集成测试 | 集成测试 |
 
 **接口契约（R1 启动前对齐）：**
 - **MCP 工具签名**：`run_script(script_path, params, task_id, execution_id, message_id, timeout_s)` / `read_file(path)` / `write_file(path, content)` / `list_files(directory)` / `query_data(query_type, params)`
@@ -1755,8 +1771,8 @@ I want 通过 MCP 调用 Worker 通用工具（run_script/read_file/write_file/l
 So that 我能在不感知具体 step 语义的情况下驱动 pipeline。
 
 **基础前置：** Story 20.A1（proto 定义）
-**所属 Track：** A（MCP & gRPC Server）
-**并行解耦点：** 产出 MCP Server + gRPC Server 同进程骨架 + 5 个工具的接口签名（实现为 stubs 调用 script_runner），B1/D1/D2 按此骨架填充执行逻辑。
+**所属 Track：** A（MCP Server+Lifecycle）
+**并行解耦点：** 产出 MCP Server + gRPC Server 同进程骨架 + 5 个工具的接口签名（实现为 stubs 调用 script_runner），B1/C2/C3 按此骨架填充执行逻辑。
 
 **Acceptance Criteria:**
 
@@ -1833,7 +1849,7 @@ So that 两条入口对调用方行为一致（Master 走 gRPC + Agent 走 MCP�
 
 **基础前置：** Story 21.A1（MCP + gRPC Server 同进程）+ Story 21.B1（script_runner 互斥）
 **所属 Track：** B（Script Runner）
-**并行解耦点：** 与 D1/D2 并行——B2 统一契约 + allowlist，D1 处理幂等缓存，D2 处理 cancel endpoint；三者都基于 B1 的 script_runner。
+**并行解耦点：** 与 C2/C3 并行——B2 统一契约 + allowlist，C2 处理幂等缓存，C3 处理 cancel endpoint；三者都基于 B1 的 script_runner。
 
 **Acceptance Criteria:**
 
@@ -1869,7 +1885,7 @@ So that 两条入口对调用方行为一致（Master 走 gRPC + Agent 走 MCP�
 
 **And**
 - 单元测试：proto 字段校验 / skill_path_allowlist 拒绝未注册脚本 / INVALID_ARGUMENT 返回
-- 集成测试：Master gRPC RunScript(task_A, msg_X) + Agent MCP run_script(task_A, msg_X) → 共用执行（Worker 不重启，依赖 21.D1 幂等）
+- 集成测试：Master gRPC RunScript(task_A, msg_X) + Agent MCP run_script(task_A, msg_X) → 共用执行（Worker 不重启，依赖 21.C2 幂等）
 - proto 生成代码与 Master（Story 19.x）+ Agent（Story 22.A2）三方一致
 
 **关键文件：** `shared/proto/mcp_tools.proto`、`worker/script_runner.py`、`worker/mcp_server.py`
@@ -1883,7 +1899,7 @@ I want 通过专用 worker_readonly 角色连接 PG 读取 tasks/step_executions
 So that Worker 与 Agent Service 数据隔离，Worker 故障不污染主库。
 
 **基础前置：** Story 19.B1（Schema 迁移，worker_readonly 角色已 GRANT）
-**所属 Track：** C（PG & YAML）
+**所属 Track：** C（PG+幂等+Cancel）
 **并行解耦点：** 与 A1 完全独立——C1 处理 PG 连接 + YAML 降级，不依赖 MCP Server 骨架。
 
 **Acceptance Criteria:**
@@ -1913,15 +1929,15 @@ So that Worker 与 Agent Service 数据隔离，Worker 故障不污染主库。
 
 ---
 
-### Story 21.D1: processed_messages 缓存 + MESSAGE_REPLAYED 区分
+### Story 21.C2: processed_messages 缓存 + MESSAGE_REPLAYED 区分
 
 As a Worker 服务,
 I want 收到调用时先查 processed_messages 缓存命中即返回旧响应,
 So that SSE 断线重连后 Agent 重发同一 message_id 实现幂等。
 
 **基础前置：** Story 21.B1（script_runner 互斥）
-**所属 Track：** D（Idempotency & Cancel）
-**并行解耦点：** 与 B2/D2 并行——D1 处理幂等缓存，B2 处理契约统一，D2 处理 cancel endpoint；三者都基于 B1。
+**所属 Track：** C（PG+幂等+Cancel）
+**并行解耦点：** 与 B2/C3 并行——C2 处理幂等缓存，B2 处理契约统一，C3 处理 cancel endpoint；三者都基于 B1。
 
 **Acceptance Criteria:**
 
@@ -1945,14 +1961,14 @@ So that SSE 断线重连后 Agent 重发同一 message_id 实现幂等。
 
 ---
 
-### Story 21.D2: MCP POST /mcp/cancel endpoint + running_scripts 反转语义
+### Story 21.C3: MCP POST /mcp/cancel endpoint + running_scripts 反转语义
 
 As a Worker 服务,
 I want 提供 MCP /mcp/cancel 取消端点 + running_scripts 反转语义,
 So that Agent 收到 CancelTask 后能关闭在飞 HTTP+SSE 连接，且重复投递能正确区分。
 
 **基础前置：** Story 21.A1（MCP Server）+ Story 21.B1（script_runner 互斥）
-**所属 Track：** D（Idempotency & Cancel）
+**所属 Track：** C（PG+幂等+Cancel）
 
 **Acceptance Criteria:**
 
@@ -1982,15 +1998,15 @@ So that Agent 收到 CancelTask 后能关闭在飞 HTTP+SSE 连接，且重复�
 
 ---
 
-### Story 21.E1: Worker 启动注册 + 心跳上报 + 优雅关停 SSE shutdown
+### Story 21.A2: Worker 启动注册 + 心跳上报 + 优雅关停 SSE shutdown
 
 As a Worker 服务,
 I want 启动时注册到 Master + 定期心跳 + 收到 shutdown 通知优雅退出,
 So that Master 实时掌握 Worker 状态且关停不丢任务。
 
-**基础前置：** Story 20.C1（proto + Master lifecycle 框架，Worker 侧实现）
-**所属 Track：** E（Worker Lifecycle）
-**并行解耦点：** 与 A1 并行——E1 实现 Worker 侧注册/心跳/关停客户端，A1 实现 MCP/gRPC Server；两者在 Worker main.py 中组装。
+**基础前置：** Story 20.A2（proto + Master lifecycle 框架，Worker 侧实现）
+**所属 Track：** A（MCP Server+Lifecycle）
+**并行解耦点：** 与 A1 并行——A2 实现 Worker 侧注册/心跳/关停客户端，A1 实现 MCP/gRPC Server；两者在 Worker main.py 中组装。
 
 **Acceptance Criteria:**
 
@@ -2026,28 +2042,33 @@ So that Master 实时掌握 Worker 状态且关停不丢任务。
 
 **FRs 覆盖：** FR20, FR22, FR28, FR32(Agent), FR33(Agent), FR34(Agent), FR35(Agent), FR36(Agent)
 
-### 并行编排方案（5 人 × 4 轮）
+### 并行编排方案（3 人 × 6 轮）
 
-**关键路径：** A1 → C1 → D1 → E1 → E2（Agent 骨架 → LLM+质量评估 → 审计 → 会话 → UI 集成）
-**并行解耦点：** A1（LangGraph 骨架）是 B1/C1 的硬阻塞；B1（skill_loader）与 C1（LiteLLM）可并行；D1（审计）只依赖 C1 的质量评估输出；E1（会话）依赖 D1；E2（UI）依赖 Epic 18.D2 + E1；E3（取消链路）依赖 21.D2 + A2。
+**关键路径：** A1 → B2 → B3 → C1 → C2（Agent 骨架 → LLM+质量评估 → 审计 → 会话 → UI 集成）；C3（取消链路）依赖 A2 可与 B3 并行。
+**并行解耦点：** A1（LangGraph 骨架）是 B1/B2 的硬阻塞；B1（skill_loader）与 B2（LiteLLM）在 Track B 串行；B3（审计）只依赖 B2 的质量评估输出；C1（会话）依赖 B3；C2（UI）依赖 Epic 18.C2 + C1；C3（取消链路）依赖 21.C3 + A2。
 
 **依赖图：**
 ```
-R1 (3-way)   A1 ──┬── B1◄─A1  C1◄─A1+B1
+R1 (2-way)   A1 ──┬── B1◄─A1
                  │
-R2 (4-way)   A2◄─Epic19.D2+21.B2  D1◄─C1  E1◄─D1  C1(cont.)
+R2 (2-way)   A2◄─19.C2+21.B2  B2◄─A1+B1      (C 待 B3/A2)
                  │
-R3 (3-way)   E2◄─18.D2+E1  E3◄─21.D2+A2  D1(cont.)
-                 │
-R4 (集成)    端到端联调（Autopilot 全流程 + 双向联动 + 取消传播 + 会话恢复）
+R3 (2-way)                 B3◄─B2  C3◄─21.C3+A2   (A 联调)
+                              │
+R4 (1-way)                   C1◄─B3              (A/B 联调)
+                              │
+R5 (1-way)                   C2◄─18.C2+C1        (A/B 联调)
+R6 (集成)    端到端联调（Autopilot 全流程 + 双向联动 + 取消传播 + 会话恢复）
 ```
 
-| 轮次 | Dev A (LangGraph) | Dev B (Skill Loader) | Dev C (LLM+Quality) | Dev D (Audit+RAG) | Dev E (Sessions+UI) |
-|------|------|------|------|------|------|
-| R1 | 22.A1 Agent 骨架+MCP Client | 22.B1 skill_loader 三层 | (待 A1+B1) | (待 C1) | (待 D1) |
-| R2 | 22.A2 NotifyUploadComplete+业务写 | (支持联调) | 22.C1 LiteLLM+质量评估+闭世界 | 22.D1 审计+因果对+RAG | (待 D1) |
-| R3 | (支持联调) | (支持联调) | (支持联调) | (支持联调) | 22.E1 会话+三阶段恢复 / 22.E2 UI 集成 / 22.E3 MCP 重连+cancel |
-| R4 | 集成测试 | 集成测试 | 集成测试 | 集成测试 | 集成测试 |
+| 轮次 | Dev A (LangGraph Agent) | Dev B (SkillLoader+LLM+Audit) | Dev C (Sessions+UI+重连) |
+|------|------|------|------|
+| R1 | 22.A1 Agent 骨架+MCP Client | 22.B1 skill_loader 三层 | (C 待 B3/A2，做联调准备) |
+| R2 | 22.A2 NotifyUploadComplete+业务写 | 22.B2 LiteLLM+质量评估+闭世界 | (C 待 B3/A2，做联调准备) |
+| R3 | (A 联调支持) | 22.B3 审计+因果对+RAG | 22.C3 MCP 重连+cancel |
+| R4 | (A 联调支持) | (B 联调支持) | 22.C1 会话+三阶段恢复 |
+| R5 | (A 联调支持) | (B 联调支持) | 22.C2 UI 集成+双向联动 |
+| R6 | 集成测试 | 集成测试 | 集成测试 |
 
 **接口契约（R1 启动前对齐）：**
 - **LangGraph state schema**：`{messages: [...], tool_calls: [...], current_step: str, message_id: str, execution_id: int64}`
@@ -2105,7 +2126,7 @@ As a Agent Service,
 I want 接收 Master gRPC NotifyUploadComplete 后启动 LangGraph agent + 写 PG status=queued（带 version 期望值）,
 So that uploading→queued 切换走专用通道，Agent 业务写与 Master 运维写可控可重试。
 
-**基础前置：** Story 19.D2（Master NotifyUploadComplete + 双写互斥）+ Story 21.B2（Worker 端契约统一）+ Story 22.A1（LangGraph agent 骨架）
+**基础前置：** Story 19.C2（Master NotifyUploadComplete + 双写互斥）+ Story 21.B2（Worker 端契约统一）+ Story 22.A1（LangGraph agent 骨架）
 **所属 Track：** A（LangGraph Agent）
 
 **Acceptance Criteria:**
@@ -2116,7 +2137,7 @@ So that uploading→queued 切换走专用通道，Agent 业务写与 Master 运
 
 **Then**
 - `agent/api/worker.proto` + 生成代码：
-  - `rpc NotifyUploadComplete(NotifyUploadCompleteRequest) returns (NotifyUploadCompleteResponse)`（与 Master Story 19.D2 字段一致）
+  - `rpc NotifyUploadComplete(NotifyUploadCompleteRequest) returns (NotifyUploadCompleteResponse)`（与 Master Story 19.C2 字段一致）
   - Agent Service 启动时通过 gRPC 注册该 RPC
 - `agent/api/worker_service.py`：
   - 接收 `NotifyUploadComplete(task_id, execution_id)`：
@@ -2145,8 +2166,8 @@ I want 通过 skill_loader 三层（Registry/Core/Reference）注入领域知识
 So that 新增 skill 零代码改动（仅添加 SKILL.md + scripts/）。
 
 **基础前置：** Story 22.A1（LangGraph agent 骨架）
-**所属 Track：** B（Skill Loader）
-**并行解耦点：** 与 C1 并行——B1 处理 skill 知识注入，C1 处理 LLM 调用 + 质量评估；B1 产出 skill 注册表供 C1 的 system prompt 引用。
+**所属 Track：** B（SkillLoader+LLM+Audit）
+**并行解耦点：** 与 B2 并行——B1 处理 skill 知识注入，B2 处理 LLM 调用 + 质量评估；B1 产出 skill 注册表供 B2 的 system prompt 引用。
 
 **Acceptance Criteria:**
 
@@ -2209,15 +2230,15 @@ So that 新增 skill 零代码改动（仅添加 SKILL.md + scripts/）。
 
 ---
 
-### Story 22.C1: LiteLLM 多模型代理 + 分层质量评估 + 闭世界约束
+### Story 22.B2: LiteLLM 多模型代理 + 分层质量评估 + 闭世界约束
 
 As a Agent Service,
 I want 通过 LiteLLM 调用多模型 LLM，结合 script 硬地板和 agent 弹性评估做分层质量评估,
 So that 确定性守卫和 LLM 判断结合，既保证安全又保留弹性。
 
 **基础前置：** Story 22.A1（LangGraph agent）+ Story 22.B1（skill_loader，硬地板阈值定义在 SKILL.md）
-**所属 Track：** C（LLM & Quality）
-**并行解耦点：** 与 B1 并行——C1 实现 LLM 调用 + 质量评估，B1 实现 skill 知识注入；C1 的硬地板阈值从 B1 的 SKILL.md 读取。
+**所属 Track：** B（SkillLoader+LLM+Audit）
+**并行解耦点：** 与 B1 并行——B2 实现 LLM 调用 + 质量评估，B1 实现 skill 知识注入；B2 的硬地板阈值从 B1 的 SKILL.md 读取。
 
 **Acceptance Criteria:**
 
@@ -2254,14 +2275,14 @@ So that 确定性守卫和 LLM 判断结合，既保证安全又保留弹性。
 
 ---
 
-### Story 22.D1: 审计日志（step_executions JSONB）+ 因果对 + RAG 写入 Qdrant
+### Story 22.B3: 审计日志（step_executions JSONB）+ 因果对 + RAG 写入 Qdrant
 
 As a 架构师,
 I want 每个 step 执行写入 PG step_executions（JSONB），因果对写入 Qdrant,
 So that 审计可追溯，RAG 检索可用于未来调参决策。
 
-**基础前置：** Story 22.C1（质量评估，产出 metrics + 调参记录）
-**所属 Track：** D（Audit & RAG）
+**基础前置：** Story 22.B2（质量评估，产出 metrics + 调参记录）
+**所属 Track：** B（SkillLoader+LLM+Audit）
 
 **Acceptance Criteria:**
 
@@ -2290,14 +2311,14 @@ So that 审计可追溯，RAG 检索可用于未来调参决策。
 
 ---
 
-### Story 22.E1: 会话管理（agent_sessions PG JSONB）+ 三阶段恢复
+### Story 22.C1: 会话管理（agent_sessions PG JSONB）+ 三阶段恢复
 
 As a 用户,
 I want 关闭浏览器后重新打开能恢复上次对话上下文（< 2 秒）,
 So that 我能继续与 Agent 讨论任务结果。
 
-**基础前置：** Story 22.D1（审计日志，会话历史持久化复用 PG JSONB 模式）
-**所属 Track：** E（Sessions & UI）
+**基础前置：** Story 22.B3（审计日志，会话历史持久化复用 PG JSONB 模式）
+**所属 Track：** C（Sessions+UI+重连）
 
 **Acceptance Criteria:**
 
@@ -2327,14 +2348,14 @@ So that 我能继续与 Agent 讨论任务结果。
 
 ---
 
-### Story 22.E2: Agent 对话 UI 集成 + 双向联动 + 简报卡片
+### Story 22.C2: Agent 对话 UI 集成 + 双向联动 + 简报卡片
 
 As a 用户,
 I want 在结果页 CurtainDrawer 中与 Agent 对话，Agent 提及的对象在报告中高亮,
 So that 我能与 AI 协作讨论任务结果。
 
-**基础前置：** Story 18.D2（CurtainDrawer mock 流式 + useChatStream 接口）+ Story 22.E1（会话管理）
-**所属 Track：** E（Sessions & UI）
+**基础前置：** Story 18.C2（CurtainDrawer mock 流式 + useChatStream 接口）+ Story 22.C1（会话管理）
+**所属 Track：** C（Sessions+UI+重连）
 
 **Acceptance Criteria:**
 
@@ -2368,14 +2389,14 @@ So that 我能与 AI 协作讨论任务结果。
 
 ---
 
-### Story 22.E3: MCP message_id 重连 + CancelTask → MCP cancel 链路
+### Story 22.C3: MCP message_id 重连 + CancelTask → MCP cancel 链路
 
 As a Agent Service,
 I want MCP 调用时携带 message_id 做重试幂等 + 收到 CancelTask 时通过 MCP /mcp/cancel 传播到 Worker,
 So that SSE 断线重连不会重复执行，取消信号端到端传播。
 
-**基础前置：** Story 21.D2（Worker 端 MCP cancel endpoint + running_scripts 反转语义）+ Story 22.A2（Agent 业务写 + LangGraph agent）
-**所属 Track：** E（Sessions & UI）
+**基础前置：** Story 21.C3（Worker 端 MCP cancel endpoint + running_scripts 反转语义）+ Story 22.A2（Agent 业务写 + LangGraph agent）
+**所属 Track：** C（Sessions+UI+重连）
 
 **Acceptance Criteria:**
 
@@ -2386,7 +2407,7 @@ So that SSE 断线重连不会重复执行，取消信号端到端传播。
 **Then**
 - `agent/core/mcp_client.py` 增强（基于 Story 22.A1）：
   - 调用 MCP 工具时**强制携带** `message_id`（UUID v7，每次调用新生成，但 SSE 断线重连后**重发同一 message_id**）
-  - 调用前 `processed_messages` 缓存命中检查：Worker 端去重（Story 21.D1）
+  - 调用前 `processed_messages` 缓存命中检查：Worker 端去重（Story 21.C2）
   - SSE 重连策略：连接断开 → 自动重连 → 重发**同一 message_id** → Worker 返回缓存（无副作用）
   - 超时：`timeout_s` 参数从 SKILL.md step 定义中读取（默认随调用方传入）
 - `agent/api/cancel_handler.py`：
@@ -2416,25 +2437,25 @@ So that SSE 断线重连不会重复执行，取消信号端到端传播。
 
 **FRs 覆盖：** FR27, FR30, FR31
 
-### 并行编排方案（5 人 × 3 轮）
+### 并行编排方案（3 人 × 3 轮）
 
-**关键路径：** B1 → C1（Prometheus 指标 → Alertmanager 告警）
-**并行解耦点：** A1/B1/D1/E1 完全独立可 R1 同时启动；C1 依赖 B1 的指标定义；E2 依赖 Epic 19.E2 + 22.D1。
+**关键路径：** B1 → A2（Prometheus 指标 → Alertmanager 告警）
+**并行解耦点：** A1/B1/C1 完全独立可 R1 同时启动；A2 依赖 B1 的指标定义；C2 依赖 Epic 19.C4 + 22.B3。
 
 **依赖图：**
 ```
-R1 (5-way)   A1(OTel+Jaeger)  B1(Prometheus+Grafana)  D1(Docker Compose)  E1(CI 流水线)
-                                      │
-R2 (2-way)                    C1◄─B1(Alertmanager)     (D1 收尾)            E2◄─Epic19.E2+22.D1(数据清理)
-                                      │
+R1 (3-way)   A1(OTel+Jaeger)  B1(Prometheus+Grafana)  C1(CI 流水线)
+                     │
+R2 (3-way)   A2◄─B1(Alertmanager)  B2(Docker Compose)  C2◄─Epic19.C4+22.B3(数据清理)
+                     │
 R3 (集成)    端到端联调（指标 → 告警 → Grafana → CI 回归）
 ```
 
-| 轮次 | Dev A (OTel+Jaeger) | Dev B (Prometheus+Grafana) | Dev C (Alerting) | Dev D (Docker Compose) | Dev E (CI+Cleanup) |
-|------|------|------|------|------|------|
-| R1 | 23.A1 OTel SDK+Jaeger v2 | 23.B1 Prometheus+/metrics+Grafana | (待 B1) | 23.D1 Docker Compose 编排 | 23.E1 CI 流水线+集成测试 |
-| R2 | (支持联调) | (支持联调) | 23.C1 Alertmanager 规则 | (支持联调) | 23.E2 数据生命周期+清理端点 |
-| R3 | 集成测试 | 集成测试 | 集成测试 | 集成测试 | 集成测试 |
+| 轮次 | Dev A (OTel+Alerting) | Dev B (Prom+Docker) | Dev C (CI+Cleanup) |
+|------|------|------|------|
+| R1 | 23.A1 OTel SDK+Jaeger v2 | 23.B1 Prometheus+/metrics+Grafana | 23.C1 CI 流水线+集成测试 |
+| R2 | 23.A2 Alertmanager 规则 | 23.B2 Docker Compose 编排 | 23.C2 数据生命周期+清理端点 |
+| R3 | 集成测试 | 集成测试 | 集成测试 |
 
 **接口契约（R1 启动前对齐）：**
 - **指标命名规范**：`xener_<subsystem>_<metric>`（如 `xener_pipeline_step_duration_seconds`、`xener_llm_calls_total`、`xener_queue_depth`）
@@ -2453,13 +2474,13 @@ As a 运维工程师,
 I want 所有服务接入 OTel，trace 走 Jaeger v2,
 So that 我能追踪 Pipeline 全链路。
 
-**基础前置：** Story 20.D2（OTel SDK 集成已在通信层完成）
-**所属 Track：** A（OTel & Jaeger）
-**并行解耦点：** 与 B1/D1/E1 完全独立——A1 部署 Jaeger v2 + 验证 OTel SDK 接入（通信层已实现 SDK，本 story 聚焦部署 + dashboard）。
+**基础前置：** Story 20.C1（OTel SDK 集成已在通信层完成）
+**所属 Track：** A（OTel+Alerting）
+**并行解耦点：** 与 B1/B2/C1 完全独立——A1 部署 Jaeger v2 + 验证 OTel SDK 接入（通信层已实现 SDK，本 story 聚焦部署 + dashboard）。
 
 **Acceptance Criteria:**
 
-**Given** AD-8 + AD-24 要求 OTel 全链路追踪；20.D2 已实现 SDK 接入
+**Given** AD-8 + AD-24 要求 OTel 全链路追踪；20.C1 已实现 SDK 接入
 
 **When** 部署 Jaeger v2 + 验证全链路 trace
 
@@ -2468,7 +2489,7 @@ So that 我能追踪 Pipeline 全链路。
   - 接收 gRPC OTLP 协议
   - 存储 trace（默认内存 + ES 后端可选）
 - `deploy/jaeger/jaeger-config.yaml`：OTel Collector pipeline 配置（receiver: otlp/grpc → processor: batch → exporter: jaeger）
-- 验证 trace_id 贯穿：Master → Worker → Agent（依赖 20.D2 的 SDK 接入）
+- 验证 trace_id 贯穿：Master → Worker → Agent（依赖 20.C1 的 SDK 接入）
 - trace_id 字段贯穿：step_executions 表 / Agent 输出 / 日志 / WebSocket 推送
 
 **And**
@@ -2486,8 +2507,8 @@ I want Prometheus 拉取所有服务的 /metrics，Grafana 可视化,
 So that 我能监控 Pipeline 性能、队列深度、LLM 延迟。
 
 **基础前置：** 无（/metrics 端点可在各服务独立实现）
-**所属 Track：** B（Prometheus & Grafana）
-**并行解耦点：** 与 A1/D1/E1 完全独立；C1（Alertmanager）依赖本 story 的指标定义。
+**所属 Track：** B（Prom+Docker）
+**并行解耦点：** 与 A1/B2/C1 完全独立；A2（Alertmanager）依赖本 story 的指标定义。
 
 **Acceptance Criteria:**
 
@@ -2524,14 +2545,14 @@ So that 我能监控 Pipeline 性能、队列深度、LLM 延迟。
 
 ---
 
-### Story 23.C1: Alertmanager 告警规则 + 告警通道
+### Story 23.A2: Alertmanager 告警规则 + 告警通道
 
 As a 运维工程师,
 I want 异常指标触发告警（Worker 心跳超时 / 队列深度过高 / LLM 超时率过高）,
 So that 故障能被及时发现。
 
 **基础前置：** Story 23.B1（Prometheus 指标定义）
-**所属 Track：** C（Alerting）
+**所属 Track：** A（OTel+Alerting）
 
 **Acceptance Criteria:**
 
@@ -2558,15 +2579,15 @@ So that 故障能被及时发现。
 
 ---
 
-### Story 23.D1: Docker Compose 生产编排 + dev compose 一键启动
+### Story 23.B2: Docker Compose 生产编排 + dev compose 一键启动
 
 As a 运维工程师,
 I want 用 docker-compose 一键启动所有依赖（dev）和生产服务,
 So that 部署简单可重复。
 
 **基础前置：** Story 19.A1（Master）、Story 21.A1（Worker）、Story 22.A1（Agent）
-**所属 Track：** D（Docker Compose）
-**并行解耦点：** Dockerfile 可独立编写（multi-stage build）；compose 编排引用各服务镜像，与 A1/B1/E1 并行。
+**所属 Track：** B（Prom+Docker）
+**并行解耦点：** Dockerfile 可独立编写（multi-stage build）；compose 编排引用各服务镜像，与 A1/B1/C1 并行。
 
 **Acceptance Criteria:**
 
@@ -2601,15 +2622,15 @@ So that 部署简单可重复。
 
 ---
 
-### Story 23.E1: CI 流水线 + 集成测试套件
+### Story 23.C1: CI 流水线 + 集成测试套件
 
 As a 运维工程师,
 I want CI 自动跑 proto lint、代码生成、单元测试、Docker 构建、集成测试,
 So that 代码变更质量有保障。
 
 **基础前置：** Story 20.A1（proto 定义）
-**所属 Track：** E（CI & Cleanup）
-**并行解耦点：** CI 脚本可独立编写（mock 各步骤）；集成测试套件引用 20.E1 的通信层测试 + 各 epic 的集成断言。
+**所属 Track：** C（CI+Cleanup）
+**并行解耦点：** CI 脚本可独立编写（mock 各步骤）；集成测试套件引用 20.C2 的通信层测试 + 各 epic 的集成断言。
 
 **Acceptance Criteria:**
 
@@ -2626,7 +2647,7 @@ So that 代码变更质量有保障。
   5. Docker build（master + worker + agent）
   6. 集成测试套件（docker-compose.dev.yml 启动 → 端到端流程）
 - 集成测试套件（`tests/integration/`）：
-  - 通信层测试（20.E1）：proto conformance + RabbitMQ failover + lifecycle + mTLS
+  - 通信层测试（20.C2）：proto conformance + RabbitMQ failover + lifecycle + mTLS
   - Worker dead 检测：提交任务 → 停止 Worker → 30s 内任务标记 failed
   - 取消传播链：提交任务 → 立即取消 → Agent + Worker 都收到 CancelTask
   - 优雅关停：Master SIGTERM → Worker 完成当前 step → 安全退出
@@ -2644,14 +2665,14 @@ So that 代码变更质量有保障。
 
 ---
 
-### Story 23.E2: 数据生命周期 + 管理员清理端点
+### Story 23.C2: 数据生命周期 + 管理员清理端点
 
 As a 管理员,
 I want 通过 /api/admin/cleanup/trigger 手动清理过期任务,
 So that 我能控制存储增长。
 
-**基础前置：** Story 19.E2（管理员端点）+ Story 22.D1（审计日志 + Qdrant RAG）
-**所属 Track：** E（CI & Cleanup）
+**基础前置：** Story 19.C4（管理员端点）+ Story 22.B3（审计日志 + Qdrant RAG）
+**所属 Track：** C（CI+Cleanup）
 
 **Acceptance Criteria:**
 
@@ -2686,33 +2707,35 @@ So that 我能控制存储增长。
 
 | Epic | Track 数 | Story 数 | 优先级 | 关键路径 | 依赖 |
 |------|---------|---------|--------|---------|------|
-| 18: 前端重构 | 5 (A/B/C/D/E) | 10 (A1-A3 + B1-B2 + C1-C2 + D1-D2 + E1) | 🔴 P0（论文配图） | A1→A2→A3 | 无（独立于后端改造） |
-| 19: Go Master | 5 (A/B/C/D/E) | 12 (A1-A3 + B1-B2 + C1-C3 + D1-D2 + E1-E2) | 🟡 P1 | A1→A2→C1→D1→D2 | 19.A1 Gin 骨架 |
-| 20: 通信层 | 5 (A/B/C/D/E) | 7 (A1 + B1 + C1-C2 + D1-D2 + E1) | 🟡 P1 | A1→C1→C2 | 19.A1（Master 骨架） |
-| 21: Worker | 5 (A/B/C/D/E) | 7 (A1 + B1-B2 + C1 + D1-D2 + E1) | 🟡 P1 | A1→B1→B2→D2 | 20.A1（proto） |
-| 22: Agent | 5 (A/B/C/D/E) | 8 (A1-A2 + B1 + C1 + D1 + E1-E3) | 🟢 P2 | A1→C1→D1→E1→E2 | 21.A1（MCP Server）+ 21.B2（契约）+ 19.D2（NotifyUploadComplete） |
-| 23: 可观测+部署 | 5 (A/B/C/D/E) | 6 (A1 + B1 + C1 + D1 + E1-E2) | 🟢 P2 | B1→C1 | 19.A1（Master）+ 21 + 22 |
-| **合计** | **30 track-轮次** | **50** | | | |
+| 18: 前端重构 | 3 (A/B/C) | 10 (A1-A3 + B1-B4 + C1-C3) | 🔴 P0（论文配图） | A1→B3→B4→A3 | 无（独立于后端改造） |
+| 19: Go Master | 3 (A/B/C) | 12 (A1-A3 + B1-B5 + C1-C4) | 🟡 P1 | A1→A2→B3→C1 | 19.A1 Gin 骨架 |
+| 20: 通信层 | 3 (A/B/C) | 7 (A1-A3 + B1-B2 + C1-C2) | 🟡 P1 | A1→A2→A3 | 19.A1（Master 骨架） |
+| 21: Worker | 3 (A/B/C) | 7 (A1-A2 + B1-B2 + C1-C3) | 🟡 P1 | A1→B1→B2 | 20.A1（proto） |
+| 22: Agent | 3 (A/B/C) | 8 (A1-A2 + B1-B3 + C1-C3) | 🟢 P2 | A1→B2→B3→C1→C2 | 21.A1（MCP Server）+ 21.B2（契约）+ 19.C2（NotifyUploadComplete） |
+| 23: 可观测+部署 | 3 (A/B/C) | 6 (A1-A2 + B1-B2 + C1-C2) | 🟢 P2 | B1→A2 | 19.A1（Master）+ 21 + 22 |
+| **合计** | **18 track** | **50** | | | |
 
-### v4.0 并行重排变更（相对 v3.1）
+### v4.1 并行重排变更（3 人团队，相对 v3.1 的 story 拆分）
 
-| 原 Story | 拆分/重编号 | 覆盖 AD/FR | 说明 |
+| 原 Story | 拆分/重编号（v4.1 Track A/B/C） | 覆盖 AD/FR | 说明 |
 |---|---|---|---|
-| 18.1~18.8 | 18.A1/A2/A3 + B1/B2 + C1/C2 + D1/D2 + E1 | FR23, UX-DR1~10,14~20 | 拆 8→10 story，5 track 并行 |
-| 19.1~19.9 | 19.A1/A2/A3 + B1/B2 + C1/C2/C3 + D1/D2 + E1/E2 | FR18,25,26,29,31,34,35,36,37 | 拆 10→12 story；原 19.9 拆为 C3（ops_force 写）+ D2（NotifyUploadComplete） |
-| 20.1~20.5 | 20.A1 + B1 + C1/C2 + D1/D2 + E1 | FR24,26 | 拆 5→7 story，新增 E1 集成测试套件 track |
-| 21.1~21.4 | 21.A1 + B1/B2 + C1 + D1/D2 + E1 | FR19,25,26,32,33 | 拆 4→7 story；原 21.4 拆为 B2（契约统一）+ D1（幂等）+ D2（cancel） |
-| 22.1a/b~22.6 | 22.A1/A2 + B1 + C1 + D1 + E1/E2/E3 | FR20,22,28,32,33,34,35,36 | 拆 7→8 story；原 22.6 拆为 A2（NotifyUploadComplete 接收）+ E3（MCP 重连+cancel） |
-| 23.1~23.5 | 23.A1 + B1 + C1 + D1 + E1/E2 | FR27,30,31 | 拆 5→6 story；原 23.1 拆为 A1（OTel+Jaeger）+ B1（Prometheus+Grafana） |
+| 18.1~18.8 | 18.A1/A2/A3 + B1-B4 + C1-C3 | FR23, UX-DR1~10,14~20 | 拆 8→10 story，3 track 并行（B=可视化组件，C=交互+i18n） |
+| 19.1~19.9 | 19.A1-A3 + B1-B5 + C1-C4 | FR18,25,26,29,31,34,35,36,37 | 拆 10→12 story；原 19.9 拆为 B5（ops_force 写）+ C2（NotifyUploadComplete） |
+| 20.1~20.5 | 20.A1-A3 + B1-B2 + C1-C2 | FR24,26 | 拆 5→7 story；C2 集成测试套件 |
+| 21.1~21.4 | 21.A1-A2 + B1-B2 + C1-C3 | FR19,25,26,32,33 | 拆 4→7 story；原 21.4 拆为 B2（契约统一）+ C2（幂等）+ C3（cancel） |
+| 22.1a/b~22.6 | 22.A1-A2 + B1-B3 + C1-C3 | FR20,22,28,32,33,34,35,36 | 拆 7→8 story；原 22.6 拆为 A2（NotifyComplete 接收）+ C3（MCP 重连+cancel） |
+| 23.1~23.5 | 23.A1-A2 + B1-B2 + C1-C2 | FR27,30,31 | 拆 5→6 story；原 23.1 拆为 A1（OTel+Jaeger）+ B1（Prom+Grafana） |
+
+> v4.1 由 v4.0（5 人/5 track A~E）收敛为 3 人/3 track（A~C）：按亲和性合并 track，story 内容/AC 不变，仅重组 track 归属、重算轮次表、重编 story ID。原 v4.0 track D/E 的 story 并入新 A/B/C（详见各 Epic 编排方案）。
 
 ### v3.1 AD 覆盖保留（无变化）
 
 | AD | 覆盖 Story | 说明 |
 |---|---|---|
-| AD-32（脚本调用契约统一） | 20.A1（proto）+ 21.B2（Worker 共契约）+ 22.A2/E3（Agent 调用） | 三方共用 shared/proto/mcp_tools.proto |
-| AD-33（MCP 重试幂等/取消） | 21.D1（processed_messages）+ 21.D2（/mcp/cancel）+ 22.E3（Agent 重连+cancel） | Worker 端缓存 + Agent 端 message_id 重发 |
-| AD-34（uploading→queued 通知） | 19.D2（Master gRPC NotifyUploadComplete）+ 22.A2（Agent 接收+写 queued） | 专用通道不复用 RabbitMQ |
-| AD-35（双写互斥/version） | 19.C3（Master ops_force 写）+ 22.A2（Agent 业务写） | 共用 tasks.version/status_source |
+| AD-32（脚本调用契约统一） | 20.A1（proto）+ 21.B2（Worker 共契约）+ 22.A2/C3（Agent 调用） | 三方共用 shared/proto/mcp_tools.proto |
+| AD-33（MCP 重试幂等/取消） | 21.C2（processed_messages）+ 21.C3（/mcp/cancel）+ 22.C3（Agent 重连+cancel） | Worker 端缓存 + Agent 端 message_id 重发 |
+| AD-34（uploading→queued 通知） | 19.C2（Master gRPC NotifyUploadComplete）+ 22.A2（Agent 接收+写 queued） | 专用通道不复用 RabbitMQ |
+| AD-35（双写互斥/version） | 19.B5（Master ops_force 写）+ 22.A2（Agent 业务写） | 共用 tasks.version/status_source |
 
 ---
 
@@ -2723,42 +2746,42 @@ So that 我能控制存储增长。
 - 矢量导出 SVG/PDF 可直接用于论文
 - CurtainDrawer mock 流式展示完整 UI
 - 可发表论文（无需后端改造）
-- **并行交付**：5 人 × 3 轮，关键路径 A1→A2→A3 约 2.5 周完成
+- **并行交付**：3 人 × 4 轮，关键路径 A1→B3→B4→A3 约 3 周完成
 
 **M2（Go Master 上线）—— Epic 19 完成后**
 - 新请求经 Go Master 统一处理
 - 旧 FastAPI 仍在运行（双栈并行）
 - 管理员端点可监控 Worker/Agent
-- **并行交付**：5 人 × 5 轮，关键路径 A1→A2→C1→D1→D2 约 4 周完成
+- **并行交付**：3 人 × 6 轮，关键路径 A1→A2→B3→C1 约 5.5 周完成
 
 **M3（分布式骨架）—— Epic 20 完成后**
 - proto 定义稳定
 - 三通道通信就绪
 - 优雅关停 + 取消传播链可用
-- **并行交付**：5 人 × 4 轮，关键路径 A1→C1→C2 约 3 周完成
+- **并行交付**：3 人 × 4 轮，关键路径 A1→A2→A3 约 3 周完成
 
 **M4（Worker/Agent 上线）—— Epic 21 + 22 完成后**
 - Worker 提供通用 MCP 工具集（不内置 skill scripts）
 - xener skill 通过 SKILL.md + scripts 注册到 Agent
 - Agent Service 提供 Autopilot 值守
 - 旧 FastAPI 可下线
-- **并行交付**：Epic 21（5 人 × 3 轮）与 Epic 22（5 人 × 4 轮）可错峰启动；Epic 22 的 A1 依赖 Epic 21 的 A1
+- **并行交付**：Epic 21（3 人 × 5 轮）与 Epic 22（3 人 × 6 轮）可错峰启动；Epic 22 的 A1 依赖 Epic 21 的 A1
 
 **M5（生产就绪）—— Epic 23 完成后**
 - Grafana dashboard + Alertmanager
 - Docker Compose 一键部署
 - 集成测试套件保障质量
-- **并行交付**：5 人 × 3 轮，R1 即可 5-way 全开，约 2 周完成
+- **并行交付**：3 人 × 3 轮，R1 即可 3-way 全开，约 2 周完成
 
-### 5 人团队跨 Epic 调度建议
+### 3 人团队跨 Epic 调度建议
 
-| 阶段 | Dev A | Dev B | Dev C | Dev D | Dev E | 备注 |
-|------|-------|-------|-------|-------|-------|------|
-| W1-W3 | Epic 18 Track A | Epic 18 Track B | Epic 18 Track C | Epic 18 Track D | Epic 18 Track E | M1 论文配图 |
-| W3-W7 | Epic 19 Track A | Epic 19 Track B | Epic 19 Track C | Epic 19 Track D | Epic 19 Track E | M2 Go Master（与 Epic 18 收尾重叠 1 周） |
-| W6-W9 | Epic 20 Track A | Epic 20 Track B | Epic 20 Track C | Epic 20 Track D | Epic 20 Track E | M3 通信层（与 Epic 19 收尾重叠 1 周） |
-| W8-W11 | Epic 21 Track A | Epic 21 Track B | Epic 21 Track C | Epic 21 Track D | Epic 21 Track E | Worker（依赖 Epic 20.A1） |
-| W10-W14 | Epic 22 Track A | Epic 22 Track B | Epic 22 Track C | Epic 22 Track D | Epic 22 Track E | Agent（依赖 Epic 21.A1） |
-| W13-W15 | Epic 23 Track A | Epic 23 Track B | Epic 23 Track C | Epic 23 Track D | Epic 23 Track E | M5 生产就绪 |
+| 阶段 | Dev A | Dev B | Dev C | 备注 |
+|------|-------|-------|-------|------|
+| W1-W3 | Epic 18 Track A | Epic 18 Track B | Epic 18 Track C | M1 论文配图（4 轮） |
+| W3-W8 | Epic 19 Track A | Epic 19 Track B | Epic 19 Track C | M2 Go Master（6 轮，与 Epic 18 收尾重叠 1 周） |
+| W7-W10 | Epic 20 Track A | Epic 20 Track B | Epic 20 Track C | M3 通信层（4 轮，与 Epic 19 收尾重叠 1 周） |
+| W10-W14 | Epic 21 Track A | Epic 21 Track B | Epic 21 Track C | Worker（5 轮，依赖 Epic 20.A1，与 Epic 20 收尾重叠 1 周） |
+| W14-W19 | Epic 22 Track A | Epic 22 Track B | Epic 22 Track C | Agent（6 轮，依赖 Epic 21.A1，与 Epic 21 收尾重叠 1 周） |
+| W18-W20 | Epic 23 Track A | Epic 23 Track B | Epic 23 Track C | M5 生产就绪（3 轮，与 Epic 22 收尾重叠 1 周） |
 
-**总工期**：约 15 周（3.5 个月），含 1 周/Epic 的重叠收尾。如团队扩展至 10 人，可让 Epic 21/22 并行启动，缩短至 12 周。
+**总工期**：约 20 周（~5 个月），含 1 周/Epic 的重叠收尾。3 人团队下 Epic 19/22 的 6 轮串行链（Scheduler / SkillLoader→LLM→Audit→Sessions→UI）是主要工期瓶颈；如团队可扩至 6 人，可让 Epic 21/22 并行启动，缩短至约 14 周。
