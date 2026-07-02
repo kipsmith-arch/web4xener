@@ -156,7 +156,8 @@ app = FastAPI(
     title="Xener Web API",
     description="Xener Bioinformatics Algorithm Web Application",
     version="1.0.0",
-    lifespan=lifespan
+    lifespan=lifespan,
+    docs_url=None, redoc_url=None, openapi_url=None
 )
 
 # 添加限流中间件

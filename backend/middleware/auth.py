@@ -15,30 +15,30 @@ from backend.services.user_service import user_service
 logger = logging.getLogger(__name__)
 
 
-async def get_current_user(
-    authorization: Optional[str] = Header(None),
-) -> Optional[User]:
-    """可选认证 — 从不返回 401。None = 公共账户。
+async def authenticate_from_token(token: Optional[str]) -> Optional[User]:
+    """从 raw JWT token 认证用户（无 Bearer 前缀）。
 
     认证路径：
-      1. 无 Authorization 头 → 返回 None
+      1. 空 / 非字符串 token → 返回 None
       2. 无效/过期 JWT → 返回 None（静默降级，不抛异常）
       3. 有效 JWT + 黑名单未命中 → 返回 User
       4. 有效 JWT + 黑名单命中 → 返回 None（已登出）
       5. Redis 不可用 → 跳过黑名单检查，信任 JWT（降级）
-    """
-    if not authorization or not authorization.startswith("Bearer "):
-        return None
 
-    token = authorization[7:]  # 移除 "Bearer " 前缀
+    与 get_current_user 的区别：本函数接受 raw token（浏览器 WebSocket API
+    无法设置 Authorization 头，须在首条消息中传 token）。HTTP 路由应继续
+    用 get_current_user（自动剥离 Bearer 前缀）。
+    """
+    if not token or not isinstance(token, str):
+        return None
 
     # 1. 解码 JWT
     try:
         payload = jwt.decode(token, settings.jwt_secret, algorithms=["HS256"])
     except jwt.ExpiredSignatureError:
-        return None  # 过期 token → 公共账户
+        return None
     except jwt.InvalidTokenError:
-        return None  # 无效 token → 公共账户
+        return None
 
     # 2. 检查 Redis 黑名单（带降级）
     token_hash = user_service.hash_token(token)
@@ -46,14 +46,12 @@ async def get_current_user(
 
     if redis_client is not None:
         try:
-            # 双重超时保护：asyncio.wait_for(1s) + Redis 客户端 socket_timeout(1s)
-            # 覆盖 Redis 客户端配置可能被修改的场景
             blacklisted = await asyncio.wait_for(
                 redis_client.exists(f"blacklist:{token_hash}"),
                 timeout=1.0,
             )
             if blacklisted:
-                return None  # 已登出 → 公共账户
+                return None
         except asyncio.TimeoutError:
             logger.warning("Redis timeout while checking blacklist — skipping")
         except Exception:
@@ -61,7 +59,7 @@ async def get_current_user(
     else:
         logger.warning("Redis unavailable — skipping blacklist check")
 
-    # 3. 查询 User（按需创建 DB 会话，避免匿名用户浪费连接）
+    # 3. 查询 User
     user_id = payload.get("user_id")
     if user_id is None:
         return None
@@ -70,10 +68,23 @@ async def get_current_user(
         async with db_module.AsyncSessionLocal() as db:
             user = await db.get(User, user_id)
     except Exception:
-        logger.exception("Database error in get_current_user")
+        logger.exception("Database error in authenticate_from_token")
         return None
 
     return user
+
+
+async def get_current_user(
+    authorization: Optional[str] = Header(None),
+) -> Optional[User]:
+    """可选认证 — 从不返回 401。None = 公共账户。
+
+    HTTP 路由的认证入口：从 Authorization 头剥 Bearer 前缀后委托
+    authenticate_from_token 统一处理。
+    """
+    if not authorization or not authorization.startswith("Bearer "):
+        return None
+    return await authenticate_from_token(authorization[7:])
 
 
 def require_auth(user: Optional[User]) -> User:

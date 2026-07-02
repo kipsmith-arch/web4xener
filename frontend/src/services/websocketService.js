@@ -15,6 +15,16 @@ class WebSocketService {
     this.onStatusChange = null
     // 防止 disconnect 后 onclose 触发重连
     this._intentionalClose = false
+    // 鉴权握手状态：onopen 后立即发 {action:"auth", token}，等 ack 后再发 subscribe
+    this._authAcked = false
+  }
+
+  _getToken() {
+    try {
+      return localStorage.getItem('xener_token') || ''
+    } catch {
+      return ''
+    }
   }
 
   subscribe(taskId, onMessage, onStatusChange) {
@@ -36,6 +46,7 @@ class WebSocketService {
     }
     // 重置意图关闭标志，开始新的订阅
     this._intentionalClose = false
+    this._authAcked = false
     this.taskId = taskId
     this.onMessage = onMessage
     this.onStatusChange = onStatusChange
@@ -54,12 +65,32 @@ class WebSocketService {
       this.ws.onopen = () => {
         console.log('WebSocket connected')
         this.reconnectAttempts = 0
-        this.send({ action: 'subscribe', task_id: this.taskId })
+        // 鉴权握手：服务端会回 {type:"auth_result", success:...}
+        this.send({ action: 'auth', token: this._getToken() })
       }
 
       this.ws.onmessage = (event) => {
         try {
           const data = JSON.parse(event.data)
+
+          if (data.type === 'auth_result') {
+            if (!data.success) {
+              console.warn('WebSocket auth failed')
+              this._intentionalClose = true
+              this.ws.close()
+              this.startPolling()
+              return
+            }
+            this._authAcked = true
+            this.send({ action: 'subscribe', task_id: this.taskId })
+            return
+          }
+
+          if (data.type === 'error') {
+            console.warn('WebSocket error from server:', data.detail)
+            return
+          }
+
           if (this.onMessage) {
             this.onMessage(data)
           }
@@ -76,6 +107,7 @@ class WebSocketService {
 
       this.ws.onclose = () => {
         console.log('WebSocket closed')
+        this._authAcked = false
         if (!this._intentionalClose) {
           this.handleDisconnect()
         }
