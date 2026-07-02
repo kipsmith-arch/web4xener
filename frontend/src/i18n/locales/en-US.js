@@ -264,6 +264,8 @@ export default {
       title: 'Best Homolog',
       gene: 'Gene',
       homolo: 'Best Homolog',
+      emptySelect: 'Click a cell type in the weight table first',
+      emptyNoData: 'No best homolog data for this cell type',
     },
     // SubclusterPanel（18.B4）
     subcluster: {
@@ -272,12 +274,16 @@ export default {
       save: 'Save to Global',
       empty: 'Select two cell types to generate subcluster',
       saved: 'Saved',
+      generateFailed: 'Generation failed',
+      saveFailed: 'Save failed',
     },
     // CandidateList（18.B4）
     candidate: {
       side1: 'Cell Type 1',
       side2: 'Cell Type 2',
       title: 'Candidate Cell Types',
+      empty: 'No candidate cell types available',
+      search: 'Search cell types...',
     },
   },
   // CurtainDrawer.vue — AI Chat Panel (18.C1/C2)

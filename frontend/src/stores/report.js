@@ -81,7 +81,7 @@ export const useReportStore = defineStore('report', () => {
   })
 
   const canGenerateSubcluster = computed(() =>
-    !!(subclusterCelltype1.value && subclusterCelltype2.value)
+    !!(subclusterCelltype1.value && subclusterCelltype2.value && subclusterCelltype1.value !== subclusterCelltype2.value)
   )
 
   const clusterDisabled = computed(() =>

@@ -525,6 +525,10 @@ Epic 10（配置集中化）后将路径解析从环境变量 `USER_DATA_PATH` �
 - **`format.js` RUNNING_STATUSES 仍含 `get_markers`** [`frontend/src/utils/format.js:72`] — 状态数组未同步删除 `get_markers`。本 story 不修改该文件。
 - **LabDashboard/format test fixtures 仍含 `get_markers`** [`frontend/tests/unit/LabDashboard.test.js:79,188`] — mock 状态数组和断言仍期望 `get_markers`。本 story 不修改这些文件。
 
+## Deferred from: code review of 18-B4-BestHomoloTable-+-SubclusterPanel-+-CandidateList-组件 (2026-07-03)
+
+- **en-US.js/zh-CN.js: `report.weight` i18n keys 重复** — MetaInfo 组件定义 `weight.title/celltype/initWeight/empty/organ/species/clusterKey/submitTime/clusters/celltypes/downloadZip`，WeightTable 组件又定义 `weight.title/celltype/weight`，后者覆盖前者。导致 `report.weight.initWeight`、`report.weight.empty` 等 key 丢失。需合并为不同 namespace（如 `report.metaInfo.weight` / `report.weightTable.title`）。预存问题（18-B3 引入），非本次变更导致。
+
 ## Deferred from: code review of 18-C2-useChatStream-mock-流式-+-联动钩子 (2026-07-02)
 
 - **输入区域在滚动容器内部而非外部固定** [CurtainDrawer.vue template] — 非标准聊天布局，输入框随消息列表滚动。鉴于 spec 未要求固定输入栏，延迟处理。

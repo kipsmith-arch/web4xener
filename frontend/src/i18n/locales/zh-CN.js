@@ -259,6 +259,8 @@ export default {
       title: '最佳同源',
       gene: '基因',
       homolo: '最佳同源',
+      emptySelect: '请先在权重表中选择一个细胞类型',
+      emptyNoData: '该细胞类型无最佳同源数据',
     },
     // SubclusterPanel（18.B4）
     subcluster: {
@@ -267,12 +269,16 @@ export default {
       save: '保存到全局',
       empty: '请选择两个细胞类型生成细分',
       saved: '已保存',
+      generateFailed: '生成失败',
+      saveFailed: '保存失败',
     },
     // CandidateList（18.B4）
     candidate: {
       side1: '细胞类型 1',
       side2: '细胞类型 2',
       title: '候选细胞类型',
+      empty: '无可用候选细胞类型',
+      search: '搜索细胞类型...',
     },
   },
   // CurtainDrawer.vue — AI 对话面板 (18.C1/C2)
