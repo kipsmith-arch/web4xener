@@ -26,6 +26,11 @@ export default defineConfig(({ mode }) => {
           ws: true
         }
       }
+    },
+    build: {
+      sourcemap: false,
+      minify: 'esbuild',
+      cssMinify: true
     }
   }
 })
