@@ -21,7 +21,7 @@
       class="section-placeholder"
       data-testid="meta-info-slot"
     >
-      {{ $t('report.meta.title') }}
+      {{ $t('report.section.meta.title') }}
     </div>
     <!-- MetaInfo.vue 由 18.B3 填充 -->
   </div>

@@ -8,13 +8,13 @@
         class="section-placeholder"
         data-testid="candidate-list-1-slot"
       >
-        {{ $t('report.subcluster.title') }}
+        {{ $t('report.section.subcluster.title') }}
       </div>
       <div
         class="section-placeholder"
         data-testid="candidate-list-2-slot"
       >
-        {{ $t('report.subcluster.title') }}
+        {{ $t('report.section.subcluster.title') }}
       </div>
     </div>
     <!-- CandidateList.vue 由 18.B4 填充 -->
@@ -24,7 +24,7 @@
       class="section-placeholder"
       data-testid="subcluster-panel-slot"
     >
-      {{ $t('report.subcluster.title') }}
+      {{ $t('report.section.subcluster.title') }}
     </div>
     <!-- SubclusterPanel.vue 由 18.B4 填充 -->
   </div>

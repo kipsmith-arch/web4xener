@@ -96,6 +96,15 @@ export default {
   },
   assembly: {
     emptyHint: '提交任务开始分析',
+    // AssemblyLine 6 站 labels (18.C3)
+    steps: {
+      init: '初始化',
+      weight: '权重',
+      mapping: '映射',
+      topk: 'TopK',
+      annotation: '注释',
+      saving: '保存',
+    },
   },
   // /result 页面 (ResultPage.vue) — 顶层页面框架
   result: {
@@ -187,19 +196,71 @@ export default {
     empty: '—',
   },
   // ReportPage Section 占位符 (Story 18.A2 — 18.B3+ 填充实际组件前的占位文本)
+  // 注意：合并前原有 section placeholders + ReportHeader 各独立一个 report{} 对象，
+  // 导致后者覆盖前者。此处合并为一个 report{}。
   report: {
+    // Section placeholder — 仅占位标题（18.A2）
+    section: {
+      meta: { title: '元信息' },
+      cluster: { title: '簇分析' },
+      evidence: { title: '证据与基因图谱' },
+      subcluster: { title: '细分优化' },
+    },
+    // ReportHeader（18.B2）
+    title: '结果 - {label}',
+    clusterPlaceholder: '选择簇',
+    export: '导出',
+    exportUmapFull: '导出 UMAP SVG',
+    exportUmapCluster: '导出 Cluster UMAP SVG',
+    exportGraph: '导出 Graph SVG',
+    exportTable: '导出 Table SVG',
+    exportPDF: '导出整页 PDF',
+    // MetaInfo（18.B3）
     meta: {
       title: '元信息',
+      organ: '组织：',
+      species: '物种：',
+      clusterKey: 'Cluster Key：',
+      submitTime: '提交时间',
+      clusters: '簇数',
+      celltypes: '细胞类型',
+      downloadZip: '下载结果.zip',
     },
-    cluster: {
-      title: '簇分析',
+    // WeightTable（18.B3）
+    weight: {
+      title: '权重表',
+      celltype: '细胞类型',
+      weight: '权重',
     },
-    evidence: {
-      title: '证据与基因图谱',
+    // BestHomoloTable（18.B4）
+    bestHomolo: {
+      title: '最佳同源',
+      gene: '基因',
+      homolo: '最佳同源',
     },
+    // SubclusterPanel（18.B4）
     subcluster: {
-      title: '细分优化',
+      title: '细分',
+      generate: '生成细分',
+      save: '保存到全局',
+      empty: '请选择两个细胞类型生成细分',
+      saved: '已保存',
     },
+    // CandidateList（18.B4）
+    candidate: {
+      side1: '细胞类型 1',
+      side2: '细胞类型 2',
+      title: '候选细胞类型',
+    },
+  },
+  // CurtainDrawer.vue — AI 对话面板 (18.C1/C2)
+  curtain: {
+    placeholder: '向 Agent 提问...',
+    send: '发送',
+    ariaLabel: 'AI 对话面板',
+    sampleMessage1: '该任务包含 {n} 个 cluster，其中 cluster {c} 显示 {celltype} 特征。',
+    sampleMessage2: '当前选中 cluster {c} — {celltype}，置信度 {score}。',
+    newMessages: '新消息 ↓',
   },
   // AdminPage.vue — 管理员着陆页
   admin: {
@@ -210,15 +271,5 @@ export default {
     placeholder: '具体管理功能将在后续迭代中实现',
     // 返回主页复用 result.* — 不另设 key
   },
-  // ReportHeader.vue — Epic 18 结果页头部 (18-B2)
-  report: {
-    title: '结果 - {label}',
-    clusterPlaceholder: '选择簇',
-    export: '导出',
-    exportUmapFull: '导出 UMAP SVG',
-    exportUmapCluster: '导出 Cluster UMAP SVG',
-    exportGraph: '导出 Graph SVG',
-    exportTable: '导出 Table SVG',
-    exportPDF: '导出整页 PDF',
-  },
+  // ReportHeader keys are now merged into the single report{} object above
 }

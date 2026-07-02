@@ -1,12 +1,18 @@
 <template>
-  <div class="report-page" data-testid="report-page">
+  <div
+    class="report-page"
+    data-testid="report-page"
+  >
     <!-- Loading State -->
     <div
       v-if="store.loading && !store.error"
       class="report-page-loading"
       data-testid="report-loading"
     >
-      <el-skeleton :rows="10" animated />
+      <el-skeleton
+        :rows="10"
+        animated
+      />
     </div>
 
     <!-- Error State -->
@@ -16,7 +22,10 @@
       data-testid="report-error"
     >
       <el-empty :description="$t('result.notFound')">
-        <el-button type="primary" @click="goBack">
+        <el-button
+          type="primary"
+          @click="goBack"
+        >
           {{ $t('result.backHome') }}
         </el-button>
       </el-empty>

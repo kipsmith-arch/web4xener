@@ -27,13 +27,13 @@
         class="section-placeholder"
         data-testid="weight-table-slot"
       >
-        {{ $t('report.cluster.title') }}
+        {{ $t('report.section.cluster.title') }}
       </div>
       <div
         class="section-placeholder"
         data-testid="best-homolo-slot"
       >
-        {{ $t('report.cluster.title') }}
+        {{ $t('report.section.cluster.title') }}
       </div>
     </div>
     <!-- WeightTable.vue 由 18.B3 填充，BestHomoloTable.vue 由 18.B4 填充 -->

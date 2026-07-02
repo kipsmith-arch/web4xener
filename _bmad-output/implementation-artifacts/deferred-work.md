@@ -517,6 +517,14 @@ Epic 10（配置集中化）后将路径解析从环境变量 `USER_DATA_PATH` �
 - **解析器测试依赖组件挂载** [`CurtainDrawer-story18_C1.test.js:39`] — 可优化为直接导入但非阻塞，当前功能正确
 - **`handlePointerDown` 无 `stopPropagation`** [`CurtainDrawer.vue:105`] — 当前父组件不受影响，无害
 
+## Deferred from: code review of 18-C3-AssemblyLine-7-站-→-6-站重构-+-i18n-keys-全量准备 (2026-07-02)
+
+- **Backend `task_runner.py` 仍发送 `get_markers` 状态** [`backend/services/scheduler/task_runner.py:16`] — 后端 `_PROGRESS_STEPS` 含 `get_markers`（7 步），前端已删除该站（6 步）。运行中任务在 `get_markers` 阶段时 AssemblyLine 全部显示 pending。已知范围边界（spec 声明"所有改动在前端，不修改后端 API"），由后续后端故事（Epic 19/21）处理。
+- **E2E test 引用已删除的 `station-get_markers`** [`frontend/e2e/center-area.spec.ts:85`] — `page.getByTestId('station-get_markers')` 断言将失败。Pre-existing 7 站结构测试，不在本 story 变更范围内。
+- **测试文件硬拷贝 STATIONS 常量** [`frontend/tests/unit/AssemblyLine.test.js`] — 测试中独立定义 STATIONS 而非从组件导入，未来组件变更可能导致测试与实现漂移。Pre-existing 设计模式。
+- **`format.js` RUNNING_STATUSES 仍含 `get_markers`** [`frontend/src/utils/format.js:72`] — 状态数组未同步删除 `get_markers`。本 story 不修改该文件。
+- **LabDashboard/format test fixtures 仍含 `get_markers`** [`frontend/tests/unit/LabDashboard.test.js:79,188`] — mock 状态数组和断言仍期望 `get_markers`。本 story 不修改这些文件。
+
 ## Deferred from: code review of 18-C2-useChatStream-mock-流式-+-联动钩子 (2026-07-02)
 
 - **输入区域在滚动容器内部而非外部固定** [CurtainDrawer.vue template] — 非标准聊天布局，输入框随消息列表滚动。鉴于 spec 未要求固定输入栏，延迟处理。

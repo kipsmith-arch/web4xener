@@ -8,13 +8,13 @@
         class="section-placeholder"
         data-testid="evidence-table-slot"
       >
-        {{ $t('report.evidence.title') }}
+        {{ $t('report.section.evidence.title') }}
       </div>
       <div
         class="section-placeholder"
         data-testid="gene-graph-slot"
       >
-        {{ $t('report.evidence.title') }}
+        {{ $t('report.section.evidence.title') }}
       </div>
     </div>
     <!-- EvidenceTable.vue 和 GeneCelltypeGraph.vue 由 18.A3 集成轮从旧 ResultPage 迁移 -->

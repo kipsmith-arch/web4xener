@@ -26,7 +26,7 @@
           {{ getStationIcon(index) }}
         </div>
         <div class="station-name">
-          {{ station.label }}
+          {{ $t('assembly.steps.' + stationI18nKey(station.key)) }}
         </div>
         <div
           v-if="getStationClass(index) === 'station--running'"
@@ -83,7 +83,6 @@ const props = defineProps({
 
 const STATIONS = [
   { key: 'init', label: 'Init' },
-  { key: 'get_markers', label: 'Markers' },
   { key: 'get_gene_weight', label: 'Weight' },
   { key: 'mapping', label: 'Mapping' },
   { key: 'get_topk_gene', label: 'TopK' },
@@ -92,7 +91,7 @@ const STATIONS = [
 ]
 
 const STATION_KEYS = STATIONS.map(s => s.key)
-const STATION_ICONS = ['🔬', '🧬', '⚖️', '🔄', '🎯', '📝', '💾']
+const STATION_ICONS = ['🔬', '⚖️', '🔄', '🎯', '📝', '💾']
 
 function getCurrentStep() {
   if (props.taskStatus === 'running' && !props.stepName) return 0
@@ -112,6 +111,11 @@ function getStationClass(index) {
 function isStationFinished(index) {
   const cls = getStationClass(index)
   return cls === 'station--finished'
+}
+
+function stationI18nKey(key) {
+  const map = { get_gene_weight: 'weight', get_topk_gene: 'topk', cell_annotation: 'annotation' }
+  return map[key] || key
 }
 
 function getStationIcon(index) {

@@ -103,6 +103,15 @@ export default {
   },
   assembly: {
     emptyHint: 'Submit a task to start analysis',
+    // AssemblyLine 6 station labels (18.C3)
+    steps: {
+      init: 'Init',
+      weight: 'Weight',
+      mapping: 'Mapping',
+      topk: 'TopK',
+      annotation: 'Annotation',
+      saving: 'Saving',
+    },
   },
   // /result page (ResultPage.vue) — top-level page chrome
   result: {
@@ -193,20 +202,72 @@ export default {
     noRelated: 'No related nodes',
     empty: '—',
   },
-  // ReportPage Section placeholders (Story 18.A2 — placeholder text until 18.B3+ fills real components)
+  // ReportPage Section 占位符 (Story 18.A2 — placeholder text until 18.B3+ fills real components)
+  // 注意：合并前原有 section placeholders + ReportHeader 各独立一个 report{} 对象，
+  // 导致后者覆盖前者。此处合并为一个 report{}。
   report: {
+    // Section placeholder — 仅占位标题（18.A2）
+    section: {
+      meta: { title: 'Meta Information' },
+      cluster: { title: 'Cluster Analysis' },
+      evidence: { title: 'Evidence & Gene Graph' },
+      subcluster: { title: 'Subcluster Refinement' },
+    },
+    // ReportHeader（18.B2）
+    title: 'Results - {label}',
+    clusterPlaceholder: 'Select cluster',
+    export: 'Export',
+    exportUmapFull: 'Export UMAP SVG',
+    exportUmapCluster: 'Export Cluster UMAP SVG',
+    exportGraph: 'Export Graph SVG',
+    exportTable: 'Export Table SVG',
+    exportPDF: 'Export Full PDF',
+    // MetaInfo（18.B3）
     meta: {
       title: 'Meta Information',
+      organ: 'Organ:',
+      species: 'Species:',
+      clusterKey: 'Cluster Key:',
+      submitTime: 'Submitted At',
+      clusters: 'Clusters',
+      celltypes: 'Cell Types',
+      downloadZip: 'Download Results.zip',
     },
-    cluster: {
-      title: 'Cluster Analysis',
+    // WeightTable（18.B3）
+    weight: {
+      title: 'Weight Table',
+      celltype: 'Cell Type',
+      weight: 'Weight',
     },
-    evidence: {
-      title: 'Evidence & Gene Graph',
+    // BestHomoloTable（18.B4）
+    bestHomolo: {
+      title: 'Best Homolog',
+      gene: 'Gene',
+      homolo: 'Best Homolog',
     },
+    // SubclusterPanel（18.B4）
     subcluster: {
-      title: 'Subcluster Refinement',
+      title: 'Subcluster',
+      generate: 'Generate Subcluster',
+      save: 'Save to Global',
+      empty: 'Select two cell types to generate subcluster',
+      saved: 'Saved',
     },
+    // CandidateList（18.B4）
+    candidate: {
+      side1: 'Cell Type 1',
+      side2: 'Cell Type 2',
+      title: 'Candidate Cell Types',
+    },
+  },
+  // CurtainDrawer.vue — AI Chat Panel (18.C1/C2)
+  curtain: {
+    placeholder: 'Ask Agent...',
+    send: 'Send',
+    ariaLabel: 'AI Chat Panel',
+    sampleMessage1: 'This task contains {n} clusters, where cluster {c} shows {celltype} features.',
+    sampleMessage2: 'Currently selected cluster {c} — {celltype}, confidence {score}.',
+    newMessages: 'New messages ↓',
   },
   // AdminPage.vue — admin landing
   admin: {
@@ -217,15 +278,5 @@ export default {
     placeholder: 'Specific admin features will be implemented in upcoming iterations',
     // backHome is reused from result.* — no separate key
   },
-  // ReportHeader.vue — Epic 18 report page header (18-B2)
-  report: {
-    title: 'Results - {label}',
-    clusterPlaceholder: 'Select cluster',
-    export: 'Export',
-    exportUmapFull: 'Export UMAP SVG',
-    exportUmapCluster: 'Export Cluster UMAP SVG',
-    exportGraph: 'Export Graph SVG',
-    exportTable: 'Export Table SVG',
-    exportPDF: 'Export Full PDF',
-  },
+  // ReportHeader keys are now merged into the single report{} object above
 }
