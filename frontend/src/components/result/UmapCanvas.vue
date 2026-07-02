@@ -39,7 +39,7 @@
       class="umap-canvas"
     />
     <canvas
-      v-show="!loading && !error && points.length > 0"
+      v-show="showMinimap && !loading && !error && points.length > 0"
       ref="minimapCanvasRef"
       class="umap-minimap"
     />
@@ -104,6 +104,18 @@ const props = defineProps({
   showLegend: {
     type: Boolean,
     default: true,
+  },
+  // Story 18.B1: Controls minimap visibility. false by default for report mode;
+  // LabDashboard passes :show-minimap="true" to keep minimap visible.
+  showMinimap: {
+    type: Boolean,
+    default: false,
+  },
+  // Story 18.B1: Reserved prop for future 💡 badge positioning (Epic 22).
+  // Only defines the interface; no rendering logic in this story.
+  highlightClusterId: {
+    type: [Number, String],
+    default: null,
   },
 })
 
@@ -579,7 +591,134 @@ function exportPNG() {
   return canvas.toDataURL('image/png')
 }
 
-defineExpose({ exportPNG })
+defineExpose({ exportPNG, exportSVG })
+
+// ── Story 18.B1: SVG export (no side effects) ──
+
+// Generate an SVG legend matching the Canvas drawLegend() algorithm.
+// Returns SVG markup as a string fragment (no wrapping <g> — caller places it).
+function generateLegendSVG(data, width, height) {
+  const celltypes = [...new Set(data.map(d => d.celltype).filter(Boolean))]
+  if (celltypes.length === 0) return ''
+
+  const maxItems = 10
+  const displayTypes = celltypes.slice(0, maxItems)
+  const overflow = celltypes.length - maxItems
+  const totalRows = displayTypes.length + (overflow > 0 ? 1 : 0)
+  const legendH = totalRows * 20 + 10
+  let legendW = 150
+  if (displayTypes.length > 0) {
+    // Approximate text width (11px sans-serif ≈ 6.5px per char average)
+    const charWidth = 6.5
+    let maxTextW = 0
+    displayTypes.forEach(ct => {
+      const tw = ct.length * charWidth
+      if (tw > maxTextW) maxTextW = tw
+    })
+    const celltypeWidth = 22 + maxTextW + 10
+    let overflowWidth = 0
+    if (overflow > 0) {
+      overflowWidth = 10 + (`+${overflow} more...`.length * charWidth) + 10
+    }
+    legendW = Math.max(legendW, celltypeWidth, overflowWidth)
+  }
+  // Clamp legend width so it doesn't exceed the SVG viewBox
+  legendW = Math.min(legendW, Math.max(150, width - 20))
+  const baseX = Math.max(10, width - legendW - 10)
+  const baseY = Math.max(10, height - 20 - legendH)
+  const legendX = Math.min(Math.max(0, baseX + legendOffset.x), Math.max(0, width - legendW))
+  const legendY = Math.min(Math.max(0, baseY + legendOffset.y), Math.max(0, height - legendH))
+
+  let svg = ''
+  // Background rect
+  svg += `<rect x="${legendX}" y="${legendY}" width="${legendW}" height="${legendH}" fill="rgba(255,255,255,0.85)" stroke="#CBD5E0" stroke-width="1" />`
+
+  displayTypes.forEach((ct, i) => {
+    const y = legendY + 8 + i * 20
+    const isHl = highlightCelltype.value === ct
+    if (isHl) {
+      const color = getColor(ct)
+      svg += `<rect x="${legendX + 2}" y="${y - 4}" width="${legendW - 4}" height="18" fill="none" stroke="${color}" stroke-width="2" />`
+    }
+    const color = getColor(ct)
+    svg += `<circle cx="${legendX + 10}" cy="${y + 4}" r="5" fill="${color}" />`
+    svg += `<text x="${legendX + 22}" y="${y + 8}" fill="#0F172A" font-size="11" font-family="sans-serif" font-weight="${isHl ? 'bold' : 'normal'}" alignment-baseline="middle">${escapeXml(ct)}</text>`
+  })
+
+  if (overflow > 0) {
+    const y = legendY + 8 + maxItems * 20
+    svg += `<text x="${legendX + 10}" y="${y + 8}" fill="#475569" font-size="11" font-family="sans-serif" alignment-baseline="middle">+${overflow} more...</text>`
+  }
+
+  return svg
+}
+
+// Minimal XML escaping for SVG text content
+function escapeXml(str) {
+  return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;')
+}
+
+/** Export the current UMAP view as an SVG string.
+ *  Pure function — reads displayPoints, scales, and highlight state only.
+ *  Does NOT read or mutate Canvas DOM (canvasRef.value).
+ *  When no render has occurred yet (scales null), computes fallback scales
+ *  from the current data so SVG export works before the first paint.
+ *  @returns {string} SVG markup string
+ */
+function exportSVG() {
+  const data = displayPoints.value
+  if (!data || data.length === 0) {
+    return '<svg xmlns="http://www.w3.org/2000/svg"></svg>'  // empty SVG
+  }
+
+  // Compute scales — use existing render state if available, otherwise fallback
+  let xScale, yScale
+  if (_renderXScale && _renderYScale) {
+    xScale = _renderXScale
+    yScale = _renderYScale
+  } else {
+    // Fallback: compute from data (same algorithm as render())
+    const meanX = d3.mean(data, d => d.UMAP_1) ?? 0
+    const meanY = d3.mean(data, d => d.UMAP_2) ?? 0
+    const w = logicalW || 600
+    const h = logicalH || 400
+    const xSpread = d3.max(data, d => Math.abs(d.UMAP_1 - meanX)) * CENTERING_MARGIN || 1
+    const ySpread = d3.max(data, d => Math.abs(d.UMAP_2 - meanY)) * CENTERING_MARGIN || 1
+    xScale = d3.scaleLinear().domain([meanX - xSpread, meanX + xSpread]).range([30, w - 30])
+    yScale = d3.scaleLinear().domain([meanY - ySpread, meanY + ySpread]).range([h - 30, 30])
+  }
+
+  const w = logicalW || 600
+  const h = logicalH || 400
+
+  let svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">`
+
+  // Background
+  svg += `<rect width="${w}" height="${h}" fill="#fff" />`
+
+  // Scatter points — guard against NaN/undefined coordinates
+  data.forEach(d => {
+    const umap1 = +d.UMAP_1
+    const umap2 = +d.UMAP_2
+    if (!isFinite(umap1) || !isFinite(umap2)) return  // skip invalid coords
+    const isHighlighted = !highlightCelltype.value || d.celltype === highlightCelltype.value
+    const cx = xScale(umap1)
+    const cy = yScale(umap2)
+    const opacity = isHighlighted ? 0.8 : 0.15
+    svg += `<circle cx="${cx}" cy="${cy}" r="${POINT_RADIUS}" fill="${getColor(d.celltype || d.cluster)}" opacity="${opacity}" />`
+  })
+
+  // Legend (when showLegend is true)
+  if (props.showLegend) {
+    const legendSvg = generateLegendSVG(data, w, h)
+    if (legendSvg) {
+      svg += `<g id="umap-svg-legend">${legendSvg}</g>`
+    }
+  }
+
+  svg += '</svg>'
+  return svg
+}
 
 function cleanup() {
   points.value = []
