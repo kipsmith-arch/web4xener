@@ -16,6 +16,8 @@
 
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount } from '@vue/test-utils'
+import { setActivePinia, createPinia } from 'pinia'
+import { apiClient } from '@/api/tasks'
 
 // Mock window.innerWidth for resize tests
 const DEFAULT_INNER_WIDTH = 1440
@@ -39,6 +41,11 @@ async function mountCurtainDrawer(props = {}) {
 
 describe('CurtainDrawer.vue — Story 18.C1', () => {
   beforeEach(() => {
+    // Pinia must be active because CurtainDrawer now imports useReportStore
+    setActivePinia(createPinia())
+    // Prevent real HTTP requests triggered by store watchers
+    vi.spyOn(apiClient, 'get').mockResolvedValue({ data: {} })
+
     // Reset window dimensions to default before each test
     Object.defineProperty(window, 'innerWidth', {
       writable: true,
@@ -86,11 +93,13 @@ describe('CurtainDrawer.vue — Story 18.C1', () => {
       expect(wrapper.vm.drawerWidth).toBe(maxWidth)
     })
 
-    it('[P0] initializes with empty messages', async () => {
+    it('[P0] initializes with welcome messages from useChatStream', async () => {
       const wrapper = await mountCurtainDrawer()
 
       expect(Array.isArray(wrapper.vm.messages)).toBe(true)
-      expect(wrapper.vm.messages).toHaveLength(0)
+      // useChatStream injects 2 welcome messages on mount (Story 18.C2 AC3)
+      expect(wrapper.vm.messages).toHaveLength(2)
+      expect(wrapper.vm.messages[0].role).toBe('assistant')
     })
   })
 
@@ -98,14 +107,18 @@ describe('CurtainDrawer.vue — Story 18.C1', () => {
   // AC3: defineExpose 方法
   // ================================================================
   describe('AC3: defineExpose 方法', () => {
-    it('[P0] pushMessage appends a message with correct role and content', async () => {
+    it('[P0] pushMessage appends a message beyond welcome messages', async () => {
       const wrapper = await mountCurtainDrawer()
+
+      // After mount there are 2 welcome messages from useChatStream
+      expect(wrapper.vm.messages).toHaveLength(2)
 
       wrapper.vm.pushMessage('user', 'Hello from test')
 
-      expect(wrapper.vm.messages).toHaveLength(1)
-      expect(wrapper.vm.messages[0].role).toBe('user')
-      expect(wrapper.vm.messages[0].content).toBe('Hello from test')
+      expect(wrapper.vm.messages).toHaveLength(3)
+      const lastMsg = wrapper.vm.messages[wrapper.vm.messages.length - 1]
+      expect(lastMsg.role).toBe('user')
+      expect(lastMsg.content).toBe('Hello from test')
     })
 
     it('[P0] pushMessage adds a unique id field to each message', async () => {
@@ -359,9 +372,12 @@ describe('CurtainDrawer.vue — Story 18.C1', () => {
     it('[P0] toggling visible does not affect messages', async () => {
       const wrapper = await mountCurtainDrawer({ maxWidth: 800 })
 
-      // Add a message
+      // After mount there are 2 welcome messages from useChatStream
+      expect(wrapper.vm.messages).toHaveLength(2)
+
+      // Add a user message
       wrapper.vm.pushMessage('user', 'Test message')
-      expect(wrapper.vm.messages).toHaveLength(1)
+      expect(wrapper.vm.messages).toHaveLength(3)
 
       // Toggle visible off and on
       await wrapper.setProps({ visible: false })
@@ -369,9 +385,10 @@ describe('CurtainDrawer.vue — Story 18.C1', () => {
       await wrapper.setProps({ visible: true })
       await wrapper.vm.$nextTick()
 
-      // Messages should remain intact
-      expect(wrapper.vm.messages).toHaveLength(1)
-      expect(wrapper.vm.messages[0].content).toBe('Test message')
+      // Messages should remain intact (3: 2 welcome + 1 user)
+      expect(wrapper.vm.messages).toHaveLength(3)
+      const lastMsg = wrapper.vm.messages[wrapper.vm.messages.length - 1]
+      expect(lastMsg.content).toBe('Test message')
     })
   })
 })
