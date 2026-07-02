@@ -196,10 +196,14 @@ export default {
     empty: '—',
   },
   // ReportPage Section (Epic 18 — 报告页组件)
-  // Story 18.A2 占位、18-B2 头部、18-B3 MetaInfo+WeightTable keys 合并。
-  // 注意：合并前原有 section placeholders + ReportHeader 各独立一个 report{} 对象，
-  // 导致后者覆盖前者。此处合并为一个 report{}。
+  // Story 18.A3 合并命名空间：18.A2 占位 + 18.B2 ReportHeader + 18.B3 MetaInfo/WeightTable
+  // + 18.B4 BestHomoloTable/SubclusterPanel/CandidateList。单源无重复。
+  // === 合并说明 (2026-07-03, Story 18.A3) ===
+  // 修复前：两个独立 report{} 块 + 两个 weight{} 子对象导致 key 覆盖
+  // （如 report.weight.initWeight / report.weight.empty 运行时为 undefined）。
+  // 现在所有 key 归入单个 report{}，顶部 Key 去重，weight 合并。
   report: {
+    // --- ReportHeader / 顶层级 keys (18.B2) ---
     title: '结果 - {label}',
     clusterPlaceholder: '选择簇',
     export: '导出',
@@ -208,25 +212,10 @@ export default {
     exportGraph: '导出 Graph SVG',
     exportTable: '导出 Table SVG',
     exportPDF: '导出整页 PDF',
-    // Section placeholder — 仅占位标题（18.A2）
-    section: {
-      meta: { title: '元信息' },
-      cluster: { title: '簇分析' },
-      evidence: { title: '证据与基因图谱' },
-      subcluster: { title: '细分优化' },
-    },
-    // ReportHeader（18.B2）
-    title: '结果 - {label}',
-    clusterPlaceholder: '选择簇',
-    export: '导出',
-    exportUmapFull: '导出 UMAP SVG',
-    exportUmapCluster: '导出 Cluster UMAP SVG',
-    exportGraph: '导出 Graph SVG',
-    exportTable: '导出 Table SVG',
-    exportPDF: '导出整页 PDF',
-    // MetaInfo（18.B3）
+
+    // --- Section 标题 (AC7 新增 keys) ---
     meta: {
-      title: '任务信息',
+      title: '元信息',
       organ: '组织',
       species: '物种',
       clusterKey: '簇键',
@@ -235,10 +224,32 @@ export default {
       celltypes: '细胞类型',
       downloadZip: '下载 ZIP',
     },
+    cluster: { title: '簇分析' },
+    evidence: { title: '证据与基因图谱' },
+    subcluster: {
+      title: '细分优化',
+      generate: '生成细分',
+      save: '保存到全局',
+      empty: '请选择两个细胞类型生成细分',
+      saved: '已保存',
+      generateFailed: '生成失败',
+      saveFailed: '保存失败',
+    },
+
+    // --- 向后兼容占位 (18.A2) ---
+    section: {
+      meta: { title: '元信息' },
+      cluster: { title: '簇分析' },
+      evidence: { title: '证据与基因图谱' },
+      subcluster: { title: '细分优化' },
+    },
+
+    // --- WeightTable (18.B3) — 单一合并对象 ---
     weight: {
-      title: '细胞类型权重',
+      title: '权重表',
       celltype: '细胞类型',
       initWeight: '初始权重',
+      weight: '权重',
       empty: '暂无权重数据',
       organ: '组织：',
       species: '物种：',
@@ -248,13 +259,8 @@ export default {
       celltypes: '细胞类型',
       downloadZip: '下载结果.zip',
     },
-    // WeightTable（18.B3）
-    weight: {
-      title: '权重表',
-      celltype: '细胞类型',
-      weight: '权重',
-    },
-    // BestHomoloTable（18.B4）
+
+    // --- BestHomoloTable (18.B4) ---
     bestHomolo: {
       title: '最佳同源',
       gene: '基因',
@@ -262,17 +268,8 @@ export default {
       emptySelect: '请先在权重表中选择一个细胞类型',
       emptyNoData: '该细胞类型无最佳同源数据',
     },
-    // SubclusterPanel（18.B4）
-    subcluster: {
-      title: '细分',
-      generate: '生成细分',
-      save: '保存到全局',
-      empty: '请选择两个细胞类型生成细分',
-      saved: '已保存',
-      generateFailed: '生成失败',
-      saveFailed: '保存失败',
-    },
-    // CandidateList（18.B4）
+
+    // --- CandidateList (18.B4) ---
     candidate: {
       side1: '细胞类型 1',
       side2: '细胞类型 2',

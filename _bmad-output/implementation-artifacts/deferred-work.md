@@ -550,6 +550,13 @@ Epic 10（配置集中化）后将路径解析从环境变量 `USER_DATA_PATH` �
 - **ReportHeader 当前死代码（等待 18-A2 ReportPage）** [`frontend/src/components/report/ReportHeader.vue`] — 组件设计给 ReportPage.vue（18-A2, backlog）使用，当前路径 `/result/:taskId` 仍用旧 ResultPage.vue。组件、locale keys、export-svg.js 完全可运行但不可达。18-A2 落地后自动激活。
 - **`el-dropdown-item` stub 绕过真实下拉交互** [`frontend/tests/unit/ReportHeader.test.js:48-54`] — stubs 将所有菜单项同时渲染到 DOM，不验证下拉按钮→打开→点击→关闭的完整 el-dropdown 交互。已知单元测试局限，E2E 测试可覆盖完整交互流。
 
+## Deferred from: code review of 18-A3-跨-Section-联动验证（9-种映射）+-ResultPage-重定向收尾 (2026-07-03)
+
+- SectionEvidence 移除 data-testid 占位选择器可能破坏已有测试 — 旧占位 `data-testid="evidence-table-slot"` 和 `data-testid="gene-graph-slot"` 被移除，需确认测试是否已更新
+- SectionCluster 的 UmapCanvas 条件渲染 ref 需父组件空值保护 — `v-if` 中 ref 在条件不满足时为 null，正常 Vue 行为
+- WeightTable 始终显示空状态，fetchWeights 未被任何加载链路调用 — 18.A1/18.B3 集成缺失，store 的 loadPageData() 和 watch(selectedCluster) 都不调用 fetchWeights
+- geneGraphXml 变空时 GeneCelltypeGraph 不清除旧 SVG 内容 — pre-existing component issue
+
 ## Deferred from: code review of 18-A1-Pinia-useReportStore-骨架 (2026-07-02)
 
 - **`fetchViewData` fetchId 竞态防护** [`frontend/src/stores/report.js:233-267`] — 无 fetchId 模式跟踪最近一次请求，快速切换 cluster 时后到达的过期响应可能覆盖最新数据。超出本 story 范围，建议后续 story 补充。

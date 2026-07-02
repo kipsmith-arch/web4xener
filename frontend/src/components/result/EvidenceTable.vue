@@ -544,6 +544,9 @@ onUnmounted(() => {
     resizeObserver = null
   }
 })
+
+// Expose SVG ref for parent export functionality
+defineExpose({ svgRef })
 </script>
 
 <style scoped>

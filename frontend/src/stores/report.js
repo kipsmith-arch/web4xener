@@ -99,6 +99,8 @@ export const useReportStore = defineStore('report', () => {
   watch(selectedCluster, (newCluster, oldCluster) => {
     if (newCluster === oldCluster) return
     graphUpstreamCelltype.value = null
+    subclusterCelltype1.value = null
+    subclusterCelltype2.value = null
     if (!newCluster) {
       geneGraphXml.value = ''
       evidenceData.value = null

@@ -6,8 +6,6 @@ import { execFileSync } from 'child_process'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const FRONTEND_DIR = resolve(__dirname, '../..')
-const FLOATING_PANEL = resolve(FRONTEND_DIR, 'src/components/result/FloatingPanel.vue')
-const RESULT_PAGE = resolve(FRONTEND_DIR, 'src/views/ResultPage.vue')
 const REPORT_STORE = resolve(FRONTEND_DIR, 'src/stores/report.js')
 const SPRINT_STATUS = resolve(__dirname, '../../../_bmad-output/implementation-artifacts/sprint-status.yaml')
 
@@ -56,101 +54,12 @@ function isCommentLine(rgLine) {
 
 const describeRg = RG_PRESENT ? describe : describe.skip
 
-describe('Task 1: FloatingPanel 拖拽语义 (AC1)', () => {
-  let fpScript
-  beforeAll(() => { fpScript = scriptBlock(readSrc(FLOATING_PANEL)) })
+// 注: Task 1 (FloatingPanel 拖拽语义) 和 Task 2 (FloatingPanel 权重 API)
+// 已在 Story 18.A3 中移除 (FloatingPanel.vue 已删除, 功能迁移至 Section 组件)
 
-  test('1.1 panelX 已被重命名为 panelRightOffset (距右边缘距离)', () => {
-    expect(fpScript).not.toMatch(/\bpanelX\b/)
-    expect(fpScript).toMatch(/const\s+panelRightOffset\s*=\s*ref\(/)
-  })
-
-  test('1.2 panelStyle computed 保持 right: panelRightOffset 不变', () => {
-    expect(fpScript).toMatch(/right:\s*`\$\{panelRightOffset\.value\}px`/)
-  })
-
-  test('1.3 onDrag 公式: panelRightOffset = Math.max(0, dragStartRightOffset - deltaX)', () => {
-    expect(fpScript).toMatch(
-      /panelRightOffset\.value\s*=\s*Math\.max\(\s*0\s*,\s*dragStartRightOffset\.value\s*-\s*deltaX\s*\)/
-    )
-    expect(fpScript).toMatch(/dragStartRightOffset\b/)
-    expect(fpScript).not.toMatch(/\bdragPanelStartX\b/)
-  })
-
-  test('1.4 isCollapsed 守卫已移除: 收起后仍可拖拽移位', () => {
-    expect(fpScript).not.toMatch(/if\s*\(\s*isCollapsed\.value\s*\)\s*return/)
-  })
-})
-
-describe('Task 2: FloatingPanel 权重 API + 模板字段 (AC2)', () => {
-  let fpScript, fpTemplate
+describe('Task 3: Table 视图数据流 (AC3) — 在 store 中实现 (Story 18.A1)', () => {
+  let storeScript
   beforeAll(() => {
-    fpScript = scriptBlock(readSrc(FLOATING_PANEL))
-    fpTemplate = templateBlock(readSrc(FLOATING_PANEL))
-  })
-
-  test('2.1 FloatingPanel.vue 从 @/api/results 导入 getCelltypeWeight', () => {
-    expect(fpScript).toMatch(
-      /import\s*\{[^}]*\bgetCelltypeWeight\b[^}]*\}\s*from\s*['"]@\/api\/results(?:\.js)?['"]/
-    )
-  })
-
-  test('2.2 fetchWeights 内部调 getCelltypeWeight(taskId, cluster), 不裸调 apiClient 写死错误路径', () => {
-    // 错误路径应消失
-    expect(fpScript).not.toMatch(/\/api\/tasks\/\$\{props\.taskId\}\/result\/weights['"`]/)
-    // 正确调用应出现
-    expect(fpScript).toMatch(/getCelltypeWeight\(\s*props\.taskId\s*,\s*props\.selectedCluster\s*\)/)
-  })
-
-  test('2.3 排序键为 init_weight (非 weight), 并对未定义值有兜底', () => {
-    expect(fpScript).toMatch(
-      /\(\s*b\.init_weight\s*\|\|\s*0\s*\)\s*-\s*\(\s*a\.init_weight\s*\|\|\s*0\s*\)/
-    )
-    expect(fpScript).not.toMatch(/\bb\.weight\b/)
-  })
-
-  test('2.4 props 增加 selectedCluster: [String, Number], default null', () => {
-    expect(fpScript).toMatch(
-      /selectedCluster\s*:\s*\{\s*type\s*:\s*\[String\s*,\s*Number\][\s\S]*?default\s*:\s*null\s*,?[\s\S]*?\}/
-    )
-  })
-
-  test('2.5 fetchWeights 顶部守卫: taskId 或 selectedCluster 缺失时直接返回', () => {
-    expect(fpScript).toMatch(
-      /function\s+fetchWeights\s*\(\s*\)\s*\{[\s\S]*?if\s*\(\s*!props\.taskId\s*\|\|\s*!props\.selectedCluster\s*\)\s*return/
-    )
-  })
-
-  test('2.6 watch 监听 weightsOpen + subclusterOpen + selectedCluster 三源, 触发时清空 weightsData + weightsError', () => {
-    expect(fpScript).toMatch(
-      /watch\(\s*\[\s*weightsOpen\s*,\s*subclusterOpen\s*,\s*\(\s*\)\s*=>\s*props\.selectedCluster\s*\][\s\S]*?weightsData\.value\s*=\s*\[\][\s\S]*?weightsError\.value\s*=\s*null/
-    )
-  })
-
-  test('2.7 el-table-column prop="init_weight" (非 prop="weight")', () => {
-    expect(fpTemplate).toMatch(/<el-table-column[^>]*\bprop=["']init_weight["']/)
-    expect(fpTemplate).not.toMatch(/<el-table-column[^>]*\bprop=["']weight["']/)
-  })
-
-  test('2.8 #default 插槽读 rowData?.init_weight?.toFixed(4) (非 rowData?.weight)', () => {
-    expect(fpTemplate).toMatch(/rowData\?\.init_weight\?\.toFixed\(4\)/)
-    expect(fpTemplate).not.toMatch(/rowData\?\.weight\?\.toFixed/)
-  })
-})
-
-describe('Task 2 联动: ResultPage 传 selectedCluster 给 FloatingPanel (AC2)', () => {
-  let rpTemplate
-  beforeAll(() => { rpTemplate = templateBlock(readSrc(RESULT_PAGE)) })
-
-  test('2.9 <FloatingPanel> 标签含 :selected-cluster="selectedCluster" 绑定', () => {
-    expect(rpTemplate).toMatch(/<FloatingPanel[\s\S]*?:selected-cluster=["']selectedCluster["']/)
-  })
-})
-
-describe('Task 3: Table 视图数据流 (AC3)', () => {
-  let rpScript, storeScript
-  beforeAll(() => {
-    rpScript = scriptBlock(readSrc(RESULT_PAGE))
     storeScript = readSrc(REPORT_STORE)
   })
 
@@ -174,21 +83,8 @@ describe('Task 3: Table 视图数据流 (AC3)', () => {
     )
   })
 
-  test('3.2a ResultPage watch [taskId] 触发 loadPageData (整页重载)', () => {
-    // Solution B 拆 watch 后,taskId 单源触发整页重载 (含 v-loading 闪烁)
-    // 注: 50-80 字符容差,允许中间有守卫/注释
-    expect(rpScript).toMatch(
-      /watch\(\s*\(\s*\)\s*=>\s*props\.taskId\s*[\s\S]{0,80}?loadPageData\(\)/
-    )
-  })
-
-  test('3.2b ResultPage watch [selectedCluster] — 现在在 store 中实现 (Story 18.A1)', () => {
+  test('3.2b Store watch selectedCluster 触发 fetchViewData (Story 18.A1)', () => {
     // Story 18.A1: selectedCluster watch 从 ResultPage 迁移到 stores/report.js
-    // 改为检查组件的 watch 替换逻辑是否到位: store.init + loadPageData 在 onMounted
-    expect(rpScript).toMatch(
-      /store\.loadPageData\(\)/
-    )
-    // 同时确保 watch 不再在 ResultPage 中 (已在 store 中)
     expect(storeScript).toMatch(
       /watch\(\s*selectedCluster\s*,/
     )
@@ -196,27 +92,19 @@ describe('Task 3: Table 视图数据流 (AC3)', () => {
 })
 
 // Story 16.1 follow-up: 解析器 namespace 兼容性守卫
-// Kip 反馈手动验证 Table 视图仍无效。根因: GEXF 默认 namespace
-// (`xmlns="http://www.gexf.net/1.2draft"`) 使 querySelectorAll('node') 在真实浏览器失效。
-// happy-dom 测试环境宽松掩盖此问题。修复: 改用 getElementsByTagName (DOM Level 1, 按 local name 匹配)
 describe('Task 3 follow-up: XML 解析器 namespace 兼容 (P0 regression guard)', () => {
   const PARSER_FILE = resolve(FRONTEND_DIR, 'src/utils/parse-gene-graph-xml.js')
   let parserSrc
   beforeAll(() => { parserSrc = readSrc(PARSER_FILE) })
 
   test('3.3 解析器用 getElementsByTagName, 不用 querySelectorAll (避免 namespace bug)', () => {
-    // 旧实现: xmlDoc.querySelectorAll('node') / xmlDoc.querySelectorAll('edge')
-    // 新实现: xmlDoc.getElementsByTagName('node') / getElementsByTagName('edge')
-    // 在真实浏览器,GEXF 默认 namespace 会让 querySelectorAll 返回 0
     expect(parserSrc).toMatch(/getElementsByTagName\(['"]node['"]\)/)
     expect(parserSrc).toMatch(/getElementsByTagName\(['"]edge['"]\)/)
-    // 不应再用 querySelectorAll 找 node/edge
     expect(parserSrc).not.toMatch(/querySelectorAll\(['"]node['"]\)/)
     expect(parserSrc).not.toMatch(/querySelectorAll\(['"]edge['"]\)/)
   })
 
   test('3.4 根元素用 documentElement.localName 判断 (不用 querySelector)', () => {
-    // querySelector('gexf') 在真实浏览器 XML 文档中也受 namespace 影响
     expect(parserSrc).toMatch(/documentElement[\s\S]*?localName/)
     expect(parserSrc).not.toMatch(/querySelector\(['"]gexf['"]\)/)
   })
@@ -230,32 +118,22 @@ describe('Task 4: Sprint Status (AC4 — OBSOLETE, kept for epic-16/16-1 guards 
   let src
   beforeAll(() => { src = readSrc(SPRINT_STATUS) })
 
-  // 4.1-4.3 REMOVED 2026-06-25: assertions that 14-7/14-8/epic-14 are NOT done
-  // were based on the incorrect "phantom done" diagnosis. Reconciliation confirmed
-  // 14-7/14-8 code is complete and ACs are met; they are legitimately done.
-
   test('4.4 epic-16 已创建', () => {
     expect(src).toMatch(/^  epic-16:\s*\S+/m)
   })
 
-  test('4.5 16-1-epic14-results-page-bugfix 已创建 (current status: review)', () => {
+  test('4.5 16-1-epic14-results-page-bugfix 已创建', () => {
     expect(src).toMatch(/^  16-1-epic14-results-page-bugfix:\s*\S+/m)
   })
 })
 
-describe('Task 3b: Graph 视图 wire-in (AC3b)', () => {
-  let rpScript, rpTemplate, storeScript
+describe('Task 3b: Graph 视图 wire-in (AC3b) — Story 18.A1 store patterns', () => {
+  let storeScript
   beforeAll(() => {
-    rpScript = scriptBlock(readSrc(RESULT_PAGE))
-    rpTemplate = templateBlock(readSrc(RESULT_PAGE))
     storeScript = readSrc(REPORT_STORE)
   })
 
-  test('3b.1 ResultPage imports 含 GeneCelltypeGraph; store imports 含 getGeneGraph', () => {
-    expect(rpScript).toMatch(
-      /import\s+GeneCelltypeGraph\s+from\s+['"]@\/components\/GeneCelltypeGraph\.vue['"]/
-    )
-    // Story 18.A1: getGeneGraph 导入移到 store 中
+  test('3b.1 Store imports 含 getGeneGraph', () => {
     expect(storeScript).toMatch(
       /import\s*\{[^}]*\bgetGeneGraph\b[^}]*\}\s*from\s*['"]@\/api\/results(?:\.js)?['"]/
     )
@@ -269,46 +147,17 @@ describe('Task 3b: Graph 视图 wire-in (AC3b)', () => {
     expect(storeScript).toMatch(/getGeneGraph\(\s*taskId\.value\s*,\s*selectedCluster\.value\s*\)/)
     expect(storeScript).toMatch(/if\s*\(\s*!selectedCluster\.value\s*\)\s*return/)
   })
-
-  test('3b.4 graph 分支使用 <GeneCelltypeGraph :data="geneGraphXml" /> (非 el-empty 占位)', () => {
-    expect(rpTemplate).toMatch(/<GeneCelltypeGraph\b[^>]*:data=["']geneGraphXml["']/)
-    // 旧的 el-empty 占位应消失
-    expect(rpTemplate).not.toMatch(/关系图视图将在后续迭代中实现/)
-  })
 })
 
 describeRg('Story 16.1 — live rg drift guards (regression safety net)', () => {
-  test('5.R1 FloatingPanel.vue 不含孤立 panelX 标识 (P11 multiline)', () => {
-    const hits = tryRg('\\bpanelX\\b', ['src/components/result/FloatingPanel.vue'])
-      .filter(l => !isCommentLine(l))
-    expect(hits).toEqual([])
-  })
-
-  test('5.R2 FloatingPanel.vue 不裸调 result/weights 端点', () => {
-    const hits = tryRg('/result/weights[`"]', ['src/components/result/FloatingPanel.vue'])
-    expect(hits).toEqual([])
-  })
-
-  test('5.R3 FloatingPanel.vue 排序键全部用 init_weight, 不含 b.weight', () => {
-    const hits = tryRg('\\bb\\.weight\\b', ['src/components/result/FloatingPanel.vue'])
-      .filter(l => !isCommentLine(l))
-    expect(hits).toEqual([])
-  })
-
   test('5.R4 Store fetchViewData 调 getGeneGraph (含 cluster 参数)', () => {
-    // Story 18.A1: 调用移至 store 的 fetchViewData (通过 getGeneGraph 包装)
     const hits = tryRg('getGeneGraph', ['src/stores/report.js'])
     expect(hits.length).toBeGreaterThanOrEqual(1)
     const storeSrc = readSrc(REPORT_STORE)
     expect(storeSrc).toMatch(/getGeneGraph\(\s*taskId\.value\s*,\s*selectedCluster\.value\s*\)/)
   })
 
-  test('5.R5 ResultPage.vue graph 分支使用 <GeneCelltypeGraph> 标签', () => {
-    const hits = tryRg('<GeneCelltypeGraph', ['src/views/ResultPage.vue'])
-    expect(hits.length).toBeGreaterThanOrEqual(1)
-  })
-
-  test('5.R6 ResultPage.vue 不含 关系图视图将在后续迭代中实现 占位字符串', () => {
+  test('5.R6 源码不含 关系图视图将在后续迭代中实现 占位字符串', () => {
     const hits = tryRg('关系图视图将在后续迭代中实现', ['src'])
     expect(hits).toEqual([])
   })

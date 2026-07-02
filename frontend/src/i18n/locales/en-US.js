@@ -203,8 +203,15 @@ export default {
     empty: '—',
   },
   // ReportPage Section (Epic 18 — report page components)
-  // Merge of Story 18.A2 placeholders, 18-B2 header, and 18-B3 MetaInfo+WeightTable keys.
+  // Merged namespace: 18.A2 placeholders + 18.B2 ReportHeader + 18.B3 MetaInfo/WeightTable
+  // + 18.B4 BestHomoloTable/SubclusterPanel/CandidateList. Single source — no duplicates.
+  // === Explanation of merge (2026-07-03, Story 18.A3) ===
+  // Before: two separate `report{}` blocks + two `weight{}` sub-objects caused key
+  // overwriting (e.g. `report.weight.initWeight` / `report.weight.empty` were undefined
+  // at runtime). Now all keys live in ONE `report{}` object with deduplicated top-level
+  // keys and a single merged `report.weight{}`.
   report: {
+    // --- ReportHeader / top-level keys (18.B2) ---
     title: 'Results - {label}',
     clusterPlaceholder: 'Select cluster',
     export: 'Export',
@@ -213,25 +220,10 @@ export default {
     exportGraph: 'Export Graph SVG',
     exportTable: 'Export Table SVG',
     exportPDF: 'Export Full PDF',
-    // Section placeholder — 仅占位标题（18.A2）
-    section: {
-      meta: { title: 'Meta Information' },
-      cluster: { title: 'Cluster Analysis' },
-      evidence: { title: 'Evidence & Gene Graph' },
-      subcluster: { title: 'Subcluster Refinement' },
-    },
-    // ReportHeader（18.B2）
-    title: 'Results - {label}',
-    clusterPlaceholder: 'Select cluster',
-    export: 'Export',
-    exportUmapFull: 'Export UMAP SVG',
-    exportUmapCluster: 'Export Cluster UMAP SVG',
-    exportGraph: 'Export Graph SVG',
-    exportTable: 'Export Table SVG',
-    exportPDF: 'Export Full PDF',
-    // MetaInfo（18.B3）
+
+    // --- Section heading titles (AC7 new keys) ---
     meta: {
-      title: 'Task Info',
+      title: 'Meta Information',
       organ: 'Organ',
       species: 'Species',
       clusterKey: 'Cluster Key',
@@ -240,10 +232,32 @@ export default {
       celltypes: 'Cell Types',
       downloadZip: 'Download ZIP',
     },
+    cluster: { title: 'Cluster Analysis' },
+    evidence: { title: 'Evidence & Gene Graph' },
+    subcluster: {
+      title: 'Subcluster Refinement',
+      generate: 'Generate Subcluster',
+      save: 'Save to Global',
+      empty: 'Select two cell types to generate subcluster',
+      saved: 'Saved',
+      generateFailed: 'Generation failed',
+      saveFailed: 'Save failed',
+    },
+
+    // --- Backward-compat section placeholders (from 18.A2) ---
+    section: {
+      meta: { title: 'Meta Information' },
+      cluster: { title: 'Cluster Analysis' },
+      evidence: { title: 'Evidence & Gene Graph' },
+      subcluster: { title: 'Subcluster Refinement' },
+    },
+
+    // --- WeightTable (18.B3) — single merged object ---
     weight: {
-      title: 'Cell Type Weights',
-      celltype: 'Celltype',
+      title: 'Weight Table',
+      celltype: 'Cell Type',
       initWeight: 'Init Weight',
+      weight: 'Weight',
       empty: 'No weight data available',
       organ: 'Organ:',
       species: 'Species:',
@@ -253,13 +267,8 @@ export default {
       celltypes: 'Cell Types',
       downloadZip: 'Download Results.zip',
     },
-    // WeightTable（18.B3）
-    weight: {
-      title: 'Weight Table',
-      celltype: 'Cell Type',
-      weight: 'Weight',
-    },
-    // BestHomoloTable（18.B4）
+
+    // --- BestHomoloTable (18.B4) ---
     bestHomolo: {
       title: 'Best Homolog',
       gene: 'Gene',
@@ -267,17 +276,8 @@ export default {
       emptySelect: 'Click a cell type in the weight table first',
       emptyNoData: 'No best homolog data for this cell type',
     },
-    // SubclusterPanel（18.B4）
-    subcluster: {
-      title: 'Subcluster',
-      generate: 'Generate Subcluster',
-      save: 'Save to Global',
-      empty: 'Select two cell types to generate subcluster',
-      saved: 'Saved',
-      generateFailed: 'Generation failed',
-      saveFailed: 'Save failed',
-    },
-    // CandidateList（18.B4）
+
+    // --- CandidateList (18.B4) ---
     candidate: {
       side1: 'Cell Type 1',
       side2: 'Cell Type 2',

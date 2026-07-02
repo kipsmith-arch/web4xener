@@ -19,6 +19,7 @@
     v-show="drawerWidth > 0 || isDragging"
     ref="drawerRef"
     class="curtain-drawer"
+    data-testid="curtain-drawer"
     :class="{ 'curtain-drawer--dragging': isDragging }"
     :style="{ width: Math.round(drawerWidth) + 'px' }"
   >

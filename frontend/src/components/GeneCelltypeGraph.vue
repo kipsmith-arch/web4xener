@@ -21,7 +21,7 @@ const props = defineProps({
     type: String,
     required: true,
     validator: (value) => {
-      return typeof value === 'string' && value.length > 0
+      return typeof value === 'string'
     }
   },
   width: {
@@ -659,8 +659,9 @@ watch(
   }
 )
 
-// Exposed methods
+// Exposed methods and refs
 defineExpose({
+  svgRef,
   downloadSvg,
   resetView,
   zoomToFit,

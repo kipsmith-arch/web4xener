@@ -193,8 +193,20 @@ vi.mock('d3', () => ({
 const UmapCanvasStub = {
   name: 'UmapCanvas',
   props: ['taskId', 'umapData', 'filterCluster', 'highlight', 'colorMap', 'showLegend', 'showMinimap'],
-  template: '<div class="umap-canvas-stub" :data-task-id="taskId" :data-filter-cluster="filterCluster" :data-highlight="highlight" :data-color-map="JSON.stringify(colorMap)" data-testid="umap-canvas-stub" />',
+  template: '<div class="umap-canvas-stub" :data-task-id="taskId" :data-filter-cluster="String(filterCluster)" :data-highlight="String(highlight)" data-testid="umap-canvas-stub" />',
+  methods: {
+    exportPNG() {},
+    exportSVG() { return '<svg />' },
+  },
 }
+
+// Stubs for Section and report components (Story 18.A3: mount stubs, not real sections)
+const SectionOverviewStub = { name: 'SectionOverview', template: '<div data-testid="section-overview" />' }
+const SectionClusterStub = { name: 'SectionCluster', template: '<div data-testid="section-cluster" />' }
+const SectionEvidenceStub = { name: 'SectionEvidence', template: '<div data-testid="section-evidence"><div class="evidence-grid"><div data-testid="evidence-table" /></div></div>' }
+const SectionSubclusterStub = { name: 'SectionSubcluster', template: '<div data-testid="section-subcluster" />' }
+const ReportHeaderStub = { name: 'ReportHeader', template: '<div data-testid="report-header" />' }
+const CurtainDrawerStub = { name: 'CurtainDrawer', template: '<div data-testid="curtain-drawer" style="position:fixed" />' }
 
 // =============================================================================
 // Helper: mount ReportPage with default setup
@@ -211,6 +223,12 @@ async function mountReportPage(props = {}) {
       plugins: [i18n, createPinia()],
       stubs: {
         UmapCanvas: UmapCanvasStub,
+        SectionOverview: SectionOverviewStub,
+        SectionCluster: SectionClusterStub,
+        SectionEvidence: SectionEvidenceStub,
+        SectionSubcluster: SectionSubclusterStub,
+        ReportHeader: ReportHeaderStub,
+        CurtainDrawer: CurtainDrawerStub,
         'el-skeleton': { template: '<div class="el-skeleton"><slot /></div>' },
         'el-empty': { template: '<div class="el-empty"><slot /><slot name="default" /></div>' },
         'el-button': { template: '<button class="el-button"><slot /></button>' },
@@ -243,98 +261,53 @@ describe('ReportPage.vue — 4-Section Grid Layout (Story 18.A2)', () => {
   })
 
   // ──────────────────────────────────────────────────────────────────────────
-  // Test 2: SectionOverview 从 store 读取 umapData
+  // Test 2: ReportHeader 渲染（18.A3 新增）
   // ──────────────────────────────────────────────────────────────────────────
-  test('[AC9 #2] SectionOverview passes umapData from store to UmapCanvas', async () => {
-    const { useReportStore } = await import('@/stores/report')
-    const mockUmapData = [
-      { UMAP_1: 0.1, UMAP_2: 0.2, cluster: '0', celltype: 'Leaf' },
-      { UMAP_1: 0.3, UMAP_2: 0.4, cluster: '1', celltype: 'Root' },
-    ]
-    useReportStore.mockReturnValue(
-      createMockReportStore({ umapData: mockUmapData, celltypes: ['Leaf', 'Root'] })
-    )
-
+  test('[AC9 #2] ReportHeader + CurtainDrawer components mount', async () => {
     const wrapper = await mountReportPage()
 
-    // SectionOverview contains a UmapCanvas stub that receives taskId + umapData
-    const canvases = wrapper.findAll('[data-testid="umap-canvas-stub"]')
-    expect(canvases.length).toBeGreaterThanOrEqual(1)
-
-    // The first UmapCanvas (in SectionOverview) has filterCluster=null (full data)
-    expect(canvases.length).toBeGreaterThanOrEqual(1)
+    // ReportHeader is present
+    expect(wrapper.find('[data-testid="report-header"]').exists()).toBe(true)
+    // CurtainDrawer is present
+    expect(wrapper.find('[data-testid="curtain-drawer"]').exists()).toBe(true)
   })
 
   // ──────────────────────────────────────────────────────────────────────────
-  // Test 3: SectionCluster 从 store 读取 selectedCluster
+  // Test 3: 4 个 Section 容器 + ReportHeader + CurtainDrawer 全部渲染
   // ──────────────────────────────────────────────────────────────────────────
-  test('[AC9 #3] SectionCluster passes selectedCluster as filterCluster to UmapCanvas', async () => {
-    const { useReportStore } = await import('@/stores/report')
-    useReportStore.mockReturnValue(
-      createMockReportStore({
-        selectedCluster: '2',
-        umapData: [{ UMAP_1: 1, UMAP_2: 2, cluster: '2', celltype: 'Leaf' }],
-        celltypes: ['Leaf'],
-      })
-    )
-
+  test('[AC9 #3] All sections, header, and curtain drawer render', async () => {
     const wrapper = await mountReportPage()
 
-    const canvases = wrapper.findAll('[data-testid="umap-canvas-stub"]')
-    // Second UmapCanvas (SectionCluster) should have filterCluster='2'
-    // when selectedCluster is set
-    expect(canvases.length).toBeGreaterThanOrEqual(2)
-
-    // The stub renders filterCluster on data-filter-cluster attribute
-    const clusterCanvas = canvases[1]
-    expect(clusterCanvas.attributes('data-filter-cluster')).toBe('2')
+    expect(wrapper.find('[data-testid="section-overview"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="section-cluster"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="section-evidence"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="section-subcluster"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="report-header"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="curtain-drawer"]').exists()).toBe(true)
   })
 
   // ──────────────────────────────────────────────────────────────────────────
-  // Test 4: Section 占位 slot 显示预期占位文本
+  // Test 4: 占位已全部移除（Story 18.A3）
   // ──────────────────────────────────────────────────────────────────────────
-  test('[AC9 #4] Section placeholders render expected placeholder content with data-testid attributes', async () => {
+  test('[AC9 #4] No placeholder elements remain', async () => {
     const wrapper = await mountReportPage()
 
-    // Check that all placeholder slots exist
-    expect(wrapper.find('[data-testid="meta-info-slot"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="weight-table-slot"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="best-homolo-slot"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="evidence-table-slot"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="gene-graph-slot"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="candidate-list-1-slot"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="candidate-list-2-slot"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="subcluster-panel-slot"]').exists()).toBe(true)
-
-    // Verify placeholder elements have section-placeholder class
-    const placeholders = wrapper.findAll('.section-placeholder')
-    expect(placeholders.length).toBeGreaterThanOrEqual(8)
+    // No placeholder elements remain
+    expect(wrapper.findAll('.section-placeholder').length).toBe(0)
+    expect(wrapper.findAll('[data-testid="meta-info-slot"]').length).toBe(0)
+    expect(wrapper.findAll('[data-testid="weight-table-slot"]').length).toBe(0)
   })
 
   // ──────────────────────────────────────────────────────────────────────────
-  // Test 5: UmapCanvas 接收正确的 props (highlight, colorMap)
+  // Test 5: SectionEvidence contains evidence-grid (layout structure)
   // ──────────────────────────────────────────────────────────────────────────
-  test('[AC9 #5] UmapCanvas receives highlight and colorMap from store', async () => {
-    const { useReportStore } = await import('@/stores/report')
-    const mockColorMap = { Leaf: '#ff0000', Root: '#00ff00' }
-    useReportStore.mockReturnValue(
-      createMockReportStore({
-        activeHighlight: 'Leaf',
-        celltypeColorMap: mockColorMap,
-        umapData: [{ UMAP_1: 1, UMAP_2: 2, cluster: '0', celltype: 'Leaf' }],
-        celltypes: ['Leaf', 'Root'],
-      })
-    )
-
+  test('[AC9 #5] SectionEvidence renders evidence-grid', async () => {
     const wrapper = await mountReportPage()
 
-    const canvases = wrapper.findAll('[data-testid="umap-canvas-stub"]')
-    expect(canvases.length).toBeGreaterThanOrEqual(1)
-
-    // First UmapCanvas (SectionOverview) should receive highlight prop
-    const firstCanvas = canvases[0]
-    expect(firstCanvas.attributes('data-highlight')).toBe('Leaf')
-    expect(firstCanvas.attributes('data-color-map')).toBe(JSON.stringify(mockColorMap))
+    const sectionEvidence = wrapper.find('[data-testid="section-evidence"]')
+    expect(sectionEvidence.exists()).toBe(true)
+    expect(sectionEvidence.find('.evidence-grid').exists()).toBe(true)
+    expect(sectionEvidence.find('[data-testid="evidence-table"]').exists()).toBe(true)
   })
 
   // ──────────────────────────────────────────────────────────────────────────

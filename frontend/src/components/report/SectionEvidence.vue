@@ -4,25 +4,46 @@
     data-testid="section-evidence"
   >
     <div class="evidence-grid">
-      <div
-        class="section-placeholder"
-        data-testid="evidence-table-slot"
-      >
-        {{ $t('report.section.evidence.title') }}
+      <div class="evidence-left">
+        <EvidenceTable
+          ref="evidenceTableRef"
+          :task-id="store.taskId"
+          :filter-cluster="store.selectedCluster"
+          :evidence-data="store.evidenceData"
+          :graph-upstream="store.graphUpstreamCelltype"
+          :highlight-path="store.highlightPath"
+          @celltype-click="store.handleCelltypeClick"
+        />
       </div>
-      <div
-        class="section-placeholder"
-        data-testid="gene-graph-slot"
-      >
-        {{ $t('report.section.evidence.title') }}
+      <div class="evidence-right">
+        <GeneCelltypeGraph
+          ref="geneGraphRef"
+          :data="store.geneGraphXml"
+          :show-all-upstream="store.graphUpstreamCelltype"
+          :highlight-path="store.highlightPath"
+          @node-click="store.handleGraphNodeClick"
+        />
       </div>
     </div>
-    <!-- EvidenceTable.vue 和 GeneCelltypeGraph.vue 由 18.A3 集成轮从旧 ResultPage 迁移 -->
   </div>
 </template>
 
 <script setup>
-// 占位容器 — 暂无逻辑
+import { ref } from 'vue'
+import { useReportStore } from '@/stores/report'
+import EvidenceTable from '@/components/result/EvidenceTable.vue'
+import GeneCelltypeGraph from '@/components/GeneCelltypeGraph.vue'
+
+const store = useReportStore()
+
+// Refs for ReportHeader export functionality (exposed to parent)
+const evidenceTableRef = ref(null)
+const geneGraphRef = ref(null)
+
+defineExpose({
+  evidenceTableRef,
+  geneGraphRef,
+})
 </script>
 
 <style scoped>
@@ -31,5 +52,11 @@
   grid-template-columns: 1fr 1fr;
   gap: 16px;
   min-height: 400px;
+}
+
+.evidence-left,
+.evidence-right {
+  min-width: 0;
+  min-height: 300px;
 }
 </style>

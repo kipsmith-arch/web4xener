@@ -6,6 +6,7 @@
     <div class="umap-square">
       <UmapCanvas
         v-if="store.selectedCluster !== null && store.selectedCluster !== undefined"
+        ref="clusterUmapCanvasRef"
         :task-id="store.taskId"
         :umap-data="store.umapData"
         :filter-cluster="store.selectedCluster"
@@ -23,28 +24,23 @@
   </div>
   <div class="report-cell report-cell-right">
     <div class="sub-grid">
-      <div
-        class="section-placeholder"
-        data-testid="weight-table-slot"
-      >
-        {{ $t('report.section.cluster.title') }}
-      </div>
-      <div
-        class="section-placeholder"
-        data-testid="best-homolo-slot"
-      >
-        {{ $t('report.section.cluster.title') }}
-      </div>
+      <WeightTable />
+      <BestHomoloTable />
     </div>
-    <!-- WeightTable.vue 由 18.B3 填充，BestHomoloTable.vue 由 18.B4 填充 -->
   </div>
 </template>
 
 <script setup>
+import { ref } from 'vue'
 import { useReportStore } from '@/stores/report'
 import UmapCanvas from '@/components/result/UmapCanvas.vue'
+import WeightTable from '@/components/report/WeightTable.vue'
+import BestHomoloTable from '@/components/report/BestHomoloTable.vue'
 
 const store = useReportStore()
+const clusterUmapCanvasRef = ref(null)
+
+defineExpose({ clusterUmapCanvasRef })
 </script>
 
 <style scoped>

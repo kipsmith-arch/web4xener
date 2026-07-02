@@ -3,10 +3,17 @@ stepsCompleted:
   - step-01-preflight-and-context
   - step-02-generation-mode
   - step-03-test-strategy
+  - step-04-generate-tests
   - step-04c-aggregate
   - step-05-validate-and-complete
 lastStep: step-05-validate-and-complete
-lastSaved: '2026-07-02'
+lastSaved: '2026-07-03'
+adjustment_summary: |
+  B3/B4组件已就位，vi.mock() stub 替换为真实 import
+  组件接口按实际代码对齐（MetaInfo/WeightTable/BestHomoloTable/SubclusterPanel 无props）
+  ReportObject.vue不存在，映射8改为store action验证
+  E2E test移除不存在的support/fixtures导入，改为内联page.route()
+  E2E SectionEvidence移除ViewSwitcher断言（evidence-grid直接渲染）
 storyId: '18.A3'
 storyKey: '18-A3-跨-Section-联动验证（9-种映射）+-ResultPage-重定向收尾'
 storyFile: '_bmad-output/implementation-artifacts/18-A3-跨-Section-联动验证（9-种映射）+-ResultPage-重定向收尾.md'
@@ -41,6 +48,43 @@ inputDocuments:
 - **Selected**: AI Generation
 - **Reason**: Story 18.A3 focuses on store-driven cross-section linkage verification — 9 mapping scenarios are fully defined in the story ACs. Test scenarios are standard (store action call chains, component mounting, page rendering). No complex drag/drop/wizard UI interactions require live browser recording.
 - **Recording skipped**: Not applicable — all linkage behaviors are store-driven (Pinia reactive propagation), testable at unit level
+
+## Story Adjustment Applied (2026-07-03)
+
+Story 18.A3 已更新（合并调整）：B3/B4 组件就位，Task 1 移除，i18n weight 覆盖 Bug 记录。
+
+### 测试文件调整汇总
+
+| 文件 | 调整内容 |
+|------|---------|
+| `cross-section-linkage.test.js` | ✅ 移除6个 `vi.mock()` stub 替换为真实 import（MetaInfo/WeightTable/BestHomoloTable/CandidateList/SubclusterPanel） |
+| | ✅ 移除 ReportObject.vue stub（此组件不存在），映射8改为 store action 验证 |
+| | ✅ 组件接口对齐实际代码：MetaInfo/WeightTable/BestHomoloTable/SubclusterPanel 均为无 props、读 store 直连 |
+| | ✅ CandidateList props 对齐：`celltypes/colorMap/selected/side/weightsData/maxWeightVal` |
+| | ✅ 保留全部 21 个 test.skip() （TDD RED 阶段合规） |
+| `report-page.spec.ts` | ✅ 移除不存在的 `./support/fixtures` 和 `./support/helpers/result-page` 导入 |
+| | ✅ Mock helpers 改为内联 page.route() 模式，统一 `mockAllReportPageApis` |
+| | ✅ SectionEvidence 移除 ViewSwitcher 断言（使用 evidence-grid 直接渲染） |
+| | ✅ CandidateList 选择器修正为 `data-testid="candidate-list"` |
+| | ✅ auth 改为 localStorage token 注入 |
+| | ✅ 保留全部 12 个 test.skip() （TDD RED 阶段合规） |
+
+### 关键发现
+
+1. **B3/B4 组件接口 vs 旧 stub 差异**：原有 stub 定义了错误的 props（如 MetaInfo 的 `taskDetail` prop 实际上不存在）
+2. **ReportObject.vue 不存在**：映射8的实际实现方式是 store action 直连，无需独立组件
+3. **E2E support 目录为空**：Playwright 测试的 fixture 目录从未创建，改内联 mock 是更可靠的方案
+4. **SectionEvidence 架构变更**：旧 ResultPage 使用 ViewSwitcher（umap/graph/table 三态），新架构是 evidence-grid 同时渲染
+
+### 风险更新
+
+| 风险 | 状态 |
+|------|------|
+| ~~18.B3/B4 未完成~~ → 已解决 | ✅ 组件已存在 |
+| EvidenceTable/GeneCelltypeGraph props 变化 | ✅ 已从实际组件代码确认 |
+| E2E support 文件缺失 | ✅ 已改为内联 mock |
+| i18n 命名空间 Bug | ⚠️ 仍存在（需 Task 4 优先修复） |
+| ReportObject.vue 不存在 | ✅ 测试已适配 |
 
 ---
 
@@ -201,37 +245,63 @@ All tests must **fail before implementation** (TDD red phase):
 | ATDD Checklist | `_bmad-output/test-artifacts/atdd-checklist-18-A3-跨-Section-联动验证（9-种映射）+-ResultPage-重定向收尾.md` |
 | Unit Tests (Linkage) | ✅ `frontend/tests/unit/cross-section-linkage.test.js` (21 tests, all `test.skip()/describe.skip()`) |
 | E2E Tests | ✅ `frontend/tests/e2e/report-page.spec.ts` (12 tests, all `test.skip()`) |
-| Execution Mode | SUBAGENT (parallel, ~45% faster than sequential) |
+| Execution Mode | DIRECT EDIT (aligned to actual code state after B3/B4 merge) |
+| Adjustment Date | 2026-07-03 |
 | TDD Phase | **RED** 🔴 — All tests marked as skipped scaffolds |
 
-### Key Validation Points
-- ✅ Story has clear, testable ACs (10 ACs, 8+ specified test scenarios)
-- ✅ All 21 unit tests use `test.skip()` / `describe.skip()` (TDD red phase compliant)
-- ✅ All 12 E2E tests use `test.skip()` (TDD red phase compliant)
-- ✅ No placeholder assertions found (`expect(true).toBe(true)` checked)
-- ✅ Mock architecture matches existing project patterns (mountWithI18n, vi.mock, setActivePinia)
-- ✅ E2E tests use network-first pattern (page.route BEFORE page.goto)
-- ✅ ATDD checklist frontmatter captures all metadata
-- ✅ Story file updated with ATDD artifacts section
-- ✅ E2E file moved to correct path: `frontend/tests/e2e/report-page.spec.ts`
+### Validation Results (Adjusted 2026-07-03)
 
-### Key Files Generated
+| Check | Status |
+|-------|--------|
+| Story has clear testable ACs (10 criteria) | ✅ |
+| Unit test: `cross-section-linkage.test.js` — 21 tests RED phase | ✅ all `test.skip()` |
+| E2E test: `report-page.spec.ts` — 12 tests RED phase | ✅ all `test.skip()` |
+| B3/B4 vi.mock() stubs → real imports | ✅ **Adjusted** |
+| Component interfaces aligned with actual code | ✅ **Adjusted** |
+| ReportObject references removed (component DNE) | ✅ **Adjusted** |
+| E2E support imports fixed (inline page.route) | ✅ **Adjusted** |
+| SectionEvidence ViewSwitcher → evidence-grid | ✅ **Adjusted** |
+| No placeholder assertions (`expect(true).toBe(true)`) | ✅ |
+| ATDD checklist frontmatter captures all metadata | ✅ |
+| TDD Phase | **RED** 🔴 |
+
+### Key Adjustments Applied (2026-07-03)
+
+1. **vi.mock() → real imports**: B3/B4 components now exist on disk. All 6 stubs removed, replaced with direct imports. Component interfaces confirmed from source code (MetaInfo/WeightTable/BestHomoloTable/SubclusterPanel read store directly, no props).
+
+2. **ReportObject.vue removed**: Component does not exist. Mapping 8 test changed to store action call chain verification (`handleHighlightChange → setHighlight → breakAgentFocus`).
+
+3. **E2E support files fixed**: `./support/fixtures` and `./support/helpers/result-page` never existed. Replaced with inline `mockAllReportPageApis()` using Playwright's native `page.route()`.
+
+4. **SectionEvidence architecture**: Old ViewSwitcher (umap/graph/table toggle) replaced with `evidence-grid` (simultaneous left/right). E2E tests updated accordingly.
+
+### Key Files Generated / Adjusted
 
 ```
-frontend/tests/unit/cross-section-linkage.test.js    ← 21 个单元测试 (RED PHASE) — AC1/AC3/AC5/AC7
-frontend/tests/e2e/report-page.spec.ts               ← 12 个 E2E 测试 (RED PHASE) — AC9
-_bmad-output/test-artifacts/atdd-checklist-18-A3...   ← 验收测试检查清单
+frontend/tests/unit/cross-section-linkage.test.js    ← 21 个单元测试 (RED PHASE, 已调整) — AC1/AC3/AC5/AC7
+frontend/tests/e2e/report-page.spec.ts               ← 12 个 E2E 测试 (RED PHASE, 已调整) — AC9
+_bmad-output/test-artifacts/atdd-checklist-18-A3...   ← 验收测试检查清单 (已更新)
 ```
+
+### B3/B4 组件状态 (合并后已就位) ✅
+| 组件 | 位置 | 接口 |
+|------|------|------|
+| MetaInfo | `report/MetaInfo.vue` | 无 props，读 store.taskDetail |
+| WeightTable | `report/WeightTable.vue` | 无 props，读 store.weightsData |
+| BestHomoloTable | `report/BestHomoloTable.vue` | 无 props，读 store.graphUpstreamCelltype |
+| SubclusterPanel | `report/SubclusterPanel.vue` | 无 props，读 store，emit saved |
+| CandidateList | `report/CandidateList.vue` | Props: celltypes, colorMap, selected, side, weightsData, maxWeightVal |
 
 ### Key Risks / Assumptions
-1. **B3/B4 组件依赖**: Unit test 使用 `vi.mock()` stub 替代不存在的 MetaInfo/WeightTable/BestHomoloTable/CandidateList/SubclusterPanel。如果这些组件从 18.B3/B4 产出，stub 需替换为真实 import
-2. **E2E 测试 fixture 依赖**: E2E 测试引用了 `./support/fixtures` 和 `./support/helpers` — 这些目前在 Playwright 配置中不存在。激活前需要创建或调整 fixture 结构
-3. **i18n 合并 Bug 修复优先**: i18n 测试依赖于 `report` 命名空间的合并修复。如果合并未先做，这些测试将因预期原因失败
+1. **i18n 合并 Bug 修复优先** ⚠️: i18n 测试依赖于 `report` 命名空间的合并修复。`report.weight` 对象被覆盖 x2（`initWeight`/`empty` 等 key 运行时 undefined）。**实施时建议 Task 4 (i18n) 最先处理**
+2. **Section 组件尚未更新**: SectionOverview/Cluster/Evidence/Subcluster 仍使用占位 slot。这是 RED 阶段的预期行为，GREEN 阶段通过 `test.skip()` 移除验证
+3. **FloatingPanel/ResultPage 尚未删除**: AC2/AC5 的静态验证测试在文件删除前将正确失败
+4. **EvidenceTable/GeneCelltypeGraph props 绑定**: 迁移自旧 ResultPage.vue，需精确复制 prop 绑定
 
 ### Next Steps
-1. **实施 Story**: 按 Task 1→8 顺序实施（建议先做 Task 5 i18n 合并修复，再做组件挂载和联动）
-2. **激活测试**: 移除 `test.skip()` 开始绿相验证
-3. **验证**: `npm test` 确认已激活的测试在实现后全部通过
+1. **实施 Story**: 按 Task 4→1→2→3→5→6→7 顺序（i18n 合并优先，再组件挂载，再删除旧文件，再测试）
+2. **GREEN 阶段**: 移除 `test.skip()` 开始验证
+3. **验证**: `npm test` 确认已激活的测试全部通过
 4. **推荐后续工作流**: `bmad-dev-story` → 实施后运行 `bmad-testarch-automate`
 
 ## Mode Selection: AI Generation
@@ -269,11 +339,7 @@ _bmad-output/test-artifacts/atdd-checklist-18-A3...   ← 验收测试检查清�
   - UPDATE: `frontend/src/i18n/locales/zh-CN.js` (合并 report 命名空间 + 新增 keys)
   - NEW: `frontend/tests/unit/cross-section-linkage.test.js` (12 个联动测试用例)
   - NEW: `frontend/tests/e2e/report-page.spec.ts` (E2E 报告页测试)
-  - NEW(备选): `frontend/src/components/report/MetaInfo.vue` (如 B3 未完成)
-  - NEW(备选): `frontend/src/components/report/WeightTable.vue` (如 B3 未完成)
-  - NEW(备选): `frontend/src/components/report/BestHomoloTable.vue` (如 B4 未完成)
-  - NEW(备选): `frontend/src/components/report/SubclusterPanel.vue` (如 B4 未完成)
-  - NEW(备选): `frontend/src/components/report/CandidateList.vue` (如 B4 未完成)
+  - B3/B4 组件（MetaInfo/WeightTable/BestHomoloTable/SubclusterPanel/CandidateList）✅ 已就位（合并后）
 
 ## Acceptance Criteria Summary
 1. **AC1** — Section 组件挂载（MetaInfo/WeightTable/BestHomoloTable/CandidateList/SubclusterPanel/EvidenceTable/GeneCelltypeGraph）

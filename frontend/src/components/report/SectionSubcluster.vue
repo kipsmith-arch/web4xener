@@ -4,34 +4,45 @@
     data-testid="section-subcluster"
   >
     <div class="sub-grid">
-      <div
-        class="section-placeholder"
-        data-testid="candidate-list-1-slot"
-      >
-        {{ $t('report.section.subcluster.title') }}
-      </div>
-      <div
-        class="section-placeholder"
-        data-testid="candidate-list-2-slot"
-      >
-        {{ $t('report.section.subcluster.title') }}
-      </div>
+      <CandidateList
+        :celltypes="store.celltypes"
+        :color-map="store.celltypeColorMap"
+        :selected="store.subclusterCelltype1"
+        :side="1"
+        :weights-data="store.weightsData"
+        :max-weight-val="store.maxWeight"
+        @update:selected="handleCandidateSelect(1, $event)"
+      />
+      <CandidateList
+        :celltypes="store.celltypes"
+        :color-map="store.celltypeColorMap"
+        :selected="store.subclusterCelltype2"
+        :side="2"
+        :weights-data="store.weightsData"
+        :max-weight-val="store.maxWeight"
+        @update:selected="handleCandidateSelect(2, $event)"
+      />
     </div>
-    <!-- CandidateList.vue 由 18.B4 填充 -->
   </div>
   <div class="report-cell report-cell-right">
-    <div
-      class="section-placeholder"
-      data-testid="subcluster-panel-slot"
-    >
-      {{ $t('report.section.subcluster.title') }}
-    </div>
-    <!-- SubclusterPanel.vue 由 18.B4 填充 -->
+    <SubclusterPanel @saved="store.handleRefineSaved" />
   </div>
 </template>
 
 <script setup>
-// 占位容器 — 暂无逻辑
+import { useReportStore } from '@/stores/report'
+import CandidateList from '@/components/report/CandidateList.vue'
+import SubclusterPanel from '@/components/report/SubclusterPanel.vue'
+
+const store = useReportStore()
+
+function handleCandidateSelect(side, celltype) {
+  if (side === 1) {
+    store.subclusterCelltype1 = celltype || null
+  } else {
+    store.subclusterCelltype2 = celltype || null
+  }
+}
 </script>
 
 <style scoped>

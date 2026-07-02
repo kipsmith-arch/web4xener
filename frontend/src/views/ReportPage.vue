@@ -3,6 +3,20 @@
     class="report-page"
     data-testid="report-page"
   >
+    <!-- ReportHeader (navigation + actions) -->
+    <ReportHeader
+      :task-id="store.taskId"
+      :task-detail="store.taskDetail"
+      :selected-cluster="store.selectedCluster"
+      :clusters="store.clusters"
+      :umap-canvas-ref="umapCanvasRef"
+      :cluster-umap-canvas-ref="clusterUmapCanvasRef"
+      :graph-svg-ref="graphSvgRef"
+      :table-svg-ref="tableSvgRef"
+      @update:selectedCluster="store.selectCluster"
+      @back="goBack"
+    />
+
     <!-- Loading State -->
     <div
       v-if="store.loading && !store.error"
@@ -36,45 +50,50 @@
       v-else
       class="report-grid"
     >
-      <!-- Row 1: Overview (full UMAP + MetaInfo slot) -->
+      <!-- Row 1: Overview (full UMAP + MetaInfo) -->
       <div class="report-row">
         <div class="report-row-inner">
-          <SectionOverview />
+          <SectionOverview ref="overviewRef" />
         </div>
       </div>
 
-      <!-- Row 2: Cluster (cluster UMAP + WeightTable/BestHomolo slot) -->
+      <!-- Row 2: Cluster (cluster UMAP + WeightTable/BestHomolo) -->
       <div class="report-row">
         <div class="report-row-inner">
-          <SectionCluster />
+          <SectionCluster ref="clusterRef" />
         </div>
       </div>
 
-      <!-- Row 3: Evidence (EvidenceTable + GeneGraph slot) -->
+      <!-- Row 3: Evidence (EvidenceTable + GeneGraph) -->
       <div class="report-row">
         <div class="report-row-inner">
-          <SectionEvidence />
+          <SectionEvidence ref="evidenceRef" />
         </div>
       </div>
 
-      <!-- Row 4: Subcluster (CandidateList + SubclusterPanel slot) -->
+      <!-- Row 4: Subcluster (CandidateList + SubclusterPanel) -->
       <div class="report-row">
         <div class="report-row-inner">
           <SectionSubcluster />
         </div>
       </div>
     </div>
+
+    <!-- CurtainDrawer (position: fixed) -->
+    <CurtainDrawer />
   </div>
 </template>
 
 <script setup>
-import { onMounted, watch } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useReportStore } from '@/stores/report'
 import SectionOverview from '@/components/report/SectionOverview.vue'
 import SectionCluster from '@/components/report/SectionCluster.vue'
 import SectionEvidence from '@/components/report/SectionEvidence.vue'
 import SectionSubcluster from '@/components/report/SectionSubcluster.vue'
+import ReportHeader from '@/components/report/ReportHeader.vue'
+import CurtainDrawer from '@/components/report/CurtainDrawer.vue'
 import '@/assets/report-grid.css'
 
 const props = defineProps({
@@ -87,6 +106,17 @@ const props = defineProps({
 const store = useReportStore()
 const route = useRoute()
 const router = useRouter()
+
+// Refs to child Section components (for export refs)
+const overviewRef = ref(null)
+const clusterRef = ref(null)
+const evidenceRef = ref(null)
+
+// Computed refs to expose child canvas/SVG refs to ReportHeader
+const umapCanvasRef = computed(() => overviewRef.value?.umapCanvasRef ?? null)
+const clusterUmapCanvasRef = computed(() => clusterRef.value?.clusterUmapCanvasRef ?? null)
+const graphSvgRef = computed(() => evidenceRef.value?.geneGraphRef?.svgRef ?? null)
+const tableSvgRef = computed(() => evidenceRef.value?.evidenceTableRef?.svgRef ?? null)
 
 // Fetch sequence counter: prevents stale responses from overwriting
 // fresh data when the user navigates between tasks rapidly.

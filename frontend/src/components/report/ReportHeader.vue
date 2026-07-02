@@ -1,5 +1,17 @@
 <template>
-  <div class="report-header">
+  <div
+    class="report-header"
+    data-testid="report-header"
+  >
+    <div class="header-left">
+      <el-button
+        size="small"
+        data-testid="report-back-btn"
+        @click="$emit('back')"
+      >
+        {{ $t('result.backToList') }}
+      </el-button>
+    </div>
     <span
       class="header-title"
       data-testid="report-header-title"
@@ -12,6 +24,7 @@
         :placeholder="$t('report.clusterPlaceholder')"
         size="small"
         class="cluster-selector"
+        data-testid="cluster-selector"
         @update:model-value="$emit('update:selectedCluster', $event)"
       >
         <el-option
@@ -72,7 +85,7 @@ const props = defineProps({
   tableSvgRef: { type: Object, default: null },
 })
 
-defineEmits(['update:selectedCluster'])
+defineEmits(['update:selectedCluster', 'back'])
 
 function handleExport(command) {
   try {
@@ -84,10 +97,10 @@ function handleExport(command) {
         exportUmapSvg(props.clusterUmapCanvasRef, `${props.taskId}_umap_cluster_${props.selectedCluster}.svg`)
         break
       case 'graph':
-        exportSvgFromDOM(props.graphSvgRef?.value, `${props.taskId}_gene_graph.svg`)
+        exportSvgFromDOM(props.graphSvgRef, `${props.taskId}_gene_graph.svg`)
         break
       case 'table':
-        exportSvgFromDOM(props.tableSvgRef?.value, `${props.taskId}_evidence_table.svg`)
+        exportSvgFromDOM(props.tableSvgRef, `${props.taskId}_evidence_table.svg`)
         break
       case 'pdf':
         exportFullPDF()
@@ -110,6 +123,10 @@ function handleExport(command) {
   justify-content: space-between;
   padding: 0 var(--space-4);
   box-sizing: border-box;
+}
+
+.header-left {
+  flex-shrink: 0;
 }
 
 .header-title {

@@ -51,12 +51,15 @@ const SVG_SELECTOR_REGEX = /^(svg|g|circle|text|rect|path|line|polygon|ellipse|d
  * @param {string} filename - Download filename, e.g. "task123_umap_full.svg"
  */
 export function exportUmapSvg(canvasRef, filename) {
-  if (!canvasRef?.value?.exportSVG) {
+  // Support both Vue Ref (canvasRef.value.exportSVG) and
+  // defineExpose-unwrapped component instance (canvasRef.exportSVG)
+  const instance = canvasRef?.value ?? canvasRef
+  if (!instance?.exportSVG) {
     console.warn('[export-svg] UmapCanvas exportSVG is not available')
     return
   }
 
-  const svgString = canvasRef.value.exportSVG()
+  const svgString = instance.exportSVG()
   const blob = new Blob([svgString], { type: 'image/svg+xml' })
   triggerDownload(blob, filename)
 }

@@ -5,6 +5,7 @@
   >
     <div class="umap-square">
       <UmapCanvas
+        ref="umapCanvasRef"
         :task-id="store.taskId"
         :umap-data="store.umapData"
         :filter-cluster="null"
@@ -17,21 +18,20 @@
     </div>
   </div>
   <div class="report-cell report-cell-right">
-    <div
-      class="section-placeholder"
-      data-testid="meta-info-slot"
-    >
-      {{ $t('report.section.meta.title') }}
-    </div>
-    <!-- MetaInfo.vue 由 18.B3 填充 -->
+    <MetaInfo />
   </div>
 </template>
 
 <script setup>
+import { ref } from 'vue'
 import { useReportStore } from '@/stores/report'
 import UmapCanvas from '@/components/result/UmapCanvas.vue'
+import MetaInfo from '@/components/report/MetaInfo.vue'
 
 const store = useReportStore()
+const umapCanvasRef = ref(null)
+
+defineExpose({ umapCanvasRef })
 </script>
 
 <style scoped>

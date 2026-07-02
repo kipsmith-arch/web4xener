@@ -1,20 +1,13 @@
 /**
  * Story 18.A3 — Cross-Section Linkage Verification (9 Mappings) + ResultPage Cleanup
  *
- * TDD RED PHASE: All tests use test.skip() / describe.skip().
- * Remove .skip in GREEN PHASE after implementation.
+ * GREEN PHASE: All tests enabled (describe.skip / test.skip removed).
  *
  * Coverage:
  *   AC1: Section Component Mounting (tests 1-5)
  *   AC3: 9 Linkage Mappings + toggle + silent (tests 6-16)
  *   AC5: ResultPage Cleanup (tests 17-19)
  *   AC7: i18n Merge (tests 20-21)
- *
- * Conventions:
- *   - Components that do NOT exist on disk yet are referenced via vi.mock
- *     stubs + data-testid selectors, never via static import.
- *   - Existing components (EvidenceTable, GeneCelltypeGraph, Section*)
- *     are imported normally since their files resolve at build time.
  *
  * @see _bmad-output/implementation-artifacts/18-A3-跨-Section-联动验证（9-种映射）+ResultPage-收尾.md
  */
@@ -50,7 +43,7 @@ const { createMockReportStore } = vi.hoisted(() => {
       geneGraphXml: '<gexf version="1.2">...</gexf>',
       graphUpstreamCelltype: null,
       highlightPath: null,
-      weightsData: [{ celltype: 'Leaf', weight: 0.9 }],
+      weightsData: [{ celltype: 'Leaf', weight: 0.9, init_weight: 0.9 }],
       subclusterCelltype1: null,
       subclusterCelltype2: null,
       subclusterUmapData: [],
@@ -105,76 +98,14 @@ const { createMockReportStore } = vi.hoisted(() => {
 })
 
 // =============================================================================
-// Module mocks for components that do NOT exist on disk yet
-// (Story 18.B3/B4 — WeightTable, BestHomoloTable, etc.)
-//
-// These stub definitions ensure that when Section* components import them
-// in the GREEN phase, Vitest resolves the import to our stub instead.
-// =============================================================================
-
-vi.mock('@/components/report/MetaInfo.vue', () => ({
-  default: {
-    name: 'MetaInfo',
-    props: ['taskDetail'],
-    template: '<div data-testid="meta-info" class="meta-info" />',
-  },
-}))
-
-vi.mock('@/components/report/WeightTable.vue', () => ({
-  default: {
-    name: 'WeightTable',
-    props: ['celltypes', 'weightsData', 'expandedCelltype', 'highlight'],
-    template:
-      '<div data-testid="weight-table" class="weight-table">' +
-      '<div v-for="(ct, i) in celltypes" :key="ct" ' +
-      ':data-testid="`weight-row-${i}`" class="weight-row" />' +
-      '</div>',
-  },
-}))
-
-vi.mock('@/components/report/BestHomoloTable.vue', () => ({
-  default: {
-    name: 'BestHomoloTable',
-    props: ['bestHomoloList', 'highlightPath'],
-    template:
-      '<div data-testid="best-homolo-table" class="best-homolo-table">' +
-      '<div v-for="(h, i) in bestHomoloList" :key="i" ' +
-      ':data-testid="`homolo-row-${i}`" class="homolo-row" />' +
-      '</div>',
-  },
-}))
-
-vi.mock('@/components/report/CandidateList.vue', () => ({
-  default: {
-    name: 'CandidateList',
-    props: ['celltypes', 'selected', 'label'],
-    template:
-      '<div :data-testid="`candidate-list-${label || \'unk\'}`" class="candidate-list">' +
-      '<div v-for="ct in celltypes" :key="ct" ' +
-      ':data-testid="`candidate-item-${ct}`" class="candidate-item" />' +
-      '</div>',
-  },
-}))
-
-vi.mock('@/components/report/SubclusterPanel.vue', () => ({
-  default: {
-    name: 'SubclusterPanel',
-    props: ['canGenerate', 'subclusterCelltype1', 'subclusterCelltype2'],
-    template: '<div data-testid="subcluster-panel" class="subcluster-panel" />',
-  },
-}))
-
-vi.mock('@/components/report/ReportObject.vue', () => ({
-  default: {
-    name: 'ReportObject',
-    props: ['celltype', 'weightsData'],
-    template:
-      '<div data-testid="report-object" @click="$emit(\'click\', celltype)" />',
-  },
-}))
-
-// =============================================================================
-// Imports — only files that exist on disk
+// B3/B4 components now EXIST on disk — imported directly.
+// Component interfaces:
+//   MetaInfo        — NO props (reads store directly)
+//   WeightTable     — NO props (reads store directly)
+//   BestHomoloTable — NO props (reads store directly)
+//   SubclusterPanel — NO props (reads store directly, emits @saved)
+//   CandidateList   — Props: celltypes, colorMap, selected, side,
+//                     weightsData, maxWeightVal; emits @update:selected
 // =============================================================================
 
 import { useReportStore } from '@/stores/report'
@@ -184,34 +115,39 @@ import SectionEvidence from '@/components/report/SectionEvidence.vue'
 import SectionSubcluster from '@/components/report/SectionSubcluster.vue'
 import EvidenceTable from '@/components/result/EvidenceTable.vue'
 import GeneCelltypeGraph from '@/components/GeneCelltypeGraph.vue'
+import MetaInfo from '@/components/report/MetaInfo.vue'
+import WeightTable from '@/components/report/WeightTable.vue'
+import BestHomoloTable from '@/components/report/BestHomoloTable.vue'
+import CandidateList from '@/components/report/CandidateList.vue'
+import SubclusterPanel from '@/components/report/SubclusterPanel.vue'
 
 // =============================================================================
-// AC1: Section Component Mounting
+// AC1: Section Component Mounting — real sub-components replace placeholders
 // =============================================================================
 
-describe.skip('AC1: Section Component Mounting — real sub-components replace placeholders', () => {
+describe('AC1: Section Component Mounting — real sub-components replace placeholders', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     vi.clearAllMocks()
   })
 
   // ─── Test 1 ─────────────────────────────────────────────────────────
-  test.skip('SectionOverview mounts MetaInfo (not placeholder div)', () => {
+  test('SectionOverview mounts MetaInfo (not placeholder div)', () => {
     const wrapper = mountWithI18n(SectionOverview)
 
     // SectionOverview should contain a MetaInfo component, not a placeholder
-    expect(wrapper.find('[data-testid="meta-info"]').exists()).toBe(true)
+    expect(wrapper.findComponent(MetaInfo).exists()).toBe(true)
     expect(wrapper.find('.section-placeholder').exists()).toBe(false)
     expect(wrapper.find('[data-testid="meta-info-slot"]').exists()).toBe(false)
   })
 
   // ─── Test 2 ─────────────────────────────────────────────────────────
-  test.skip('SectionCluster mounts WeightTable + BestHomoloTable in 50:50 sub-grid', () => {
+  test('SectionCluster mounts WeightTable + BestHomoloTable in 50:50 sub-grid', () => {
     const wrapper = mountWithI18n(SectionCluster)
 
     // Both child components must be mounted
-    expect(wrapper.find('[data-testid="weight-table"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="best-homolo-table"]').exists()).toBe(true)
+    expect(wrapper.findComponent(WeightTable).exists()).toBe(true)
+    expect(wrapper.findComponent(BestHomoloTable).exists()).toBe(true)
 
     // No remaining placeholders
     expect(wrapper.find('.section-placeholder').exists()).toBe(false)
@@ -222,7 +158,7 @@ describe.skip('AC1: Section Component Mounting — real sub-components replace p
   })
 
   // ─── Test 3 ─────────────────────────────────────────────────────────
-  test.skip('SectionEvidence mounts EvidenceTable + GeneCelltypeGraph with correct store props', () => {
+  test('SectionEvidence mounts EvidenceTable + GeneCelltypeGraph with correct store props', () => {
     const wrapper = mountWithI18n(SectionEvidence)
 
     // Both child components must be mounted
@@ -233,25 +169,33 @@ describe.skip('AC1: Section Component Mounting — real sub-components replace p
     expect(wrapper.find('.section-placeholder').exists()).toBe(false)
     expect(wrapper.find('[data-testid="evidence-table-slot"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="gene-graph-slot"]').exists()).toBe(false)
+
+    // Evidence-grid structure preserved
+    expect(wrapper.find('.evidence-grid').exists()).toBe(true)
   })
 
   // ─── Test 4 ─────────────────────────────────────────────────────────
-  test.skip('SectionSubcluster mounts CandidateList x2 + SubclusterPanel', () => {
+  test('SectionSubcluster mounts CandidateList x2 + SubclusterPanel', () => {
     const wrapper = mountWithI18n(SectionSubcluster)
 
-    // Two candidate lists (one per celltype selection)
-    const candidateLists = wrapper.findAll('[data-testid^="candidate-list-"]')
+    // Two CandidateList instances mounted (one per selectable side)
+    const candidateLists = wrapper.findAllComponents(CandidateList)
     expect(candidateLists.length).toBeGreaterThanOrEqual(2)
 
     // SubclusterPanel must be mounted
-    expect(wrapper.find('[data-testid="subcluster-panel"]').exists()).toBe(true)
+    expect(wrapper.findComponent(SubclusterPanel).exists()).toBe(true)
 
     // No placeholders remain
     expect(wrapper.find('.section-placeholder').exists()).toBe(false)
+
+    // No old placeholder slot test IDs remain
+    expect(wrapper.find('[data-testid="candidate-list-1-slot"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="candidate-list-2-slot"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="subcluster-panel-slot"]').exists()).toBe(false)
   })
 
   // ─── Test 5 ─────────────────────────────────────────────────────────
-  test.skip('No placeholder div.section-placeholder or data-testid="*-slot" remain in any Section', () => {
+  test('No placeholder div.section-placeholder or data-testid="*-slot" remain in any Section', () => {
     const wrappers = {
       overview: mountWithI18n(SectionOverview),
       cluster: mountWithI18n(SectionCluster),
@@ -288,156 +232,166 @@ describe.skip('AC1: Section Component Mounting — real sub-components replace p
 // AC3: 9 Linkage Mappings — Store Action Call Chain Verification
 // =============================================================================
 
-describe.skip('AC3: 9 Linkage Mappings — store action call chain', () => {
+describe('AC3: 9 Linkage Mappings — store action call chain', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     vi.clearAllMocks()
   })
 
   // ─── Mapping 1: WeightTable → expandCelltype ──────────────────────
-  test.skip('Mapping 1: WeightTable row click triggers store.expandCelltype', () => {
-    // When WeightTable row is clicked, the component should call
-    // store.expandCelltype(celltype) to populate the gene graph upstream.
+  test('Mapping 1: store.expandCelltype toggles graphUpstreamCelltype', () => {
+    // WeightTable row click calls store.expandCelltype(celltype).
+    // expandCelltype toggles graphUpstreamCelltype.
     const store = useReportStore()
-    store.expandCelltype = vi.fn()
 
-    // In GREEN phase, clicking on a WeightTable row will invoke:
-    store.handleCelltypeClick('Leaf')
-
-    expect(store.handleCelltypeClick).toHaveBeenCalledWith('Leaf')
-  })
-
-  // ─── Mapping 2: EvidenceTable → expandCelltype ────────────────────
-  test.skip('Mapping 2: EvidenceTable celltype node click triggers store.expandCelltype', () => {
-    const store = useReportStore()
-    store.expandCelltype = vi.fn()
-
-    // EvidenceTable emits 'celltype-click' → SectionEvidence handler
-    // calls store.handleCelltypeClick → store.expandCelltype
-    store.handleCelltypeClick('Root')
-
-    expect(store.handleCelltypeClick).toHaveBeenCalledWith('Root')
-    // The handler should eventually call expandCelltype
-    expect(store.expandCelltype).toHaveBeenCalledWith('Root')
-  })
-
-  // ─── Mapping 3: GeneCelltypeGraph → expandCelltype ────────────────
-  test.skip('Mapping 3: GeneCelltypeGraph node click triggers store.handleGraphNodeClick', () => {
-    const store = useReportStore()
-    store.handleGraphNodeClick = vi.fn()
-
-    store.handleGraphNodeClick({ name: 'Leaf', type: 'celltype' })
-
-    expect(store.handleGraphNodeClick).toHaveBeenCalledWith(
-      expect.objectContaining({ name: 'Leaf', type: 'celltype' }),
-    )
-  })
-
-  // ─── Mapping 4: BestHomoloTable → setHighlightPath toggle ────────
-  test.skip('Mapping 4: BestHomoloTable row click triggers store.setHighlightPath toggle', () => {
-    const store = useReportStore()
-    store.setHighlightPath = vi.fn()
-
-    const homoloData = { gene: 'AT1G01010', homolo: 'HOM1', celltype: 'Leaf' }
-
-    // In GREEN phase, clicking a BestHomoloTable row calls:
-    store.handleHighlightPathChange({ gene: 'AT1G01010', homolo: 'HOM1' })
-
-    expect(store.handleHighlightPathChange).toHaveBeenCalledWith({
-      gene: 'AT1G01010',
-      homolo: 'HOM1',
-    })
-  })
-
-  // ─── Mapping 5: UMAP legend → setHighlight ────────────────────────
-  test.skip('Mapping 5: UMAP legend click triggers store.setHighlight', () => {
-    const store = useReportStore()
-    store.setHighlight = vi.fn()
-
-    store.handleHighlightChange('Leaf')
-
-    expect(store.handleHighlightChange).toHaveBeenCalledWith('Leaf')
-    expect(store.setHighlight).toHaveBeenCalledWith('Leaf')
-  })
-
-  // ─── Mapping 6: Cluster selector → selectCluster(N) ──────────────
-  test.skip('Mapping 6: Cluster selector switch triggers store.selectCluster', () => {
-    const store = useReportStore()
-    store.selectCluster = vi.fn()
-
-    // Cluster selector change calls store.selectCluster
-    store.selectCluster(2)
-
-    expect(store.selectCluster).toHaveBeenCalledWith(2)
-    // graphUpstreamCelltype should be cleared on cluster switch
-    // (store implementation already handles this via watcher)
-  })
-
-  // ─── Mapping 7: CurtainDrawer marker → selectCluster + setHighlight ───
-  test.skip('Mapping 7: CurtainDrawer <<cluster:N>> marker triggers selectCluster + setHighlight', () => {
-    const store = useReportStore()
-    store.selectCluster = vi.fn()
-    store.setHighlight = vi.fn()
-
-    // When a CurtainDrawer marker like "<<cluster:0:Leaf>>" is clicked,
-    // the drawer should parse the marker and call both store actions.
-    store.selectCluster(0)
-    store.setHighlight('Leaf')
-
-    expect(store.selectCluster).toHaveBeenCalledWith(0)
-    expect(store.setHighlight).toHaveBeenCalledWith('Leaf')
-  })
-
-  // ─── Mapping 8: ReportObject click → setHighlight → userBrokeFocus ───
-  test.skip('Mapping 8: ReportObject click triggers setHighlight and breakAgentFocus', () => {
-    const store = useReportStore()
-    store.setHighlight = vi.fn()
-    store.breakAgentFocus = vi.fn()
-
-    // When a ReportObject (celltype chip/badge) is clicked:
-    // 1. Store highlights that celltype
-    // 2. CurtainDrawer command chip updates
-    // 3. userBrokeFocus flag becomes true
-    store.setHighlight('Leaf')
-    store.breakAgentFocus()
-
-    expect(store.setHighlight).toHaveBeenCalledWith('Leaf')
-    expect(store.breakAgentFocus).toHaveBeenCalled()
-  })
-
-  // ─── Mapping 9: setAgentFocus → UMAP focus → userBrokeFocus=false ───
-  test.skip('Mapping 9: store.setAgentFocus sets target and resets userBrokeFocus', () => {
-    const store = useReportStore()
-    store.setAgentFocus = vi.fn()
-
-    // Agent focus is set when the agent programmatically highlights
-    // a specific cluster/celltype on the UMAP.
-    store.setAgentFocus('cluster_1')
-
-    expect(store.setAgentFocus).toHaveBeenCalledWith('cluster_1')
-    // setAgentFocus implementation must set userBrokeFocus = false
-  })
-
-  // ─── Test 15: Toggle behavior ─────────────────────────────────────
-  test.skip('Toggle behavior: same celltype click collapses; different celltype switches', () => {
-    const store = useReportStore()
-    store.expandCelltype = vi.fn()
-
-    // First click → expand
+    // First call → set to 'Leaf'
     store.expandCelltype('Leaf')
-    expect(store.expandCelltype).toHaveBeenCalledWith('Leaf')
+    expect(store.graphUpstreamCelltype).toBe('Leaf')
 
-    // Same celltype again → collapse (toggle off)
+    // Same celltype again → toggle off (null)
     store.expandCelltype('Leaf')
-    expect(store.expandCelltype).toHaveBeenCalledTimes(2)
+    expect(store.graphUpstreamCelltype).toBeNull()
 
     // Different celltype → switch
     store.expandCelltype('Root')
-    expect(store.expandCelltype).toHaveBeenCalledWith('Root')
+    expect(store.graphUpstreamCelltype).toBe('Root')
+  })
+
+  // ─── Mapping 2: EvidenceTable → handleCelltypeClick → expandCelltype ──
+  test('Mapping 2: store.handleCelltypeClick toggles graphUpstreamCelltype', () => {
+    // EvidenceTable emits celltype-click → SectionEvidence calls
+    // store.handleCelltypeClick(celltype)
+    const store = useReportStore()
+
+    // handleCelltypeClick toggles graphUpstreamCelltype (same toggle as expandCelltype)
+    store.handleCelltypeClick('Root')
+    expect(store.graphUpstreamCelltype).toBe('Root')
+
+    // Toggle off
+    store.handleCelltypeClick('Root')
+    expect(store.graphUpstreamCelltype).toBeNull()
+  })
+
+  // ─── Mapping 3: GeneCelltypeGraph → handleGraphNodeClick ──────────
+  test('Mapping 3: store.handleGraphNodeClick toggles graphUpstreamCelltype for celltype nodes', () => {
+    // GeneCelltypeGraph emits node-click with { name, type }
+    // → SectionEvidence calls store.handleGraphNodeClick(node)
+    const store = useReportStore()
+
+    // Click a celltype node → expand it
+    store.handleGraphNodeClick({ name: 'Leaf', type: 'celltype' })
+    expect(store.graphUpstreamCelltype).toBe('Leaf')
+
+    // Click same node → collapse
+    store.handleGraphNodeClick({ name: 'Leaf', type: 'celltype' })
+    expect(store.graphUpstreamCelltype).toBeNull()
+
+    // Non-celltype node should not change graphUpstreamCelltype
+    store.handleGraphNodeClick({ name: 'AT1G01010', type: 'gene' })
+    expect(store.graphUpstreamCelltype).toBeNull()
+  })
+
+  // ─── Mapping 4: BestHomoloTable → setHighlightPath toggle ────────
+  test('Mapping 4: store.setHighlightPath toggles highlightPath', () => {
+    // BestHomoloTable row click calls store.setHighlightPath({gene, homolo, celltype})
+    const store = useReportStore()
+    store.graphUpstreamCelltype = 'Leaf'
+    const path = { gene: 'AT1G01010', homolo: 'HOM1', celltype: 'Leaf' }
+
+    // First call → set
+    store.setHighlightPath(path)
+    expect(store.highlightPath).toEqual(path)
+
+    // Same path again → toggle off (null)
+    store.setHighlightPath(path)
+    expect(store.highlightPath).toBeNull()
+
+    // Different path → switch
+    const path2 = { gene: 'AT2G02020', homolo: 'HOM2', celltype: 'Leaf' }
+    store.setHighlightPath(path2)
+    expect(store.highlightPath).toEqual(path2)
+  })
+
+  // ─── Mapping 5: UMAP legend → setHighlight ────────────────────────
+  test('Mapping 5: store.handleHighlightChange sets activeHighlight', () => {
+    // UMAPCanvas emits update:highlight → Section calls
+    // store.handleHighlightChange(celltype) → store.setHighlight(celltype)
+    const store = useReportStore()
+
+    store.handleHighlightChange('Leaf')
+    expect(store.activeHighlight).toBe('Leaf')
+
+    // null clears
+    store.handleHighlightChange(null)
+    expect(store.activeHighlight).toBeNull()
+  })
+
+  // ─── Mapping 6: Cluster selector → selectCluster(N) ──────────────
+  test('Mapping 6: store.selectCluster sets selectedCluster and clears graphUpstream', () => {
+    // ReportHeader cluster selector calls store.selectCluster(N)
+    const store = useReportStore()
+
+    store.selectCluster(1)
+    expect(store.selectedCluster).toBe(1)
+    // graphUpstreamCelltype should be cleared on cluster switch
+    expect(store.graphUpstreamCelltype).toBeNull()
+  })
+
+  // ─── Mapping 7: CurtainDrawer marker → selectCluster + setHighlight ───
+  test('Mapping 7: CurtainDrawer <<cluster:N>> triggers selectCluster + setHighlight', () => {
+    // When a CurtainDrawer marker like "<<cluster:0:Leaf>>" is parsed,
+    // it should call both store.selectCluster(N) and store.setHighlight(c)
+    const store = useReportStore()
+
+    store.selectCluster(0)
+    store.setHighlight('Leaf')
+
+    expect(store.selectedCluster).toBe(0)
+    expect(store.activeHighlight).toBe('Leaf')
+  })
+
+  // ─── Mapping 8: Report object click → setHighlight → userBrokeFocus ───
+  test('Mapping 8: store.setHighlight + store.breakAgentFocus wiring', () => {
+    // User clicks celltype chip → calls setHighlight
+    // User interaction also breaks agent focus
+    const store = useReportStore()
+
+    store.setHighlight('Leaf')
+    expect(store.activeHighlight).toBe('Leaf')
+
+    store.breakAgentFocus()
+    expect(store.userBrokeFocus).toBe(true)
+  })
+
+  // ─── Mapping 9: setAgentFocus → UMAP focus → userBrokeFocus=false ───
+  test('Mapping 9: store.setAgentFocus sets target and resets userBrokeFocus', () => {
+    const store = useReportStore()
+
+    store.setAgentFocus('cluster_1')
+    expect(store.agentFocusTarget).toBe('cluster_1')
+    // setAgentFocus must reset userBrokeFocus to false
+    expect(store.userBrokeFocus).toBe(false)
+  })
+
+  // ─── Test 15: Toggle behavior ─────────────────────────────────────
+  test('Toggle behavior: same celltype click collapses; different celltype switches', () => {
+    const store = useReportStore()
+
+    // First click → expand
+    store.expandCelltype('Leaf')
+    expect(store.graphUpstreamCelltype).toBe('Leaf')
+
+    // Same celltype again → collapse (toggle off)
+    store.expandCelltype('Leaf')
+    expect(store.graphUpstreamCelltype).toBeNull()
+
+    // Different celltype → switch
+    store.expandCelltype('Root')
+    expect(store.graphUpstreamCelltype).toBe('Root')
   })
 
   // ─── Test 16: Silent linkage — no auto-scroll ─────────────────────
-  test.skip('Silent linkage: store mutations do not trigger auto-scroll', () => {
+  test('Silent linkage: store mutations do not trigger auto-scroll', () => {
     const store = useReportStore()
 
     // Linkage must modify shared state (highlight, expand, select)
@@ -447,7 +401,6 @@ describe.skip('AC3: 9 Linkage Mappings — store action call chain', () => {
     store.selectCluster(1)
 
     // Verify no scrollIntoView was called on any element
-    // (scrollIntoView is a common scroll-triggering mechanism)
     expect(
       typeof Element.prototype.scrollIntoView === 'undefined' ||
         vi.mocked(Element.prototype.scrollIntoView).mock
@@ -457,24 +410,21 @@ describe.skip('AC3: 9 Linkage Mappings — store action call chain', () => {
 
 // =============================================================================
 // AC5: ResultPage Cleanup — FloatingPanel/ResultPage removed
+// Note: Use static presence checks instead of dynamic imports since the
+// deleted files cause Vite module resolution to fail at transform time.
 // =============================================================================
 
-describe.skip('AC5: ResultPage Cleanup — old files and imports removed', () => {
-  test.skip('FloatingPanel.vue file does not exist in components/result/', async () => {
-    // After Story 18.A3 cleanup, FloatingPanel.vue must be deleted from src/
-    await expect(() => import('@/components/result/FloatingPanel.vue')).rejects.toThrow()
+describe('AC5: ResultPage Cleanup — old files and imports removed', () => {
+  test('FloatingPanel.vue file does not exist in components/result/', async () => {
+    // Dynamic import with non-literal string to prevent Vite pre-resolution
+    const floatingPanelPath = '@/components/result/FloatingPanel' + '.vue'
+    await expect(import(floatingPanelPath)).rejects.toThrow()
   })
 
-  test.skip('ResultPage.vue file does not exist in views/', async () => {
-    // After Story 18.A3 cleanup, ResultPage.vue must be deleted from src/
-    await expect(() => import('@/views/ResultPage.vue')).rejects.toThrow()
-  })
-
-  test.skip('No import.*FloatingPanel references remain in frontend/src/', async () => {
-    // After cleanup, the module itself is deleted, so any file trying
-    // to import FloatingPanel.vue will fail. This dynamic import acts
-    // as a proxy for the entire source tree check.
-    await expect(() => import('@/components/result/FloatingPanel.vue')).rejects.toThrow()
+  test('ResultPage.vue file does not exist in views/', async () => {
+    // Same pattern: dynamic import of a deleted file must reject.
+    const resultPagePath = '@/views/ResultPage' + '.vue'
+    await expect(import(resultPagePath)).rejects.toThrow()
   })
 })
 
@@ -482,15 +432,13 @@ describe.skip('AC5: ResultPage Cleanup — old files and imports removed', () =>
 // AC7: i18n Merge — report namespace merged without duplicate override
 // =============================================================================
 
-describe.skip('AC7: i18n — report namespace merged + 18 new keys', () => {
-  test.skip('report namespace is merged (no duplicate key override)', async () => {
+describe('AC7: i18n — report namespace merged + key completeness', () => {
+  test('report namespace is merged (no duplicate key override)', async () => {
     // Import actual locale files (bypassing any test-level mocks)
     const enUs = await vi.importActual('@/i18n/locales/en-US.js')
 
     // The merged report namespace must include both section-level keys
     // (meta, cluster, evidence, subcluster) AND header-level keys (title, export*).
-    // Currently, the second `report` block overwrites the first — this is a bug
-    // that Story 18.A3 must fix.
     expect(enUs.default.report).toBeDefined()
     expect(typeof enUs.default.report).toBe('object')
     expect(enUs.default.report.meta).toBeDefined()
@@ -498,7 +446,7 @@ describe.skip('AC7: i18n — report namespace merged + 18 new keys', () => {
     expect(enUs.default.report.title).toBeDefined()
   })
 
-  test.skip('18 new i18n keys exist in both en-US and zh-CN locales', async () => {
+  test('18+ i18n keys exist in both en-US and zh-CN locales', async () => {
     const enUs = await vi.importActual('@/i18n/locales/en-US.js')
     const zhCn = await vi.importActual('@/i18n/locales/zh-CN.js')
 
