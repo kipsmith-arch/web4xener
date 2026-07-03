@@ -19,7 +19,7 @@
  * @see _bmad-output/test-artifacts/atdd-checklist-18-A1.md
  */
 
-import { describe, test, expect, vi, beforeEach } from 'vitest'
+import { describe, test, expect, vi, beforeEach, it } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
 
 // ==================== Mocks ====================
@@ -871,6 +871,155 @@ describe('useReportStore [RED PHASE]', () => {
       expect(result.has('Leaf')).toBe(true)
       expect(result.has('Root')).toBe(true)
       expect(result.has('Stem')).toBe(true)
+    })
+  })
+})
+
+// ================================================================
+// Story: legend-redesign — Tab-switched Celltype/Cluster legend system
+// Additive block; existing AC5 coverage above is unchanged.
+// ================================================================
+
+function makeStoreWithState({ celltypes = [], clusters = [] } = {}) {
+  const pinia = createPinia()
+  setActivePinia(pinia)
+  const store = useReportStore()
+  store.celltypes = celltypes
+  store.clusters = clusters
+  return store
+}
+
+describe('ReportPage legend state (Story: legend-redesign)', () => {
+  describe('legendPaletteSize', () => {
+    it('returns 1 when both celltypes and clusters are empty', () => {
+      const store = makeStoreWithState({ celltypes: [], clusters: [] })
+      expect(store.legendPaletteSize).toBe(1)
+    })
+
+    it('returns the celltype count when it is the larger dimension', () => {
+      const store = makeStoreWithState({ celltypes: ['A', 'B', 'C'], clusters: ['1'] })
+      expect(store.legendPaletteSize).toBe(3)
+    })
+
+    it('returns the cluster count when it is the larger dimension', () => {
+      const store = makeStoreWithState({ celltypes: ['A'], clusters: ['0', '1', '2', '3', '4'] })
+      expect(store.legendPaletteSize).toBe(5)
+    })
+  })
+
+  describe('legendPalette', () => {
+    it('returns exactly legendPaletteSize colors', () => {
+      const store = makeStoreWithState({ celltypes: ['A', 'B', 'C', 'D'], clusters: [] })
+      expect(store.legendPalette).toHaveLength(4)
+    })
+
+    it('returns distinct hex/CSS colors (no duplicates for n ≤ 22)', () => {
+      const store = makeStoreWithState({
+        celltypes: Array.from({ length: 20 }, (_, i) => `ct_${i}`),
+        clusters: [],
+      })
+      const set = new Set(store.legendPalette)
+      expect(set.size).toBe(20)
+    })
+  })
+
+  describe('celltypeColorMap / clusterColorMap', () => {
+    it('celltypeColorMap maps each celltype to a palette color', () => {
+      const store = makeStoreWithState({ celltypes: ['A', 'B'], clusters: [] })
+      const map = store.celltypeColorMap
+      expect(map.A).toBe(store.legendPalette[0])
+      expect(map.B).toBe(store.legendPalette[1])
+    })
+
+    it('clusterColorMap maps each cluster to a palette color', () => {
+      const store = makeStoreWithState({ celltypes: [], clusters: ['c0', 'c1'] })
+      const map = store.clusterColorMap
+      expect(map.c0).toBe(store.legendPalette[0])
+      expect(map.c1).toBe(store.legendPalette[1])
+    })
+  })
+
+  describe('setLegendMode', () => {
+    it('starts in celltype mode', () => {
+      const store = makeStoreWithState()
+      expect(store.legendMode).toBe('celltype')
+    })
+
+    it('switching to cluster clears activeHighlight', () => {
+      const store = makeStoreWithState()
+      store.setHighlight('Some Celltype')
+      store.setLegendMode('cluster')
+      expect(store.activeHighlight).toBeNull()
+    })
+
+    it('switching to celltype clears legendClusterHighlight', () => {
+      const store = makeStoreWithState()
+      store.setClusterLegendHighlight('cluster_5')
+      // First switch to cluster mode (so the subsequent celltype call is a
+      // *real* mode change and not a no-op — see the "is a no-op" test below).
+      store.setLegendMode('cluster')
+      store.setLegendMode('celltype')
+      expect(store.legendClusterHighlight).toBeNull()
+    })
+
+    it('ignores unknown modes', () => {
+      const store = makeStoreWithState()
+      store.setLegendMode('not-a-mode')
+      expect(store.legendMode).toBe('celltype')
+    })
+
+    it('is a no-op when setting the same mode', () => {
+      const store = makeStoreWithState()
+      store.setClusterLegendHighlight('c1')
+      store.setLegendMode('celltype')  // already celltype — no-op
+      expect(store.legendClusterHighlight).toBe('c1')
+    })
+  })
+
+  describe('setClusterLegendHighlight', () => {
+    it('sets the highlight on first click', () => {
+      const store = makeStoreWithState({ clusters: ['c0', 'c1'] })
+      store.setClusterLegendHighlight('c0')
+      expect(store.legendClusterHighlight).toBe('c0')
+    })
+
+    it('clears the highlight on second click of the same cluster', () => {
+      const store = makeStoreWithState({ clusters: ['c0'] })
+      store.setClusterLegendHighlight('c0')
+      store.setClusterLegendHighlight('c0')
+      expect(store.legendClusterHighlight).toBeNull()
+    })
+
+    it('switches directly when a different cluster is clicked', () => {
+      const store = makeStoreWithState({ clusters: ['c0', 'c1', 'c2'] })
+      store.setClusterLegendHighlight('c0')
+      store.setClusterLegendHighlight('c1')
+      expect(store.legendClusterHighlight).toBe('c1')
+    })
+
+    it('does NOT call selectCluster when clearing with null (avoids wiping the gene graph)', () => {
+      const store = makeStoreWithState({ clusters: ['c0', 'c1'] })
+      const spy = vi.spyOn(store, 'selectCluster')
+      store.setClusterLegendHighlight('c0')
+      expect(spy).toHaveBeenCalledTimes(1)
+      spy.mockClear()
+
+      // Clear via explicit null — this simulates the canvas emitting
+      // update:highlightKey(null) when the user clicks blank plot area.
+      store.setClusterLegendHighlight(null)
+      expect(store.legendClusterHighlight).toBeNull()
+      expect(spy).not.toHaveBeenCalled()
+    })
+
+    it('does NOT call selectCluster when toggling off a non-null cluster', () => {
+      const store = makeStoreWithState({ clusters: ['c0'] })
+      const spy = vi.spyOn(store, 'selectCluster')
+      store.setClusterLegendHighlight('c0')
+      expect(spy).toHaveBeenCalledTimes(1)
+      spy.mockClear()
+
+      store.setClusterLegendHighlight('c0')  // toggle off
+      expect(spy).not.toHaveBeenCalled()
     })
   })
 })

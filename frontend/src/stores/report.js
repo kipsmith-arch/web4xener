@@ -28,6 +28,13 @@ export const useReportStore = defineStore('report', () => {
   // Single source of truth for legend highlight
   const activeHighlight = ref(null)
 
+  // Legend mode: which dimension the tab-switched legend panel is currently
+  // showing. Single-select: at any time exactly one of `activeHighlight` (celltype)
+  // or `legendClusterHighlight` (cluster) is non-null — switching modes clears the
+  // other. Default is 'celltype' to preserve pre-existing behavior.
+  const legendMode = ref('celltype')
+  const legendClusterHighlight = ref(null)
+
   // UMAP and Evidence data
   const umapData = ref([])
   const evidenceData = ref(null)
@@ -73,9 +80,44 @@ export const useReportStore = defineStore('report', () => {
   })
 
   const celltypeColorMap = computed(() => {
-    const scale = d3.scaleOrdinal(d3.schemeCategory10)
     const map = {}
-    celltypes.value.forEach(ct => { map[ct] = scale(ct) })
+    const palette = legendPalette.value
+    celltypes.value.forEach((ct, i) => { map[ct] = palette[i % palette.length] })
+    return map
+  })
+
+  // Palette is sized to the larger of the two legend dimensions. Legends are
+  // mutually exclusive in render (Tab switcher), so two items never share an
+  // index in normal use. The modulo is defensive only.
+  const legendPaletteSize = computed(() =>
+    Math.max(
+      (celltypes.value || []).length,
+      (clusters.value || []).length,
+      1  // floor at 1 so an empty page still has a valid palette
+    )
+  )
+
+  // Build a categorical palette that scales from 1 to N distinct colors.
+  // For small N we use named qualitative schemes; for large N we HSL-rotate
+  // around the hue wheel. (d3.interpolateTurbo / Rainbow are sequential and
+  // read as a gradient — wrong semantics for categorical legends.)
+  const legendPalette = computed(() => {
+    const n = legendPaletteSize.value
+    const A = d3.schemeTableau10   // 10 colors
+    const B = d3.schemeSet3        // 12 colors
+    const named = [...A, ...B]     // 22 distinct qualitative colors
+    if (n <= named.length) return named.slice(0, n)
+    const head = named
+    const tail = d3.range(n - named.length).map(i =>
+      d3.hsl(((i * 360) / (n - named.length)) % 360, 0.65, 0.55).formatHex()
+    )
+    return [...head, ...tail]
+  })
+
+  const clusterColorMap = computed(() => {
+    const map = {}
+    const palette = legendPalette.value
+    clusters.value.forEach((c, i) => { map[c] = palette[i % palette.length] })
     return map
   })
 
@@ -146,6 +188,47 @@ export const useReportStore = defineStore('report', () => {
 
   function setHighlight(celltype) {
     activeHighlight.value = celltype || null
+  }
+
+  function setLegendMode(mode) {
+    if (mode !== 'celltype' && mode !== 'cluster') return
+    if (mode === legendMode.value) return
+    legendMode.value = mode
+    // Mutual exclusion: switching modes clears the OTHER mode's legend highlight
+    // state. We do NOT clear `selectedCluster` (the default cluster set by
+    // fetchClusters) — that's a separate concern from the user's legend click.
+    if (mode === 'cluster') {
+      setHighlight(null)
+    } else {
+      legendClusterHighlight.value = null
+    }
+  }
+
+  function setClusterLegendHighlight(cluster) {
+    // Three branches, in priority order:
+    //   1. Explicit clear (cluster == null) — just drop the highlight.
+    //      We must NOT call selectCluster(null) here: that would trigger the
+    //      watch on selectedCluster, which clears geneGraphXml + evidenceData
+    //      and re-renders the gene graph as empty. The user just wanted to
+    //      deselect the cluster highlight, not invalidate the gene graph.
+    //   2. Toggle off (cluster === current value, both non-null) — drop
+    //      the highlight, again no selectCluster call.
+    //   3. Activate a different cluster — set the highlight AND drive
+    //      selectCluster() so the watch re-fetches UMAP + weights + gene
+    //      graph for the new cluster.
+    if (cluster == null) {
+      legendClusterHighlight.value = null
+      return
+    }
+    if (legendClusterHighlight.value === cluster) {
+      legendClusterHighlight.value = null
+      return
+    }
+    legendClusterHighlight.value = cluster
+    // Call via `this` so it goes through the Pinia store proxy. This is the
+    // only way `vi.spyOn(store, 'selectCluster')` can intercept the call
+    // (a direct closure call would hit the original function reference).
+    this.selectCluster(cluster)
   }
 
   function expandCelltype(celltype) {
@@ -379,6 +462,7 @@ export const useReportStore = defineStore('report', () => {
     taskId, taskDetail, loading, error,
     clusters, selectedCluster, loadingClusters, clusterError,
     currentView, celltypes, activeHighlight,
+    legendMode, legendClusterHighlight,
     umapData, evidenceData, geneGraphXml,
     graphUpstreamCelltype, highlightPath,
     subclusterCelltype1, subclusterCelltype2, subclusterUmapData,
@@ -387,6 +471,7 @@ export const useReportStore = defineStore('report', () => {
 
     // Getters
     activeCelltypes, celltypeColorMap,
+    legendPaletteSize, legendPalette, clusterColorMap,
     weightedGraph, bestHomoloList,
     maxWeight, canGenerateSubcluster,
     clusterDisabled,
@@ -395,6 +480,7 @@ export const useReportStore = defineStore('report', () => {
     init, loadPageData,
     handleDownload,
     setHighlight, expandCelltype, setHighlightPath, selectCluster,
+    setLegendMode, setClusterLegendHighlight,
     fetchTaskDetail, fetchClusters, fetchViewData, fetchWeights,
     generateSubcluster, saveSubcluster,
     setAgentFocus, breakAgentFocus,
