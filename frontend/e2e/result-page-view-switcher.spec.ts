@@ -91,14 +91,21 @@ test.describe('Result Page — View Switcher', () => {
     await page.goto('/result/8');
     await page.waitForURL('/result/8');
 
-    const selector = page.getByTestId('cluster-selector');
-    await selector.click();
-    await page.locator('.el-select-dropdown__item').filter({ hasText: 'c1' }).first().click();
+    // Migrated from cluster-selector to LegendPanel: see Task 6
+    // The old el-select dropdown is gone; cluster is now selected via the LegendPanel
+    // tag cloud. To preserve selection across view switches, click the cluster tag
+    // in the panel, then assert it remains active (legend-tag-active class).
+    const panel = page.getByTestId('legend-panel');
+    await expect(panel).toBeVisible();
+    await panel.locator('.el-radio-button:has-text("Cluster")').click();
+    const c1Tag = panel.getByTestId('legend-tag-c1');
+    await expect(c1Tag).toBeVisible();
+    await c1Tag.click();
 
-    // Switch to graph and back — cluster should still be c1
+    // Switch to graph and back — cluster should still be c1 (still the active tag)
     await page.getByTestId('view-btn-graph').click();
     await page.getByTestId('view-btn-umap').click();
-    await expect(selector).toContainText('c1');
+    await expect(c1Tag).toHaveClass(/legend-tag-active/);
   });
 
   test('[P2] download button triggers file download', async ({ page, auth }) => {
@@ -157,7 +164,8 @@ test.describe('Result Page — View Switcher', () => {
 
     // Wait for key elements to be ready (not just page load)
     await expect(page.getByTestId('result-page')).toBeVisible();
-    await expect(page.getByTestId('cluster-selector')).toBeVisible();
+    // Migrated from cluster-selector to LegendPanel: see Task 6
+    await expect(page.getByTestId('legend-panel')).toBeVisible();
     await expect(page.getByTestId('download-btn')).toBeVisible();
     const elapsed = Date.now() - start;
 

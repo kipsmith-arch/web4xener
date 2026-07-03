@@ -26,10 +26,16 @@ test.describe('Result Page — Cluster Selection', () => {
     await page.goto('/result/4');
     await page.waitForURL('/result/4');
 
-    const selector = page.getByTestId('cluster-selector');
-    await expect(selector).toBeVisible();
-    await expect(selector.locator('.el-select__wrapper')).not.toHaveClass(/is-disabled/);
-    await expect(selector).toContainText('cluster_A');
+    // Migrated from cluster-selector to LegendPanel: see Task 6
+    // The panel exposes cluster selection as a tag cloud. Switch to Cluster tab and
+    // confirm the default cluster is listed as a tag (no highlight by default — the
+    // store selects the first cluster but does not highlight it until the user clicks).
+    const panel = page.getByTestId('legend-panel');
+    await expect(panel).toBeVisible();
+    await panel.locator('.el-radio-button:has-text("Cluster")').click();
+    const firstTag = panel.getByTestId('legend-tag-cluster_A');
+    await expect(firstTag).toBeVisible();
+    await expect(firstTag).not.toHaveClass(/legend-tag-active/);
   });
 
   test('[P1] switching cluster updates UMAP display', async ({ page, auth }) => {
@@ -40,14 +46,18 @@ test.describe('Result Page — Cluster Selection', () => {
     await page.goto('/result/5');
     await page.waitForURL('/result/5');
 
-    const selector = page.getByTestId('cluster-selector');
-    await selector.click();
-    await page.locator('.el-select-dropdown__item').filter({ hasText: 'c1' }).first().click();
-    await expect(selector).toContainText('c1');
-
-    await selector.click();
-    await page.locator('.el-select-dropdown__item').filter({ hasText: 'c2' }).first().click();
-    await expect(selector).toContainText('c2');
+    // Migrated from cluster-selector to LegendPanel: see Task 6
+    // Switching cluster: click the Cluster tab in the panel, then click cluster tags.
+    // The active tag carries the .legend-tag-active class.
+    const panel = page.getByTestId('legend-panel');
+    await panel.locator('.el-radio-button:has-text("Cluster")').click();
+    const c1Tag = panel.getByTestId('legend-tag-c1');
+    const c2Tag = panel.getByTestId('legend-tag-c2');
+    await c1Tag.click();
+    await expect(c1Tag).toHaveClass(/legend-tag-active/);
+    await c2Tag.click();
+    await expect(c2Tag).toHaveClass(/legend-tag-active/);
+    await expect(c1Tag).not.toHaveClass(/legend-tag-active/);
   });
 
   test('[P1] loading state shows while page loads', async ({ page, auth }) => {
@@ -71,7 +81,8 @@ test.describe('Result Page — Cluster Selection', () => {
 
     // Release the cluster response — expect().toBeVisible() implicitly waits
     resolveClusterRoute!();
-    await expect(page.getByTestId('cluster-selector')).toBeVisible();
+    // Migrated from cluster-selector to LegendPanel: see Task 6
+    await expect(page.getByTestId('legend-panel')).toBeVisible();
   });
 
   test('[P1] cluster fetch failure shows error state in selector', async ({ page, auth }) => {
@@ -90,8 +101,14 @@ test.describe('Result Page — Cluster Selection', () => {
     await page.goto('/result/16');
     await page.waitForURL('/result/16');
 
-    const selector = page.getByTestId('cluster-selector');
-    await expect(selector.locator('.el-select__wrapper')).toHaveClass(/is-disabled/);
+    // Migrated from cluster-selector to LegendPanel: see Task 6
+    // The old el-select wrapper has no direct equivalent in the new tag-cloud panel.
+    // When clusters fail to fetch, the store sets clusters=[] and clusterError, so the
+    // panel renders <el-empty> ("No data" / 无数据). Assert the panel is present and
+    // shows the empty state.
+    const panel = page.getByTestId('legend-panel');
+    await expect(panel).toBeVisible();
+    await expect(panel.locator('.el-empty')).toBeVisible();
   });
 
   test('[P2] empty cluster list disables selector with placeholder text', async ({ page, auth }) => {
@@ -110,10 +127,12 @@ test.describe('Result Page — Cluster Selection', () => {
     await page.goto('/result/18');
     await page.waitForURL('/result/18');
 
-    const selector = page.getByTestId('cluster-selector');
-    await expect(selector).toBeVisible();
-    await expect(selector.locator('.el-select__wrapper')).toHaveClass(/is-disabled/);
-    await expect(selector).toContainText('No cluster data');
+    // Migrated from cluster-selector to LegendPanel: see Task 6
+    // Old: assert el-select wrapper is disabled with "No cluster data" placeholder.
+    // New: panel is visible and shows <el-empty> since clusters is [].
+    const panel = page.getByTestId('legend-panel');
+    await expect(panel).toBeVisible();
+    await expect(panel.locator('.el-empty')).toBeVisible();
   });
 
   test('[P2] UMAP shows empty-filter message when cluster has no data points', async ({ page, auth }) => {
@@ -145,10 +164,11 @@ test.describe('Result Page — Cluster Selection', () => {
     await expect(page.getByTestId('umap-canvas')).toBeVisible();
     await expect(page.getByText('No UMAP data for this cluster')).not.toBeVisible();
 
-    // Switch to cluster c1 which has no data points
-    const selector = page.getByTestId('cluster-selector');
-    await selector.click();
-    await page.locator('.el-select-dropdown__item').filter({ hasText: 'c1' }).first().click();
+    // Migrated from cluster-selector to LegendPanel: see Task 6
+    // Switch to cluster c1 which has no data points — click the c1 tag in the panel.
+    const panel = page.getByTestId('legend-panel');
+    await panel.locator('.el-radio-button:has-text("Cluster")').click();
+    await panel.getByTestId('legend-tag-c1').click();
 
     // Should show empty filter message
     await expect(page.getByText('No UMAP data for this cluster')).toBeVisible();

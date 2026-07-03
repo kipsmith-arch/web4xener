@@ -247,7 +247,8 @@ test.describe('Story 15.9 — Anonymous + Private Task (401)', () => {
 
     // 页面仍应能渲染主区域 (result endpoints 全部 200)
     await expect(page.getByTestId('result-page')).toBeVisible();
-    await expect(page.getByTestId('cluster-selector')).toBeVisible();
+    // Migrated from cluster-selector to LegendPanel: see Task 6
+    await expect(page.getByTestId('legend-panel')).toBeVisible();
   });
 });
 
@@ -312,7 +313,8 @@ test.describe('Story 15.9 — Owner + Private Task (200)', () => {
 
     // 全部 UI 区块应正常渲染
     await expect(page.getByTestId('result-page')).toBeVisible();
-    await expect(page.getByTestId('cluster-selector')).toBeVisible();
+    // Migrated from cluster-selector to LegendPanel: see Task 6
+    await expect(page.getByTestId('legend-panel')).toBeVisible();
     await expect(page.getByTestId('floating-panel')).toBeVisible();
     await expect(page.getByTestId('navbar-back-btn')).toBeVisible();
     await expect(page.getByTestId('download-btn')).toBeVisible();
@@ -339,7 +341,8 @@ test.describe('Story 15.9 — Admin + Private Task (200)', () => {
     await page.waitForURL('/result/1598');
 
     await expect(page.getByTestId('result-page')).toBeVisible();
-    await expect(page.getByTestId('cluster-selector')).toBeVisible();
+    // Migrated from cluster-selector to LegendPanel: see Task 6
+    await expect(page.getByTestId('legend-panel')).toBeVisible();
   });
 });
 
@@ -366,7 +369,8 @@ test.describe('Story 15.9 — Public Task (any user)', () => {
     await page.waitForURL('/result/1599');
 
     await expect(page.getByTestId('result-page')).toBeVisible();
-    await expect(page.getByTestId('cluster-selector')).toBeVisible();
+    // Migrated from cluster-selector to LegendPanel: see Task 6
+    await expect(page.getByTestId('legend-panel')).toBeVisible();
   });
 
   test('[P0] public task detail endpoint receives Bearer token but returns 200 for non-owner', async ({

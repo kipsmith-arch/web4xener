@@ -258,11 +258,13 @@ test.describe('Story 14.7 - Evidence Table Mode', () => {
     await page.goto('/result/476');
     await page.waitForURL('/result/476');
 
-    // Select cluster c1
-    const selector = page.getByTestId('cluster-selector');
-    await selector.click();
-    await page.locator('.el-select-dropdown__item').filter({ hasText: 'c1' }).first().click();
-    await expect(selector).toContainText('c1');
+    // Migrated from cluster-selector to LegendPanel: see Task 6
+    // The old el-select dropdown is gone; cluster is now selected via the LegendPanel
+    // tag cloud. Click the Cluster tab, then the c1 tag.
+    const panel = page.getByTestId('legend-panel');
+    await expect(panel).toBeVisible();
+    await panel.locator('.el-radio-button:has-text("Cluster")').click();
+    await panel.getByTestId('legend-tag-c1').click();
 
     // Switch to Table view
     await page.waitForLoadState('networkidle');
@@ -273,8 +275,8 @@ test.describe('Story 14.7 - Evidence Table Mode', () => {
     await page.waitForTimeout(1500);
     await page.waitForTimeout(500);
 
-    // Cluster selection should still be c1
-    await expect(selector).toContainText('c1');
+    // Cluster selection should still be c1 (tag remains active)
+    await expect(panel.getByTestId('legend-tag-c1')).toHaveClass(/legend-tag-active/);
     await expect(page.getByTestId('evidence-table')).toBeVisible();
   });
 

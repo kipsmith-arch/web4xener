@@ -56,7 +56,8 @@ test.describe('Result Page — Routing & Navigation', () => {
     await page.waitForURL('/result/2');
 
     await expect(page.getByTestId('navbar-back-btn')).toBeVisible();
-    await expect(page.getByTestId('cluster-selector')).toBeVisible();
+    // Migrated from cluster-selector to LegendPanel: see Task 6
+    await expect(page.getByTestId('legend-panel')).toBeVisible();
     await expect(page.getByTestId('download-btn')).toBeVisible();
     await expect(page.getByText('Navigation Test')).toBeVisible();
   });
@@ -97,7 +98,8 @@ test.describe('Result Page — Routing & Navigation', () => {
     await page.waitForURL('/result/12');
 
     await expect(page.getByTestId('result-page')).toBeVisible();
-    await expect(page.getByTestId('cluster-selector')).toBeVisible();
+    // Migrated from cluster-selector to LegendPanel: see Task 6
+    await expect(page.getByTestId('legend-panel')).toBeVisible();
   });
 
   test('[P1] unauthenticated API response shows error state', async ({ page, auth }) => {

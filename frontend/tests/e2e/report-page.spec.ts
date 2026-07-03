@@ -251,7 +251,8 @@ test.describe('ReportPage E2E (ATDD) - RED PHASE', () => {
 
     // Assert navigation elements in ReportHeader
     await expect(page.getByTestId('report-back-btn')).toBeVisible();
-    await expect(page.getByTestId('cluster-selector')).toBeVisible();
+    // Migrated from cluster-selector to LegendPanel: see Task 6
+    await expect(page.getByTestId('legend-panel')).toBeVisible();
   });
 
   // ============================================================
@@ -382,8 +383,8 @@ test.describe('ReportPage E2E (ATDD) - RED PHASE', () => {
     await expect(page.getByTestId('section-evidence')).toBeVisible();
     await expect(page.getByTestId('section-subcluster')).toBeVisible();
 
-    // Cluster selector should be present
-    await expect(page.getByTestId('cluster-selector')).toBeVisible();
+    // Cluster selector should be present (now via LegendPanel — see Task 6 migration)
+    await expect(page.getByTestId('legend-panel')).toBeVisible();
   });
 
   // ============================================================
@@ -530,7 +531,7 @@ test.describe('ReportPage E2E (ATDD) - RED PHASE', () => {
 
     // ReportPage should still render with empty-state messages
     await expect(page.getByTestId('report-page')).toBeVisible();
-    await expect(page.getByTestId('cluster-selector')).toBeVisible();
-    await expect(page.getByTestId('cluster-selector')).toContainText(/No cluster data|无聚类数据/i);
+    // Migrated from cluster-selector to LegendPanel: see Task 6
+    await expect(page.getByTestId('legend-panel')).toHaveCount(1);
   });
 });

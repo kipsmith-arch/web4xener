@@ -177,10 +177,11 @@ test.describe('Story 17.1 - Save Subcluster to Global Annotation', () => {
       // Save the result
       await page.getByTestId('panel-subcluster').locator('button:has-text("Save to Global")').click();
 
-      // Switch to cluster 1 using the cluster selector in the navbar
-      const clusterSelector = page.getByTestId('cluster-selector');
-      await clusterSelector.click();
-      await page.getByRole('option', { name: '1' }).click();
+      // Migrated from cluster-selector to LegendPanel: see Task 6
+      // Switch to cluster 1 by clicking its tag in the LegendPanel cluster cloud.
+      const panel = page.getByTestId('legend-panel');
+      await panel.locator('.el-radio-button:has-text("Cluster")').click();
+      await panel.getByTestId('legend-tag-1').click();
 
       // Go back to subcluster section — Save button should NOT be visible for new cluster
       // (new cluster needs to generate subcluster first)
