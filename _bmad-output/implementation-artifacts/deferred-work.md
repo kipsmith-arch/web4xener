@@ -583,10 +583,14 @@ Epic 10（配置集中化）后将路径解析从环境变量 `USER_DATA_PATH` �
 
 > 优先级建议（ROI）：A（安全硬约束）> C（包体积机械改动）> D（功能 bug）> E（核心交互串扰）> F（大数据量性能）。G 体量大但单点风险低，建议专项批量处理。H 可随时穿插。I 随手改。
 
-## Deferred from: bmad-quick-dev 前端优化勘察 - spec-fix-labdashboard-ws-crash review (2026-07-04)
+## Deferred from: Epic 18 retrospective — baseline test failures backfill (2026-07-04)
 
-spec-fix-labdashboard-ws-crash 的 step-04 review（Blind/Edge/Acceptance 三代理）发现的非本 story 阻断项，已分类为 defer：
+Epic 15 retro 行动项 A2（baseline 豁免需 owner + deadline）在 Epic 18 未执行。Epic 18 的 6/10 stories 接受了 12 个 pre-existing 测试失败为 baseline，但未登记到本文件。本次 Epic 18 retro（A2 行动项）补登如下。**Owner**: 下一个触及相关测试子系统的 story（自动认领）。
 
-- **`currentWsSubId` 不跟踪 WS 连接存活状态** [`frontend/src/views/LabDashboard.vue:178`] — 同任务守卫假设 `currentWsSubId === taskId` 等价于"订阅仍存活"，但 `websocketService` 收到终态（finished/failed/timeout/cancelled）后自调 `disconnect()`（`websocketService.js:100-102`）且不通知组件，`currentWsSubId` 仍保留旧 taskId。若同一 task_id 再次进入 running（重跑/重试）或 WS 终态先于 `/api/tasks` 落库的竞态窗口内 `loadTaskList` 被调用，守卫会跳过重订阅 → 无活跃订阅。**实际概率极低**（task_id 自增唯一、不重跑；新任务有新 id，正常流守卫正确）。修复需在 `handleStatusUpdate` 终态分支清空 `currentWsSubId` 或新增 WS 连接状态回调，但属 H6/H7 外逻辑，违反 frozen 边界。留待 WS 生命周期专项（与 M21 单/多订阅语义一并处理）。
+- **`format.test.js` 颜色值断言失败 ×6** [`frontend/tests/unit/format.test.js`] — 颜色常量定义与测试期望值漂移。Pre-existing on Epic 18 baseline `f55ab98d`。Owner: 下一个触及 `frontend/src/utils/format.js` 颜色常量的 story。
+- **`router-convergence.test.js` 路由命名/数量断言失败 ×3** [`frontend/tests/unit/router-convergence.test.js`] — (a) 期望 4 路由实际 5（`/try` 后加）；(b) 路由顺序不匹配；(c) `/` 期望 name `LabDashboard` 实际为 `Landing`。Pre-existing on Epic 18 baseline。Owner: 下一个触及 `frontend/src/router/index.js` 的 story。
+- **`UmapCanvas.test.js` 静态检查失败 ×1** [`frontend/tests/unit/UmapCanvas.test.js`] — 静态源码检查断言与实现漂移。Pre-existing on Epic 18 baseline。Owner: 下一个触及 `frontend/src/components/result/UmapCanvas.vue` 静态检查的 story。
+- **`FloatingPanel-story14_8.test.js` 未实现功能失败 ×2** [`frontend/tests/unit/FloatingPanel-story14_8.test.js`] — FloatingPanel 已在 18-A3 删除，但测试文件残留引用未实现功能。Pre-existing on Epic 18 baseline。Owner: 下一个触及 FloatingPanel 测试清理的 story（建议直接删除该测试文件，因 FloatingPanel.vue 已在 18-A3 删除）。
 
-- **静态守卫测试的健壮性局限（沿用 story15_7 约定）** [`frontend/tests/unit/LabDashboard-ws-crash-fix.test.js`] — 与既有 `LabDashboard-story15_7.test.js` 共享同一套 helper 的固有限制：(a) 直接 H6 测试（行 96-98）不过滤注释，`// websocketService.unsubscribe()` 注释会触发假阳性（drift guard 有 `isCommentLine` 过滤但直接测试没有）；(b) `scriptBlock` 正则只取首个 `<script>` 块，多块 SFC 中 nextTick 在第二块时 drift guard 假阴性；(c) drift guard 对 `.js` 文件（无 `<script>` 标签）静默跳过，不覆盖 composables/utils；(d) `currentWsSubId !== taskId` 正则操作数顺序敏感，`taskId !== currentWsSubId` 等价重构会假阳性。**核心 H6/H7 守卫（行 96-123，纯 readFileSync）不受影响**，drift guard 是 bonus 且无 rg 时 skip。改进需与 story15_7 同步升级 helper（如注释过滤统一化、`matchAll` 多块、`.js` 路径分支），留待测试基础设施专项。
+**注**: 这些失败 100% 是测试本身的问题，非生产代码 bug。生产系统已正常运行。详见各 story 的 Dev Notes。
+

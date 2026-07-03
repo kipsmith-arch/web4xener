@@ -17,7 +17,7 @@ _This file contains critical rules and patterns that AI agents must follow when 
 - **Vue.js**: ^3.3.4 (Composition API, `<script setup>`)
 - **Vue Router**: ^4.2.4 (multi-page routing: `/`, `/try`, `/result/:taskId`, `/admin`)
 - **Vite**: ^4.4.9 (dev server on port 5173, proxy `/api` and `/ws` to backend)
-- **Pinia**: ^2.1.6 (dependency but NOT initialized — `createPinia()` never called)
+- **Pinia**: ^2.1.6 (initialized in `main.js` via `createPinia()`, scoped to ReportPage only — see Epic 18 / UX-DR1)
 - **Element Plus**: ^2.3.14 (UI component library)
 - **vue-i18n**: ^9.14.4 (internationalization, composition mode, en-US + zh-CN)
 - **D3.js**: ^7.9.0 (UMAP visualization, force-directed graph, evidence table — replaces Plotly.js)
@@ -63,9 +63,10 @@ _This file contains critical rules and patterns that AI agents must follow when 
 - Output files (`.zip` containing `.csv`): `xener_result.zip`, `celltype_weight.zip`
 - Task state stored in `data_info.yaml` (YAML format)
 
-### State Management (Composable Singletons)
-- Frontend shared state uses **module-scope `ref()` singletons** in composables (e.g., `useAuth.js`), not Pinia
-- Pinia is a dependency but `createPinia()` is never called — do not create Pinia stores
+### State Management (Composable Singletons + ReportPage Pinia Exception)
+- Frontend shared state uses **module-scope `ref()` singletons** in composables (e.g., `useAuth.js`) — this remains the default pattern
+- Pinia is enabled in `main.js` via `createPinia()`, but **scoped solely to `useReportStore`** for ReportPage (per Epic 18 / UX-DR1). New components must NOT use Pinia stores — use composable singletons instead
+- `localStorage` is used directly for token (`xener_token`) and locale (`locale`) persistence
 - `localStorage` is used directly for token (`xener_token`) and locale (`locale`) persistence
 
 ### WebSocket
@@ -104,7 +105,7 @@ _This file contains critical rules and patterns that AI agents must follow when 
 - Main routes: `/` (Landing), `/try` (LabDashboard), `/result/:taskId` (ResultPage), `/admin` (AdminPage)
 - `/` and `/result/:taskId` have `meta.hideNavHeader = true` — NavHeader not rendered
 - `/admin` has `meta.requiresAdmin = true` — beforeEach guard checks `is_admin`
-- Route guards check authentication state from `useAuth` composable (plain `ref()`, not Pinia)
+- Route guards check authentication state from `useAuth` composable (plain `ref()`, not Pinia — only ReportPage uses Pinia)
 - AdminPage lives in `components/`, not `views/` — imported via lazy `import()`
 
 ---
@@ -154,7 +155,7 @@ web4xener/
 | Vue components | PascalCase, `.vue` extension | `TaskSubmitModal.vue` |
 | Component directories | kebab-case | `src/components/task/` |
 | API client modules | kebab-case + `-api.js` | `task-api.js` |
-| Pinia stores | N/A — not used | — |
+| Pinia stores | Limited to `useReportStore` (ReportPage only, Epic 18 / UX-DR1) | `stores/report.js` |
 | Backend modules | snake_case, `.py` | `task_service.py` |
 | Backend classes | PascalCase | `AnnotationWorkflow` |
 | API routes | kebab-case, descriptive | `POST /api/tasks/submit` |
@@ -284,7 +285,7 @@ npm run dev
 
 ## Known Issues / Workarounds
 
-- **Pinia not initialized**: `createPinia()` is never called in `main.js`. Do not create Pinia stores; use composable `ref()` singletons instead.
+- **Pinia scoped to ReportPage**: `createPinia()` is called in `main.js` solely for `useReportStore` (ReportPage, per Epic 18 / UX-DR1). New components must NOT use Pinia stores — use composable `ref()` singletons instead (see `AGENTS.md`).
 - **E2E test flakiness**: Some E2E tests are flaky due to timing. Known issues documented in `spec-fix-e2e-test-flakiness.md`.
 - **PostgreSQL setup**: DB is async via SQLAlchemy 2.0+. Never use sync DB calls in route handlers.
 
