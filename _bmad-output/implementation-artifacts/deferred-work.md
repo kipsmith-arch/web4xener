@@ -562,3 +562,8 @@ Epic 10（配置集中化）后将路径解析从环境变量 `USER_DATA_PATH` �
 - **`fetchViewData` fetchId 竞态防护** [`frontend/src/stores/report.js:233-267`] — 无 fetchId 模式跟踪最近一次请求，快速切换 cluster 时后到达的过期响应可能覆盖最新数据。超出本 story 范围，建议后续 story 补充。
 - **d3 全量导入 → 按需导入优化** [`frontend/src/stores/report.js:3`] — `import * as d3 from 'd3'` 仅为 `celltypeColorMap` 的 `d3.scaleOrdinal(d3.schemeCategory10)` 一个用途，引入整个 D3 库（约 25KB gzip）。打包优化超出本 story 范围。
 - **EvidenceTable `deep: true` watcher 冗余** [`frontend/src/components/result/EvidenceTable.vue:526-529`] — `watch` 使用 `{ deep: true }` 但仅比较引用变更，无需 deep。既存代码，非本 story 变更。
+
+## Deferred from: code review of spec-result-page-section-borders (2026-07-03)
+
+- **`print.css` 中 `.report-row { break-inside: avoid }` 目标为 `display: contents` 元素 — 无盒生成** [`frontend/src/assets/print.css:23-26`] — `.report-row` 使用 `display: contents`，不生成 box，`break-inside` 应用到空盒。实际卡片是 `.report-row-inner`（本规格已升级为带边框盒）。卡片变高（padding + border + 内容）后跨页分页概率增加。预存 bug，但本规格 §Never 清单明文声明"不动 print.css"。修复方案：把选择器改为 `.report-row-inner { break-inside: avoid; }`。后续 print polish story 处理。
+- **`report-grid` 仍硬约束 `min-width: 1024px`，无小屏响应式断点** [`frontend/src/assets/report-grid.css:17`] — 容器硬下限 1024px，本规格新增的 12px 水平 padding + 2px border × 2 side = 28px 卡片 chrome 让 < 1024px 屏的水平溢出更明显。预存限制，非本规格引入；论文配图优先（桌面 ≥ 1024px）。后续 mobile responsive story 处理。

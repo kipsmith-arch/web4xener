@@ -13,7 +13,7 @@
       :cluster-umap-canvas-ref="clusterUmapCanvasRef"
       :graph-svg-ref="graphSvgRef"
       :table-svg-ref="tableSvgRef"
-      @update:selectedCluster="store.selectCluster"
+      @update:selected-cluster="store.selectCluster"
       @back="goBack"
     />
 

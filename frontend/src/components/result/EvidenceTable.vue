@@ -160,11 +160,18 @@ function preprocessGraphData(data) {
 // to each column's middle (orderColumnForFocus) so they form a tight, centered band;
 // the rest stay in place (dimmed by applyFocus, never removed). Returns the real
 // content height (drives the scrollable SVG) and the focusY (band center, for scroll).
-function positionNodes(columnOrder, width, containerHeight, highlightIds) {
+//
+// IMPORTANT: contentHeight is derived ONLY from node count, not from container height.
+// If we used Math.max(containerHeight, ...) the SVG would expand the container
+// (overflow:auto wraps a block-level svg), which fires ResizeObserver → re-render
+// → reads the now-larger containerHeight → loop. The container is sized by its CSS
+// (min-height: 400px from SectionEvidence); the svg overflows it and scrolls.
+function positionNodes(columnOrder, width, highlightIds) {
   const cols = [columnOrder.gene, columnOrder.homolo, columnOrder.celltype]
   const maxNodesPerCol = Math.max(cols[0].length, cols[1].length, cols[2].length, 1)
-  // SVG taller than the viewport ⇒ the container's overflow:auto yields a scrollbar.
-  const contentHeight = Math.max(containerHeight, maxNodesPerCol * NODE_SPACING_Y + PADDING_TOP + 40)
+  // Pure content-driven height: never references containerHeight, breaks the
+  // render-loop that previously caused the svg to grow unboundedly.
+  const contentHeight = maxNodesPerCol * NODE_SPACING_Y + PADDING_TOP + 40
   const minY = PADDING_TOP + NODE_RADIUS + 10
 
   cols.forEach((colNodes, c) => {
@@ -246,7 +253,7 @@ function render() {
     highlightPath: props.highlightPath,
     graphUpstream: props.graphUpstream,
   })
-  const { contentHeight } = positionNodes(columnOrder, width, height, initialHl.nodes)
+  const { contentHeight } = positionNodes(columnOrder, width, initialHl.nodes)
   currentLayout = { nodes: allNodes, links: allLinks }
 
   // SVG is as tall as the content (NOT clamped to the viewport) → container's
@@ -356,7 +363,7 @@ function render() {
     const linkKey = l => `${l.source.id}->${l.target.id}`
 
     // Reposition (mutates the bound node objects), then move DOM to match.
-    const { contentHeight: ch, focusY } = positionNodes(columnOrder, width, height, hl.nodes)
+    const { contentHeight: ch, focusY } = positionNodes(columnOrder, width, hl.nodes)
     lastContentHeight = ch
 
     const nodeSel = animate ? nodes.transition().duration(450) : nodes

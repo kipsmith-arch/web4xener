@@ -71,6 +71,7 @@ const filteredCelltypes = computed(() => {
 
 const weightMap = computed(() => {
   const map = {}
+  if (!props.weightsData) return map
   props.weightsData.forEach(w => { map[w.celltype] = Math.max(w.init_weight ?? 0, 0) })
   return map
 })

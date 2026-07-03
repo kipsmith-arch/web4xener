@@ -323,6 +323,10 @@ export const useReportStore = defineStore('report', () => {
     // 显式调用 fetchViewData 确保数据加载
     if (selectedCluster.value !== null && selectedCluster.value !== undefined) {
       await fetchViewData()
+      // fetchWeights 依赖 selectedCluster 已有值，单独调用填充 SectionCluster
+      // 左侧的 WeightTable；如不调用，store.weightsData 一直为 null，
+      // WeightTable 会显示 "No data" 状态。
+      await fetchWeights()
     }
     loading.value = false
   }
