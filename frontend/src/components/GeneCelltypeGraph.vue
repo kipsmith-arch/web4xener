@@ -14,6 +14,7 @@
 import { ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import * as d3 from 'd3'
 import { getNodeColor, getNodeRadius, nodeTooltipHtml, createNodeTooltip } from '@/utils/node-display.js'
+import { getVisibleElementsFrom } from '@/utils/visible-graph-elements.js'
 
 // Props
 const props = defineProps({
@@ -70,6 +71,13 @@ let maxLinkWeight = 1
 // coordinate space. Set in initGraph.
 let viewWidth = 0
 let viewHeight = 0
+
+// Layout cache: id -> {x, y}. Populated on the first initGraph, never cleared
+// except when props.data changes (i.e. a new gene graph is loaded). Decouples
+// layout from visibility: subsequent state changes only filter visible nodes
+// for rendering, and positions come from this cache without re-running d3-force.
+let layoutCache = new Map()
+let isLayoutReady = false
 
 // Get edge color based on weight (higher weight = darker color)
 function getEdgeColor(weight) {
@@ -202,6 +210,39 @@ function drag(simulation) {
     .on('end', dragended)
 }
 
+// After the first simulation settles, populate cache positions for nodes that
+// were never in the visible set (so when they appear in a later state, they
+// don't pop in from (cx, cy)). Uses the cached positions of each node's
+// neighbors in `links` as anchors.
+function seedUnseenPositions(allNodes, links, cache, cx, cy) {
+  const R = 60
+  for (const n of allNodes) {
+    if (cache.has(n.id)) continue
+    const neighborIds = []
+    for (const l of links) {
+      const sId = (typeof l.source === 'object' && l.source) ? l.source.id : l.source
+      const tId = (typeof l.target === 'object' && l.target) ? l.target.id : l.target
+      if (sId === n.id) neighborIds.push(tId)
+      else if (tId === n.id) neighborIds.push(sId)
+    }
+    const anchors = neighborIds
+      .map(id => cache.get(id))
+      .filter(p => p)
+    let x, y
+    if (anchors.length > 0) {
+      const ax = d3.mean(anchors, p => p.x)
+      const ay = d3.mean(anchors, p => p.y)
+      x = ax + (Math.random() - 0.5) * R
+      y = ay + (Math.random() - 0.5) * R
+    } else {
+      x = cx + (Math.random() - 0.5) * R
+      y = cy + (Math.random() - 0.5) * R
+    }
+    n.x = x; n.y = y
+    cache.set(n.id, { x, y })
+  }
+}
+
 // Initialize graph
 //   preserve=true  (expand/collapse): carry over existing node positions so the
 //                  layout doesn't jump, settle gently from a low alpha.
@@ -209,25 +250,18 @@ function drag(simulation) {
 function initGraph({ preserve = false, fit = true } = {}) {
   if (!svgRef.value || !props.data) return
 
-  // Snapshot current node positions by id BEFORE re-parsing (re-parse yields
-  // fresh node objects with no x/y). Only nodes that were actually simulated
-  // have finite positions; others fall through to a center seed below.
-  const prevPos = preserve
-    ? new Map(nodes.filter(n => Number.isFinite(n.x) && Number.isFinite(n.y)).map(n => [n.id, { x: n.x, y: n.y }]))
-    : null
+  // Phase 0: stop the previous simulation
+  if (simulation) { simulation.stop(); simulation = null }
 
-  // Clear previous content
-  d3.select(svgRef.value).selectAll('*').remove()
-
-  // Parse data
+  // Phase 1: parse data — fresh node/link arrays
   const parsed = parseXmlToGraph(props.data)
-  nodes = parsed.nodes
-  links = parsed.links
+  const nodesAll = parsed.nodes
+  const linksAll = parsed.links
 
-  if (nodes.length === 0) return
+  if (nodesAll.length === 0) return
 
   // Calculate max link weight for color normalization
-  const validWeights = links.map(l => l.weight).filter(w => isFinite(w))
+  const validWeights = linksAll.map(l => l.weight).filter(w => isFinite(w))
   maxLinkWeight = Math.max(...validWeights, 1)
 
   // Create SVG
@@ -240,6 +274,9 @@ function initGraph({ preserve = false, fit = true } = {}) {
   // Record actual viewBox dims for forces + zoomToFit (NOT the prop defaults).
   viewWidth = containerWidth
   viewHeight = containerHeight
+
+  // Clear previous content
+  d3.select(svgRef.value).selectAll('*').remove()
 
   svg = d3.select(svgRef.value)
     .attr('width', '100%')
@@ -275,10 +312,6 @@ function initGraph({ preserve = false, fit = true } = {}) {
     .attr('d', 'M0,-5L10,0L0,5')
     .attr('fill', '#94A3B8')
 
-  // Determine which nodes and links to show based on display state
-  const { visibleNodes, visibleLinks } = getVisibleElements()
-
-  // Create simulation
   // cx/cy use the ACTUAL viewBox center so the layout sits in the visible space.
   // distanceMax bounds the repulsion so disconnected components don't get shoved
   // to the edges; a persistent weak forceX/Y pulls every node (even unconnected
@@ -286,43 +319,69 @@ function initGraph({ preserve = false, fit = true } = {}) {
   const cx = viewWidth / 2
   const cy = viewHeight / 2
 
-  // Restore preserved positions onto matching nodes; seed everything else at
-  // center. Must run BEFORE forceSimulation() so it keeps these coordinates
-  // (forceSimulation only auto-seeds nodes that lack finite x/y).
-  if (prevPos) {
-    nodes.forEach(n => {
-      const p = prevPos.get(n.id)
-      n.x = p ? p.x : cx
-      n.y = p ? p.y : cy
-    })
-  }
+  // Phase 2: determine visibility (via the pure function)
+  const { visibleNodes, visibleLinks } = getVisibleElementsFrom(
+    nodesAll, linksAll, props.showAllUpstream, props.highlightPath
+  )
 
-  simulation = d3.forceSimulation(visibleNodes)
-    .force('link', d3.forceLink(visibleLinks).id(d => d.id).distance(100))
-    .force('charge', d3.forceManyBody().strength(-300).distanceMax(280))
-    .force('center', d3.forceCenter(cx, cy))
-    .force('collision', d3.forceCollide().radius(d => getNodeRadius(d) + 5))
-    .force('x', d3.forceX(cx).strength(0.05))
-    .force('y', d3.forceY(cy).strength(0.05))
-
-  // Tighter centering pull when a celltype is expanded (showAllUpstream).
-  if (props.showAllUpstream) {
-    const centerNode = visibleNodes.find(n => n.id === props.showAllUpstream || n.name === props.showAllUpstream)
-    if (centerNode) {
-      simulation.force('x', d3.forceX(cx).strength(0.1))
-      simulation.force('y', d3.forceY(cy).strength(0.1))
+  // Phase 3: seed positions
+  if (isLayoutReady && layoutCache.size > 0) {
+    // Stable layout: pull positions from cache
+    for (const n of visibleNodes) {
+      const p = layoutCache.get(n.id)
+      if (p) { n.x = p.x; n.y = p.y }
+    }
+  } else {
+    // First time (or data changed): seed near center with small jitter
+    for (const n of visibleNodes) {
+      n.x = cx + (Math.random() - 0.5) * 10
+      n.y = cy + (Math.random() - 0.5) * 10
     }
   }
 
-  // Expand/collapse re-render: keep existing nodes put and settle gently.
-  // Drop the rigid forceCenter — it re-centers the centroid every tick (not
-  // alpha-damped), so when the visible set shrinks on collapse it would
-  // translate the whole preserved layout (a visible jump). The weak forceX/Y
-  // springs still prevent long-term drift without that rigid shift.
-  if (preserve) {
-    simulation.force('center', null)
-    simulation.alpha(0.3)
+  // Phase 4: simulate only when layout is not yet ready
+  if (!isLayoutReady) {
+    // First-time layout: run d3-force to settle, then cache all positions.
+    simulation = d3.forceSimulation(visibleNodes)
+      .force('link', d3.forceLink(visibleLinks).id(d => d.id).distance(100))
+      .force('charge', d3.forceManyBody().strength(-300).distanceMax(280))
+      .force('center', d3.forceCenter(cx, cy))
+      .force('collision', d3.forceCollide().radius(d => getNodeRadius(d) + 5))
+      .force('x', d3.forceX(cx).strength(0.05))
+      .force('y', d3.forceY(cy).strength(0.05))
+
+    // Tighter centering pull when a celltype is expanded (showAllUpstream).
+    if (props.showAllUpstream) {
+      const centerNode = visibleNodes.find(n => n.id === props.showAllUpstream || n.name === props.showAllUpstream)
+      if (centerNode) {
+        simulation.force('x', d3.forceX(cx).strength(0.1))
+        simulation.force('y', d3.forceY(cy).strength(0.1))
+      }
+    }
+
+    simulation.on('end', () => {
+      for (const n of visibleNodes) {
+        if (Number.isFinite(n.x) && Number.isFinite(n.y)) {
+          layoutCache.set(n.id, { x: n.x, y: n.y })
+        }
+      }
+      seedUnseenPositions(nodesAll, linksAll, layoutCache, cx, cy)
+      isLayoutReady = true
+      // Fit-to-view only when requested (initial render / data change).
+      // Guard: fit only on the FIRST settle per render.
+      if (fit) zoomToFit()
+    })
+  } else {
+    // Layout cache is valid. We just placed visible nodes at cached positions
+    // and there's no need to simulate. `simulation` stays null; the render
+    // below uses the seeded x/y directly.
   }
+
+  // IMPORTANT: d3-force replaces string IDs on `link.source`/`link.target`
+  // with the actual node objects AFTER the simulation is created. So in the
+  // join step (which runs before the simulation starts), we resolve endpoints
+  // by hand using a Map<id, node>.
+  const nodeById = new Map(nodesAll.map(n => [n.id, n]))
 
   // Draw links (directed with arrow)
   linkGroup = g.append('g').attr('class', 'links')
@@ -334,6 +393,10 @@ function initGraph({ preserve = false, fit = true } = {}) {
     .attr('stroke-opacity', d => isHighlightedLink(d) ? 1 : 0.6)
     .attr('stroke-width', d => isHighlightedLink(d) ? Math.sqrt(d.weight) * 3 + 2 : Math.sqrt(d.weight) * 2)
     .attr('marker-end', 'url(#arrowhead)')
+    .attr('x1', d => nodeById.get(typeof d.source === 'object' ? d.source.id : d.source)?.x ?? 0)
+    .attr('y1', d => nodeById.get(typeof d.source === 'object' ? d.source.id : d.source)?.y ?? 0)
+    .attr('x2', d => nodeById.get(typeof d.target === 'object' ? d.target.id : d.target)?.x ?? 0)
+    .attr('y2', d => nodeById.get(typeof d.target === 'object' ? d.target.id : d.target)?.y ?? 0)
 
   // Draw nodes (colored by type)
   nodeGroup = g.append('g').attr('class', 'nodes')
@@ -348,7 +411,8 @@ function initGraph({ preserve = false, fit = true } = {}) {
     .attr('stroke', d => isHighlightedNode(d) ? '#0F172A' : '#fff')
     .attr('stroke-width', d => isHighlightedNode(d) ? 3 : 1.5)
     .attr('opacity', d => isDimmedNode(d) ? 0.3 : 1)
-    .call(drag(simulation))
+    // Only attach the drag behavior when we have a live simulation.
+    .call(simulation ? drag(simulation) : () => {})
     .on('mouseover', handleMouseOver)
     .on('mousemove', (event) => tooltip.move(event))
     .on('mouseout', handleMouseOut)
@@ -369,176 +433,24 @@ function initGraph({ preserve = false, fit = true } = {}) {
     .attr('opacity', d => isDimmedNode(d) ? 0.3 : 1)
     .style('pointer-events', 'none')
 
-  // Update positions on tick
-  simulation.on('tick', () => {
-    link
-      .attr('x1', d => d.source.x)
-      .attr('y1', d => d.source.y)
-      .attr('x2', d => d.target.x)
-      .attr('y2', d => d.target.y)
+  // Update positions on tick — only attach when we have a live simulation.
+  if (simulation) {
+    simulation.on('tick', () => {
+      link
+        .attr('x1', d => d.source.x)
+        .attr('y1', d => d.source.y)
+        .attr('x2', d => d.target.x)
+        .attr('y2', d => d.target.y)
 
-    node
-      .attr('cx', d => d.x)
-      .attr('cy', d => d.y)
+      node
+        .attr('cx', d => d.x)
+        .attr('cy', d => d.y)
 
-    nodeGroup.selectAll('text')
-      .attr('x', d => d.x)
-      .attr('y', d => d.y)
-  })
-
-  // Fit-to-view only when requested (initial render / data change). Expand and
-  // collapse pass fit:false so the view never jarringly rescales on a click.
-  // Guard: fit only on the FIRST settle per render — drag-end also cools the
-  // simulation and re-fires 'end', and re-fitting after every drag is jarring.
-  if (fit) {
-    let hasFitted = false
-    simulation.on('end', () => {
-      if (hasFitted) return
-      hasFitted = true
-      zoomToFit()
+      nodeGroup.selectAll('text')
+        .attr('x', d => d.x)
+        .attr('y', d => d.y)
     })
   }
-}
-
-// Get visible elements based on display state
-function getVisibleElements() {
-  if (!props.showAllUpstream && !props.highlightPath) {
-    // State 1: Only celltype nodes and celltype-to-celltype relationships
-    const celltypeNodes = nodes.filter(n => n.type === 'celltype')
-    const celltypeIds = new Set(celltypeNodes.map(n => n.id))
-    const celltypeLinks = links.filter(l =>
-      celltypeIds.has(l.source.id || l.source) && celltypeIds.has(l.target.id || l.target)
-    )
-    return { visibleNodes: celltypeNodes, visibleLinks: celltypeLinks }
-  }
-
-  if (props.showAllUpstream && !props.highlightPath) {
-    // State 2: Show all upstream paths for the activated celltype
-    const targetCelltype = props.showAllUpstream
-    const upstreamNodes = new Set()
-    const upstreamLinks = []
-
-    // Find all upstream nodes and links for this celltype
-    // gene -> homolo -> celltype
-    links.forEach(link => {
-      const sourceId = link.source.id || link.source
-      const targetId = link.target.id || link.target
-      const targetNode = nodes.find(n => n.id === targetId)
-
-      if (targetNode && (targetNode.name === targetCelltype || targetNode.id === targetCelltype)) {
-        upstreamNodes.add(sourceId)
-        upstreamNodes.add(targetId)
-        upstreamLinks.push(link)
-
-        // Find the gene for this homolo
-        const sourceNode = nodes.find(n => n.id === sourceId)
-        if (sourceNode && sourceNode.type === 'homolo') {
-          links.forEach(l2 => {
-            const srcId = l2.source.id || l2.source
-            const tgtId = l2.target.id || l2.target
-            if (tgtId === sourceId) {
-              upstreamNodes.add(srcId)
-              upstreamLinks.push(l2)
-            }
-          })
-        }
-      }
-    })
-
-    // Always include all celltype nodes and their relationships
-    nodes.forEach(n => {
-      if (n.type === 'celltype') upstreamNodes.add(n.id)
-    })
-    links.forEach(l => {
-      const srcId = l.source.id || l.source
-      const tgtId = l.target.id || l.target
-      const srcNode = nodes.find(n => n.id === srcId)
-      const tgtNode = nodes.find(n => n.id === tgtId)
-      if (srcNode && tgtNode && srcNode.type === 'celltype' && tgtNode.type === 'celltype') {
-        if (!upstreamLinks.includes(l)) upstreamLinks.push(l)
-      }
-    })
-
-    const visibleNodes = nodes.filter(n => upstreamNodes.has(n.id))
-    return { visibleNodes, visibleLinks: upstreamLinks }
-  }
-
-  if (props.highlightPath) {
-    // State 3: Highlight specific gene->homolo->celltype path
-    const { gene, homolo, celltype } = props.highlightPath
-    const highlightedNodes = new Set()
-    const highlightedLinks = []
-
-    // Find the path
-    links.forEach(link => {
-      const sourceId = link.source.id || link.source
-      const targetId = link.target.id || link.target
-
-      // Direct path: gene -> homolo -> celltype
-      const srcNode = nodes.find(n => n.id === sourceId)
-      const tgtNode = nodes.find(n => n.id === targetId)
-
-      if (srcNode && tgtNode) {
-        const srcName = srcNode.name
-        const tgtName = tgtNode.name
-
-        // Check if this link is part of the highlighted path
-        if (
-          (srcName === gene && tgtName === homolo) ||
-          (srcName === homolo && tgtName === celltype)
-        ) {
-          highlightedNodes.add(sourceId)
-          highlightedNodes.add(targetId)
-          highlightedLinks.push(link)
-        }
-      }
-    })
-
-    // Include all celltype nodes and their relationships
-    nodes.forEach(n => {
-      if (n.type === 'celltype') highlightedNodes.add(n.id)
-    })
-    links.forEach(l => {
-      const srcId = l.source.id || l.source
-      const tgtId = l.target.id || l.target
-      const srcNode = nodes.find(n => n.id === srcId)
-      const tgtNode = nodes.find(n => n.id === tgtId)
-      if (srcNode && tgtNode && srcNode.type === 'celltype' && tgtNode.type === 'celltype') {
-        if (!highlightedLinks.includes(l)) highlightedLinks.push(l)
-      }
-    })
-
-    // Also show all upstream paths for the highlighted celltype
-    links.forEach(link => {
-      const sourceId = link.source.id || link.source
-      const targetId = link.target.id || link.target
-      const tgtNode = nodes.find(n => n.id === targetId)
-
-      if (tgtNode && (tgtNode.name === celltype || tgtNode.id === celltype)) {
-        highlightedNodes.add(sourceId)
-        highlightedNodes.add(targetId)
-        if (!highlightedLinks.includes(link)) highlightedLinks.push(link)
-
-        // Find gene for this homolo
-        const srcNode = nodes.find(n => n.id === sourceId)
-        if (srcNode && srcNode.type === 'homolo') {
-          links.forEach(l2 => {
-            const srcId2 = l2.source.id || l2.source
-            const tgtId2 = l2.target.id || l2.target
-            if (tgtId2 === sourceId) {
-              highlightedNodes.add(srcId2)
-              if (!highlightedLinks.includes(l2)) highlightedLinks.push(l2)
-            }
-          })
-        }
-      }
-    })
-
-    const visibleNodes = nodes.filter(n => highlightedNodes.has(n.id))
-    return { visibleNodes, visibleLinks: highlightedLinks }
-  }
-
-  return { visibleNodes: nodes, visibleLinks: links }
 }
 
 // Check if node should be highlighted
@@ -629,6 +541,8 @@ watch(
       simulation = null
     }
     if (!newData) return
+    layoutCache.clear()       // new data → new graph → new layout
+    isLayoutReady = false
     await initGraph()
   },
 )
