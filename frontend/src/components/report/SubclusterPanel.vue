@@ -11,7 +11,10 @@
       <el-empty :description="$t('report.subcluster.empty')" />
     </div>
 
-    <!-- Generate button -->
+    <!-- Generate + Save buttons share the same flex row so they don't split
+         into two lines. Save is rendered with v-show (not v-if) so it keeps a
+         layout slot when hidden, preventing the row from collapsing when the
+         subcluster UMAP data isn't loaded yet. -->
     <div class="subcluster-actions">
       <el-button
         :disabled="!store.canGenerateSubcluster || loading"
@@ -22,6 +25,17 @@
         @click="generateSubcluster"
       >
         {{ $t('report.subcluster.generate') }}
+      </el-button>
+      <el-button
+        v-show="subclusterUmapDataLocal"
+        size="small"
+        :type="saved ? 'success' : 'primary'"
+        :disabled="saved || saveLoading"
+        :loading="saveLoading"
+        data-testid="subcluster-save-btn"
+        @click="saveSubclusterToGlobal"
+      >
+        {{ saved ? $t('report.subcluster.saved') : $t('report.subcluster.save') }}
       </el-button>
     </div>
 
@@ -41,23 +55,6 @@
       class="subcluster-umap"
       data-testid="subcluster-umap-canvas"
     />
-
-    <!-- Save button -->
-    <div
-      v-if="subclusterUmapDataLocal"
-      class="subcluster-save"
-    >
-      <el-button
-        size="small"
-        :type="saved ? 'success' : 'primary'"
-        :disabled="saved || saveLoading"
-        :loading="saveLoading"
-        data-testid="subcluster-save-btn"
-        @click="saveSubclusterToGlobal"
-      >
-        {{ saved ? $t('report.subcluster.saved') : $t('report.subcluster.save') }}
-      </el-button>
-    </div>
   </div>
 </template>
 
@@ -67,6 +64,17 @@ import { useReportStore } from '@/stores/report'
 import { useI18n } from 'vue-i18n'
 import { getRefineUmapData, saveRefineToGlobal } from '@/api/results'
 import * as d3 from 'd3'
+
+const props = defineProps({
+  // Shared UMAP extent metadata from SectionSubcluster. When provided, the
+  // canvas uses it + square constraint so subcluster points pixel-align with
+  // SectionOverview / SectionCluster. When null (rare; e.g. before page
+  // loads), falls back to per-data extent.
+  globalExtent: {
+    type: Object,
+    default: null,
+  },
+})
 
 const store = useReportStore()
 const emit = defineEmits(['saved'])
@@ -135,10 +143,14 @@ function renderSubclusterUmap(data) {
   if (rect.width === 0 || rect.height === 0) return
 
   const dpr = window.devicePixelRatio || 1
+  // The canvas CSS uses aspect-ratio: 1/1 + max-height: 360px, so the actual
+  // rendered height is min(width, 360px). Read it from CSS so the backing
+  // store matches what the user sees.
+  const cssHeight = Math.min(rect.width, 360)
   canvas.width = Math.round(rect.width * dpr)
-  canvas.height = Math.round(150 * dpr)
+  canvas.height = Math.round(cssHeight * dpr)
   canvas.style.width = rect.width + 'px'
-  canvas.style.height = '150px'
+  canvas.style.height = cssHeight + 'px'
 
   const ctx = canvas.getContext('2d')
   if (!ctx) {
@@ -148,7 +160,7 @@ function renderSubclusterUmap(data) {
   ctx.scale(dpr, dpr)
 
   const width = rect.width
-  const height = 150
+  const height = cssHeight
 
   ctx.clearRect(0, 0, width, height)
 
@@ -165,10 +177,38 @@ function renderSubclusterUmap(data) {
   // Guard: no valid points to render
   if (points.length === 0) return
 
-  const xExtent = d3.extent(points, d => d.x)
-  const yExtent = d3.extent(points, d => d.y)
-  const xScale = d3.scaleLinear().domain(xExtent).range([10, width - 10])
-  const yScale = d3.scaleLinear().domain(yExtent).range([height - 10, 10])
+  // Scale computation. When globalExtent is provided (ReportPage mode), use
+  // the shared extent + square constraint so subcluster points pixel-align
+  // with SectionOverview / SectionCluster. Otherwise fall back to per-data
+  // extent (e.g. standalone usage).
+  let xScale, yScale
+  const padding = 10
+  if (
+    props.globalExtent
+    && Array.isArray(props.globalExtent.xDomain)
+    && Array.isArray(props.globalExtent.yDomain)
+  ) {
+    const [xMin, xMax] = props.globalExtent.xDomain
+    const [yMin, yMax] = props.globalExtent.yDomain
+    const xLen = xMax - xMin || 1
+    const yLen = yMax - yMin || 1
+    // Square constraint: longest axis sets the side length, so the data-space
+    // mapping is consistent with the other ReportPage canvases.
+    const sideLen = Math.max(xLen, yLen)
+    const xCenter = (xMin + xMax) / 2
+    const yCenter = (yMin + yMax) / 2
+    xScale = d3.scaleLinear()
+      .domain([xCenter - sideLen / 2, xCenter + sideLen / 2])
+      .range([padding, width - padding])
+    yScale = d3.scaleLinear()
+      .domain([yCenter - sideLen / 2, yCenter + sideLen / 2])
+      .range([height - padding, padding])
+  } else {
+    const xExtent = d3.extent(points, d => d.x)
+    const yExtent = d3.extent(points, d => d.y)
+    xScale = d3.scaleLinear().domain(xExtent).range([padding, width - padding])
+    yScale = d3.scaleLinear().domain(yExtent).range([height - padding, padding])
+  }
   const colorScale = d3.scaleOrdinal(d3.schemeCategory10)
 
   points.forEach(p => {
@@ -223,9 +263,14 @@ watch(subclusterUmapDataLocal, (data) => {
   width: 100%;
 }
 
+/* Generate + Save share this row so they don't stack. Save keeps its DOM
+   slot (v-show on the button) when data isn't loaded yet, which prevents
+   the row from collapsing and avoids layout jump when the UMAP arrives. */
 .subcluster-actions {
   display: flex;
+  flex-direction: row;
   gap: 8px;
+  align-items: center;
 }
 
 .subcluster-error {
@@ -234,14 +279,18 @@ watch(subclusterUmapDataLocal, (data) => {
   padding: 4px 0;
 }
 
+/* Square aspect ratio. Both axes capped at 360px so the canvas stays square
+   even when the parent column is wider — without max-width, width: 100%
+   would win at desktop widths and produce a 520x360 rectangle (aspect-ratio
+   alone caps only the height). */
 .subcluster-umap {
   width: 100%;
-  height: 150px;
+  max-width: 360px;
+  aspect-ratio: 1 / 1;
+  max-height: 360px;
+  height: auto;
+  margin-inline: auto;
   border: 1px solid var(--color-border-light);
   border-radius: var(--radius-sm);
-}
-
-.subcluster-save {
-  display: flex;
 }
 </style>

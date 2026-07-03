@@ -42,6 +42,18 @@ export const useReportStore = defineStore('report', () => {
   const subclusterCelltype2 = ref(null)
   const subclusterUmapData = ref([])
 
+  // Initial-load sentinel — true while loadPageData() drives the first
+  // fetchViewData/fetchWeights. Suppresses the selectedCluster watcher so the
+  // initial cluster set by fetchClusters doesn't double-fire the same fetches.
+  // Subsequent cluster changes (user clicks) go through the watcher.
+  const isInitializing = ref(false)
+
+  // Cluster-fetch sequence guard. Incremented on every cluster change so an
+  // in-flight fetchViewData/fetchWeights for cluster A doesn't overwrite fresh
+  // cluster-B data when the user switches clusters faster than the network
+  // round-trip. Mirrors UmapCanvas.vue's `fetchId` pattern (lines 178, 587-613).
+  let clusterFetchSeq = 0
+
   // Agent focus
   const agentFocusTarget = ref(null)
   const userBrokeFocus = ref(false)
@@ -96,17 +108,29 @@ export const useReportStore = defineStore('report', () => {
   })
 
   // selectedCluster 变化 → 静默拉取视图数据（不闪 loading，不重跑 fetchClusters）
-  watch(selectedCluster, (newCluster, oldCluster) => {
+  // Bug fix (spec-report-page-umap-cluster-fixes): also re-fetch weights so
+  // WeightTable + CandidateList refresh on cluster change. The old watcher
+  // only called fetchViewData, leaving weightsData stale.
+  watch(selectedCluster, async (newCluster, oldCluster) => {
     if (newCluster === oldCluster) return
+    // Initial cluster set by fetchClusters is handled by loadPageData; skip
+    // here to avoid double-fetching.
+    if (isInitializing.value) return
+    // Increment sequence guard so any in-flight fetchViewData/fetchWeights
+    // from the previous cluster bails out instead of overwriting fresh data.
+    const seq = ++clusterFetchSeq
     graphUpstreamCelltype.value = null
     subclusterCelltype1.value = null
     subclusterCelltype2.value = null
+    // Clear weightsData synchronously so WeightTable doesn't flash the
+    // previous cluster's rows while the new fetch is in flight.
+    weightsData.value = null
     if (!newCluster) {
       geneGraphXml.value = ''
       evidenceData.value = null
       return
     }
-    fetchViewData()
+    await Promise.all([fetchViewData(seq), fetchWeights(seq)])
   })
 
   // ==================== Actions ====================
@@ -226,12 +250,14 @@ export const useReportStore = defineStore('report', () => {
     }
   }
 
-  async function fetchViewData() {
+  async function fetchViewData(seq = clusterFetchSeq) {
     if (!taskId.value) return
     if (!selectedCluster.value) return
 
     try {
       const res = await apiClient.get(`/api/tasks/${taskId.value}/result/umap`)
+      // Bail if a newer cluster change has bumped the seq while we were waiting.
+      if (seq !== clusterFetchSeq) return
       const data = res.data
       if (data?.umap?.UMAP_1 && data?.umap?.UMAP_2) {
         const len = data.umap.UMAP_1.length
@@ -248,15 +274,18 @@ export const useReportStore = defineStore('report', () => {
         celltypes.value = [...new Set(data.celltypes.filter(Boolean))]
       }
     } catch (err) {
+      if (seq !== clusterFetchSeq) return
       console.error('Failed to load UMAP data:', err)
       error.value = true
     }
 
     try {
       const xml = await getGeneGraph(taskId.value, selectedCluster.value)
+      if (seq !== clusterFetchSeq) return
       geneGraphXml.value = xml
       evidenceData.value = parseGeneGraphXml(xml)
     } catch (err) {
+      if (seq !== clusterFetchSeq) return
       console.error('Failed to load gene graph XML:', err)
       error.value = true
       geneGraphXml.value = ''
@@ -264,12 +293,14 @@ export const useReportStore = defineStore('report', () => {
     }
   }
 
-  async function fetchWeights() {
+  async function fetchWeights(seq = clusterFetchSeq) {
     if (!taskId.value || !selectedCluster.value) return
     try {
       const res = await apiClient.get(`/api/tasks/${taskId.value}/result/celltype-weight`, {
         params: { cluster: selectedCluster.value }
       })
+      // Bail if a newer cluster change has bumped the seq while we were waiting.
+      if (seq !== clusterFetchSeq) return
       const raw = res.data?.weights || res.data || []
       // Sort descending by init_weight, matching FloatingPanel behavior
       if (Array.isArray(raw)) {
@@ -277,6 +308,7 @@ export const useReportStore = defineStore('report', () => {
       }
       weightsData.value = raw
     } catch (err) {
+      if (seq !== clusterFetchSeq) return
       console.error('Failed to load weights:', err)
     }
   }
@@ -318,15 +350,20 @@ export const useReportStore = defineStore('report', () => {
   async function loadPageData() {
     loading.value = true
     error.value = false
-    await Promise.all([fetchTaskDetail(), fetchClusters()])
-    // fetchClusters 已设置 selectedCluster（若有数据）
-    // 显式调用 fetchViewData 确保数据加载
-    if (selectedCluster.value !== null && selectedCluster.value !== undefined) {
-      await fetchViewData()
-      // fetchWeights 依赖 selectedCluster 已有值，单独调用填充 SectionCluster
-      // 左侧的 WeightTable；如不调用，store.weightsData 一直为 null，
-      // WeightTable 会显示 "No data" 状态。
-      await fetchWeights()
+    // Suppress the selectedCluster watcher so the cluster set by fetchClusters
+    // doesn't double-fetch. The sentinel is cleared after the initial load
+    // completes; subsequent cluster changes (user clicks) flow through the
+    // watcher.
+    isInitializing.value = true
+    // Bump seq so any stray fetches from a previous mount bail out.
+    const seq = ++clusterFetchSeq
+    try {
+      await Promise.all([fetchTaskDetail(), fetchClusters()])
+      if (selectedCluster.value !== null && selectedCluster.value !== undefined) {
+        await Promise.all([fetchViewData(seq), fetchWeights(seq)])
+      }
+    } finally {
+      isInitializing.value = false
     }
     loading.value = false
   }

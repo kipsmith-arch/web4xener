@@ -117,6 +117,14 @@ const props = defineProps({
     type: [Number, String],
     default: null,
   },
+  // Shared UMAP extent metadata produced by `computeGlobalUmapExtent` so all
+  // canvases on ReportPage (Overview / Cluster / Subcluster) agree on the
+  // (xDomain, yDomain) pair and pixel-align the same celltype points.
+  // When null (e.g. LabDashboard), falls back to per-data extent.
+  globalExtent: {
+    type: Object,
+    default: null,
+  },
 })
 
 const emit = defineEmits(['export', 'update:highlight'])
@@ -373,15 +381,38 @@ function render() {
   logicalW = rect.width
   logicalH = rect.height
 
-  // Centre the visual centre-of-mass (mean), not the bounding-box centre,
-  // so the densest region sits at canvas centre.  Apply a 20 % zoom-out
-  // margin so points don't crowd the edges.
-  const meanX = d3.mean(data, d => d.UMAP_1) ?? 0
-  const meanY = d3.mean(data, d => d.UMAP_2) ?? 0
-  const xSpread = d3.max(data, d => Math.abs(d.UMAP_1 - meanX)) * CENTERING_MARGIN || 1
-  const ySpread = d3.max(data, d => Math.abs(d.UMAP_2 - meanY)) * CENTERING_MARGIN || 1
-  const xScale = d3.scaleLinear().domain([meanX - xSpread, meanX + xSpread]).range([30, logicalW - 30])
-  const yScale = d3.scaleLinear().domain([meanY - ySpread, meanY + ySpread]).range([logicalH - 30, 30])
+  // Compute scales. When globalExtent is provided (ReportPage mode), use the
+  // shared extent + square constraint so this canvas pixel-aligns with the
+  // other canvases on the page. Otherwise fall back to per-data mean-centering
+  // (LabDashboard, where each canvas is self-contained).
+  let xScale, yScale
+  if (props.globalExtent && Array.isArray(props.globalExtent.xDomain) && Array.isArray(props.globalExtent.yDomain)) {
+    const [xMin, xMax] = props.globalExtent.xDomain
+    const [yMin, yMax] = props.globalExtent.yDomain
+    const xLen = xMax - xMin || 1
+    const yLen = yMax - yMin || 1
+    // Square constraint: longest axis sets the side length so x and y share
+    // the same "data units per pixel" ratio across all canvases.
+    const sideLen = Math.max(xLen, yLen) * CENTERING_MARGIN
+    const xCenter = (xMin + xMax) / 2
+    const yCenter = (yMin + yMax) / 2
+    xScale = d3.scaleLinear()
+      .domain([xCenter - sideLen / 2, xCenter + sideLen / 2])
+      .range([30, logicalW - 30])
+    yScale = d3.scaleLinear()
+      .domain([yCenter - sideLen / 2, yCenter + sideLen / 2])
+      .range([logicalH - 30, 30])
+  } else {
+    // Centre the visual centre-of-mass (mean), not the bounding-box centre,
+    // so the densest region sits at canvas centre.  Apply a 20 % zoom-out
+    // margin so points don't crowd the edges.
+    const meanX = d3.mean(data, d => d.UMAP_1) ?? 0
+    const meanY = d3.mean(data, d => d.UMAP_2) ?? 0
+    const xSpread = d3.max(data, d => Math.abs(d.UMAP_1 - meanX)) * CENTERING_MARGIN || 1
+    const ySpread = d3.max(data, d => Math.abs(d.UMAP_2 - meanY)) * CENTERING_MARGIN || 1
+    xScale = d3.scaleLinear().domain([meanX - xSpread, meanX + xSpread]).range([30, logicalW - 30])
+    yScale = d3.scaleLinear().domain([meanY - ySpread, meanY + ySpread]).range([logicalH - 30, 30])
+  }
 
   // Update mutable render state so the zoom handler always uses current data/scales
   _renderCtx = ctx
@@ -821,6 +852,18 @@ watch(() => props.taskId, (newId, oldId) => {
     }
   }
 }, { immediate: true })
+
+// Re-render when the shared globalExtent prop changes — scale computation
+// depends on it, so a new extent must rebuild xScale/yScale on the next paint.
+watch(() => props.globalExtent, () => {
+  if (displayPoints.value.length > 0) {
+    cancelPendingRender()
+    renderRaf = requestAnimationFrame(() => {
+      renderRaf = 0
+      render()
+    })
+  }
+})
 
 watch(() => props.filterCluster, () => {
   if (highlightCelltype.value !== null) {
