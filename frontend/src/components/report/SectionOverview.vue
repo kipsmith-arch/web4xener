@@ -22,6 +22,7 @@
         :umap-data="store.umapData"
         :filter-cluster="null"
         :show-minimap="false"
+        :show-legend="false"
         :color-by="store.legendMode"
         :color-map="store.legendMode === 'cluster' ? store.clusterColorMap : store.celltypeColorMap"
         :highlight-key="store.legendMode === 'cluster' ? store.legendClusterHighlight : store.activeHighlight"
