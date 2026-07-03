@@ -13,18 +13,18 @@ logger = logging.getLogger(__name__)
 MAX_TIME_LIMITS = settings.max_time_limits
 MAX_QUEUE_LEN = settings.max_queue_len
 
-_PROGRESS_STEPS = ['queued', 'init', 'get_markers', 'get_gene_weight', 'mapping',
+_PROGRESS_STEPS = ['queued', 'init', 'get_gene_weight', 'mapping',
                    'get_topk_gene', 'cell_annotation', 'saving', 'finished', 'failed', 'timeout', 'cancelled']
-_TOTAL_STEPS = 7
+_TOTAL_STEPS = 6
 _STEP_NAMES = {
     'queued': 'Queuing', 'init': 'Initialization task',
-    'get_markers': 'Extract marker genes', 'get_gene_weight': 'Calculate gene weights',
+    'get_gene_weight': 'Calculate gene weights',
     'mapping': 'Homologous mapping', 'get_topk_gene': 'Extract the Top gene',
     'cell_annotation': 'Cell annotation', 'saving': 'Save the results',
     'finished': 'Completed', 'failed': 'Failure',
     'timeout': 'Timeout', 'cancelled': 'Cancelled'
 }
-_ACTIVE_STATUSES = frozenset({'init', 'get_markers', 'get_gene_weight', 'mapping',
+_ACTIVE_STATUSES = frozenset({'init', 'get_gene_weight', 'mapping',
                                'get_topk_gene', 'cell_annotation', 'saving', 'queued'})
 
 
@@ -81,7 +81,7 @@ def _subprocess_entry(task_id: str, config_path: str, cancel_event: multiprocess
         status = config.get('status', 'queued')
 
         status_steps = [
-            'queued', 'init', 'get_markers', 'get_gene_weight', 'mapping',
+            'queued', 'init', 'get_gene_weight', 'mapping',
             'get_topk_gene', 'cell_annotation', 'saving', 'finished'
         ]
 
@@ -103,8 +103,6 @@ def _subprocess_entry(task_id: str, config_path: str, cancel_event: multiprocess
             # 执行工作流步骤
             if status == 'init':
                 result = annotation_workflow.init_task(task_id)
-            elif status == 'get_markers':
-                result = annotation_workflow.get_markers(task_id)
             elif status == 'get_gene_weight':
                 result = annotation_workflow.get_gene_weight(task_id)
             elif status == 'mapping':
@@ -231,6 +229,32 @@ class TaskRunner:
         """
         reconstructed_count = 0
         from backend.services.scheduler.task_queue import TaskItem
+
+        # 断点恢复迁移：get_markers 不再是独立状态
+        # 若任务卡在 get_markers，检查 markers.zip 是否已生成：
+        #   是 → 推进为 get_gene_weight
+        #   否 → 回退为 init（重新初始化时会检测并重算 markers）
+        user_data_dir = settings.get_user_data_dir()
+        for label in list(labels):
+            config_path = user_data_dir / label / "data_info.yaml"
+            if not config_path.exists():
+                continue
+            try:
+                with open(config_path, 'r', encoding='utf-8') as f:
+                    config = yaml.safe_load(f) or {}
+                if config.get('status') == 'get_markers':
+                    old_status = config['status']
+                    marker_gene_path = config.get('marker_gene', None)
+                    if marker_gene_path and Path(marker_gene_path).exists():
+                        config['status'] = 'get_gene_weight'
+                    else:
+                        config['status'] = 'init'
+                    config['error_msg'] = ''
+                    _atomic_yaml_write(config_path, config)
+                    logger.info(f"Migration: task {label} status {old_status} -> {config['status']}")
+            except Exception as e:
+                logger.warning(f"Migration check failed for task {label}: {e}")
+
         for label in sorted(labels):
             item = TaskItem(label)
             if self._task_queue.enqueue(item):

@@ -69,7 +69,7 @@ export function getProgressStatus(status) {
   return null
 }
 
-const RUNNING_STATUSES = ['init', 'get_markers', 'get_gene_weight', 'mapping',
+const RUNNING_STATUSES = ['init', 'get_gene_weight', 'mapping',
   'get_topk_gene', 'cell_annotation', 'saving', 'queued', 'running']
 
 export function isRunningStatus(status) {

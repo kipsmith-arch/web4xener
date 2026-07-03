@@ -76,7 +76,7 @@ function formatOrgan(organ) {
 }
 
 function isRunningStatus(status) {
-  return ['init', 'get_markers', 'get_gene_weight', 'mapping',
+  return ['init', 'get_gene_weight', 'mapping',
     'get_topk_gene', 'cell_annotation', 'saving', 'queued'].includes(status)
 }
 
@@ -185,7 +185,7 @@ describe('LabDashboard getStatusText - Story 14.1', () => {
 // ==================== Tests: isRunningStatus ====================
 
 describe('LabDashboard isRunningStatus - Story 14.1', () => {
-  const runningStatuses = ['init', 'get_markers', 'get_gene_weight', 'mapping',
+  const runningStatuses = ['init', 'get_gene_weight', 'mapping',
     'get_topk_gene', 'cell_annotation', 'saving', 'queued']
 
   runningStatuses.forEach(status => {

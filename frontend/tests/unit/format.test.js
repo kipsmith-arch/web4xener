@@ -219,7 +219,7 @@ describe('getProgressStatus', () => {
 // ==================== isRunningStatus ====================
 
 describe('isRunningStatus', () => {
-  const expectedRunning = ['init', 'get_markers', 'get_gene_weight', 'mapping',
+  const expectedRunning = ['init', 'get_gene_weight', 'mapping',
     'get_topk_gene', 'cell_annotation', 'saving', 'queued', 'running']
 
   expectedRunning.forEach((status) => {

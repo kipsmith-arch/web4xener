@@ -14,10 +14,10 @@ Story 7.2: 启动时恢复任务执行 - 集成测试
 断点续行原理:
     _subprocess_entry 读取 data_info.yaml 中的 status 字段:
     - status='init' → 从 init 开始执行
-    - status='get_markers' → 跳过 init，从 get_markers 开始执行
     - status='queued' 或无 status → 视为新任务，从 init 开始
     - status='finished' → 不执行
     - status='failed/timeout' → 不执行（错误状态不恢复）
+    - status='get_markers'（旧版） → reconstruct_request 自动迁移为 get_gene_weight（markers.zip 存在）或 init（需要重算）
 """
 import os
 import pytest
@@ -72,7 +72,7 @@ class TestTaskResumeAfterReconstruction:
 
         Args:
             task_folder: 任务文件夹路径
-            status: 任务状态 (queued/init/get_markers/...)
+            status: 任务状态 (queued/init/get_gene_weight/...)
             error_msg: 错误信息（如果有）
         """
         config = {
@@ -163,44 +163,104 @@ class TestTaskResumeAfterReconstruction:
             exec_item = exec_call_args[0][0]
             assert exec_item.task_id == "test_task"
 
-    def test_resume_from_checkpoint(self, mock_user_data_dir):
+    def test_resume_from_checkpoint_migration(self, mock_user_data_dir):
         """
-        [AC2] 验证正在运行任务从断点继续
+        [AC2] 验证旧版 get_markers 状态被自动迁移
 
-        Given: 系统重启前有一个任务正在执行（状态为 get_markers）
-        When: 队列重建后该任务被重新入队并开始执行
-        Then: 该任务从 data_info.yaml 中的 status 字段继续，不重复执行已完成步骤
-
-        断点续行验证:
-        - status='get_markers' 说明 init 已完成
-        - _subprocess_entry 会跳过 init，从 get_markers 继续
+        Given: 系统重启前有一个任务卡在旧版 get_markers 状态（18.A4 前）
+        When: reconstruct_request 执行队列重建
+        Then: 该任务状态被自动迁移为 get_gene_weight（markers.zip 存在时）
+        或回退为 init（markers.zip 不存在时）
         """
-        # 创建测试任务，状态为正在执行的中间步骤
+        # 创建测试任务，状态为旧版 get_markers（markers.zip 已存在）
         task_dir = mock_user_data_dir / "running_task"
         task_dir.mkdir()
         self._create_task_config(task_dir, status="get_markers", error_msg="")
+        # 模拟 markers.zip 已存在（output/ 下，与 get_markers 方法保存路径一致）
+        outdir = task_dir / "output"
+        outdir.mkdir(parents=True, exist_ok=True)
+        markers_file = outdir / "markers.zip"
+        markers_file.write_text("gene,score\ngene1,0.5")
+        # config 中应有 marker_gene 字段指向 markers.zip（get_markers 方法会设置此字段）
+        config_path = task_dir / "data_info.yaml"
+        with open(config_path, 'r', encoding='utf-8') as f:
+            config = yaml.safe_load(f)
+        config['marker_gene'] = str(markers_file)
+        with open(config_path, 'w', encoding='utf-8') as f:
+            yaml.dump(config, f)
 
         from backend.services.scheduler.task_runner import TaskRunner
+        from backend.services.scheduler.task_queue import TaskQueue
 
-        # 模拟从 config 读取状态
+        runner = TaskRunner.__new__(TaskRunner)
+        runner._task_queue = MagicMock(spec=TaskQueue)
+        runner._running = False
+        runner._executing_task = None
+        runner._executing_lock = MagicMock()
+        runner._task_start_times = {}
+        runner._timeout_callback = None
+        runner._cancel_events = {}
+        runner._cancel_lock = MagicMock()
+        runner._task_process = None
+        runner._task_config_path = None
+        runner._executing_config = None
+        runner._worker_thread = None
+        runner._timeout_check_thread = None
+        runner._initialized = True
+        runner._init_lock = MagicMock()
+
+        # 执行重建（应触发 get_markers → get_gene_weight 迁移）
+        runner.reconstruct_request({"running_task"})
+
+        # 验证状态已被迁移
         config_path = task_dir / "data_info.yaml"
         with open(config_path, 'r', encoding='utf-8') as f:
             config = yaml.safe_load(f)
 
-        # AC2 验证: 状态为 get_markers，意味着 init 已完成
-        assert config['status'] == 'get_markers'
+        assert config['status'] == 'get_gene_weight'
         assert config['error_msg'] == ''
 
-        # 验证 _subprocess_entry 会从正确的步骤继续
-        # 通过检查 status_steps 列表确认断点续行逻辑
-        status_steps = [
-            'init', 'get_markers', 'get_gene_weight', 'mapping',
-            'get_topk_gene', 'cell_annotation', 'saving', 'finished'
-        ]
+    def test_resume_get_markers_fallback_to_init(self, mock_user_data_dir):
+        """
+        [AC2] 验证旧版 get_markers 状态在 markers.zip 缺失时回退为 init
 
-        current_status = config['status']
-        # 断点续行: 应该从 get_markers 开始，而不是 init
-        assert status_steps.index(current_status) > 0  # 不是第一个步骤
+        Given: 系统重启前有一个任务卡在旧版 get_markers 状态但 markers.zip 不存在
+        When: reconstruct_request 执行队列重建
+        Then: 该任务回退为 init 状态（重新初始化时会检测并重算 markers）
+        """
+        task_dir = mock_user_data_dir / "fallback_task"
+        task_dir.mkdir()
+        self._create_task_config(task_dir, status="get_markers", error_msg="")
+        # 不创建 markers.zip → 应回退为 init
+
+        from backend.services.scheduler.task_runner import TaskRunner
+        from backend.services.scheduler.task_queue import TaskQueue
+
+        runner = TaskRunner.__new__(TaskRunner)
+        runner._task_queue = MagicMock(spec=TaskQueue)
+        runner._running = False
+        runner._executing_task = None
+        runner._executing_lock = MagicMock()
+        runner._task_start_times = {}
+        runner._timeout_callback = None
+        runner._cancel_events = {}
+        runner._cancel_lock = MagicMock()
+        runner._task_process = None
+        runner._task_config_path = None
+        runner._executing_config = None
+        runner._worker_thread = None
+        runner._timeout_check_thread = None
+        runner._initialized = True
+        runner._init_lock = MagicMock()
+
+        runner.reconstruct_request({"fallback_task"})
+
+        config_path = task_dir / "data_info.yaml"
+        with open(config_path, 'r', encoding='utf-8') as f:
+            config = yaml.safe_load(f)
+
+        assert config['status'] == 'init'
+        assert config['error_msg'] == ''
 
     def test_start_queued_task_from_beginning(self, mock_user_data_dir):
         """
@@ -326,7 +386,7 @@ class TestTaskResumeAfterReconstruction:
         - finished: 不入队（已完成）
         - failed: 不入队（失败）
         - timeout: 不入队（超时）
-        - 其他 (init/get_markers/.../saving): 入队（可恢复）
+        - 其他 (init/get_gene_weight/.../saving): 入队（可恢复）
         - queued 或无 status: 入队（从头开始）
         """
         from backend.services.scheduler.task_queue import TaskItem
@@ -341,7 +401,7 @@ class TestTaskResumeAfterReconstruction:
         failed_dir.mkdir()
         self._create_task_config(failed_dir, status="failed", error_msg="Error")
 
-        # 运行中 - 入队
+        # 运行中 - 入队（6 步状态机，get_markers 已移除）
         running_dir = mock_user_data_dir / "running_task"
         running_dir.mkdir()
         self._create_task_config(running_dir, status="cell_annotation")
@@ -431,8 +491,8 @@ class TestSubprocessEntryResume:
     2. 根据 status 决定从哪个步骤开始执行
     3. 循环执行未完成的步骤，直到 finished
 
-    状态流转:
-        queued/init → get_markers → get_gene_weight → mapping →
+    状态流转 (Story 18.A4: 6 步状态机，get_markers 已合并到 init):
+        queued/init → get_gene_weight → mapping →
         get_topk_gene → cell_annotation → saving → finished
     """
 
@@ -440,35 +500,35 @@ class TestSubprocessEntryResume:
         """
         验证 _subprocess_entry 从 config 中的 status 继续执行
 
-        场景: status='get_markers'
-        预期: 跳过 init，从 get_markers 开始执行
+        场景: status='get_gene_weight'
+        预期: 跳过 init，从 get_gene_weight 开始执行
 
         while 循环逻辑:
         while status != 'finished' and status in status_steps:
             # 执行当前步骤
             # status = next_step
         """
-        # 状态步骤定义
+        # 状态步骤定义（6 步，get_markers 已移除）
         status_steps = [
-            'init', 'get_markers', 'get_gene_weight', 'mapping',
+            'init', 'get_gene_weight', 'mapping',
             'get_topk_gene', 'cell_annotation', 'saving', 'finished'
         ]
 
-        # 模拟 config 状态为 get_markers
-        config_status = 'get_markers'
+        # 模拟 config 状态为 get_gene_weight
+        config_status = 'get_gene_weight'
         assert config_status in status_steps
 
-        # 验证 get_markers 不是第一步
+        # 验证 get_gene_weight 不是第一步
         step_index = status_steps.index(config_status)
         assert step_index > 0  # 不是 init
 
-        # 验证 while 循环会从 get_markers 开始执行
+        # 验证 while 循环会从 get_gene_weight 开始执行
         # 因为 status != 'finished' 且 status in status_steps
         current_status = config_status
         while current_status != 'finished' and current_status in status_steps:
             # 模拟执行当前步骤
-            if current_status == 'get_markers':
-                # 这里会调用 annotation_workflow.get_markers
+            if current_status == 'get_gene_weight':
+                # 这里会调用 annotation_workflow.get_gene_weight
                 break
             current_status = status_steps[status_steps.index(current_status) + 1]
 
@@ -485,7 +545,7 @@ class TestSubprocessEntryResume:
         - 然后从 'init' 开始执行
         """
         status_steps = [
-            'init', 'get_markers', 'get_gene_weight', 'mapping',
+            'init', 'get_gene_weight', 'mapping',
             'get_topk_gene', 'cell_annotation', 'saving', 'finished'
         ]
 
@@ -507,13 +567,13 @@ class TestSubprocessEntryResume:
             executed_steps.append(current_status)
             if current_status == 'init':
                 # init 执行后应该进入下一个步骤
-                current_status = 'get_markers'
-            elif current_status == 'get_markers':
-                break  # 验证到 get_markers 即可
+                current_status = 'get_gene_weight'
+            elif current_status == 'get_gene_weight':
+                break  # 验证到 get_gene_weight 即可
             else:
                 break
 
-        assert executed_steps == ['init', 'get_markers']
+        assert executed_steps == ['init', 'get_gene_weight']
 
         # 模拟 _subprocess_entry 的逻辑
         status = config_status  # 'queued'

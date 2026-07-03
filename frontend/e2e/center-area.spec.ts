@@ -36,9 +36,9 @@ async function mockTaskListWithUmap(page, tasks, umapData) {
 test.describe('Center-Area AssemblyLine & UMAP Combined View (Story 14.4)', () => {
 
   // ============================================================
-  // [P0] AC1: AssemblyLine 7 workstations
+  // [P0] AC1: AssemblyLine 6 workstations (get_markers removed)
   // ============================================================
-  test('[P0] AssemblyLine renders 7 workstations for running task', async ({ page, auth }) => {
+  test('[P0] AssemblyLine renders 6 workstations for running task', async ({ page, auth }) => {
     await mockTaskList(page, [createTask({
       task_id: 1, label: 'Assembly Test', status: 'running', step_name: 'get_gene_weight',
     })]);
@@ -53,12 +53,12 @@ test.describe('Center-Area AssemblyLine & UMAP Combined View (Story 14.4)', () =
     const centerArea = page.getByTestId('center-area');
     await expect(centerArea.getByTestId('assembly-line')).toBeVisible();
 
-    // Verify 7 stations are rendered
+    // Verify 6 stations are rendered
     const stations = centerArea.locator('[data-testid^="station-"]');
-    await expect(stations).toHaveCount(7);
+    await expect(stations).toHaveCount(6);
 
-    // Verify station names in order
-    const stationLabels = ['Init', 'Markers', 'Weight', 'Mapping', 'TopK', 'Annotation', 'Saving'];
+    // Verify station names in order (Markers removed)
+    const stationLabels = ['Init', 'Weight', 'Mapping', 'TopK', 'Annotation', 'Saving'];
     for (const label of stationLabels) {
       await expect(centerArea.getByText(label)).toBeVisible();
     }
@@ -80,9 +80,8 @@ test.describe('Center-Area AssemblyLine & UMAP Combined View (Story 14.4)', () =
     const weightStation = page.getByTestId('station-get_gene_weight');
     await expect(weightStation).toHaveClass(/station--running/);
 
-    // Init and Markers should be finished
+    // Init should be finished (get_markers no longer a station)
     await expect(page.getByTestId('station-init')).toHaveClass(/station--finished/);
-    await expect(page.getByTestId('station-get_markers')).toHaveClass(/station--finished/);
 
     // Later stations should be pending
     await expect(page.getByTestId('station-mapping')).toHaveClass(/station--pending/);
@@ -101,8 +100,8 @@ test.describe('Center-Area AssemblyLine & UMAP Combined View (Story 14.4)', () =
     await page.waitForURL('/');
     await page.getByTestId('task-item-3').click();
 
-    // All 7 stations should show finished class
-    const stationIds = ['init', 'get_markers', 'get_gene_weight', 'mapping',
+    // All 6 stations should show finished class
+    const stationIds = ['init', 'get_gene_weight', 'mapping',
       'get_topk_gene', 'cell_annotation', 'saving'];
     for (const id of stationIds) {
       await expect(page.getByTestId(`station-${id}`)).toHaveClass(/station--finished/);
