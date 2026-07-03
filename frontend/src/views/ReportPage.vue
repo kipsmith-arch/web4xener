@@ -3,16 +3,15 @@
     class="report-page"
     data-testid="report-page"
   >
-    <!-- ReportHeader (navigation + actions) -->
+    <!-- ReportHeader (navigation + actions).
+         Per impl-5: per-module export buttons (UMAP, Graph, Table) were moved
+         into their respective sections. The header now only owns the cluster
+         selector and the whole-report (PDF) export. -->
     <ReportHeader
       :task-id="store.taskId"
       :task-detail="store.taskDetail"
       :selected-cluster="store.selectedCluster"
       :clusters="store.clusters"
-      :umap-canvas-ref="umapCanvasRef"
-      :cluster-umap-canvas-ref="clusterUmapCanvasRef"
-      :graph-svg-ref="graphSvgRef"
-      :table-svg-ref="tableSvgRef"
       @update:selected-cluster="store.selectCluster"
       @back="goBack"
     />
@@ -85,7 +84,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useReportStore } from '@/stores/report'
 import SectionOverview from '@/components/report/SectionOverview.vue'
@@ -107,16 +106,12 @@ const store = useReportStore()
 const route = useRoute()
 const router = useRouter()
 
-// Refs to child Section components (for export refs)
+// Refs to child Section components (kept for future use; per-module exports
+// are now self-contained in each section, so these are no longer needed by
+// ReportHeader).
 const overviewRef = ref(null)
 const clusterRef = ref(null)
 const evidenceRef = ref(null)
-
-// Computed refs to expose child canvas/SVG refs to ReportHeader
-const umapCanvasRef = computed(() => overviewRef.value?.umapCanvasRef ?? null)
-const clusterUmapCanvasRef = computed(() => clusterRef.value?.clusterUmapCanvasRef ?? null)
-const graphSvgRef = computed(() => evidenceRef.value?.geneGraphRef?.svgRef ?? null)
-const tableSvgRef = computed(() => evidenceRef.value?.evidenceTableRef?.svgRef ?? null)
 
 // Fetch sequence counter: prevents stale responses from overwriting
 // fresh data when the user navigates between tasks rapidly.

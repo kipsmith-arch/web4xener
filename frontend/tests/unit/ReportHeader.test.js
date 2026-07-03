@@ -4,10 +4,16 @@
  * Tests for the ReportHeader component that displays:
  *   - Title bar with task label on left
  *   - Cluster selector + Export dropdown on right
- *   - Export dropdown with 6 items (4 SVG types + divider + PDF)
- *   - Click export invokes the correct export-svg utility
  *
- * Tests for the ReportHeader component (Story 18.B2 active phase).
+ * Post impl-5 (report-page-ui-polish): the export dropdown contains ONLY the
+ * whole-report (PDF) export. Per-module exports (UMAP, Graph, Table) moved to
+ * the corresponding section headers — they're tested in their own section
+ * files, not here. This file is reduced to:
+ *   - Header element rendering
+ *   - The single PDF menu item + click handler
+ *
+ * Tests for the ReportHeader component (Story 18.B2 active phase,
+ * updated for report-page-ui-polish spec).
  */
 
 import { describe, test, expect, vi, beforeEach } from 'vitest'
@@ -33,10 +39,6 @@ function createWrapper(props = {}) {
   const defaultProps = {
     taskId: 'test-123',
     taskDetail: { label: 'Test Sample' },
-    umapCanvasRef: ref(null),
-    clusterUmapCanvasRef: ref(null),
-    graphSvgRef: ref(null),
-    tableSvgRef: ref(null),
   }
 
   return mountWithI18n(ReportHeader, {
@@ -98,99 +100,33 @@ describe('ReportHeader - Story 18.B2', () => {
   })
 
   // ================================================================
-  // Test 2: Export dropdown has 5 menu items (4 SVG items + 1 divided PDF)
+  // Test 2: Export dropdown now contains ONLY the whole-report PDF item
+  // (impl-5: per-module exports moved to their own section headers)
   // ================================================================
-  describe('export dropdown items - Story 18.B2', () => {
-    test('[P0] Export dropdown contains 5 menu items (4 SVG + 1 PDF with divider)', () => {
+  describe('export dropdown items - Story 18.B2 (post impl-5)', () => {
+    test('[P0] Export dropdown contains 1 menu item (PDF only)', () => {
       const wrapper = createWrapper()
 
-      // The dropdown menu should have 5 items:
-      //   UMAP SVG, Cluster UMAP SVG, Graph SVG, Table SVG, PDF (divided)
-      // The divider is rendered via `divided` prop on the PDF item,
-      // not as a separate DOM element — hence 5 items, not 6.
+      // The dropdown now has only the whole-report (PDF) export. Per-module
+      // SVG exports live in SectionOverview / SectionCluster / SectionEvidence
+      // and are tested in those files, not here.
       const menuItems = wrapper.findAll('[data-testid="export-menu-item"]')
-      expect(menuItems).toHaveLength(5)
+      expect(menuItems).toHaveLength(1)
     })
   })
 
   // ================================================================
-  // Test 3–7: Export actions — all 5 dropdown paths
+  // Test 3: Click PDF export calls exportFullPDF
   // ================================================================
-  describe('export actions - Story 18.B2', () => {
-    test('[P0] Click UMAP SVG export item calls exportUmapSvg with umapCanvasRef', async () => {
-      const mockSvgRef = ref({ exportSVG: vi.fn() })
-      const wrapper = createWrapper({ umapCanvasRef: mockSvgRef })
+  describe('export actions - Story 18.B2 (post impl-5)', () => {
+    test('[P0] Click PDF export calls exportFullPDF', async () => {
+      const wrapper = createWrapper()
 
       const menuItems = wrapper.findAll('[data-testid="export-menu-item"]')
+      // Single item, index 0 (PDF is now the only export).
       await menuItems[0].trigger('click')
 
-      expect(exportUmapSvg).toHaveBeenCalledWith(
-        mockSvgRef,
-        expect.stringContaining('umap_full')
-      )
-    })
-
-    test('[P1] Click Cluster UMAP SVG export calls exportUmapSvg with clusterUmapCanvasRef', async () => {
-      const mockSvgRef = ref({ exportSVG: vi.fn() })
-      const wrapper = createWrapper({ clusterUmapCanvasRef: mockSvgRef, selectedCluster: '1' })
-
-      const menuItems = wrapper.findAll('[data-testid="export-menu-item"]')
-      await menuItems[1].trigger('click')
-
-      expect(exportUmapSvg).toHaveBeenCalledWith(
-        mockSvgRef,
-        expect.stringContaining('umap_cluster_1')
-      )
-    })
-
-    test('[P1] Click Graph SVG export calls exportSvgFromDOM with graphSvgRef', async () => {
-      const mockGraphRef = ref(document.createElementNS('http://www.w3.org/2000/svg', 'svg'))
-      const wrapper = createWrapper({ graphSvgRef: mockGraphRef })
-
-      const menuItems = wrapper.findAll('[data-testid="export-menu-item"]')
-      await menuItems[2].trigger('click')
-
-      expect(exportSvgFromDOM).toHaveBeenCalledWith(
-        mockGraphRef.value,
-        expect.stringContaining('gene_graph')
-      )
-    })
-
-    test('[P1] Click Table SVG export calls exportSvgFromDOM with tableSvgRef', async () => {
-      const mockTableRef = ref(document.createElementNS('http://www.w3.org/2000/svg', 'svg'))
-      const wrapper = createWrapper({ tableSvgRef: mockTableRef })
-
-      const menuItems = wrapper.findAll('[data-testid="export-menu-item"]')
-      await menuItems[3].trigger('click')
-
-      expect(exportSvgFromDOM).toHaveBeenCalledWith(
-        mockTableRef.value,
-        expect.stringContaining('evidence_table')
-      )
-    })
-
-    test('[P1] Click PDF export calls exportFullPDF', async () => {
-      const wrapper = createWrapper()
-
-      const menuItems = wrapper.findAll('[data-testid="export-menu-item"]')
-      await menuItems[4].trigger('click')
-
       expect(exportFullPDF).toHaveBeenCalledOnce()
-    })
-  })
-
-  // ================================================================
-  // Test 8: Null ref guard — clicking export with missing ref does not crash
-  // ================================================================
-  describe('null ref guard - Story 18.B2', () => {
-    test('[P1] Export actions do not throw when canvas refs are null', async () => {
-      // All refs default to null — click each export option
-      const wrapper = createWrapper()
-      const menuItems = wrapper.findAll('[data-testid="export-menu-item"]')
-
-      for (const item of menuItems) {
-        expect(() => item.trigger('click')).not.toThrow()
-      }
     })
   })
 })

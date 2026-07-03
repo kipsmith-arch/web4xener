@@ -32,9 +32,33 @@
       ref="headerBarRef"
       class="evidence-header-bar"
     >
-      <span class="header-label header-gene">Gene</span>
-      <span class="header-label header-homolo">Homolo</span>
-      <span class="header-label header-celltype">Celltype</span>
+      <el-input
+        v-model="searchGene"
+        :placeholder="$t('evidenceTable.searchGene')"
+        size="small"
+        clearable
+        class="header-search header-search-gene"
+        data-testid="evidence-search-gene"
+        @keyup.enter="handleSearch"
+      />
+      <el-input
+        v-model="searchHomolo"
+        :placeholder="$t('evidenceTable.searchHomolo')"
+        size="small"
+        clearable
+        class="header-search header-search-homolo"
+        data-testid="evidence-search-homolo"
+        @keyup.enter="handleSearch"
+      />
+      <el-input
+        v-model="searchCelltype"
+        :placeholder="$t('evidenceTable.searchCelltype')"
+        size="small"
+        clearable
+        class="header-search header-search-celltype"
+        data-testid="evidence-search-celltype"
+        @keyup.enter="handleSearch"
+      />
     </div>
     <svg
       v-show="!loading && !error && hasData"
@@ -50,6 +74,7 @@ import { useI18n } from 'vue-i18n'
 import * as d3 from 'd3'
 import { computeTableHighlight, nextSelectedNode, orderColumnForFocus, orderColumnsByBarycenter } from '@/utils/compute-table-highlight.js'
 import { getNodeColor, getNodeRadius, nodeTooltipHtml, createNodeTooltip } from '@/utils/node-display.js'
+import { filterCompletePaths } from '@/utils/filter-complete-paths.js'
 
 const { t } = useI18n()
 
@@ -92,7 +117,7 @@ const props = defineProps({
   },
 })
 
-const emit = defineEmits(['celltype-click'])
+const emit = defineEmits(['celltype-click', 'search-miss', 'search-hit'])
 
 const containerRef = ref(null)
 const svgRef = ref(null)
@@ -100,6 +125,101 @@ const headerBarRef = ref(null)
 const graphData = ref(null)
 const loading = ref(false)
 const error = ref(null)
+
+// Header-bar search inputs (per spec impl-3). User types Gene / Homolo / Celltype
+// and presses Enter → either activates the matching path (if all terms are found
+// in the graph) or clears all activation (if any term is missing). Empty inputs
+// are ignored (treated as "not searching" rather than "not found").
+const searchGene = ref('')
+const searchHomolo = ref('')
+const searchCelltype = ref('')
+
+// Execute the header-bar search. Behaviour:
+//   - For each non-empty input, look up a node with matching (type, label).
+//   - If all non-empty inputs are found, set the table-LOCAL `selectedNode` to
+//     the first input (gene if present, else homolo, else celltype) and re-apply
+//     focus. The graph will also receive the activation via the existing shared
+//     highlightPath prop on the next render.
+//   - If any non-empty input fails to find a node, clear `selectedNode` and
+//     emit a `search-miss` event (so the parent can also clear the shared
+//     highlightPath on the store).
+//   - If all 3 inputs (gene + homolo + celltype) are provided, also set the
+//     shared highlightPath on the store so the graph and the table both show
+//     the exact path (not just one node's neighborhood).
+function handleSearch() {
+  if (!graphData.value) return
+  // Search against the FILTERED node pool — i.e. only nodes that survive
+  // filterCompletePaths (a complete gene→homolo→celltype path). Searching
+  // orphan nodes would let the user "find" a node that the SVG never
+  // renders, which would be confusing (input said hit, but nothing lights
+  // up). If the user types a name that's only in the orphan set we treat
+  // it as a miss and clear all activation (per spec).
+  const renderedNodes = preprocessGraphData(graphData.value).nodes
+  const findOne = (type, label) => {
+    if (!label) return null
+    const lower = label.trim().toLowerCase()
+    if (!lower) return null
+    return renderedNodes.find(n => n.type === type && String(n.label || '').toLowerCase() === lower) || null
+  }
+  const geneHit = searchGene.value ? findOne('gene', searchGene.value) : null
+  const homoloHit = searchHomolo.value ? findOne('homolo', searchHomolo.value) : null
+  const celltypeHit = searchCelltype.value ? findOne('celltype', searchCelltype.value) : null
+
+  // Determine which inputs were non-empty
+  const provided = [
+    searchGene.value && 'gene',
+    searchHomolo.value && 'homolo',
+    searchCelltype.value && 'celltype',
+  ].filter(Boolean)
+
+  if (provided.length === 0) {
+    // Empty submit → just clear local selection (no miss event).
+    selectedNode.value = null
+    if (applyHighlightRef) applyHighlightRef({ animate: true, recenter: true })
+    return
+  }
+
+  // Check for any miss among non-empty inputs
+  const misses = []
+  if (searchGene.value && !geneHit) misses.push('gene')
+  if (searchHomolo.value && !homoloHit) misses.push('homolo')
+  if (searchCelltype.value && !celltypeHit) misses.push('celltype')
+
+  if (misses.length > 0) {
+    // Spec: "若找不到则取消激活所有路径" — clear all activation on miss.
+    selectedNode.value = null
+    emit('search-miss', { misses })
+    if (applyHighlightRef) applyHighlightRef({ animate: true, recenter: true })
+    return
+  }
+
+  // All provided inputs hit. Set the local selection to the first non-empty
+  // input (gene preferred, then homolo, then celltype) so the existing
+  // computeTableHighlight fan-out highlights the full neighborhood.
+  if (geneHit) {
+    selectedNode.value = { type: 'gene', label: geneHit.label }
+  } else if (homoloHit) {
+    selectedNode.value = { type: 'homolo', label: homoloHit.label }
+  } else if (celltypeHit) {
+    // Celltype hits here: also emit celltype-click to propagate to the store
+    // (mirrors clicking a celltype node in the table).
+    emit('celltype-click', celltypeHit.label)
+  }
+  if (applyHighlightRef) applyHighlightRef({ animate: true, recenter: true })
+
+  // When all 3 inputs are provided, also drive the SHARED highlightPath on the
+  // store. The parent's `setHighlightPath` accepts a {gene, homolo, celltype}
+  // object and toggles — we always want to set, not toggle, so we go through
+  // the store's clear-then-set path via the parent's search-hit event. The
+  // parent will set highlightPath on the store if all 3 are valid.
+  if (geneHit && homoloHit && celltypeHit) {
+    emit('search-hit', {
+      gene: geneHit.label,
+      homolo: homoloHit.label,
+      celltype: celltypeHit.label,
+    })
+  }
+}
 
 // Table-specific local interaction: clicking a gene or homolo node highlights its
 // neighborhood (gene → downstream fan; homolo → both-sides fan). Local-only — does
@@ -150,7 +270,16 @@ function preprocessGraphData(data) {
     .filter(e => e.source && e.target)
     .map(e => ({ ...e }))
 
-  return { nodes, links }
+  // Per spec impl-3: drop incomplete paths (nodes that don't form a full
+  // gene→homolo→celltype path). Without this filter the table renders orphan
+  // homolos / genes / celltypes and the user sees "incomplete paths" that
+  // should not be drawn at all. The filter is shared with GeneCelltypeGraph
+  // so both views stay in sync — neither renders orphan nodes.
+  // `labelField: 'label'` because parsed JSON evidenceData uses 'label',
+  // not 'name' (GeneCelltypeGraph's GEXF path uses 'name' but the algorithm
+  // only depends on id + type, so the field is ignored here).
+  const filtered = filterCompletePaths(nodes, links, { labelField: 'label' })
+  return { nodes: filtered.nodes, links: filtered.links }
 }
 
 // Position every node in its column (mutates node.x/y/col on the SAME objects the
@@ -238,21 +367,59 @@ function render() {
   }
 
   const processed = preprocessGraphData(graphData.value)
-  const allNodes = processed.nodes
-  const allLinks = resolveLinks(allNodes, processed.links)
+  const fullNodes = processed.nodes
+  const fullLinks = processed.links
 
-  // Crossing-reduced per-column ordering (barycenter). Topology-only ⇒ computed once
-  // per render and reused across focus changes; keeps connected nodes aligned so the
-  // edges read cleanly instead of crossing everywhere.
-  const columnOrder = orderColumnsByBarycenter(allNodes, processed.links)
-
-  // Initial highlight set (may be empty). Positions gather highlighted nodes to the
-  // column middle; height is the REAL content height so the container can scroll.
+  // Per spec impl-3 / impl-4 (revised): unrender instead of dim.
+  // The user explicitly asked for "未被激活的部分由淡化改为取消渲染" — when
+  // a highlight set is active we render ONLY the highlighted nodes + links;
+  // no more opacity channel, no more rest-of-the-graph kept at low opacity.
+  // When nothing is highlighted we show the full filtered graph (no orphan
+  // nodes, thanks to filterCompletePaths above).
+  //
+  // Compute the highlight set FIRST (depends on the full graph so the path
+  // is resolved against all candidates), then slice the render set down to
+  // its nodes + the links that connect pairs of them.
   const initialHl = computeTableHighlight(graphData.value, {
     selectedNode: selectedNode.value,
     highlightPath: props.highlightPath,
     graphUpstream: props.graphUpstream,
   })
+  const hasHighlight = initialHl.nodes.size > 0
+
+  // build the renderable node/link sets
+  let renderNodes, renderLinks
+  if (hasHighlight) {
+    // Keep only the highlighted node ids; the user sees ONLY the active path
+    // (or upstream fan in State2) — nothing else is on the canvas.
+    const idSet = initialHl.nodes
+    renderNodes = fullNodes.filter(n => idSet.has(n.id))
+    // Keep only links whose BOTH endpoints are in the highlight set AND that
+    // are explicitly listed in `initialHl.links` (so we don't accidentally
+    // draw gene→homolo→celltype connections that cross between separate fans
+    // — only the edges the highlight set authorises).
+    const idOk = idSet
+    renderLinks = []
+    for (const e of fullLinks) {
+      if (!idOk.has(e.source) || !idOk.has(e.target)) continue
+      const sId = typeof e.source === 'object' ? e.source.id : e.source
+      const tId = typeof e.target === 'object' ? e.target.id : e.target
+      if (initialHl.links.has(`${sId}->${tId}`)) renderLinks.push(e)
+    }
+  } else {
+    // No active highlight → show full filtered graph (no orphan nodes).
+    renderNodes = fullNodes
+    renderLinks = fullLinks
+  }
+
+  const allNodes = renderNodes
+  const allLinks = resolveLinks(allNodes, renderLinks)
+
+  // Crossing-reduced per-column ordering (barycenter). Topology-only ⇒ computed once
+  // per render and reused across focus changes; keeps connected nodes aligned so the
+  // edges read cleanly instead of crossing everywhere.
+  const columnOrder = orderColumnsByBarycenter(allNodes, renderLinks)
+
   const { contentHeight } = positionNodes(columnOrder, width, initialHl.nodes)
   currentLayout = { nodes: allNodes, links: allLinks }
 
@@ -307,14 +474,12 @@ function render() {
     .attr('opacity', 0.7)
 
   if (headerBarRef.value) {
+    // Lock the header bar to the SVG's rendered width so the inputs sit on the
+    // same horizontal track as the column nodes below. (No per-input x
+    // positioning — the inputs are laid out as a flex row; column alignment
+    // is now cosmetic, the search box itself is the primary affordance.)
     const svgRenderedWidth = Math.max(width, 600)
     headerBarRef.value.style.width = svgRenderedWidth + 'px'
-    const geneEl = headerBarRef.value.querySelector('.header-gene')
-    const homoloEl = headerBarRef.value.querySelector('.header-homolo')
-    const celltypeEl = headerBarRef.value.querySelector('.header-celltype')
-    if (geneEl) geneEl.style.left = getColumnX(0, width) + 'px'
-    if (homoloEl) homoloEl.style.left = getColumnX(1, width) + 'px'
-    if (celltypeEl) celltypeEl.style.left = getColumnX(2, width) + 'px'
   }
 
   // Draw nodes — keyed join (stable across repositions).
@@ -345,44 +510,26 @@ function render() {
     .attr('font-size', '10px')
     .text(d => d.label)
 
-  // ---- Focus (shared interaction model: 始终展开 → 聚拢 + 居中 + 淡出) ----
-  // Single source of resting visual truth. Reads live props + local selectedNode:
-  //   1. compute highlight set
-  //   2. reposition ALL nodes (gather highlighted to column middle) — animated
-  //   3. dim non-highlighted (opacity), emphasize highlighted links
-  //   4. auto-scroll so the highlighted band sits in the viewport center
-  // Empty set ⇒ even distribution, full opacity, no auto-scroll. Nodes are never
-  // added/removed (始终展开); selection only moves + dims them.
+  // ---- Focus (shared interaction model: unrender → 聚拢 + 居中) ----
+  // Per spec impl-3 / impl-4 (revised): non-highlighted nodes are
+  // CANCELLED (not dimmed) on highlight — i.e. they don't appear in the
+  // SVG at all. The cleanest way to implement that is to rebuild the SVG
+  // on every focus change; the d3 data join in render() then emits the
+  // correct (smaller) node set with the correct positions and no opacity
+  // channel involved.
+  //
+  // This used to be a soft transition (mutate x/y + opacity). It can't be
+  // soft anymore: removing nodes mid-transition would either snap them
+  // out abruptly or require a complex morph between two disjoint data
+  // sets. The user-visible effect is an instant rebuild — which is
+  // exactly what "cancel render" means.
   function applyFocus({ animate = true, recenter = true } = {}) {
-    const hl = computeTableHighlight(graphData.value, {
-      selectedNode: selectedNode.value,
-      highlightPath: props.highlightPath,
-      graphUpstream: props.graphUpstream,
-    })
-    const active = hl.nodes.size > 0 || hl.links.size > 0
-    const linkKey = l => `${l.source.id}->${l.target.id}`
-
-    // Reposition (mutates the bound node objects), then move DOM to match.
-    const { contentHeight: ch, focusY } = positionNodes(columnOrder, width, hl.nodes)
-    lastContentHeight = ch
-
-    const nodeSel = animate ? nodes.transition().duration(450) : nodes
-    nodeSel.attr('transform', d => `translate(${d.x},${d.y})`)
-    const linkSel = animate ? links.transition().duration(450) : links
-    linkSel.attr('d', linkPathD)
-
-    // Highlight + dim (opacity channel). Node size stays uniform (labels are below
-    // the circle now; enlarging would collide with the next row's label).
-    nodes.attr('opacity', n => (!active || hl.nodes.has(n.id)) ? 1 : 0.18)
-    links
-      .attr('stroke-width', l => (active && hl.links.has(linkKey(l))) ? 4 : 2)
-      .attr('opacity', l => !active ? 0.7 : (hl.links.has(linkKey(l)) ? 1 : 0.12))
-
-    // Auto-center the highlighted band in the viewport (滑到屏幕中央).
-    if (active && recenter && containerRef.value && typeof containerRef.value.scrollTo === 'function') {
-      const target = Math.max(0, focusY - containerRef.value.clientHeight / 2)
-      containerRef.value.scrollTo({ top: target, behavior: animate ? 'smooth' : 'auto' })
-    }
+    // animate / recenter are kept in the signature for compatibility with
+    // the [graphUpstream, highlightPath] watcher and the click-handler
+    // call sites, but both are no-ops now: render() is always a clean
+    // rebuild, and recenter is implicit (column-center gather).
+    void animate; void recenter
+    render()
   }
 
   // Hover → tooltip (shared node-display formatter; unified with graph). The table's
@@ -484,9 +631,12 @@ function render() {
   }
   nodes.call(nodeDrag())
 
-  // Apply the initial resting focus (reflects any shared state present at render).
-  // No animation on first paint; recenter if something is already selected.
-  applyFocus({ animate: false, recenter: true })
+  // The initial render is complete. The current selection / highlight state
+  // has already been baked into the renderable node/link sets at the top of
+  // render(), so no further applyFocus() is needed here. (Historically this
+  // was a soft applyFocus call to set opacity, but under the new "unrender
+  // rest" model the highlight is structural — a second pass would just
+  // call render() recursively and lock up the page.)
 
   // Expose the latest closure so prop/selectedNode watchers can re-apply focus
   // without rebuilding the whole SVG.
@@ -562,6 +712,7 @@ defineExpose({ svgRef })
   height: 100%;
   position: relative;
   min-height: 300px;
+  max-height: 500px;
   overflow: auto;
 }
 
@@ -576,30 +727,35 @@ defineExpose({ svgRef })
   position: sticky;
   top: 0;
   z-index: 10;
-  height: 40px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  height: 48px;
+  padding: 0 12px;
   background: var(--color-bg, #fff);
   border-bottom: 1px solid var(--color-border, #e5e7eb);
   min-width: 600px;
   flex-shrink: 0;
+  box-sizing: border-box;
 }
 
-.header-label {
-  position: absolute;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  font-size: 14px;
-  font-weight: bold;
+.header-search {
+  flex: 1;
+  min-width: 0;
 }
 
-.header-gene {
+/* Column-tinted placeholder text (gene=teal, homolo=amber, celltype=red)
+   echoes the node colors in the SVG, so the three inputs read as "this column
+   over here" even though they're laid out as a flex row. */
+.header-search-gene :deep(input::placeholder) {
   color: #7FC8C9;
 }
 
-.header-homolo {
+.header-search-homolo :deep(input::placeholder) {
   color: #F59E0B;
 }
 
-.header-celltype {
+.header-search-celltype :deep(input::placeholder) {
   color: #E63946;
 }
 

@@ -83,43 +83,238 @@ describe('CandidateList - Story 18.B4 (Red Phase)', () => {
   })
 
   // ================================================================
-  // Test 1b: Filterable search (AC3)
+  // Test 1b: Prefix-match sort (impl-6 revised): the top input doubles as a
+  //          display of the currently-selected celltype AND a live prefix-
+  //          match re-ordering of the candidate list (NOT a filter). Typing
+  //          puts prefix-matching celltypes first while keeping the full set
+  //          visible. The user can still see what didn't match.
   // ================================================================
-  describe('filterable search - Story 18.B4', () => {
+  describe('prefix-match sort - impl-6 revised', () => {
     test('[P1] search input is rendered', () => {
       const wrapper = mountCandidateList()
       expect(wrapper.find('.candidate-search').exists()).toBe(true)
       expect(wrapper.find('.el-input__inner').exists()).toBe(true)
     })
 
-    test('[P1] typing in search filters the displayed cell types', async () => {
+    test('[P1] typing in search re-orders by prefix match (full set stays visible)', async () => {
       const wrapper = mountCandidateList()
       const searchInput = wrapper.find('.el-input__inner')
       await searchInput.setValue('neu')
 
       const items = wrapper.findAll('.candidate-item')
-      expect(items).toHaveLength(1)
+      // Full set stays visible — search REORDERS, does NOT filter.
+      expect(items).toHaveLength(MOCK_CELLTYPES.length)
+      // Prefix-match row (Neuron) is now first.
       expect(items[0].text()).toContain('Neuron')
     })
 
-    test('[P1] search is case-insensitive', async () => {
+    test('[P1] prefix match is case-insensitive', async () => {
       const wrapper = mountCandidateList()
       const searchInput = wrapper.find('.el-input__inner')
-      await searchInput.setValue('ASTROCYTE')
+      await searchInput.setValue('ASTRO')
 
       const items = wrapper.findAll('.candidate-item')
-      expect(items).toHaveLength(1)
+      expect(items).toHaveLength(MOCK_CELLTYPES.length)
       expect(items[0].text()).toContain('Astrocyte')
     })
 
-    test('[P1] empty search shows all items', async () => {
+    test('[P1] empty search restores original order', async () => {
       const wrapper = mountCandidateList()
       const searchInput = wrapper.find('.el-input__inner')
-      await searchInput.setValue('neuron')
-      expect(wrapper.findAll('.candidate-item')).toHaveLength(1)
+      await searchInput.setValue('micro')
+      // Prefix match moves Microglia to first; full set still shown.
+      expect(wrapper.findAll('.candidate-item')[0].text()).toContain('Microglia')
 
       await searchInput.setValue('')
+      const items = wrapper.findAll('.candidate-item')
+      expect(items).toHaveLength(MOCK_CELLTYPES.length)
+      // Original order restored.
+      expect(items[0].text()).toContain('Neuron')
+      expect(items[1].text()).toContain('Astrocyte')
+      expect(items[2].text()).toContain('Microglia')
+    })
+
+    test('[P1] non-prefix match keeps full set, in original order, when no prefix matches', async () => {
+      const wrapper = mountCandidateList()
+      const searchInput = wrapper.find('.el-input__inner')
+      // "yte" — substring but not a prefix of any celltype. No reorder.
+      await searchInput.setValue('yte')
+
+      const items = wrapper.findAll('.candidate-item')
+      expect(items).toHaveLength(MOCK_CELLTYPES.length)
+      // No prefix matches → original order.
+      expect(items[0].text()).toContain('Neuron')
+    })
+  })
+
+  // ================================================================
+  // Test 1d: Selected celltype is HOISTED to position 0 (impl-6 revised
+  //          per user feedback). The user picked celltype stays visible in
+  //          its own side's list (top-hoisted) so they can see what's
+  //          chosen at a glance. The OTHER side hides it (parent pre-
+  //          filter via SectionSubcluster's side-specific computed).
+  // ================================================================
+  describe('selected celltype is hoisted to position 0 - impl-6 revised', () => {
+    test('[P0] selected celltype appears at position 0 in current side', () => {
+      const wrapper = mountCandidateList({ selected: 'Astrocyte' })
+      const items = wrapper.findAll('.candidate-item')
+      expect(items[0].text()).toContain('Astrocyte')
+      expect(items[0].classes()).toContain('candidate-item-active')
+    })
+
+    test('[P0] selected celltype still appears in the full candidate count', () => {
+      const wrapper = mountCandidateList({ selected: 'Astrocyte' })
+      // Selected is still in the list (hoisted, not removed).
       expect(wrapper.findAll('.candidate-item')).toHaveLength(MOCK_CELLTYPES.length)
+    })
+
+    test('[P1] selected celltype hoists ahead of any prefix-match sort', async () => {
+      const wrapper = mountCandidateList({ selected: 'Neuron' })
+      const input = wrapper.find('.el-input__inner')
+      // Type a different prefix that would normally put Microglia first.
+      await input.setValue('mic')
+      const items = wrapper.findAll('.candidate-item')
+      // selected (Neuron) wins over prefix matches (Microglia).
+      expect(items[0].text()).toContain('Neuron')
+      // The full set is still visible.
+      expect(items).toHaveLength(MOCK_CELLTYPES.length)
+    })
+
+    test('[P1] non-selected search order follows prefix matches after the hoisted selected', async () => {
+      const wrapper = mountCandidateList({ selected: 'Neuron' })
+      const input = wrapper.find('.el-input__inner')
+      // "as" — prefix-matches Astrocyte. Order should be: Neuron (hoist),
+      // Astrocyte (prefix), then non-matches.
+      await input.setValue('as')
+      const items = wrapper.findAll('.candidate-item')
+      expect(items[0].text()).toContain('Neuron')      // hoist
+      expect(items[1].text()).toContain('Astrocyte')   // prefix match
+      expect(items[2].text()).toContain('Microglia')   // non-match
+    })
+
+    test('[P1] clear input restores original order with selected still hoisted', () => {
+      const wrapper = mountCandidateList({ selected: 'Microglia' })
+      // No query → original order, but Microglia hoisted.
+      const items = wrapper.findAll('.candidate-item')
+      expect(items[0].text()).toContain('Microglia')
+      // Other two remain in their original order.
+      expect(items[1].text()).toContain('Neuron')
+      expect(items[2].text()).toContain('Astrocyte')
+    })
+  })
+
+  // ================================================================
+  // Test 1c: Top input also displays the currently-selected celltype.
+  //          Clicking a row mirrors its name into the input box (so the
+  //          user can see at a glance what's been chosen for this side).
+  //          External selection changes (e.g. cluster switch) also sync.
+  // ================================================================
+  describe('selected celltype mirrors into search input - impl-6 revised', () => {
+    test('[P1] input reflects the selected prop on mount (immediate sync)', () => {
+      const wrapper = mountCandidateList({ selected: 'Astrocyte' })
+      const input = wrapper.find('.el-input__inner')
+      expect(input.element.value).toBe('Astrocyte')
+    })
+
+    test('[P1] clicking a row writes its name into the input box', async () => {
+      const wrapper = mountCandidateList()
+      const items = wrapper.findAll('.candidate-item')
+      await items[1].trigger('click')
+      await wrapper.vm.$nextTick()
+
+      const input = wrapper.find('.el-input__inner')
+      expect(input.element.value).toBe('Astrocyte')
+    })
+
+    test('[P1] external selected change updates the input', async () => {
+      const wrapper = mountCandidateList({ selected: null })
+      await wrapper.setProps({ selected: 'Microglia' })
+      await wrapper.vm.$nextTick()
+
+      const input = wrapper.find('.el-input__inner')
+      expect(input.element.value).toBe('Microglia')
+    })
+
+    test('[P1] external deselect clears the input', async () => {
+      const wrapper = mountCandidateList({ selected: 'Neuron' })
+      const input = wrapper.find('.el-input__inner')
+      expect(input.element.value).toBe('Neuron')
+
+      await wrapper.setProps({ selected: null })
+      await wrapper.vm.$nextTick()
+      expect(input.element.value).toBe('')
+    })
+  })
+
+  // ================================================================
+  // Test 1e: Clearing the search input (typing empty / clicking the
+  //          clearable × icon) also cancels the active selection so
+  //          the top-hoist goes away and the candidate list returns
+  //          to its original order. The user explicitly asked for
+  //          this: "我点击x取消掉input内容后没有取消激活顶置，
+  //          其候选列表没有复原".
+  // ================================================================
+  describe('clearing the search input cancels the active selection - impl-7', () => {
+    test('[P0] clearing the input emits update:selected with null when something is selected', async () => {
+      const wrapper = mountCandidateList({ selected: 'Astrocyte' })
+      const input = wrapper.find('.el-input__inner')
+      // Simulate the user clearing the input (typing empty or clicking ×).
+      await input.setValue('')
+      await wrapper.vm.$nextTick()
+
+      // Must emit deselect.
+      const emitted = wrapper.emitted('update:selected')
+      expect(emitted).toBeTruthy()
+      expect(emitted[emitted.length - 1]).toEqual([null])
+    })
+
+    test('[P0] clearing the input removes the active class from the row', async () => {
+      const wrapper = mountCandidateList({ selected: 'Astrocyte' })
+      expect(wrapper.findAll('.candidate-item-active')).toHaveLength(1)
+      const input = wrapper.find('.el-input__inner')
+      await input.setValue('')
+      // After emit, no row should be active (we didn't actually mutate the
+      // selected prop in this test — we just verify the emit happens; the
+      // parent is the one that mutates the store).
+      const emitted = wrapper.emitted('update:selected')
+      expect(emitted[emitted.length - 1]).toEqual([null])
+    })
+
+    test('[P1] external deselect (parent clears selected) does NOT re-emit null', async () => {
+      // If the parent nulls out `selected` directly (cluster switch, store
+      // reset), the input clears via the prop watcher, and the searchTerm
+      // watcher must NOT echo that back as a user-initiated clear (would
+      // be a no-op but a noisy emit + a feedback loop risk).
+      const wrapper = mountCandidateList({ selected: 'Astrocyte' })
+      await wrapper.setProps({ selected: null })
+      await wrapper.vm.$nextTick()
+      const emitted = wrapper.emitted('update:selected')
+      // No emit at all in this scenario.
+      expect(emitted).toBeFalsy()
+    })
+
+    test('[P1] clearing the input when nothing is selected is a no-op (no emit)', async () => {
+      const wrapper = mountCandidateList({ selected: null })
+      const input = wrapper.find('.el-input__inner')
+      await input.setValue('micro')
+      await input.setValue('')
+      await wrapper.vm.$nextTick()
+      // No selection was active → no deselect emit.
+      const emitted = wrapper.emitted('update:selected')
+      expect(emitted).toBeFalsy()
+    })
+
+    test('[P1] typing non-empty text does not deselect', async () => {
+      // User is searching (typing a prefix). Should NOT trigger deselect
+      // even if there was an active selection.
+      const wrapper = mountCandidateList({ selected: 'Astrocyte' })
+      const input = wrapper.find('.el-input__inner')
+      await input.setValue('mic')
+      await wrapper.vm.$nextTick()
+      const emitted = wrapper.emitted('update:selected')
+      // We may have emitted 'Astrocyte' on click earlier, but in this test
+      // we never clicked — no deselect emit.
+      expect(emitted).toBeFalsy()
     })
   })
 

@@ -43,23 +43,11 @@
           {{ $t('report.export') }}
         </el-button>
         <template #dropdown>
+          <!-- Per spec impl-5: this dropdown now contains ONLY the whole-report
+               export. Per-module exports (UMAP, Graph, Table) live in their
+               own section headers. -->
           <el-dropdown-menu>
-            <el-dropdown-item @click="handleExport('umap-full')">
-              {{ $t('report.exportUmapFull') }}
-            </el-dropdown-item>
-            <el-dropdown-item @click="handleExport('umap-cluster')">
-              {{ $t('report.exportUmapCluster') }}
-            </el-dropdown-item>
-            <el-dropdown-item @click="handleExport('graph')">
-              {{ $t('report.exportGraph') }}
-            </el-dropdown-item>
-            <el-dropdown-item @click="handleExport('table')">
-              {{ $t('report.exportTable') }}
-            </el-dropdown-item>
-            <el-dropdown-item
-              divided
-              @click="handleExport('pdf')"
-            >
+            <el-dropdown-item @click="handleExport('pdf')">
               {{ $t('report.exportPDF') }}
             </el-dropdown-item>
           </el-dropdown-menu>
@@ -72,17 +60,13 @@
 <script setup>
 import { Download } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
-import { exportUmapSvg, exportSvgFromDOM, exportFullPDF } from '@/utils/export-svg'
+import { exportFullPDF } from '@/utils/export-svg'
 
 const props = defineProps({
   taskId: { type: String, required: true },
   taskDetail: { type: Object, default: () => ({}) },
   selectedCluster: { type: String, default: null },
   clusters: { type: Array, default: () => [] },
-  umapCanvasRef: { type: Object, default: null },
-  clusterUmapCanvasRef: { type: Object, default: null },
-  graphSvgRef: { type: Object, default: null },
-  tableSvgRef: { type: Object, default: null },
 })
 
 defineEmits(['update:selectedCluster', 'back'])
@@ -90,18 +74,6 @@ defineEmits(['update:selectedCluster', 'back'])
 function handleExport(command) {
   try {
     switch (command) {
-      case 'umap-full':
-        exportUmapSvg(props.umapCanvasRef, `${props.taskId}_umap_full.svg`)
-        break
-      case 'umap-cluster':
-        exportUmapSvg(props.clusterUmapCanvasRef, `${props.taskId}_umap_cluster_${props.selectedCluster}.svg`)
-        break
-      case 'graph':
-        exportSvgFromDOM(props.graphSvgRef, `${props.taskId}_gene_graph.svg`)
-        break
-      case 'table':
-        exportSvgFromDOM(props.tableSvgRef, `${props.taskId}_evidence_table.svg`)
-        break
       case 'pdf':
         exportFullPDF()
         break

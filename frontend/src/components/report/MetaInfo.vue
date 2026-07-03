@@ -41,6 +41,10 @@
         {{ $t('report.meta.downloadZip') }}
       </el-button>
     </template>
+    <!-- Shared UMAP legend (single source of truth for celltype color mapping;
+         both SectionOverview and SectionCluster have their internal legend
+         disabled via show-legend="false"). -->
+    <UmapLegend />
   </div>
 </template>
 
@@ -49,6 +53,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useReportStore } from '@/stores/report'
 import { formatSpecies } from '@/utils/format.js'
+import UmapLegend from '@/components/report/UmapLegend.vue'
 
 const { locale } = useI18n()
 const store = useReportStore()

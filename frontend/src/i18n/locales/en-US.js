@@ -140,6 +140,9 @@ export default {
   // EvidenceTable.vue — Table view states
   evidenceTable: {
     empty: 'No evidence table data',
+    searchGene: 'Gene',
+    searchHomolo: 'Homolo',
+    searchCelltype: 'Celltype',
   },
   // FloatingPanel.vue — right-side floating panel
   floatingPanel: {
@@ -232,8 +235,20 @@ export default {
       celltypes: 'Cell Types',
       downloadZip: 'Download ZIP',
     },
+    overview: { title: 'Overview' },
     cluster: { title: 'Cluster Analysis' },
     evidence: { title: 'Evidence & Gene Graph' },
+
+    // --- Shared UMAP legend (impl-5/6) ---
+    legend: {
+      title: 'Cell Types',
+      clear: 'Clear',
+      empty: 'No cell types',
+    },
+
+    // --- Per-module export error states (impl-5) ---
+    exportFailed: 'Export failed. Please try again.',
+    exportUnavailable: 'Export is not available for this view yet.',
     subcluster: {
       title: 'Subcluster Refinement',
       generate: 'Generate Subcluster',

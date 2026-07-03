@@ -133,6 +133,9 @@ export default {
   // EvidenceTable.vue — Table 视图状态
   evidenceTable: {
     empty: '暂无证据表数据',
+    searchGene: '基因',
+    searchHomolo: '同源',
+    searchCelltype: '细胞类型',
   },
   // FloatingPanel.vue — 右侧浮动面板
   floatingPanel: {
@@ -224,8 +227,20 @@ export default {
       celltypes: '细胞类型',
       downloadZip: '下载 ZIP',
     },
+    overview: { title: '概览' },
     cluster: { title: '簇分析' },
     evidence: { title: '证据与基因图谱' },
+
+    // --- 共享 UMAP 图例 (impl-5/6) ---
+    legend: {
+      title: '细胞类型',
+      clear: '清除',
+      empty: '暂无细胞类型',
+    },
+
+    // --- 模块导出错误 (impl-5) ---
+    exportFailed: '导出失败，请重试。',
+    exportUnavailable: '当前视图暂不可导出。',
     subcluster: {
       title: '细分优化',
       generate: '生成细分',
