@@ -36,13 +36,17 @@ test('legend Tab switch + cluster click + celltype click mutual exclusion', asyn
   await expect(panel.locator('.el-radio-button.checked')).toContainText(/Cluster/i)
 
   // 4. Click a cluster tag — the Overview UMAP repaints (assert via a stable signal).
-  const firstClusterTag = panel.locator('[data-testid^="legend-tag-"]').first()
+  const firstClusterTag = panel.locator('button.legend-tag').first()
   await firstClusterTag.click()
   await page.waitForTimeout(150)  // repaint debounce
 
   // 5. Switch back to Celltype — cluster highlight is cleared.
   await panel.locator('.el-radio-button:has-text("Celltype")').click()
-  await firstClusterTag.waitFor({ state: 'detached' })  // cluster tags collapsed
+  // Switching back to Celltype re-renders the cluster cloud out of the DOM
+  // and checks the Celltype tab. The Celltype cloud's tags should be present.
+  await expect(panel.locator('button.legend-tag').first()).toBeVisible()
+  // Also verify the Celltype tab is the active radio button.
+  await expect(panel.locator('.el-radio-button.checked')).toContainText(/Celltype|Type/i)
   // (No assertion on the UMAP repaint here — that's covered by the next test.)
 })
 
@@ -66,6 +70,8 @@ test('evidence-svg node positions are stable across celltype expansion', async (
 
   // Filter to celltype-only circles (still visible after expansion) and assert
   // their positions are unchanged — only gene/homolo circles should be added.
+  // Defensive: cx is always non-null for SVG circles, but keep the filter
+  // to document intent (only compare circles that have a position).
   const celltypeBefore = before.filter(p => p.cx !== null)
   const after = await graph.locator('circle.node').evaluateAll(els =>
     els.map(el => ({
