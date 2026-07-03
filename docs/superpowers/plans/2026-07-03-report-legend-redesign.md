@@ -685,7 +685,10 @@ describe('LegendPanel (Story: legend-redesign)', () => {
     expect(wrapper.text()).toContain('T cell')
     expect(wrapper.text()).toContain('B cell')
     expect(wrapper.text()).not.toContain('0')  // cluster name not shown
-    expect(wrapper.findAll('[data-testid^="legend-tag-"]')).toHaveLength(2)
+    // NOTE: `[data-testid^="legend-tag-"]` would also match `legend-tag-cloud`
+    // (the container) due to shared prefix. Use the `.legend-tag` class to
+    // count tag buttons specifically.
+    expect(wrapper.findAll('.legend-tag')).toHaveLength(2)
     expect(store.legendMode).toBe('celltype')
     wrapper.unmount()
   })
