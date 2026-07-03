@@ -1315,15 +1315,22 @@ test('legend Tab switch + cluster click + celltype click mutual exclusion', asyn
   await panel.locator('.el-radio-button:has-text("Cluster")').click()
   await expect(panel.locator('.el-radio-button.checked')).toContainText(/Cluster/i)
 
-  // 4. Click a cluster tag — the Overview UMAP repaints (assert via a stable signal).
-  const firstClusterTag = panel.locator('[data-testid^="legend-tag-"]').first()
+  // 4. Click a cluster tag. NOTE: do NOT use `[data-testid^="legend-tag-"]` —
+  //    the attribute prefix selector also matches the `legend-tag-cloud`
+  //    wrapper div (DOM-order first), and clicking a div has no effect.
+  //    Use the precise `button.legend-tag` class selector instead.
+  const firstClusterTag = panel.locator('button.legend-tag').first()
   await firstClusterTag.click()
   await page.waitForTimeout(150)  // repaint debounce
 
-  // 5. Switch back to Celltype — cluster highlight is cleared.
+  // 5. Switch back to Celltype. NOTE: do NOT use `waitFor({ state: 'detached' })`
+  //    on the cluster-tag locator — the wrapper div never detaches on a mode
+  //    swap (Vue re-renders children, not the wrapper), so this would time out.
+  //    Instead, verify the celltype cloud re-renders AND the Celltype tab is
+  //    the active radio.
   await panel.locator('.el-radio-button:has-text("Celltype")').click()
-  await firstClusterTag.waitFor({ state: 'detached' })  // cluster tags collapsed
-  // (No assertion on the UMAP repaint here — that's covered by the next test.)
+  await expect(panel.locator('button.legend-tag').first()).toBeVisible()
+  await expect(panel.locator('.el-radio-button.checked')).toContainText(/Celltype|Type/i)
 })
 
 test('evidence-svg node positions are stable across celltype expansion', async ({ page }) => {
