@@ -14,29 +14,25 @@
     <template v-else-if="homoloList.length === 0">
       <el-empty :description="$t('report.bestHomolo.emptyNoData')" />
     </template>
-    <div
+    <el-table
       v-else
-      class="best-homolo-scroll"
-      data-testid="best-homolo-scroll"
+      :data="homoloList"
+      size="small"
+      style="width: 100%"
+      max-height="100%"
+      row-key="gene"
+      :row-class-name="rowClassName"
+      @row-click="handleRowClick"
     >
-      <el-table
-        :data="homoloList"
-        size="small"
-        style="width: 100%"
-        row-key="gene"
-        :row-class-name="rowClassName"
-        @row-click="handleRowClick"
-      >
-        <el-table-column
-          :label="$t('report.bestHomolo.gene')"
-          prop="gene"
-        />
-        <el-table-column
-          :label="$t('report.bestHomolo.homolo')"
-          prop="homolo"
-        />
-      </el-table>
-    </div>
+      <el-table-column
+        :label="$t('report.bestHomolo.gene')"
+        prop="gene"
+      />
+      <el-table-column
+        :label="$t('report.bestHomolo.homolo')"
+        prop="homolo"
+      />
+    </el-table>
   </div>
 </template>
 
@@ -89,16 +85,6 @@ function rowClassName({ row }) {
   flex-direction: column;
   min-height: 0;
   flex: 1;
-}
-
-/* Scrollable container: max-height caps the visible area; content overflows
-   vertically. Left edge stays aligned to the parent (no horizontal scroll). */
-.best-homolo-scroll {
-  width: 100%;
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  overflow-x: hidden;
 }
 
 :deep(.el-table__body tr.best-homolo-row-active > td.el-table__cell) {

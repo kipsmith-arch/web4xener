@@ -3,14 +3,6 @@
     class="subcluster-panel"
     data-testid="subcluster-panel"
   >
-    <!-- Empty state -->
-    <div
-      v-if="!store.canGenerateSubcluster && !subclusterUmapDataLocal && !error"
-      data-testid="subcluster-empty"
-    >
-      <el-empty :description="$t('report.subcluster.empty')" />
-    </div>
-
     <!-- Generate + Save buttons share the same flex row so they don't split
          into two lines. Save is rendered with v-show (not v-if) so it keeps a
          layout slot when hidden, preventing the row from collapsing when the
@@ -37,6 +29,14 @@
       >
         {{ saved ? $t('report.subcluster.saved') : $t('report.subcluster.save') }}
       </el-button>
+    </div>
+
+    <!-- Empty state -->
+    <div
+      v-if="!store.canGenerateSubcluster && !subclusterUmapDataLocal && !error"
+      data-testid="subcluster-empty"
+    >
+      <el-empty :description="$t('report.subcluster.empty')" />
     </div>
 
     <!-- Error state -->

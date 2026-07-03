@@ -224,6 +224,7 @@ function safeBarPct(weight) {
   display: flex;
   flex-direction: column;
   min-height: 0;
+  min-width: 0;
   flex: 1;
 }
 .candidate-list-header {
@@ -268,6 +269,10 @@ function safeBarPct(weight) {
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: var(--font-size-sm);
+  cursor: pointer;
+}
+.candidate-name:hover {
+  color: var(--color-primary);
 }
 </style>
 
@@ -277,12 +282,13 @@ function safeBarPct(weight) {
   position: relative;
   display: flex;
   align-items: center;
-  width: 80px;
+  width: 25%;
+  min-width: 40px;
+  max-width: 90px;
   min-height: 18px;
   padding: 0 4px;
   overflow: hidden;
   border-radius: 2px;
-  flex-shrink: 0;
 }
 .weight-bar-fill {
   position: absolute;

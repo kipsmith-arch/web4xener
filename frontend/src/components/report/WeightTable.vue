@@ -12,48 +12,44 @@
       v-else-if="!weightsData || weightsData.length === 0"
       :description="$t('report.weight.empty')"
     />
-    <div
+    <el-table
       v-else
-      class="weight-table-scroll"
-      data-testid="weight-table-scroll"
+      :key="`cluster-${store.selectedCluster ?? 'none'}`"
+      :data="weightsData"
+      size="small"
+      style="width: 100%"
+      max-height="100%"
+      :row-class-name="weightRowClassName"
+      @row-click="handleWeightRowClick"
     >
-      <el-table
-        :key="`cluster-${store.selectedCluster ?? 'none'}`"
-        :data="weightsData"
-        size="small"
-        style="width: 100%"
-        :row-class-name="weightRowClassName"
-        @row-click="handleWeightRowClick"
+      <el-table-column :label="$t('report.weight.celltype')">
+        <template #default="{ row }">
+          <span
+            class="celltype-dot"
+            :style="{ backgroundColor: (colorMap ?? {})[row.celltype] || '#999' }"
+          />
+          <span :data-testid="`celltype-name-${row.celltype}`">{{ row.celltype }}</span>
+        </template>
+      </el-table-column>
+      <el-table-column
+        :label="$t('report.weight.initWeight')"
+        sortable
       >
-        <el-table-column :label="$t('report.weight.celltype')">
-          <template #default="{ row }">
+        <template #default="{ row }">
+          <div
+            class="weight-bar-cell"
+            data-testid="weight-bar-row"
+            :style="{ '--bar-pct': `${((row.init_weight || 0) / maxWeight) * 100}%` }"
+          >
             <span
-              class="celltype-dot"
-              :style="{ backgroundColor: (colorMap ?? {})[row.celltype] || '#999' }"
+              class="weight-bar-fill"
+              data-testid="weight-bar-fill"
             />
-            <span :data-testid="`celltype-name-${row.celltype}`">{{ row.celltype }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column
-          :label="$t('report.weight.initWeight')"
-          sortable
-        >
-          <template #default="{ row }">
-            <div
-              class="weight-bar-cell"
-              data-testid="weight-bar-row"
-              :style="{ '--bar-pct': `${((row.init_weight || 0) / maxWeight) * 100}%` }"
-            >
-              <span
-                class="weight-bar-fill"
-                data-testid="weight-bar-fill"
-              />
-              <span class="weight-bar-text">{{ (row.init_weight || 0).toFixed(4) }}</span>
-            </div>
-          </template>
-        </el-table-column>
-      </el-table>
-    </div>
+            <span class="weight-bar-text">{{ (row.init_weight || 0).toFixed(4) }}</span>
+          </div>
+        </template>
+      </el-table-column>
+    </el-table>
   </div>
 </template>
 
@@ -93,16 +89,6 @@ function weightRowClassName({ row }) {
   flex-direction: column;
   min-height: 0;
   flex: 1;
-}
-
-/* Scrollable container: max-height caps the visible area; content overflows
-   vertically. Left edge stays aligned to the parent (no horizontal scroll). */
-.weight-table-scroll {
-  width: 100%;
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  overflow-x: hidden;
 }
 
 .celltype-dot {

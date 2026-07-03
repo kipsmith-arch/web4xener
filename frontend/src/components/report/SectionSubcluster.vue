@@ -1,37 +1,39 @@
 <template>
   <div
-    class="report-cell report-cell-left"
+    class="section-subcluster"
     data-testid="section-subcluster"
   >
     <div class="section-header">
       <span class="section-title">{{ $t('report.subcluster.title') }}</span>
     </div>
-    <div class="sub-grid">
-      <CandidateList
-        :celltypes="candidateCelltypesForSide1"
-        :color-map="store.celltypeColorMap"
-        :selected="store.subclusterCelltype1"
-        :side="1"
-        :weights-data="store.weightsData"
-        :max-weight-val="store.maxWeight"
-        @update:selected="handleCandidateSelect(1, $event)"
-      />
-      <CandidateList
-        :celltypes="candidateCelltypesForSide2"
-        :color-map="store.celltypeColorMap"
-        :selected="store.subclusterCelltype2"
-        :side="2"
-        :weights-data="store.weightsData"
-        :max-weight-val="store.maxWeight"
-        @update:selected="handleCandidateSelect(2, $event)"
-      />
+    <div class="subcluster-body">
+      <div class="candidate-grid">
+        <CandidateList
+          :celltypes="candidateCelltypesForSide1"
+          :color-map="store.celltypeColorMap"
+          :selected="store.subclusterCelltype1"
+          :side="1"
+          :weights-data="store.weightsData"
+          :max-weight-val="store.maxWeight"
+          @update:selected="handleCandidateSelect(1, $event)"
+        />
+        <CandidateList
+          :celltypes="candidateCelltypesForSide2"
+          :color-map="store.celltypeColorMap"
+          :selected="store.subclusterCelltype2"
+          :side="2"
+          :weights-data="store.weightsData"
+          :max-weight-val="store.maxWeight"
+          @update:selected="handleCandidateSelect(2, $event)"
+        />
+      </div>
+      <div class="panel-area">
+        <SubclusterPanel
+          :global-extent="globalExtent"
+          @saved="store.handleRefineSaved"
+        />
+      </div>
     </div>
-  </div>
-  <div class="report-cell report-cell-right">
-    <SubclusterPanel
-      :global-extent="globalExtent"
-      @saved="store.handleRefineSaved"
-    />
   </div>
 </template>
 
@@ -100,6 +102,14 @@ function handleCandidateSelect(side, celltype) {
 </script>
 
 <style scoped>
+.section-subcluster {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+
 .section-header {
   display: flex;
   align-items: center;
@@ -115,20 +125,25 @@ function handleCandidateSelect(side, celltype) {
   color: var(--color-text, #0f172a);
 }
 
-.report-cell-left {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-}
-
-.report-cell-left :deep(.sub-grid) {
+.subcluster-body {
   flex: 1;
+  display: flex;
+  flex-direction: row;
+  gap: 8px;
   min-height: 0;
-  height: auto;
+  padding: 0 8px 8px;
 }
 
-.report-cell-right {
+.candidate-grid {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+}
+
+.panel-area {
+  flex: 1;
   min-width: 0;
 }
 </style>
