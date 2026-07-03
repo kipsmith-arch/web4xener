@@ -22,18 +22,22 @@
   display: contents;
 }
 
-/* ---- Row Inner (visible box: border-bottom + padding) ---- */
+/* ---- Row Inner (visible box: card with 4-sided border + padding + spacing) ---- */
 .report-row-inner {
   grid-column: 1 / -1;
+  box-sizing: border-box;          /* contains border + padding inside grid track */
   display: flex;
   gap: 16px;
-  padding: 16px 0;
-  border-bottom: 1px solid var(--color-border);
+  padding: 16px 12px;              /* horizontal 12px: preserves sub-grid width for WeightTable/CandidateList */
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  margin-bottom: 16px;
 }
 
-/* Last row: no separator */
+/* Last row: explicit transparent bottom border (single declaration, no
+   cascade-order dependency on the shorthand above). */
 .report-row:last-child .report-row-inner {
-  border-bottom: none;
+  border-bottom: 1px solid transparent;
 }
 
 /* ---- Cell: occupies half the row by default ---- */
