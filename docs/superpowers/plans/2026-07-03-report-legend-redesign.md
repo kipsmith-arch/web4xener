@@ -208,6 +208,31 @@ describe('ReportPage legend state (Story: legend-redesign)', () => {
       store.setClusterLegendHighlight('c1')
       expect(store.legendClusterHighlight).toBe('c1')
     })
+
+    it('does NOT call selectCluster when clearing with null (avoids wiping the gene graph)', () => {
+      const store = makeStoreWithState({ clusters: ['c0', 'c1'] })
+      const spy = vi.spyOn(store, 'selectCluster')
+      store.setClusterLegendHighlight('c0')
+      expect(spy).toHaveBeenCalledTimes(1)
+      spy.mockClear()
+
+      // Clear via explicit null — this simulates the canvas emitting
+      // update:highlightKey(null) when the user clicks blank plot area.
+      store.setClusterLegendHighlight(null)
+      expect(store.legendClusterHighlight).toBeNull()
+      expect(spy).not.toHaveBeenCalled()
+    })
+
+    it('does NOT call selectCluster when toggling off a non-null cluster', () => {
+      const store = makeStoreWithState({ clusters: ['c0'] })
+      const spy = vi.spyOn(store, 'selectCluster')
+      store.setClusterLegendHighlight('c0')
+      expect(spy).toHaveBeenCalledTimes(1)
+      spy.mockClear()
+
+      store.setClusterLegendHighlight('c0')  // toggle off
+      expect(spy).not.toHaveBeenCalled()
+    })
   })
 })
 ```
@@ -300,10 +325,21 @@ function setLegendMode(mode) {
 }
 
 function setClusterLegendHighlight(cluster) {
-  // Toggle: clicking the active cluster clears the highlight; clicking a
-  // different cluster switches to it. Drives the existing watch on
-  // selectedCluster via selectCluster() so the cluster-filtered UMAP in
-  // SectionCluster also re-fetches.
+  // Three branches, in priority order:
+  //   1. Explicit clear (cluster == null) — just drop the highlight.
+  //      We must NOT call selectCluster(null) here: that would trigger the
+  //      watch on selectedCluster, which clears geneGraphXml + evidenceData
+  //      and re-renders the gene graph as empty. The user just wanted to
+  //      deselect the cluster highlight, not invalidate the gene graph.
+  //   2. Toggle off (cluster === current value, both non-null) — drop
+  //      the highlight, again no selectCluster call.
+  //   3. Activate a different cluster — set the highlight AND drive
+  //      selectCluster() so the watch re-fetches UMAP + weights + gene
+  //      graph for the new cluster.
+  if (cluster == null) {
+    legendClusterHighlight.value = null
+    return
+  }
   if (legendClusterHighlight.value === cluster) {
     legendClusterHighlight.value = null
     return
@@ -984,6 +1020,16 @@ Open `frontend/tests/unit/MetaInfo.test.js`. Find any reference to `UmapLegend` 
 
 Open `frontend/tests/unit/ReportHeader.test.js`. Remove any test that asserts on the `cluster-selector` element (it no longer exists). The remaining tests (back button, title, export PDF) should pass without changes.
 
+- [ ] **Step 5.5: Delete the now-unused `UmapLegend.vue`**
+
+After `grep -r UmapLegend frontend/src frontend/tests` confirms no source code or test still references the old component (MetaInfo now uses `LegendPanel`, the test files were updated in Step 5), delete the file:
+
+```bash
+git rm frontend/src/components/report/UmapLegend.vue
+```
+
+(Verified: `grep` shows UmapLegend was only imported by `MetaInfo.vue`, which is updated in Step 3 to use `LegendPanel`.)
+
 - [ ] **Step 6: Run all updated tests**
 
 Run: `cd frontend && npx vitest run tests/unit/MetaInfo.test.js tests/unit/ReportHeader.test.js 2>&1 | tail -20`
@@ -993,8 +1039,8 @@ Expected: 0 failures.
 
 ```bash
 cd /d/data/university/BGI/researchgroup/mission/web4xener
-git add frontend/src/components/report/SectionOverview.vue frontend/src/components/report/SectionCluster.vue frontend/src/components/report/MetaInfo.vue frontend/src/components/report/ReportHeader.vue frontend/tests/unit/MetaInfo.test.js frontend/tests/unit/ReportHeader.test.js
-git commit -m "refactor(report): wire sections to LegendPanel + drop cluster dropdown"
+git add frontend/src/components/report/SectionOverview.vue frontend/src/components/report/SectionCluster.vue frontend/src/components/report/MetaInfo.vue frontend/src/components/report/ReportHeader.vue frontend/src/components/report/UmapLegend.vue frontend/tests/unit/MetaInfo.test.js frontend/tests/unit/ReportHeader.test.js
+git commit -m "refactor(report): wire sections to LegendPanel + drop cluster dropdown + remove UmapLegend"
 ```
 
 ---
@@ -1002,13 +1048,14 @@ git commit -m "refactor(report): wire sections to LegendPanel + drop cluster dro
 ## Task 5: GeneCelltypeGraph — extract pure function + layout cache + 4-phase refactor
 
 **Files:**
-- Modify: `frontend/src/components/GeneCelltypeGraph.vue`
+- Create: `frontend/src/utils/visible-graph-elements.js` (pure function module)
+- Modify: `frontend/src/components/GeneCelltypeGraph.vue` (import the function, add layoutCache, refactor initGraph)
 - Modify: `frontend/tests/unit/GeneCelltypeGraph-graph-interaction.test.js` (or create it if missing)
 
 **Interfaces (consumed by no one — this is a bug fix):**
-- `getVisibleElementsFrom(nodes, links, showAllUpstream, highlightPath)` — new exported helper, replacing the closure-based `getVisibleElements` (still used internally as a wrapper for backward-compat).
-- Module-level `layoutCache` and `isLayoutReady` — internal.
-- `seedUnseenPositions(allNodes, links, cache, cx, cy)` — internal.
+- `getVisibleElementsFrom(nodes, links, showAllUpstream, highlightPath)` — exported from `frontend/src/utils/visible-graph-elements.js` (NOT from the `.vue` SFC — exporting non-component code from Vue SFCs is a brittle Vite idiom and breaks the project's convention of pure-function utils living in `utils/`).
+- Module-level `layoutCache` and `isLayoutReady` — internal to `GeneCelltypeGraph.vue`.
+- `seedUnseenPositions(allNodes, links, cache, cx, cy)` — internal to `GeneCelltypeGraph.vue`.
 
 - [ ] **Step 1: Write the failing test for the extracted pure function**
 
@@ -1016,13 +1063,8 @@ Open `frontend/tests/unit/GeneCelltypeGraph-graph-interaction.test.js`. If it do
 
 ```js
 import { describe, it, expect } from 'vitest'
-import { getVisibleElementsFrom } from '@/components/GeneCelltypeGraph.vue'
+import { getVisibleElementsFrom } from '@/utils/visible-graph-elements.js'
 
-// Or — if internal exports from .vue are not ergonomic — the function can be
-// moved to a separate module like `frontend/src/utils/visible-graph-elements.js`.
-// The decision below explains which path to take; the test should work either way.
-
-// If kept in GeneCelltypeGraph.vue with a named export:
 const GENE_NODES = [
   { id: 'g1', name: 'g1', type: 'gene' },
   { id: 'h1', name: 'h1', type: 'homolo' },
@@ -1080,57 +1122,54 @@ describe('getVisibleElementsFrom (Story: legend-redesign, GeneCelltypeGraph refa
 Run: `cd frontend && npx vitest run tests/unit/GeneCelltypeGraph-graph-interaction.test.js -t "getVisibleElementsFrom" 2>&1 | tail -30`
 Expected: tests FAIL with "getVisibleElementsFrom is not exported" (or import error).
 
-- [ ] **Step 3: Refactor GeneCelltypeGraph.vue**
+- [ ] **Step 3: Create `visible-graph-elements.js` and refactor GeneCelltypeGraph.vue**
 
 Apply the following changes in order. **Do not rewrite the file in one shot** — each change is small and verifiable.
 
-1. **Extract `getVisibleElementsFrom` as a pure function.** Find the current `function getVisibleElements()` (lines 404–542) and replace it with a parameterized version. Add `export` so the test can import it. The body stays the same; only the signature changes (and the closure → parameter swap):
+1. **Create `frontend/src/utils/visible-graph-elements.js`** by moving the body of the current `getVisibleElements()` (lines 404–542 of `GeneCelltypeGraph.vue`) into a new exported function. The body stays the same; only the signature changes (and the closure → parameter swap). The full content:
 
 ```js
-// Exported so tests can exercise it directly without mounting the component.
-// Pure: does not read or mutate any reactive state outside its arguments.
+/**
+ * Compute the visible subset of a gene→homolo→celltype graph based on the
+ * current display state.
+ *
+ * Three display states (matches the GeneCelltypeGraph spec):
+ *   1. No upstream, no highlight → only celltype nodes and celltype-to-celltype links
+ *   2. showAllUpstream set       → celltype + all upstream gene/homolo nodes for
+ *                                  that celltype, plus all celltype-to-celltype links
+ *   3. highlightPath set         → the specific gene→homolo→celltype path, plus
+ *                                  the full set of celltype nodes and their links
+ *
+ * Pure function: does not read or mutate any reactive state outside its
+ * arguments. Test-friendly and decoupled from the .vue component.
+ *
+ * @param {Array} nodes  - graph nodes; each must have id, name, type
+ * @param {Array} links  - edges; each must have source + target (string ids or
+ *                         objects with an id field, e.g. after d3-force resolution)
+ * @param {string|null} showAllUpstream - celltype name/id whose upstream to show
+ * @param {{gene, homolo, celltype}|null} highlightPath - explicit path to highlight
+ * @returns {{visibleNodes: Array, visibleLinks: Array}}
+ */
 export function getVisibleElementsFrom(nodes, links, showAllUpstream, highlightPath) {
-  if (!showAllUpstream && !highlightPath) {
-    // State 1: only celltype nodes + celltype-to-celltype relationships
-    const celltypeNodes = nodes.filter(n => n.type === 'celltype')
-    const celltypeIds = new Set(celltypeNodes.map(n => n.id))
-    const celltypeLinks = links.filter(l => {
-      const sId = (typeof l.source === 'object' && l.source) ? l.source.id : l.source
-      const tId = (typeof l.target === 'object' && l.target) ? l.target.id : l.target
-      return celltypeIds.has(sId) && celltypeIds.has(tId)
-    })
-    return { visibleNodes: celltypeNodes, visibleLinks: celltypeLinks }
-  }
-
-  if (showAllUpstream && !highlightPath) {
-    // State 2: show all upstream paths for the activated celltype
-    // ... existing body, unchanged ...
-  }
-
-  if (highlightPath) {
-    // State 3: highlight specific gene→homolo→celltype path
-    // ... existing body, unchanged ...
-  }
-
-  return { visibleNodes: nodes, visibleLinks: links }
+  // ... paste the full body of the original getVisibleElements, replacing
+  //     `props.showAllUpstream` / `props.highlightPath` with the new
+  //     parameter names. Do not change any other logic. ...
 }
 ```
 
-Replace every `props.showAllUpstream` and `props.highlightPath` reference inside the function body with the new parameter names. Replace `nodes`/`links` (closure) with the parameter names too.
-
-2. **Add a backward-compat wrapper** so existing call sites in the component (which pass `nodes`/`links` from closure) keep working without changing every line. Find the old call site inside `initGraph` (line 279):
+2. **Update `GeneCelltypeGraph.vue` to import and use the new function.** At the top of `<script setup>`, add:
 
 ```js
-const { visibleNodes, visibleLinks } = getVisibleElements()
+import { getVisibleElementsFrom } from '@/utils/visible-graph-elements.js'
 ```
 
-Replace with:
+Delete the entire old `function getVisibleElements() { ... }` (lines 404–542 of the original file). Replace its single call site (in `initGraph`, line 279 of the original) with:
 
 ```js
 const { visibleNodes, visibleLinks } = getVisibleElementsFrom(nodesAll, linksAll, props.showAllUpstream, props.highlightPath)
 ```
 
-(Yes, this changes the variable names from `nodes`/`links` to `nodesAll`/`linksAll`. You'll need to update other lines in `initGraph` accordingly — see step 3.)
+(Note: `nodesAll` / `linksAll` come from the parseXmlToGraph call. The variable name change from `nodes`/`links` to `nodesAll`/`linksAll` is because we need to distinguish the "all nodes" set from the closure-bound `let nodes` / `let links` that d3-force mutates. Update other lines in `initGraph` to read from `nodesAll` / `linksAll` accordingly.)
 
 3. **Add the module-level cache state** at the top of `<script setup>`, right after the existing `let nodes = []; let links = []; ...`:
 
