@@ -22,11 +22,11 @@
         :umap-data="store.umapData"
         :filter-cluster="null"
         :show-minimap="false"
-        :highlight="store.activeHighlight"
-        :color-map="store.celltypeColorMap"
-        :show-legend="false"
+        :color-by="store.legendMode"
+        :color-map="store.legendMode === 'cluster' ? store.clusterColorMap : store.celltypeColorMap"
+        :highlight-key="store.legendMode === 'cluster' ? store.legendClusterHighlight : store.activeHighlight"
         :global-extent="globalExtent"
-        @update:highlight="store.handleHighlightChange"
+        @update:highlight-key="onHighlightChange"
       />
     </div>
   </div>
@@ -56,6 +56,16 @@ const umapCanvasRef = ref(null)
 const globalExtent = computed(() => computeGlobalUmapExtent(store.umapData))
 
 defineExpose({ umapCanvasRef })
+
+// Legend highlight dispatch — routes the click to whichever store slot is
+// active based on the current legend mode (celltype vs cluster).
+function onHighlightChange(key) {
+  if (store.legendMode === 'cluster') {
+    store.setClusterLegendHighlight(key)
+  } else {
+    store.setHighlight(key)
+  }
+}
 
 // Per-module export: UMAP full (the entire UMAP, no cluster filter). Lifted
 // out of the ReportHeader el-dropdown so it lives next to the visualization

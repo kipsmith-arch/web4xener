@@ -19,21 +19,6 @@
       {{ $t('report.title', { label: taskDetail?.label || '' }) }}
     </span>
     <div class="header-actions">
-      <el-select
-        :model-value="selectedCluster"
-        :placeholder="$t('report.clusterPlaceholder')"
-        size="small"
-        class="cluster-selector"
-        data-testid="cluster-selector"
-        @update:model-value="$emit('update:selectedCluster', $event)"
-      >
-        <el-option
-          v-for="c in clusters"
-          :key="c"
-          :label="c"
-          :value="c"
-        />
-      </el-select>
       <el-dropdown
         trigger="click"
         class="export-dropdown"
@@ -114,9 +99,5 @@ function handleExport(command) {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-}
-
-.cluster-selector {
-  width: 140px;
 }
 </style>

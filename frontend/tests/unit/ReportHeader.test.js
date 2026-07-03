@@ -2,18 +2,21 @@
  * Story 18.B2 — ReportHeader Component Tests
  *
  * Tests for the ReportHeader component that displays:
- *   - Title bar with task label on left
- *   - Cluster selector + Export dropdown on right
+ *   - Back button on the left
+ *   - Title bar with task label
+ *   - Export dropdown on the right (PDF only)
  *
  * Post impl-5 (report-page-ui-polish): the export dropdown contains ONLY the
  * whole-report (PDF) export. Per-module exports (UMAP, Graph, Table) moved to
  * the corresponding section headers — they're tested in their own section
- * files, not here. This file is reduced to:
- *   - Header element rendering
- *   - The single PDF menu item + click handler
+ * files, not here.
+ *
+ * Post legend-redesign (Task 4): the cluster selector was removed from the
+ * header — LegendPanel (in MetaInfo) now drives cluster selection via its
+ * tag cloud. The cluster-selector test was deleted with it.
  *
  * Tests for the ReportHeader component (Story 18.B2 active phase,
- * updated for report-page-ui-polish spec).
+ * updated for report-page-ui-polish spec, and for legend-redesign Task 4).
  */
 
 import { describe, test, expect, vi, beforeEach } from 'vitest'
@@ -45,8 +48,6 @@ function createWrapper(props = {}) {
     props: { ...defaultProps, ...props },
     global: {
       stubs: {
-        'el-select': { template: '<div class="el-select"><slot /></div>' },
-        'el-option': { template: '<div class="el-option" />' },
         'el-button': { template: '<button class="el-button"><slot /></button>' },
         'el-dropdown': {
           template: '<div class="el-dropdown" data-testid="export-dropdown"><slot /><template v-if="$slots.dropdown"><slot name="dropdown" /></template></div>',
@@ -80,13 +81,6 @@ describe('ReportHeader - Story 18.B2', () => {
       // Uses $t('result.navbarTitlePrefix') + taskDetail.label
       expect(wrapper.text()).toContain('Test Sample')
       expect(wrapper.find('[data-testid="report-header-title"]').exists()).toBe(true)
-    })
-
-    test('[P0] ReportHeader renders cluster selector', () => {
-      const wrapper = createWrapper()
-
-      // Cluster selector should be present (el-select stub renders as div.el-select)
-      expect(wrapper.find('.el-select').exists()).toBe(true)
     })
 
     test('[P0] ReportHeader renders export dropdown button with Download icon', () => {

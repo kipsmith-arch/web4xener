@@ -5,8 +5,10 @@
   >
     <!-- ReportHeader (navigation + actions).
          Per impl-5: per-module export buttons (UMAP, Graph, Table) were moved
-         into their respective sections. The header now only owns the cluster
-         selector and the whole-report (PDF) export. -->
+         into their respective sections. Per legend-redesign (Task 4): the
+         cluster selector was removed — LegendPanel (in MetaInfo) now owns
+         cluster selection via the legend tag cloud. The header now only
+         owns the back button, title, and the whole-report (PDF) export. -->
     <ReportHeader
       :task-id="store.taskId"
       :task-detail="store.taskDetail"
