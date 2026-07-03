@@ -157,13 +157,15 @@ defineExpose({
 .evidence-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 16px;
-  min-height: 400px;
+  gap: 8px;
+  min-height: 0;
+  height: 100%;
 }
 
 .evidence-left,
 .evidence-right {
   min-width: 0;
-  min-height: 300px;
+  min-height: 0;
+  overflow: auto;
 }
 </style>

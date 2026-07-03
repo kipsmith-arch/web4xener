@@ -1,6 +1,6 @@
 /* ==========================================================================
-   ReportPage Grid Layout — 四行网格布局
-   Story 18.A2: ReportPage 4-Row, 2-Column CSS Grid
+   ReportPage Grid Layout — 2x2 紧凑布局
+   Story 18.A2: ReportPage 4-Row, 2-Column CSS Grid (refactored to 2x2)
    ==========================================================================
    Imported by ReportPage.vue (/result/:taskId).
    Global utility classes — NOT scoped.
@@ -8,13 +8,19 @@
 
 /* ---- Grid Container ---- */
 .report-grid {
+  flex: 1;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0 16px;
+  grid-template-rows: 1fr 1fr;
+  gap: 12px;
   max-width: 1440px;
   margin: 0 auto;
-  padding: 0 24px;
+  padding: 0 24px 24px;
+  width: 100%;
+  min-height: 0;
   min-width: 1024px;
+  overflow: hidden;
+  box-sizing: border-box;
 }
 
 /* ---- Row Wrapper (invisible — delegates children to parent grid) ---- */
@@ -22,28 +28,22 @@
   display: contents;
 }
 
-/* ---- Row Inner (visible box: card with 4-sided border + padding + spacing) ---- */
+/* ---- Row Inner (visible box: card with border + padding + spacing) ---- */
 .report-row-inner {
-  grid-column: 1 / -1;
-  box-sizing: border-box;          /* contains border + padding inside grid track */
   display: flex;
-  gap: 16px;
-  padding: 16px 12px;              /* horizontal 12px: preserves sub-grid width for WeightTable/CandidateList */
+  gap: 8px;
+  padding: 8px;
   border: 1px solid var(--color-border);
   background: var(--color-surface);
-  margin-bottom: 16px;
-}
-
-/* Last row: explicit transparent bottom border (single declaration, no
-   cascade-order dependency on the shorthand above). */
-.report-row:last-child .report-row-inner {
-  border-bottom: 1px solid transparent;
+  overflow: auto;
+  min-height: 0;
 }
 
 /* ---- Cell: occupies half the row by default ---- */
 .report-cell {
   flex: 1;
   min-width: 0;
+  min-height: 0;
 }
 
 /* ---- Cell: occupies full row width ---- */
@@ -72,6 +72,7 @@
 .sub-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  gap: 8px;
   height: 100%;
+  min-height: 0;
 }

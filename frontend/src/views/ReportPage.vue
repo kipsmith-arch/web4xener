@@ -146,7 +146,9 @@ watch(
 <style scoped>
 .report-page {
   background: var(--color-bg);
-  min-height: 100vh;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
   min-width: 1024px;
 }
 
