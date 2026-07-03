@@ -1266,7 +1266,29 @@ git commit -m "fix(gene-graph): decouple layout from visibility, eliminate posit
 ## Task 6: End-to-end verification (manual + Playwright)
 
 **Files:**
-- Modify: `frontend/tests/e2e/report-page.spec.ts` (or create a new `report-legend-redesign.spec.ts`)
+- Create: `frontend/tests/e2e/report-legend-redesign.spec.ts` (new file — adds the regression tests)
+- Modify: 7 existing E2E spec files that reference `data-testid="cluster-selector"` (see Step 0 below)
+
+- [ ] **Step 0: Migrate existing E2E specs from `cluster-selector` to the new LegendPanel selectors**
+
+`grep -rn 'cluster-selector' frontend/tests/e2e/` returns references in the following files (verified via Task 4's review):
+- `frontend/tests/e2e/report-page.spec.ts` (4 hits)
+- `frontend/tests/e2e/evidence-table-view.spec.ts` (1 hit)
+- `frontend/tests/e2e/results-api-auth.spec.ts` (4 hits)
+- `frontend/tests/e2e/result-page-routing.spec.ts` (2 hits)
+- `frontend/tests/e2e/result-page-view-switcher.spec.ts` (2 hits)
+- `frontend/tests/e2e/story-17-1-save-to-global.spec.ts` (1 hit)
+- `frontend/tests/e2e/result-page-cluster.spec.ts` (5+ hits)
+
+For each reference:
+1. Read the surrounding test to understand what behavior it was exercising (typically: "select a cluster and verify it loads").
+2. Replace with the equivalent LegendPanel flow:
+   - Open the panel (`[data-testid="legend-panel"]`).
+   - Click the Cluster tab (`[data-testid="legend-panel"] .el-radio-button:has-text("Cluster")`).
+   - Click the desired cluster tag (`[data-testid="legend-tag-<cluster-name>"]`).
+3. If a reference is just a `toHaveCount(0)` sanity check (asserting the selector exists at all), replace with `[data-testid="legend-panel"]` toHaveCount(1) — confirms the new panel is present.
+
+Run each migrated file with `cd frontend && npx playwright test tests/e2e/<file>.spec.ts --project=chromium` (or skip with the `CI=true` WebKit exclusion per `docs/e2e-test-pitfalls.md`) and confirm 0 failures. Document any test that legitimately can't be migrated (e.g., depends on a fixture-only URL) in the report file.
 
 - [ ] **Step 1: Write a small E2E test**
 
