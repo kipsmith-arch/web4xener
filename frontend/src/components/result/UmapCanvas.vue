@@ -170,7 +170,11 @@ let zoomMoved = false  // true when the current zoom/pan gesture actually moved
 let suppressClick = false  // swallow the click that trails a real drag/pan
 
 const colorScale = d3.scaleOrdinal(d3.schemeCategory10)
-const highlightKey = ref(null)  // null = normal, set = highlighted key (celltype or cluster id)
+// Internal mirror of the `highlightKey` prop. Renamed from `highlightKey` to
+// avoid a vue/no-dupe-keys collision with the prop of the same name (the prop
+// is the controlled-mode API; this ref is the render-time source of truth and
+// is kept in sync by the `watch(() => props.highlightKey)` below).
+const highlightState = ref(null)  // null = normal, set = highlighted key (celltype or cluster id)
 
 function getColor(key) {
   if (props.colorMap && props.colorMap[key]) return props.colorMap[key]
@@ -182,8 +186,8 @@ function getColor(key) {
 // The key is whatever the current `colorBy` is (celltype or cluster id).
 function setHighlightKey(key) {
   const next = key || null
-  if (highlightKey.value === next) return
-  highlightKey.value = next
+  if (highlightState.value === next) return
+  highlightState.value = next
   redraw()
   emit('update:highlightKey', next)
 }
@@ -227,7 +231,7 @@ function renderWithTransform(ctx, data, transform, xScale, yScale) {
 
   data.forEach(d => {
     const key = props.colorBy === 'cluster' ? d.cluster : d.celltype
-    const isHighlighted = !highlightKey.value || key === highlightKey.value
+    const isHighlighted = !highlightState.value || key === highlightState.value
     ctx.globalAlpha = isHighlighted ? 0.8 : 0.15
     const cx = xScale(d.UMAP_1)
     const cy = yScale(d.UMAP_2)
@@ -289,7 +293,7 @@ function drawLegend(ctx, data, width, height) {
   legendItems.length = 0
   displayTypes.forEach((ct, i) => {
     const y = legendY + 8 + i * 20
-    const isHl = highlightKey.value === ct
+    const isHl = highlightState.value === ct
     if (isHl) {
       ctx.strokeStyle = getColor(ct)
       ctx.lineWidth = 2
@@ -530,7 +534,7 @@ function render() {
       )
       if (clickedItem) {
         // Toggle: if already highlighted, clear; otherwise highlight it
-        setHighlightKey(highlightKey.value === clickedItem.celltype ? null : clickedItem.celltype)
+        setHighlightKey(highlightState.value === clickedItem.celltype ? null : clickedItem.celltype)
       } else if (insideRect(mouseX, mouseY, legendRect)) {
         // Click on legend background (not a row) — keep current highlight, do nothing
         return
@@ -684,7 +688,7 @@ function generateLegendSVG(data, width, height) {
 
   displayTypes.forEach((ct, i) => {
     const y = legendY + 8 + i * 20
-    const isHl = highlightKey.value === ct
+    const isHl = highlightState.value === ct
     if (isHl) {
       const color = getColor(ct)
       svg += `<rect x="${legendX + 2}" y="${y - 4}" width="${legendW - 4}" height="18" fill="none" stroke="${color}" stroke-width="2" />`
@@ -751,7 +755,7 @@ function exportSVG() {
     const umap2 = +d.UMAP_2
     if (!isFinite(umap1) || !isFinite(umap2)) return  // skip invalid coords
     const key = props.colorBy === 'cluster' ? d.cluster : d.celltype
-    const isHighlighted = !highlightKey.value || key === highlightKey.value
+    const isHighlighted = !highlightState.value || key === highlightState.value
     const cx = xScale(umap1)
     const cy = yScale(umap2)
     const opacity = isHighlighted ? 0.8 : 0.15
@@ -772,7 +776,7 @@ function exportSVG() {
 
 function cleanup() {
   points.value = []
-  highlightKey.value = null
+  highlightState.value = null
   legendItems.length = 0
   legendOffset = { x: 0, y: 0 }
   legendRect = null
@@ -852,8 +856,8 @@ let renderRaf = 0
 // without immediate, a highlight set while away would be lost on remount.
 watch(() => props.highlightKey, (val) => {
   const next = val || null
-  if (highlightKey.value === next) return
-  highlightKey.value = next
+  if (highlightState.value === next) return
+  highlightState.value = next
   redraw()
 }, { immediate: true })
 
@@ -885,8 +889,8 @@ watch(() => props.globalExtent, () => {
 })
 
 watch(() => props.filterCluster, () => {
-  if (highlightKey.value !== null) {
-    highlightKey.value = null
+  if (highlightState.value !== null) {
+    highlightState.value = null
     emit('update:highlightKey', null)  // keep parent (controlled mode) in sync
   }
   fetchId++
