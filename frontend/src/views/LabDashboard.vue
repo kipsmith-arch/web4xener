@@ -53,7 +53,7 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import { apiClient } from '@/api/tasks'
@@ -174,12 +174,11 @@ async function loadTaskList() {
 
     const runningTask = taskList.value.find(t => isRunningStatus(t.status))
     if (runningTask) {
-      const taskId = runningTask.task_id || runningTask.label
-      if (currentWsSubId) {
-        websocketService.unsubscribe(currentWsSubId)
+      const taskId = String(runningTask.task_id || runningTask.label)
+      if (currentWsSubId !== taskId) {
+        currentWsSubId = taskId
+        websocketService.subscribe(taskId, null, handleStatusUpdate)
       }
-      currentWsSubId = taskId
-      websocketService.subscribe(taskId, null, handleStatusUpdate)
     }
   } catch (error) {
     console.error('Failed to load task list:', error)
