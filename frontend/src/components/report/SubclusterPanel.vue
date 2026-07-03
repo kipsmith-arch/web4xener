@@ -213,7 +213,7 @@ function renderSubclusterUmap(data) {
 
   points.forEach(p => {
     ctx.beginPath()
-    ctx.arc(xScale(p.x), yScale(p.y), 3.5, 0, Math.PI * 2)
+    ctx.arc(xScale(p.x), yScale(p.y), 2.6, 0, Math.PI * 2)
     ctx.fillStyle = colorScale(p.celltype)
     ctx.globalAlpha = 0.7
     ctx.fill()
@@ -285,11 +285,10 @@ watch(subclusterUmapDataLocal, (data) => {
    alone caps only the height). */
 .subcluster-umap {
   width: 100%;
-  max-width: 360px;
+  max-width: 100%;
   aspect-ratio: 1 / 1;
-  max-height: 360px;
+  max-height: 100%;
   height: auto;
-  margin-inline: auto;
   border: 1px solid var(--color-border-light);
   border-radius: var(--radius-sm);
 }

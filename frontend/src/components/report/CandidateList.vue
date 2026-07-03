@@ -221,6 +221,10 @@ function safeBarPct(weight) {
 <style scoped>
 .candidate-list {
   width: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
 }
 .candidate-list-header {
   font-weight: var(--font-weight-semibold);
@@ -232,7 +236,8 @@ function safeBarPct(weight) {
   margin-bottom: 4px;
 }
 .candidate-items {
-  max-height: 240px;
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
 }
 .candidate-item {

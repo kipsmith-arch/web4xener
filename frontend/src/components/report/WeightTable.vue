@@ -92,13 +92,15 @@ function weightRowClassName({ row }) {
   display: flex;
   flex-direction: column;
   min-height: 0;
+  flex: 1;
 }
 
 /* Scrollable container: max-height caps the visible area; content overflows
    vertically. Left edge stays aligned to the parent (no horizontal scroll). */
 .weight-table-scroll {
   width: 100%;
-  max-height: 300px;
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
 }

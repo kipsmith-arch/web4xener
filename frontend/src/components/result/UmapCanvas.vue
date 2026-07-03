@@ -159,7 +159,7 @@ let resizeObserver = null
 let debouncedRender = null
 
 // --- Visual constants ---
-const POINT_RADIUS = 3.5      // larger dots for better visibility
+const POINT_RADIUS = 1
 const CENTERING_MARGIN = 1.2  // 20 % zoom-out around the data centroid
 let legendItems = []  // [{celltype, x, y, w, h}] for click detection
 let legendOffset = { x: 0, y: 0 }  // user-dragged offset applied to legend position

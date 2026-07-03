@@ -473,14 +473,9 @@ function render() {
     .attr('marker-end', d => (d.source.type === 'gene' && d.target.type === 'homolo') ? 'url(#arrow-teal)' : 'url(#arrow-amber)')
     .attr('opacity', 0.7)
 
-  if (headerBarRef.value) {
-    // Lock the header bar to the SVG's rendered width so the inputs sit on the
-    // same horizontal track as the column nodes below. (No per-input x
-    // positioning — the inputs are laid out as a flex row; column alignment
-    // is now cosmetic, the search box itself is the primary affordance.)
-    const svgRenderedWidth = Math.max(width, 600)
-    headerBarRef.value.style.width = svgRenderedWidth + 'px'
-  }
+  // Header bar width is now controlled by CSS (100% of container),
+  // not locked to SVG width. The JS override is removed so the
+  // three el-input adapt to the evidence-table-container width.
 
   // Draw nodes — keyed join (stable across repositions).
   const nodeGroup = svgSelection.append('g').attr('class', 'nodes')
@@ -719,7 +714,6 @@ defineExpose({ svgRef })
 .evidence-svg {
   display: block;
   width: 100%;
-  min-width: 600px;
   cursor: default;
 }
 
@@ -734,7 +728,7 @@ defineExpose({ svgRef })
   padding: 0 12px;
   background: var(--color-bg, #fff);
   border-bottom: 1px solid var(--color-border, #e5e7eb);
-  min-width: 600px;
+  width: 100%;
   flex-shrink: 0;
   box-sizing: border-box;
 }

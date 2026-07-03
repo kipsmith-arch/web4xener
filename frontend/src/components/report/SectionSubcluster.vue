@@ -3,6 +3,9 @@
     class="report-cell report-cell-left"
     data-testid="section-subcluster"
   >
+    <div class="section-header">
+      <span class="section-title">{{ $t('report.subcluster.title') }}</span>
+    </div>
     <div class="sub-grid">
       <CandidateList
         :celltypes="candidateCelltypesForSide1"
@@ -97,8 +100,32 @@ function handleCandidateSelect(side, celltype) {
 </script>
 
 <style scoped>
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 8px;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.section-title {
+  font-size: var(--font-size-sm, 13px);
+  font-weight: var(--font-weight-semibold, 600);
+  color: var(--color-text, #0f172a);
+}
+
 .report-cell-left {
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.report-cell-left :deep(.sub-grid) {
+  flex: 1;
+  min-height: 0;
+  height: auto;
 }
 
 .report-cell-right {
