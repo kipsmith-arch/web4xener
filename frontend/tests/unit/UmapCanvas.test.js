@@ -528,3 +528,54 @@ describe('UmapCanvas Story 18.B1 - regression suite [P0]', () => {
     expect(typeof wrapper.vm.exportPNG).toBe('function')
   })
 })
+
+// ==================== Story: legend-redesign — colorBy + highlightKey ====================
+
+describe('UmapCanvas colorBy + highlightKey (Story: legend-redesign)', () => {
+  function makePoints(n = 4) {
+    return Array.from({ length: n }, (_, i) => ({
+      UMAP_1: i, UMAP_2: i,
+      cluster: String(i % 2),
+      celltype: `ct_${i % 2}`,
+    }))
+  }
+
+  test('exposes colorBy and highlightKey props with sensible defaults', async () => {
+    const wrapper = await mountUmapCanvas({ umapData: makePoints() })
+    expect(wrapper.vm.colorBy).toBe('celltype')
+    expect(wrapper.vm.highlightKey).toBeNull()
+    wrapper.unmount()
+  })
+
+  test('mirrors the highlightKey prop into the internal ref and reacts to prop changes', async () => {
+    const wrapper = await mountUmapCanvas({
+      umapData: makePoints(),
+      highlightKey: null,
+      colorBy: 'celltype',
+    })
+    // The internal ref should mirror the prop on mount.
+    expect(wrapper.vm.highlightKey).toBeNull()
+    await wrapper.setProps({ highlightKey: 'ct_0' })
+    expect(wrapper.vm.highlightKey).toBe('ct_0')
+    wrapper.unmount()
+  })
+
+  test('colorBy change does NOT clear the active highlight', async () => {
+    const wrapper = await mountUmapCanvas({
+      umapData: makePoints(),
+      colorBy: 'celltype',
+    })
+    // Set the highlight after mount to avoid the taskId immediate-cleanup race.
+    await wrapper.setProps({ highlightKey: 'ct_0' })
+    expect(wrapper.vm.highlightKey).toBe('ct_0')
+    // colorBy change does NOT clear highlight — the user may have an active
+    // selection. The component should re-dim based on the new key derivation.
+    await wrapper.setProps({ colorBy: 'cluster' })
+    // Internal highlightKey stays as 'ct_0' (parent decides what to do).
+    // What we assert: the prop change is accepted without throwing
+    // and the highlight is not silently cleared.
+    expect(wrapper.vm.colorBy).toBe('cluster')
+    expect(wrapper.vm.highlightKey).toBe('ct_0')
+    wrapper.unmount()
+  })
+})
