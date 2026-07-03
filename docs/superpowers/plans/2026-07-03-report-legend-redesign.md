@@ -170,6 +170,11 @@ describe('ReportPage legend state (Story: legend-redesign)', () => {
     it('switching to celltype clears legendClusterHighlight', () => {
       const store = makeStoreWithState()
       store.setClusterLegendHighlight('cluster_5')
+      // First switch to cluster mode so the subsequent setLegendMode('celltype')
+      // is a real mode change (cluster → celltype) and not a no-op caught by the
+      // guard. The "is a no-op when setting the same mode" test below verifies
+      // the no-op behavior.
+      store.setLegendMode('cluster')
       store.setLegendMode('celltype')
       expect(store.legendClusterHighlight).toBeNull()
     })
@@ -345,7 +350,11 @@ function setClusterLegendHighlight(cluster) {
     return
   }
   legendClusterHighlight.value = cluster
-  selectCluster(cluster)
+  // Call via `this.` so vi.spyOn(store, 'selectCluster') can intercept the
+  // call. A bare `selectCluster(cluster)` captures the function reference in
+  // the closure and bypasses the Pinia store proxy, which would make the
+  // regression test (Task 1's selectCluster-spy case) silently fail.
+  this.selectCluster(cluster)
 }
 ```
 
