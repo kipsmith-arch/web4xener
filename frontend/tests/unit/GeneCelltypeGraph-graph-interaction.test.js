@@ -11,7 +11,8 @@
  * Style mirrors UmapCanvas-umap-interaction-polish.test.js / story14_6: extract the pure
  * decision logic from the component and assert on it (happy-dom can't run real d3.force).
  */
-import { describe, test, expect } from 'vitest'
+import { describe, it, test, expect } from 'vitest'
+import { getVisibleElementsFrom } from '@/utils/visible-graph-elements.js'
 
 // ==================== Pure logic mirrored from source ====================
 
@@ -139,5 +140,58 @@ describe('getVisibleElements State1 — celltype-only default', () => {
     const resolved = [{ source: { id: 'c1' }, target: { id: 'c2' }, weight: 0.9 }]
     const { visibleLinks } = visibleStateOne(nodes, resolved)
     expect(visibleLinks).toHaveLength(1)
+  })
+})
+
+// ==================== getVisibleElementsFrom (real utility) [P0] ====================
+
+const GENE_NODES = [
+  { id: 'g1', name: 'g1', type: 'gene' },
+  { id: 'h1', name: 'h1', type: 'homolo' },
+  { id: 'g2', name: 'g2', type: 'gene' },
+  { id: 'h2', name: 'h2', type: 'homolo' },
+  { id: 'cA', name: 'CellA', type: 'celltype' },
+  { id: 'cB', name: 'CellB', type: 'celltype' },
+]
+const GENE_LINKS = [
+  { source: 'g1', target: 'h1', weight: 1 },
+  { source: 'g2', target: 'h2', weight: 1 },
+  { source: 'h1', target: 'cA', weight: 1 },
+  { source: 'h2', target: 'cB', weight: 1 },
+  { source: 'cA', target: 'cB', weight: 1 },  // celltype-to-celltype
+]
+
+describe('getVisibleElementsFrom (Story: legend-redesign, GeneCelltypeGraph refactor)', () => {
+  it('State 1 (no upstream, no highlight): returns only celltype nodes and celltype-celltype links', () => {
+    const { visibleNodes, visibleLinks } = getVisibleElementsFrom(GENE_NODES, GENE_LINKS, null, null)
+    expect(visibleNodes.map(n => n.id).sort()).toEqual(['cA', 'cB'])
+    expect(visibleLinks).toHaveLength(1)
+    expect(visibleLinks[0].source === 'cA' || visibleLinks[0].source.id === 'cA').toBe(true)
+  })
+
+  it('State 2 (upstream only): returns celltype + all upstream genes/homolos', () => {
+    const { visibleNodes, visibleLinks } = getVisibleElementsFrom(GENE_NODES, GENE_LINKS, 'CellA', null)
+    // CellA + its upstream (g1, h1) + all celltypes + cA-cB link
+    const ids = new Set(visibleNodes.map(n => n.id))
+    expect(ids).toEqual(new Set(['cA', 'cB', 'g1', 'h1']))
+  })
+
+  it('State 3 (highlight path): returns the gene→homolo→celltype path', () => {
+    const { visibleNodes, visibleLinks } = getVisibleElementsFrom(
+      GENE_NODES, GENE_LINKS, null,
+      { gene: 'g1', homolo: 'h1', celltype: 'CellA' }
+    )
+    const ids = new Set(visibleNodes.map(n => n.id))
+    expect(ids).toEqual(new Set(['cA', 'cB', 'g1', 'h1']))
+  })
+
+  it('is a pure function — does not mutate input arrays', () => {
+    const nodes = [...GENE_NODES]
+    const links = [...GENE_LINKS]
+    const snapshotNodes = JSON.stringify(nodes)
+    const snapshotLinks = JSON.stringify(links)
+    getVisibleElementsFrom(nodes, links, 'CellA', null)
+    expect(JSON.stringify(nodes)).toBe(snapshotNodes)
+    expect(JSON.stringify(links)).toBe(snapshotLinks)
   })
 })
