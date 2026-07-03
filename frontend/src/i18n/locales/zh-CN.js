@@ -236,6 +236,8 @@ export default {
       title: '细胞类型',
       clear: '清除',
       empty: '暂无细胞类型',
+      tabCelltype: '细胞类型',
+      tabCluster: '聚类',
     },
 
     // --- 模块导出错误 (impl-5) ---

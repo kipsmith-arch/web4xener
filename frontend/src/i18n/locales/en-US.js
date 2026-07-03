@@ -244,6 +244,8 @@ export default {
       title: 'Cell Types',
       clear: 'Clear',
       empty: 'No cell types',
+      tabCelltype: 'Celltype',
+      tabCluster: 'Cluster',
     },
 
     // --- Per-module export error states (impl-5) ---
