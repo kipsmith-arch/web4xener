@@ -594,3 +594,9 @@ Epic 15 retro 行动项 A2（baseline 豁免需 owner + deadline）在 Epic 18 �
 
 **注**: 这些失败 100% 是测试本身的问题，非生产代码 bug。生产系统已正常运行。详见各 story 的 Dev Notes。
 
+## Deferred from: code review of 18-A4 (2026-07-04)
+
+- **error_msg 无条件清空** [`task_runner.py:249`] — 迁移逻辑清空 error_msg 隐藏了根因。当前为有意行为（便于任务重试），后续可增强为将原 error_msg 保留至新字段。
+- **测试使用 `__new__` + 手动属性赋值** [`test_task_resume.py`] — 15 个手动属性赋值脆弱（新增 `__init__` 属性不会体现在测试中）。非本变更引入的测试基础设施问题。
+- **init_task 错误 → 重置为 init 导致无限重试循环** [`annotation_workflow.py:212`] — 在 `init_task` 异常时将状态重置为 `init`，导致子进程无限重试。此前已有行为，非本变更引入。
+

@@ -101,7 +101,7 @@ project: web4xener
 project_key: NOKEY
 tracking_system: file-system
 story_location: _bmad-output/implementation-artifacts
-last_updated: 2026-07-04 (18-A4 dev complete → review; task_runner.py 6步+迁移; format.js同步; E2E更新; 4测试文件更新)
+last_updated: 2026-07-04 (18-A4 code review done, all patches applied, Status → done)
 generated: 2026-04-13T00:00:00.000Z
 generated_via: "bmad-sprint-planning (v4.1 增量: Epic 18-23 重编号为 Track-based ID, 50 stories)"
 
@@ -313,7 +313,7 @@ development_status:
   18-C1-CurtainDrawer-拖拽-UI-骨架（毛玻璃-+-手柄-+-边缘触发）: done
   18-C2-useChatStream-mock-流式-+-联动钩子: done
   18-C3-AssemblyLine-7-站-→-6-站重构-+-i18n-keys-全量准备: done
-  18-A4-epic18收尾-后端7步前端6步契约对齐: review
+  18-A4-epic18收尾-后端7步前端6步契约对齐: done
   epic-18-retrospective: done
 
   # Epic 19: Go Master 服务核心

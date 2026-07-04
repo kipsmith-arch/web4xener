@@ -228,7 +228,7 @@ describe('isRunningStatus', () => {
     })
   })
 
-  const nonRunning = ['finished', 'failed', 'timeout', 'cancelled', '', undefined, null]
+  const nonRunning = ['get_markers', 'finished', 'failed', 'timeout', 'cancelled', '', undefined, null]
 
   nonRunning.forEach((status) => {
     test(`returns false for "${status}"`, () => {

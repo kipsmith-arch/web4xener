@@ -61,7 +61,7 @@ async def lifespan(app: FastAPI):
     await migrate_yaml_tasks_to_db()
 
     # === 队列重建：PG 查询 ===
-    _active_statuses = _ACTIVE_STATUSES
+    _active_statuses = set(_ACTIVE_STATUSES) | {'get_markers'}  # 含旧版状态，reconstruct_request 会迁移
     pg_labels = set()
     yaml_labels = set()
 

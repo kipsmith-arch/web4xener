@@ -3,6 +3,7 @@ import threading
 import logging
 import time
 import yaml
+import zipfile
 import multiprocessing
 from typing import Optional, Callable, Dict, Any
 from pathlib import Path
@@ -95,6 +96,13 @@ def _subprocess_entry(task_id: str, config_path: str, cancel_event: multiprocess
 
             # queued 状态视为新任务，直接跳到 init
             if status == 'queued':
+                config['status'] = 'init'
+                _atomic_yaml_write(config_path, config)
+                status = 'init'
+                continue
+
+            # get_markers 兜底：防御性编程，防止绕过 reconstruct_request 的路径
+            if status == 'get_markers':
                 config['status'] = 'init'
                 _atomic_yaml_write(config_path, config)
                 status = 'init'
@@ -245,7 +253,7 @@ class TaskRunner:
                 if config.get('status') == 'get_markers':
                     old_status = config['status']
                     marker_gene_path = config.get('marker_gene', None)
-                    if marker_gene_path and Path(marker_gene_path).exists():
+                    if marker_gene_path and Path(marker_gene_path).exists() and zipfile.is_zipfile(marker_gene_path):
                         config['status'] = 'get_gene_weight'
                     else:
                         config['status'] = 'init'

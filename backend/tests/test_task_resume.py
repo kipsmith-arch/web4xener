@@ -26,6 +26,7 @@ import yaml
 import shutil
 import threading
 import time
+import zipfile
 from pathlib import Path
 from unittest.mock import patch, MagicMock, call
 
@@ -180,7 +181,8 @@ class TestTaskResumeAfterReconstruction:
         outdir = task_dir / "output"
         outdir.mkdir(parents=True, exist_ok=True)
         markers_file = outdir / "markers.zip"
-        markers_file.write_text("gene,score\ngene1,0.5")
+        with zipfile.ZipFile(markers_file, 'w') as zf:
+            zf.writestr('markers.csv', 'gene,score\ngene1,0.5')
         # config 中应有 marker_gene 字段指向 markers.zip（get_markers 方法会设置此字段）
         config_path = task_dir / "data_info.yaml"
         with open(config_path, 'r', encoding='utf-8') as f:

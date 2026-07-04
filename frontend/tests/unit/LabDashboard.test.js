@@ -194,7 +194,7 @@ describe('LabDashboard isRunningStatus - Story 14.1', () => {
     })
   })
 
-  const nonRunningStatuses = ['finished', 'failed', 'timeout', 'cancelled', 'paused', '']
+  const nonRunningStatuses = ['get_markers', 'finished', 'failed', 'timeout', 'cancelled', 'paused', '']
   nonRunningStatuses.forEach(status => {
     test(`should return false for "${status}"`, () => {
       expect(isRunningStatus(status)).toBe(false)
