@@ -293,6 +293,24 @@ body {
   background: var(--color-text-muted);
 }
 
+/* Report page: hide scrollbar thumbs (滑动块) for a cleaner look.
+   Content remains scrollable — only the visual thumb is removed. */
+.report-page ::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+.report-page {
+  scrollbar-width: none;
+}
+.report-page .report-row-inner,
+.report-page .evidence-left,
+.report-page .evidence-right,
+.report-page .candidate-items,
+.report-page .legend-tag-cloud,
+.report-page .evidence-table-container {
+  scrollbar-width: none;
+}
+
 /* ---------- Focus Ring (keyboard only) ---------- */
 *:focus-visible {
   outline: 2px solid var(--color-primary);
@@ -332,6 +350,13 @@ body {
 .el-switch,
 .el-table__row {
   transition: all var(--transition-fast);
+}
+
+/* ---------- Table: Prevent cell text wrapping, clip with ellipsis ---------- */
+.el-table__cell .cell {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* ---------- Utility: Text Truncate ---------- */

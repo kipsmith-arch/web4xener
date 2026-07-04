@@ -47,7 +47,7 @@
           :style="{ '--bar-pct': `${safeBarPct(weightMap[ct] || 0)}%` }"
         >
           <span class="weight-bar-fill" />
-          <span class="weight-bar-value">{{ (weightMap[ct] || 0).toFixed(4) }}</span>
+          <span class="weight-bar-value">{{ (weightMap[ct] || 0).toFixed(1) }}</span>
         </div>
       </div>
     </div>

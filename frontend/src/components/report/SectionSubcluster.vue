@@ -29,7 +29,6 @@
       </div>
       <div class="panel-area">
         <SubclusterPanel
-          :global-extent="globalExtent"
           @saved="store.handleRefineSaved"
         />
       </div>
@@ -42,12 +41,8 @@ import { computed } from 'vue'
 import { useReportStore } from '@/stores/report'
 import CandidateList from '@/components/report/CandidateList.vue'
 import SubclusterPanel from '@/components/report/SubclusterPanel.vue'
-import { computeGlobalUmapExtent } from '@/utils/compute-global-umap-extent'
 
 const store = useReportStore()
-
-// Shared UMAP extent for pixel alignment with SectionOverview / SectionCluster.
-const globalExtent = computed(() => computeGlobalUmapExtent(store.umapData))
 
 // Per spec impl-6 (revised per user feedback):
 //   "候选类型" = celltype-weight 里的 celltype 集合 (store.weightsData.map

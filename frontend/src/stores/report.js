@@ -6,6 +6,33 @@ import { getGeneGraph } from '@/api/results'
 import { parseGeneGraphXml } from '@/utils/parse-gene-graph-xml.js'
 import { parseWeightedGraph, computeBestHomolo } from '@/utils/compute-best-homolo.js'
 
+/**
+ * Filter evidence data (parsed {nodes, edges}) to keep only nodes/edges
+ * related to the retained celltype labels.
+ */
+function filterEvidenceData(evidence, retainedCelltypeLabels) {
+  if (!evidence || !evidence.nodes || evidence.nodes.length === 0 || retainedCelltypeLabels.size === 0) return evidence
+
+  const celltypeNodeIds = new Set()
+  for (const n of evidence.nodes) {
+    if (n.type === 'celltype' && retainedCelltypeLabels.has(n.label)) {
+      celltypeNodeIds.add(n.id)
+    }
+  }
+  if (celltypeNodeIds.size === 0) return evidence
+
+  const retainedNodeIds = new Set(celltypeNodeIds)
+  for (const e of evidence.edges) {
+    if (celltypeNodeIds.has(e.source)) retainedNodeIds.add(e.target)
+    if (celltypeNodeIds.has(e.target)) retainedNodeIds.add(e.source)
+  }
+
+  return {
+    nodes: evidence.nodes.filter(n => retainedNodeIds.has(n.id)),
+    edges: evidence.edges.filter(e => retainedNodeIds.has(e.source) && retainedNodeIds.has(e.target)),
+  }
+}
+
 export const useReportStore = defineStore('report', () => {
   // ==================== State ====================
   const taskId = ref(null)
@@ -65,7 +92,7 @@ export const useReportStore = defineStore('report', () => {
   const agentFocusTarget = ref(null)
   const userBrokeFocus = ref(false)
 
-  // Weights data
+  // Weights data (top 15, 1 decimal place — processed on receive)
   const weightsData = ref(null)
 
   // ==================== Getters ====================
@@ -134,6 +161,21 @@ export const useReportStore = defineStore('report', () => {
     return Math.max(...weightsData.value.map(w => w.weight ?? w.init_weight ?? 0))
   })
 
+  // Top celltype labels from processed weights (used for filtering EvidenceTable + GeneCelltypeGraph)
+  const topCelltypeLabels = computed(() => {
+    const w = weightsData.value
+    if (!Array.isArray(w) || w.length === 0) return new Set()
+    return new Set(w.map(item => item.celltype).filter(Boolean))
+  })
+
+  // Filtered evidence data (computed from raw evidenceData + top celltype labels)
+  const filteredEvidenceData = computed(() => {
+    const raw = evidenceData.value
+    const labels = topCelltypeLabels.value
+    if (!raw || !raw.nodes || raw.nodes.length === 0 || labels.size === 0) return raw
+    return filterEvidenceData(raw, labels)
+  })
+
   const canGenerateSubcluster = computed(() =>
     !!(subclusterCelltype1.value && subclusterCelltype2.value && subclusterCelltype1.value !== subclusterCelltype2.value)
   )
@@ -143,6 +185,9 @@ export const useReportStore = defineStore('report', () => {
   )
 
   // ==================== Watchers ====================
+
+  // No explicit watcher needed — filteredEvidenceData is a computed that
+  // reactively depends on evidenceData + topCelltypeLabels (via weightsData).
 
   // graphUpstreamCelltype 变化 → 清除高亮路径
   watch(graphUpstreamCelltype, () => {
@@ -385,11 +430,18 @@ export const useReportStore = defineStore('report', () => {
       // Bail if a newer cluster change has bumped the seq while we were waiting.
       if (seq !== clusterFetchSeq) return
       const raw = res.data?.weights || res.data || []
-      // Sort descending by init_weight, matching FloatingPanel behavior
       if (Array.isArray(raw)) {
+        // Sort descending by init_weight, matching FloatingPanel behavior
         raw.sort((a, b) => (b.init_weight || 0) - (a.init_weight || 0))
+        // Keep only top 15 + round weights to 1 decimal place
+        const processed = raw.slice(0, 15).map(w => ({
+          ...w,
+          init_weight: w.init_weight != null ? Math.round(w.init_weight * 10) / 10 : w.init_weight,
+        }))
+        weightsData.value = processed
+      } else {
+        weightsData.value = raw
       }
-      weightsData.value = raw
     } catch (err) {
       if (seq !== clusterFetchSeq) return
       console.error('Failed to load weights:', err)
@@ -475,6 +527,8 @@ export const useReportStore = defineStore('report', () => {
     weightedGraph, bestHomoloList,
     maxWeight, canGenerateSubcluster,
     clusterDisabled,
+    // Filtered graph data
+    topCelltypeLabels, filteredEvidenceData,
 
     // Actions
     init, loadPageData,

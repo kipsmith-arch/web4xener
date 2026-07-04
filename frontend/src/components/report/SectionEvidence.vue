@@ -46,6 +46,7 @@
           :data="store.geneGraphXml"
           :show-all-upstream="store.graphUpstreamCelltype"
           :highlight-path="store.highlightPath"
+          :celltype-filter="store.topCelltypeLabels"
           @node-click="store.handleGraphNodeClick"
         />
       </div>
@@ -61,7 +62,7 @@ import { useI18n } from 'vue-i18n'
 import { useReportStore } from '@/stores/report'
 import EvidenceTable from '@/components/result/EvidenceTable.vue'
 import GeneCelltypeGraph from '@/components/GeneCelltypeGraph.vue'
-import { exportSvgFromDOM } from '@/utils/export-svg'
+import { exportSvgOuterHTML } from '@/utils/export-svg'
 
 const { t } = useI18n()
 const store = useReportStore()
@@ -97,23 +98,31 @@ function handleExportGraph() {
       ElMessage.warning(t('report.exportUnavailable'))
       return
     }
-    exportSvgFromDOM(svgEl, `${store.taskId}_gene_graph.svg`)
+    exportSvgOuterHTML(svgEl, `${store.taskId}_gene_graph.svg`)
   } catch (e) {
     console.error('[SectionEvidence] Graph export failed:', e)
     ElMessage.error(t('report.exportFailed'))
   }
 }
 
-// Per-module export: evidence table SVG. The EvidenceTable component exposes
-// its DOM svg via evidenceTableRef.value.svgRef.
+// Per-module export: evidence table SVG. Uses outerHTML export which
+// avoids cloneNode/CSS injection issues that can produce empty output.
 function handleExportTable() {
   try {
-    const svgEl = evidenceTableRef.value?.svgRef
+    const inst = evidenceTableRef.value
+    if (!inst) {
+      ElMessage.warning(t('report.exportUnavailable'))
+      return
+    }
+    if (typeof inst.render === 'function') {
+      inst.render()
+    }
+    const svgEl = inst.svgRef
     if (!svgEl) {
       ElMessage.warning(t('report.exportUnavailable'))
       return
     }
-    exportSvgFromDOM(svgEl, `${store.taskId}_evidence_table.svg`)
+    exportSvgOuterHTML(svgEl, `${store.taskId}_evidence_table.svg`)
   } catch (e) {
     console.error('[SectionEvidence] Table export failed:', e)
     ElMessage.error(t('report.exportFailed'))

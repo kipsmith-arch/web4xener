@@ -697,8 +697,8 @@ onUnmounted(() => {
   }
 })
 
-// Expose SVG ref for parent export functionality
-defineExpose({ svgRef })
+// Expose SVG ref + render for parent export functionality
+defineExpose({ svgRef, render })
 </script>
 
 <style scoped>

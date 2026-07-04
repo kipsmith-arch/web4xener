@@ -112,11 +112,50 @@ export function exportSvgFromDOM(svgElement, filename) {
 }
 
 /**
- * Export full page as PDF via browser's native print dialog.
+ * Export a DOM SVG element as SVG file using outerHTML (no cloning, no CSS
+ * injection). Works reliably when the standard exportSvgFromDOM produces
+ * empty output due to cloneNode/CSS collection issues.
  *
- * Opens the browser's print dialog where the user can select
- * "Save as PDF" as the destination. No DOM manipulation performed.
+ * @param {SVGElement} svgElement - DOM SVG element to export
+ * @param {string} filename - Download filename
+ */
+export function exportSvgOuterHTML(svgElement, filename) {
+  if (!svgElement || typeof svgElement.outerHTML !== 'string') {
+    console.warn('[export-svg] SVG element is not available for export')
+    return
+  }
+  const svgStr = svgElement.outerHTML
+  const blob = new Blob([svgStr], { type: 'image/svg+xml' })
+  triggerDownload(blob, filename)
+}
+
+/**
+ * Export the visible viewport of the report page as vector PDF.
+ *
+ * Sets the page size to match the viewport so the print engine
+ * renders at exactly the same dimensions as the screen, preserving
+ * layout, positions, and clipping behaviour.
  */
 export function exportFullPDF() {
+  const element = document.querySelector('.report-page')
+  if (!element) {
+    console.warn('[export-svg] .report-page element not found')
+    return
+  }
+
+  const styleId = 'xener-print-page'
+  const style = document.createElement('style')
+  style.id = styleId
+  style.textContent =
+    `@page { size: ${window.innerWidth}px ${window.innerHeight}px; margin: 0; }` +
+    `@media print { html, body { margin: 0 !important; padding: 0 !important; } }`
+  document.head.appendChild(style)
+
+  const afterPrint = () => {
+    document.getElementById(styleId)?.remove()
+    window.removeEventListener('afterprint', afterPrint)
+  }
+
+  window.addEventListener('afterprint', afterPrint)
   window.print()
 }

@@ -45,7 +45,7 @@
               class="weight-bar-fill"
               data-testid="weight-bar-fill"
             />
-            <span class="weight-bar-text">{{ (row.init_weight || 0).toFixed(4) }}</span>
+            <span class="weight-bar-text">{{ (row.init_weight || 0).toFixed(1) }}</span>
           </div>
         </template>
       </el-table-column>

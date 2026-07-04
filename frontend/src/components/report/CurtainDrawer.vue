@@ -130,7 +130,7 @@ const MAX_MESSAGES = 100
 const props = defineProps({
   visible: {
     type: Boolean,
-    default: true,
+    default: false,
   },
   minWidth: {
     type: Number,

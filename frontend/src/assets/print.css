@@ -15,4 +15,15 @@
   body {
     background: white;
   }
+
+  /* Browsers strip background colors by default in "Save as PDF", causing
+     all colored UI elements (el-button--primary, el-radio-button.is-active,
+     el-tag, el-switch, etc.) to render as hollow outlines. Apply
+     print-color-adjust to the entire .report-page so every component's
+     on-screen colors are preserved — no need to enumerate each variant. */
+  .report-page,
+  .report-page * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
 }

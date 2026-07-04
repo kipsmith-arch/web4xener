@@ -45,6 +45,12 @@ const props = defineProps({
   highlightPath: {
     type: Object,
     default: null  // {gene, homolo, celltype} to highlight
+  },
+  // Filter celltype nodes: a Set of celltype labels to retain. All other
+  // celltype nodes (and their connected genes/homologs) are hidden.
+  celltypeFilter: {
+    type: Set,
+    default: null,
   }
 })
 
@@ -255,10 +261,42 @@ function initGraph({ preserve = false, fit = true } = {}) {
 
   // Phase 1: parse data — fresh node/link arrays
   const parsed = parseXmlToGraph(props.data)
-  const nodesAll = parsed.nodes
-  const linksAll = parsed.links
+  let nodesAll = parsed.nodes
+  let linksAll = parsed.links
 
   if (nodesAll.length === 0) return
+
+  // Filter celltype nodes when celltypeFilter is provided
+  if (props.celltypeFilter && props.celltypeFilter.size > 0) {
+    const filter = props.celltypeFilter
+    const celltypeIdsToRemove = new Set()
+    for (const n of nodesAll) {
+      if (n.type === 'celltype' && !filter.has(n.name)) {
+        celltypeIdsToRemove.add(n.id)
+      }
+    }
+    if (celltypeIdsToRemove.size > 0) {
+      const retainedNodeIds = new Set()
+      for (const n of nodesAll) {
+        if (!celltypeIdsToRemove.has(n.id)) retainedNodeIds.add(n.id)
+      }
+      // Also keep genes/homologs connected to retained celltypes
+      for (const l of parsed.links) {
+        const sId = typeof l.source === 'object' ? l.source.id : l.source
+        const tId = typeof l.target === 'object' ? l.target.id : l.target
+        if (!celltypeIdsToRemove.has(sId) && !celltypeIdsToRemove.has(tId)) {
+          retainedNodeIds.add(sId)
+          retainedNodeIds.add(tId)
+        }
+      }
+      nodesAll = nodesAll.filter(n => retainedNodeIds.has(n.id))
+      linksAll = linksAll.filter(l => {
+        const sId = typeof l.source === 'object' ? l.source.id : l.source
+        const tId = typeof l.target === 'object' ? l.target.id : l.target
+        return retainedNodeIds.has(sId) && retainedNodeIds.has(tId)
+      })
+    }
+  }
 
   // Calculate max link weight for color normalization
   const validWeights = linksAll.map(l => l.weight).filter(w => isFinite(w))
@@ -325,7 +363,7 @@ function initGraph({ preserve = false, fit = true } = {}) {
   )
 
   // Phase 3: seed positions
-  if (isLayoutReady && layoutCache.size > 0) {
+  if (layoutCache.size > 0) {
     // Stable layout: pull positions from cache
     for (const n of visibleNodes) {
       const p = layoutCache.get(n.id)
@@ -339,48 +377,38 @@ function initGraph({ preserve = false, fit = true } = {}) {
     }
   }
 
-  // Phase 4: simulate only when layout is not yet ready
-  if (!isLayoutReady) {
-    // First-time layout: run d3-force to settle, then cache all positions.
-    simulation = forceSimulation(visibleNodes)
-      .force('link', forceLink(visibleLinks).id(d => d.id).distance(100))
-      .force('charge', forceManyBody().strength(-300).distanceMax(280))
-      .force('center', forceCenter(cx, cy))
-      .force('collision', forceCollide().radius(d => getNodeRadius(d) + 5))
-      .force('x', forceX(cx).strength(0.05))
-      .force('y', forceY(cy).strength(0.05))
+  // Phase 4: always run a simulation (so positions dynamically settle when
+  // showAllUpstream/highlightPath changes). Seeded from cache, so it settles
+  // quickly.
+  simulation = forceSimulation(visibleNodes)
+    .alpha(0.3)
+    .force('link', forceLink(visibleLinks).id(d => d.id).distance(100))
+    .force('charge', forceManyBody().strength(-300).distanceMax(280))
+    .force('center', forceCenter(cx, cy))
+    .force('collision', forceCollide().radius(d => getNodeRadius(d) + 5))
+    .force('x', forceX(cx).strength(0.05))
+    .force('y', forceY(cy).strength(0.05))
 
-    // Tighter centering pull when a celltype is expanded (showAllUpstream).
-    if (props.showAllUpstream) {
-      const centerNode = visibleNodes.find(n => n.id === props.showAllUpstream || n.name === props.showAllUpstream)
-      if (centerNode) {
-        simulation.force('x', forceX(cx).strength(0.1))
-        simulation.force('y', forceY(cy).strength(0.1))
-      }
+  // Tighter centering pull when a celltype is expanded (showAllUpstream).
+  if (props.showAllUpstream) {
+    const centerNode = visibleNodes.find(n => n.id === props.showAllUpstream || n.name === props.showAllUpstream)
+    if (centerNode) {
+      simulation.force('x', forceX(cx).strength(0.1))
+      simulation.force('y', forceY(cy).strength(0.1))
     }
-
-    simulation.on('end', () => {
-      for (const n of visibleNodes) {
-        if (Number.isFinite(n.x) && Number.isFinite(n.y)) {
-          layoutCache.set(n.id, { x: n.x, y: n.y })
-        }
-      }
-      seedUnseenPositions(nodesAll, linksAll, layoutCache, cx, cy)
-      isLayoutReady = true
-      // Fit-to-view only when requested (initial render / data change).
-      // Guard: fit only on the FIRST settle per render.
-      if (fit) zoomToFit()
-    })
-  } else {
-    // Layout cache is valid. We just placed visible nodes at cached positions
-    // and there's no need to simulate. `simulation` stays null; the render
-    // below uses the seeded x/y directly.
   }
 
-  // IMPORTANT: d3-force replaces string IDs on `link.source`/`link.target`
-  // with the actual node objects AFTER the simulation is created. So in the
-  // join step (which runs before the simulation starts), we resolve endpoints
-  // by hand using a Map<id, node>.
+  simulation.on('end', () => {
+    for (const n of visibleNodes) {
+      if (Number.isFinite(n.x) && Number.isFinite(n.y)) {
+        layoutCache.set(n.id, { x: n.x, y: n.y })
+      }
+    }
+    seedUnseenPositions(nodesAll, linksAll, layoutCache, cx, cy)
+    isLayoutReady = true
+    if (fit) zoomToFit()
+  })
+
   const nodeById = new Map(nodesAll.map(n => [n.id, n]))
 
   // Draw links (directed with arrow)
@@ -549,7 +577,8 @@ watch(
   },
 )
 
-// Watch for showAllUpstream changes (expand/collapse — preserve positions, no re-fit)
+// Watch for showAllUpstream changes (expand/collapse — re-run simulation so
+// positions dynamically settle into the new layout)
 watch(
   () => props.showAllUpstream,
   async () => {
@@ -558,11 +587,13 @@ watch(
       simulation = null
     }
     if (!props.data) return
+    isLayoutReady = false
     await initGraph({ preserve: true, fit: false })
   }
 )
 
-// Watch for highlightPath changes (path highlight — preserve positions, no re-fit)
+// Watch for highlightPath changes (path highlight — re-run simulation so
+// positions dynamically settle into the new layout)
 watch(
   () => props.highlightPath,
   async () => {
@@ -571,7 +602,23 @@ watch(
       simulation = null
     }
     if (!props.data) return
+    isLayoutReady = false
     await initGraph({ preserve: true, fit: false })
+  }
+)
+
+// Watch for celltypeFilter changes (filter — rebuild layout since nodes change)
+watch(
+  () => props.celltypeFilter,
+  async () => {
+    if (simulation) {
+      simulation.stop()
+      simulation = null
+    }
+    if (!props.data) return
+    layoutCache.clear()
+    isLayoutReady = false
+    await initGraph()
   }
 )
 

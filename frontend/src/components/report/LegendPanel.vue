@@ -24,6 +24,14 @@
       >
         {{ t('report.legend.clear') }}
       </span>
+      <el-button
+        size="small"
+        text
+        :icon="Download"
+        class="legend-export-btn"
+        data-testid="legend-export-btn"
+        @click="handleExportLegend"
+      />
     </div>
 
     <div
@@ -76,6 +84,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useReportStore } from '@/stores/report'
+import { Download } from '@element-plus/icons-vue'
 
 const { t } = useI18n()
 const store = useReportStore()
@@ -105,6 +114,53 @@ function clear() {
     store.setClusterLegendHighlight(null)
   }
 }
+
+function escapeXml(str) {
+  return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;')
+}
+
+function handleExportLegend() {
+  const isCelltype = store.legendMode === 'celltype'
+  const items = isCelltype ? store.celltypes : store.clusters
+  const colorMap = isCelltype ? store.celltypeColorMap : store.clusterColorMap
+  if (!items || items.length === 0) return
+
+  const itemHeight = 24
+  const dotRadius = 5
+  const padding = 10
+  const labelOffset = 22
+  const charWidth = 7
+  let maxLabelW = 0
+  items.forEach(item => {
+    const w = String(item).length * charWidth
+    if (w > maxLabelW) maxLabelW = w
+  })
+  const legendW = Math.max(120, padding + dotRadius * 2 + 6 + maxLabelW + padding)
+  const legendH = padding + items.length * itemHeight + padding
+
+  let svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${legendW} ${legendH}" width="${legendW}" height="${legendH}">`
+  svg += `<rect width="${legendW}" height="${legendH}" fill="#fff" rx="4" />`
+  items.forEach((item, i) => {
+    const y = padding + i * itemHeight + itemHeight / 2
+    const color = colorMap[item] || '#999'
+    svg += `<circle cx="${padding + dotRadius}" cy="${y}" r="${dotRadius}" fill="${color}" />`
+    const label = isCelltype ? item : String(item)
+    svg += `<text x="${padding + labelOffset}" y="${y + 4}" fill="#0F172A" font-size="12" font-family="sans-serif">${escapeXml(label)}</text>`
+  })
+  svg += '</svg>'
+
+  const blob = new Blob([svg], { type: 'image/svg+xml' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = `${store.taskId || 'legend'}_${store.legendMode}.svg`
+  document.body.appendChild(a)
+  a.click()
+  setTimeout(() => {
+    document.body.removeChild(a)
+    URL.revokeObjectURL(url)
+  }, 100)
+}
 </script>
 
 <style scoped>
@@ -131,6 +187,7 @@ function clear() {
   flex-shrink: 0;
 }
 .legend-clear:hover { text-decoration: underline; }
+.legend-export-btn { flex-shrink: 0; margin-left: auto; }
 
 .legend-tag-cloud {
   display: flex;

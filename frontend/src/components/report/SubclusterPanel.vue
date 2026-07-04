@@ -63,18 +63,9 @@ import { ref, nextTick, watch, onUnmounted } from 'vue'
 import { useReportStore } from '@/stores/report'
 import { useI18n } from 'vue-i18n'
 import { getRefineUmapData, saveRefineToGlobal } from '@/api/results'
-import { scaleLinear, extent, scaleOrdinal, schemeCategory10 } from 'd3'
+import { scaleLinear, scaleOrdinal, schemeCategory10, mean, max } from 'd3'
 
-const props = defineProps({
-  // Shared UMAP extent metadata from SectionSubcluster. When provided, the
-  // canvas uses it + square constraint so subcluster points pixel-align with
-  // SectionOverview / SectionCluster. When null (rare; e.g. before page
-  // loads), falls back to per-data extent.
-  globalExtent: {
-    type: Object,
-    default: null,
-  },
-})
+const props = defineProps({})
 
 const store = useReportStore()
 const emit = defineEmits(['saved'])
@@ -177,38 +168,22 @@ function renderSubclusterUmap(data) {
   // Guard: no valid points to render
   if (points.length === 0) return
 
-  // Scale computation. When globalExtent is provided (ReportPage mode), use
-  // the shared extent + square constraint so subcluster points pixel-align
-  // with SectionOverview / SectionCluster. Otherwise fall back to per-data
-  // extent (e.g. standalone usage).
+  // Scale computation: mean-centering on displayed points so the center
+  // of gravity sits at canvas center (mitigates outlier influence).
+  // Subcluster data has its own coordinate space (independent of the main
+  // UMAP), so we always use local spread — never globalExtent.
   let xScale, yScale
   const padding = 10
-  if (
-    props.globalExtent
-    && Array.isArray(props.globalExtent.xDomain)
-    && Array.isArray(props.globalExtent.yDomain)
-  ) {
-    const [xMin, xMax] = props.globalExtent.xDomain
-    const [yMin, yMax] = props.globalExtent.yDomain
-    const xLen = xMax - xMin || 1
-    const yLen = yMax - yMin || 1
-    // Square constraint: longest axis sets the side length, so the data-space
-    // mapping is consistent with the other ReportPage canvases.
-    const sideLen = Math.max(xLen, yLen)
-    const xCenter = (xMin + xMax) / 2
-    const yCenter = (yMin + yMax) / 2
-    xScale = scaleLinear()
-      .domain([xCenter - sideLen / 2, xCenter + sideLen / 2])
-      .range([padding, width - padding])
-    yScale = scaleLinear()
-      .domain([yCenter - sideLen / 2, yCenter + sideLen / 2])
-      .range([height - padding, padding])
-  } else {
-    const xExtent = extent(points, d => d.x)
-    const yExtent = extent(points, d => d.y)
-    xScale = scaleLinear().domain(xExtent).range([padding, width - padding])
-    yScale = scaleLinear().domain(yExtent).range([height - padding, padding])
-  }
+  const meanX = mean(points, d => d.x) ?? 0
+  const meanY = mean(points, d => d.y) ?? 0
+  const xSpread = max(points, d => Math.abs(d.x - meanX)) * 1.2 || 1
+  const ySpread = max(points, d => Math.abs(d.y - meanY)) * 1.2 || 1
+  xScale = scaleLinear()
+    .domain([meanX - xSpread, meanX + xSpread])
+    .range([padding, width - padding])
+  yScale = scaleLinear()
+    .domain([meanY - ySpread, meanY + ySpread])
+    .range([height - padding, padding])
   const colorScale = scaleOrdinal(schemeCategory10)
 
   points.forEach(p => {

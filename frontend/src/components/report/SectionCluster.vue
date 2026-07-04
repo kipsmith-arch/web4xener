@@ -5,6 +5,21 @@
   >
     <div class="section-header">
       <span class="section-title">{{ $t('report.cluster.title') }}</span>
+      <div class="cluster-selector">
+        <el-select
+          v-model="currentCluster"
+          size="small"
+          :disabled="store.clusters.length === 0"
+          @change="onClusterChange"
+        >
+          <el-option
+            v-for="c in store.clusters"
+            :key="c"
+            :label="c"
+            :value="c"
+          />
+        </el-select>
+      </div>
       <el-button
         v-if="store.selectedCluster !== null && store.selectedCluster !== undefined"
         size="small"
@@ -46,7 +61,7 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { Download } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
@@ -60,6 +75,16 @@ import { computeGlobalUmapExtent } from '@/utils/compute-global-umap-extent'
 const { t } = useI18n()
 const store = useReportStore()
 const clusterUmapCanvasRef = ref(null)
+
+const currentCluster = ref(null)
+
+watch(() => store.selectedCluster, (val) => {
+  currentCluster.value = val
+}, { immediate: true })
+
+function onClusterChange(val) {
+  store.setClusterLegendHighlight(val)
+}
 
 // Shared UMAP extent for pixel alignment with SectionOverview / SectionSubcluster.
 const globalExtent = computed(() => computeGlobalUmapExtent(store.umapData))
@@ -107,6 +132,11 @@ function handleExportUmapCluster() {
 
 .section-export-btn {
   flex-shrink: 0;
+}
+
+.cluster-selector {
+  flex-shrink: 0;
+  min-width: 100px;
 }
 </style>
 

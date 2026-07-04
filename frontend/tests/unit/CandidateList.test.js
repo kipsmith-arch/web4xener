@@ -498,7 +498,7 @@ describe('CandidateList - Story 18.B4 (Red Phase)', () => {
       const items = wrapper.findAll('.candidate-item')
       MOCK_WEIGHTS.forEach((w, idx) => {
         const text = items[idx].find('.weight-bar-option').text()
-        expect(text).toContain(w.init_weight.toFixed(4))
+        expect(text).toContain(w.init_weight.toFixed(1))
       })
     })
 

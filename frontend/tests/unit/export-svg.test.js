@@ -1,13 +1,6 @@
-/**
- * export-svg.js Unit Tests
- *
- * Story 18.B2: Vector export utilities (export-svg.js + ReportHeader component)
- */
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest'
 
 import { exportUmapSvg, exportSvgFromDOM, exportFullPDF } from '@/utils/export-svg'
-
-// ==================== exportUmapSvg ====================
 
 describe('exportUmapSvg', () => {
   let createObjectURLSpy
@@ -21,13 +14,8 @@ describe('exportUmapSvg', () => {
     revokeObjectURLSpy = vi.spyOn(URL, 'revokeObjectURL')
     mockAnchor = { href: '', download: '', click: vi.fn() }
     createElementSpy = vi.spyOn(document, 'createElement').mockReturnValue(mockAnchor)
-    // Mock appendChild/removeChild to accept plain objects (happy-dom requires real DOM nodes)
     vi.spyOn(document.body, 'appendChild').mockImplementation((el) => el)
     vi.spyOn(document.body, 'removeChild').mockImplementation((el) => el)
-    // Ensure window.print exists (happy-dom does not implement it)
-    if (typeof window.print !== 'function') {
-      window.print = () => {}
-    }
   })
 
   afterEach(() => {
@@ -42,22 +30,16 @@ describe('exportUmapSvg', () => {
 
     await exportUmapSvg(canvasRef, filename)
 
-    // Canvas exportSVG invoked
     expect(canvasRef.value.exportSVG).toHaveBeenCalledOnce()
-
-    // Blob created with correct MIME type
     expect(createObjectURLSpy).toHaveBeenCalledOnce()
     const blob = createObjectURLSpy.mock.calls[0][0]
     expect(blob).toBeInstanceOf(Blob)
     expect(blob.type).toBe('image/svg+xml')
-
-    // Temporary anchor created, configured, and clicked
     expect(createElementSpy).toHaveBeenCalledWith('a')
     expect(mockAnchor.href).toBe('blob:mock-umap')
     expect(mockAnchor.download).toBe(filename)
     expect(mockAnchor.click).toHaveBeenCalledOnce()
 
-    // Advance timers to trigger deferred cleanup (setTimeout in triggerDownload)
     vi.advanceTimersByTime(100)
     expect(revokeObjectURLSpy).toHaveBeenCalledWith('blob:mock-umap')
   })
@@ -68,14 +50,11 @@ describe('exportUmapSvg', () => {
 
     await exportUmapSvg(canvasRef, 'faulty.svg')
 
-    // No URL or DOM operations should occur
     expect(createObjectURLSpy).not.toHaveBeenCalled()
     expect(createElementSpy).not.toHaveBeenCalled()
     expect(revokeObjectURLSpy).not.toHaveBeenCalled()
   })
 })
-
-// ==================== exportSvgFromDOM ====================
 
 describe('exportSvgFromDOM', () => {
   let createObjectURLSpy
@@ -90,17 +69,14 @@ describe('exportSvgFromDOM', () => {
     revokeObjectURLSpy = vi.spyOn(URL, 'revokeObjectURL')
     mockAnchor = { href: '', download: '', click: vi.fn() }
 
-    // Mock document.createElement: return mockAnchor for <a>, real elements for <style> etc.
     createElementSpy = vi.spyOn(document, 'createElement').mockImplementation((tag) => {
       if (tag === 'a') return mockAnchor
       return document.createElement(tag)
     })
 
-    // Mock appendChild/removeChild to accept plain objects (happy-dom requires real DOM nodes)
     vi.spyOn(document.body, 'appendChild').mockImplementation((el) => el)
     vi.spyOn(document.body, 'removeChild').mockImplementation((el) => el)
 
-    // Capture original styleSheets descriptor for reliable restoration in afterEach
     origStyleSheets = Object.getOwnPropertyDescriptor(document, 'styleSheets')
   })
 
@@ -108,7 +84,6 @@ describe('exportSvgFromDOM', () => {
     vi.restoreAllMocks()
     vi.unstubAllGlobals()
     vi.useRealTimers()
-    // Restore document.styleSheets to prevent test leaks
     if (origStyleSheets != null) {
       Object.defineProperty(document, 'styleSheets', origStyleSheets)
     }
@@ -129,7 +104,6 @@ describe('exportSvgFromDOM', () => {
       querySelector: vi.fn().mockReturnValue(null),
     }
 
-    // Ensure empty styleSheets for this test
     Object.defineProperty(document, 'styleSheets', { value: [], configurable: true, writable: true })
 
     await exportSvgFromDOM(svgElement, 'dom-export.svg')
@@ -137,17 +111,14 @@ describe('exportSvgFromDOM', () => {
     expect(cloneNode).toHaveBeenCalledWith(true)
     expect(serializeToString).toHaveBeenCalledWith(clonedSvg)
 
-    // Blob created with correct MIME type
     expect(createObjectURLSpy).toHaveBeenCalledOnce()
     const blob = createObjectURLSpy.mock.calls[0][0]
     expect(blob).toBeInstanceOf(Blob)
     expect(blob.type).toBe('image/svg+xml')
 
-    // Download triggered
     expect(mockAnchor.download).toBe('dom-export.svg')
     expect(mockAnchor.click).toHaveBeenCalledOnce()
 
-    // Advance timers to trigger deferred cleanup (setTimeout in triggerDownload)
     vi.advanceTimersByTime(100)
     expect(revokeObjectURLSpy).toHaveBeenCalledWith('blob:mock-dom-svg')
   })
@@ -158,7 +129,6 @@ describe('exportSvgFromDOM', () => {
       return { serializeToString }
     }))
 
-    // Cross-origin sheet: accessing .cssRules throws DOMException SecurityError
     const crossOriginSheet = {}
     Object.defineProperty(crossOriginSheet, 'cssRules', {
       get() { throw new DOMException('Failed to read cssRules from cross-origin stylesheet', 'SecurityError') },
@@ -166,7 +136,6 @@ describe('exportSvgFromDOM', () => {
     })
     crossOriginSheet.href = 'https://other-origin.com/style.css'
 
-    // Normal same-origin sheet that should still be processed
     const normalSheet = {
       cssRules: [
         { selectorText: '.svg-content', cssText: '.svg-content { display: block; }' },
@@ -186,7 +155,6 @@ describe('exportSvgFromDOM', () => {
       querySelector: vi.fn().mockReturnValue(null),
     }
 
-    // Must not throw despite the cross-origin sheet
     expect(() => exportSvgFromDOM(svgElement, 'cross-origin.svg')).not.toThrow()
     expect(serializeToString).toHaveBeenCalled()
   })
@@ -198,17 +166,14 @@ describe('exportSvgFromDOM', () => {
       return { serializeToString }
     }))
 
-    // Real SVG element with a child that has a CSS-matching class
     const svgElement = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
     const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect')
     rect.setAttribute('class', 'my-shape')
     svgElement.appendChild(rect)
 
-    // Clone that receives the injected <style>
     const clonedSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
     svgElement.cloneNode = vi.fn().mockReturnValue(clonedSvg)
 
-    // Stylesheet with rules matching SVG elements
     const sheetWithMatch = {
       cssRules: [
         { selectorText: 'rect.my-shape', cssText: 'rect.my-shape { fill: blue; }' },
@@ -227,7 +192,6 @@ describe('exportSvgFromDOM', () => {
 
     expect(svgElement.cloneNode).toHaveBeenCalledWith(true)
 
-    // The cloned SVG should have a <style> child before any other content
     const styleEl = clonedSvg.querySelector('style')
     expect(styleEl).not.toBeNull()
     expect(styleEl.textContent).toContain('rect.my-shape')
@@ -235,23 +199,52 @@ describe('exportSvgFromDOM', () => {
     expect(styleEl.textContent).toContain('circle')
     expect(styleEl.textContent).toContain('stroke: black')
 
-    // <style> must be the first child of the cloned SVG
     expect(clonedSvg.firstChild).toBe(styleEl)
   })
 })
 
-// ==================== exportFullPDF ====================
-
 describe('exportFullPDF', () => {
-  afterEach(() => {
-    vi.restoreAllMocks()
+  let pageEl
+
+  beforeEach(() => {
+    vi.stubGlobal('print', function() {})
+    pageEl = document.createElement('div')
+    pageEl.className = 'report-page'
+    document.body.appendChild(pageEl)
   })
 
-  test('[P0] calls window.print()', () => {
-    const printSpy = vi.spyOn(window, 'print').mockImplementation(() => {})
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+    document.getElementById('xener-print-page')?.remove()
+    if (pageEl && pageEl.parentNode) {
+      pageEl.parentNode.removeChild(pageEl)
+    }
+  })
+
+  test('[P0] injects @page size matching viewport, calls window.print(), removes style after print', () => {
+    const printSpy = vi.spyOn(window, 'print').mockImplementation(function() {})
 
     exportFullPDF()
 
     expect(printSpy).toHaveBeenCalledOnce()
+    const style = document.getElementById('xener-print-page')
+    expect(style).not.toBeNull()
+    expect(style.textContent).toContain('@page')
+    expect(style.textContent).toContain('size:')
+
+    window.dispatchEvent(new Event('afterprint'))
+    expect(document.getElementById('xener-print-page')).toBeNull()
+  })
+
+  test('[P1] logs warning and returns early when .report-page is missing', () => {
+    pageEl.parentNode.removeChild(pageEl)
+    pageEl = null
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+    exportFullPDF()
+
+    expect(warnSpy).toHaveBeenCalledWith('[export-svg] .report-page element not found')
+    expect(document.getElementById('xener-print-page')).toBeNull()
   })
 })

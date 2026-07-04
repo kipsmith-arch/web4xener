@@ -27,7 +27,7 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuth } from '@/composables/useAuth'
 import { ElConfigProvider } from 'element-plus'
@@ -74,6 +74,29 @@ async function handleLogout() {
     router.push('/try')
   }
 }
+
+// Attach title attribute to every table cell so truncated content is
+// visible on hover via the browser's native tooltip.
+let tableTitleObserver = null
+onMounted(() => {
+  function setCellTitles(root) {
+    root.querySelectorAll('.el-table__cell .cell').forEach(el => {
+      if (!el.hasAttribute('title')) {
+        el.setAttribute('title', el.textContent.trim())
+      }
+    })
+  }
+  setCellTitles(document)
+  tableTitleObserver = new MutationObserver((mutations) => {
+    for (const m of mutations) {
+      if (m.addedNodes.length > 0) setCellTitles(m.target)
+    }
+  })
+  tableTitleObserver.observe(document.body, { childList: true, subtree: true })
+})
+onBeforeUnmount(() => {
+  if (tableTitleObserver) tableTitleObserver.disconnect()
+})
 </script>
 
 <style>

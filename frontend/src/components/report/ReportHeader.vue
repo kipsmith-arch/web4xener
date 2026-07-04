@@ -19,25 +19,14 @@
       {{ $t('report.title', { label: taskDetail?.label || '' }) }}
     </span>
     <div class="header-actions">
-      <el-dropdown
-        trigger="click"
-        class="export-dropdown"
+      <el-button
+        size="small"
+        data-testid="report-export-pdf-btn"
+        @click="handleExport"
       >
-        <el-button size="small">
-          <el-icon><Download /></el-icon>
-          {{ $t('report.export') }}
-        </el-button>
-        <template #dropdown>
-          <!-- Per spec impl-5: this dropdown now contains ONLY the whole-report
-               export. Per-module exports (UMAP, Graph, Table) live in their
-               own section headers. -->
-          <el-dropdown-menu>
-            <el-dropdown-item @click="handleExport('pdf')">
-              {{ $t('report.exportPDF') }}
-            </el-dropdown-item>
-          </el-dropdown-menu>
-        </template>
-      </el-dropdown>
+        <el-icon><Download /></el-icon>
+        {{ $t('report.exportPDF') }}
+      </el-button>
     </div>
   </div>
 </template>
@@ -59,13 +48,9 @@ const props = defineProps({
 
 defineEmits(['update:selectedCluster', 'back'])
 
-function handleExport(command) {
+function handleExport() {
   try {
-    switch (command) {
-      case 'pdf':
-        exportFullPDF()
-        break
-    }
+    exportFullPDF()
   } catch (e) {
     console.error('[ReportHeader] Export failed:', e)
     ElMessage.error(t('report.exportFailed'))

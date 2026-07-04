@@ -437,6 +437,21 @@ function render() {
     yScale = scaleLinear().domain([meanY - ySpread, meanY + ySpread]).range([logicalH - 30, 30])
   }
 
+  // Center the data mean (center of gravity) at canvas center to mitigate
+  // outlier influence. Only applies when the view hasn't been panned/zoomed
+  // yet (currentTransform is the initial identity reference).
+  if (currentTransform === zoomIdentity) {
+    const meanX = mean(data, d => d.UMAP_1)
+    const meanY = mean(data, d => d.UMAP_2)
+    if (isFinite(meanX) && isFinite(meanY)) {
+      const cx = xScale(meanX)
+      const cy = yScale(meanY)
+      const canvasCx = logicalW / 2
+      const canvasCy = logicalH / 2
+      currentTransform = zoomIdentity.translate(canvasCx - cx, canvasCy - cy)
+    }
+  }
+
   // Update mutable render state so the zoom handler always uses current data/scales
   _renderCtx = ctx
   _renderData = data
