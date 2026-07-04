@@ -25,6 +25,8 @@ export default {
     back: 'Back',
     logout: 'Logout',
     login: 'Login',
+    goHome: 'Go to homepage',
+    title: 'Xenologous Evidence-based Network Resolver',
   },
   task: {
     // List / sidebar
@@ -103,6 +105,7 @@ export default {
   },
   assembly: {
     emptyHint: 'Submit a task to start analysis',
+    done: 'Done',
     // AssemblyLine 6 station labels (18.C3)
     steps: {
       init: 'Init',
@@ -259,6 +262,7 @@ export default {
       saved: 'Saved',
       generateFailed: 'Generation failed',
       saveFailed: 'Save failed',
+      canvasUnavailable: 'Canvas rendering unavailable',
     },
 
     // --- Backward-compat section placeholders (from 18.A2) ---

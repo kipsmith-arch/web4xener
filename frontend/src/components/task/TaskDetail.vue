@@ -150,7 +150,7 @@ function downloadFile(filename) {
   const taskId = props.task.task_id || props.task.label
   if (!taskId) return
   const url = `/api/tasks/${taskId}/download/${filename}`
-  window.open(url, '_blank')
+  window.open(url, '_blank', 'noopener,noreferrer')
 }
 
 async function handleVisibilityChange(newVal) {

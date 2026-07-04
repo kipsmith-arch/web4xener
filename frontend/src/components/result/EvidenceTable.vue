@@ -71,7 +71,7 @@
 <script setup>
 import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
-import * as d3 from 'd3'
+import { select, drag } from 'd3'
 import { computeTableHighlight, nextSelectedNode, orderColumnForFocus, orderColumnsByBarycenter } from '@/utils/compute-table-highlight.js'
 import { getNodeColor, getNodeRadius, nodeTooltipHtml, createNodeTooltip } from '@/utils/node-display.js'
 import { filterCompletePaths } from '@/utils/filter-complete-paths.js'
@@ -359,10 +359,10 @@ function render() {
   const height = rect.height
 
   // Clear previous content
-  d3.select(svg).selectAll('*').remove()
+  select(svg).selectAll('*').remove()
 
   if (!graphData.value) {
-    d3.select(svg).attr('width', width).attr('height', height)
+    select(svg).attr('width', width).attr('height', height)
     return
   }
 
@@ -426,7 +426,7 @@ function render() {
   // SVG is as tall as the content (NOT clamped to the viewport) → container's
   // overflow:auto gives a vertical scrollbar, so the table scrolls whether or not
   // anything is selected (始终可滑动).
-  svgSelection = d3.select(svg)
+  svgSelection = select(svg)
     .attr('width', width)
     .attr('height', contentHeight)
 
@@ -577,13 +577,13 @@ function render() {
     let colX = 0
     let colNodes = []
     let slotTop = 0
-    return d3.drag()
+    return drag()
       .on('start', function(event, d) {
         draggedThisGesture = false
         startY = event.y
         colX = getColumnX(d.col, width)
         tooltip.hide()
-        d3.select(this).raise()
+        select(this).raise()
         // Current display order of this column (by y), excluding nothing.
         colNodes = currentLayout.nodes.filter(n => n.col === d.col).sort((a, b) => a.y - b.y)
         slotTop = colSlotTop(colNodes.length)
@@ -619,7 +619,7 @@ function render() {
         d.x = colX
         d.y = slotTop + targetIdx * NODE_SPACING_Y
         // snap dragged to its slot (the others are already placed from the last drag tick)
-        d3.select(this).transition().duration(150).attr('transform', `translate(${d.x},${d.y})`)
+        select(this).transition().duration(150).attr('transform', `translate(${d.x},${d.y})`)
         links.filter(l => l.source.id === d.id || l.target.id === d.id)
           .transition().duration(150).attr('d', linkPathD)
       })
@@ -649,7 +649,7 @@ function cleanup() {
   applyHighlightRef = null
   tooltip.remove()
   if (svgRef.value) {
-    d3.select(svgRef.value).selectAll('*').remove()
+    select(svgRef.value).selectAll('*').remove()
   }
 }
 
@@ -678,7 +678,7 @@ watch(() => props.evidenceData, (data) => {
 watch(() => [props.graphUpstream, props.highlightPath], () => {
   selectedNode.value = null
   if (applyHighlightRef) applyHighlightRef({ animate: true, recenter: true })
-}, { deep: true })
+})
 
 onMounted(() => {
   debouncedRender = debounce(() => {

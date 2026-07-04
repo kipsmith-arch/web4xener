@@ -13,10 +13,10 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { mount } from '@vue/test-utils'
 import { setActivePinia, createPinia } from 'pinia'
 import { useReportStore } from '@/stores/report'
 import { apiClient } from '@/api/tasks'
+import { mountWithI18n } from './_helpers/mountWithI18n'
 import { resetReplyIndex, SAMPLE_REPLIES } from '@/utils/chat-sample-replies.js'
 import { useChatStream } from '@/composables/useChatStream.js'
 
@@ -31,7 +31,7 @@ vi.mock('@/utils/parse-markers.js')
  */
 function createChatStreamHarness (opts) {
   let chat
-  const wrapper = mount(
+  const wrapper = mountWithI18n(
     {
       setup () {
         chat = useChatStream(opts)
@@ -242,7 +242,7 @@ describe('useChatStream — Story 18.C2', () => {
     // Note: parseMarkers is auto-mocked at module level (vi.mock), so
     // the component receives a controlled mock — no explicit mockReturnValue needed.
     const CurtainDrawer = (await import('@/components/report/CurtainDrawer.vue')).default
-    const wrapper = mount(CurtainDrawer, {
+    const wrapper = mountWithI18n(CurtainDrawer, {
       props: { visible: true },
       attachTo: document.body,
     })

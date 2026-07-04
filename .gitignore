@@ -1,5 +1,6 @@
 node_modules/
 dist/
+dist_verify/
 .env
 .env.local
 *.log

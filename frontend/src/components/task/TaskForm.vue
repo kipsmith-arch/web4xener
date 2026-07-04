@@ -381,7 +381,12 @@ async function handleSubmit() {
     const taskResponse = await createTask(taskData)
 
     if (!taskResponse.success) {
-      throw new Error(taskResponse.message || 'Failed to create task')
+      const msg = taskResponse.message || ''
+      if (msg.includes('上限') || msg.includes('quota')) {
+        ElMessage.error(t('task.error.quotaExceeded'))
+        return
+      }
+      throw new Error(msg || 'Failed to create task')
     }
 
     if (taskResponse.purged_oldest) {
@@ -397,10 +402,6 @@ async function handleSubmit() {
   } catch (error) {
     if (error !== false) {
       const detail = error.response?.data?.detail || error.message
-      if (detail?.includes('任务数量已达上限')) {
-        ElMessage.error(t('task.error.quotaExceeded'))
-        return
-      }
       ElMessage.error(detail || t('task.error.submitGeneric'))
       console.error('Submission failed:', error)
     }

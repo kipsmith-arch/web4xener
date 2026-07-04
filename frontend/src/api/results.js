@@ -1,5 +1,3 @@
-/* eslint-disable no-restricted-imports */
-import axios from 'axios'
 import { apiClient } from './client.js'
 
 const BASE_URL = '/api'

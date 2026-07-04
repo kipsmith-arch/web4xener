@@ -45,7 +45,10 @@
 <script setup>
 import { Download } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import { exportFullPDF } from '@/utils/export-svg'
+
+const { t } = useI18n()
 
 const props = defineProps({
   taskId: { type: String, required: true },
@@ -65,7 +68,7 @@ function handleExport(command) {
     }
   } catch (e) {
     console.error('[ReportHeader] Export failed:', e)
-    ElMessage.error('Export failed. Please try again.')
+    ElMessage.error(t('report.exportFailed'))
   }
 }
 </script>

@@ -1381,13 +1381,9 @@
   </div>
 </template>
 
-<script>
-// 页面级路由 view 命名为多词，满足 vue/multi-word-component-names。
-// 该组件仅由 router 按 name 加载，不会作为 <Landing /> 标签出现。
-export default { name: 'LandingPage' }
-</script>
-
 <script setup>
+import { defineOptions } from 'vue'
+defineOptions({ name: 'LandingPage' })
 function scrollToTop() {
   const reduced =
     window.matchMedia &&

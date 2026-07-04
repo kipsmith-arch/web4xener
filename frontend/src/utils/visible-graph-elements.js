@@ -20,6 +20,7 @@
  * @returns {{visibleNodes: Array, visibleLinks: Array}}
  */
 export function getVisibleElementsFrom(nodes, links, showAllUpstream, highlightPath) {
+  const nodesById = new Map(nodes.map(n => [n.id, n]))
   if (!showAllUpstream && !highlightPath) {
     // State 1: Only celltype nodes and celltype-to-celltype relationships
     const celltypeNodes = nodes.filter(n => n.type === 'celltype')
@@ -43,7 +44,7 @@ export function getVisibleElementsFrom(nodes, links, showAllUpstream, highlightP
     links.forEach(link => {
       const sourceId = (typeof link.source === 'object' && link.source) ? link.source.id : link.source
       const targetId = (typeof link.target === 'object' && link.target) ? link.target.id : link.target
-      const targetNode = nodes.find(n => n.id === targetId)
+      const targetNode = nodesById.get(targetId)
 
       if (targetNode && (targetNode.name === targetCelltype || targetNode.id === targetCelltype)) {
         upstreamNodes.add(sourceId)
@@ -51,7 +52,7 @@ export function getVisibleElementsFrom(nodes, links, showAllUpstream, highlightP
         upstreamLinks.push(link)
 
         // Find the gene for this homolo
-        const sourceNode = nodes.find(n => n.id === sourceId)
+        const sourceNode = nodesById.get(sourceId)
         if (sourceNode && sourceNode.type === 'homolo') {
           links.forEach(l2 => {
             const srcId = (typeof l2.source === 'object' && l2.source) ? l2.source.id : l2.source
@@ -72,8 +73,8 @@ export function getVisibleElementsFrom(nodes, links, showAllUpstream, highlightP
     links.forEach(l => {
       const srcId = (typeof l.source === 'object' && l.source) ? l.source.id : l.source
       const tgtId = (typeof l.target === 'object' && l.target) ? l.target.id : l.target
-      const srcNode = nodes.find(n => n.id === srcId)
-      const tgtNode = nodes.find(n => n.id === tgtId)
+      const srcNode = nodesById.get( srcId)
+      const tgtNode = nodesById.get( tgtId)
       if (srcNode && tgtNode && srcNode.type === 'celltype' && tgtNode.type === 'celltype') {
         if (!upstreamLinks.includes(l)) upstreamLinks.push(l)
       }
@@ -95,8 +96,8 @@ export function getVisibleElementsFrom(nodes, links, showAllUpstream, highlightP
       const targetId = (typeof link.target === 'object' && link.target) ? link.target.id : link.target
 
       // Direct path: gene -> homolo -> celltype
-      const srcNode = nodes.find(n => n.id === sourceId)
-      const tgtNode = nodes.find(n => n.id === targetId)
+      const srcNode = nodesById.get( sourceId)
+      const tgtNode = nodesById.get( targetId)
 
       if (srcNode && tgtNode) {
         const srcName = srcNode.name
@@ -121,8 +122,8 @@ export function getVisibleElementsFrom(nodes, links, showAllUpstream, highlightP
     links.forEach(l => {
       const srcId = (typeof l.source === 'object' && l.source) ? l.source.id : l.source
       const tgtId = (typeof l.target === 'object' && l.target) ? l.target.id : l.target
-      const srcNode = nodes.find(n => n.id === srcId)
-      const tgtNode = nodes.find(n => n.id === tgtId)
+      const srcNode = nodesById.get( srcId)
+      const tgtNode = nodesById.get( tgtId)
       if (srcNode && tgtNode && srcNode.type === 'celltype' && tgtNode.type === 'celltype') {
         if (!highlightedLinks.includes(l)) highlightedLinks.push(l)
       }
@@ -132,7 +133,7 @@ export function getVisibleElementsFrom(nodes, links, showAllUpstream, highlightP
     links.forEach(link => {
       const sourceId = (typeof link.source === 'object' && link.source) ? link.source.id : link.source
       const targetId = (typeof link.target === 'object' && link.target) ? link.target.id : link.target
-      const tgtNode = nodes.find(n => n.id === targetId)
+      const tgtNode = nodesById.get( targetId)
 
       if (tgtNode && (tgtNode.name === celltype || tgtNode.id === celltype)) {
         highlightedNodes.add(sourceId)
@@ -140,7 +141,7 @@ export function getVisibleElementsFrom(nodes, links, showAllUpstream, highlightP
         if (!highlightedLinks.includes(link)) highlightedLinks.push(link)
 
         // Find gene for this homolo
-        const srcNode = nodes.find(n => n.id === sourceId)
+        const srcNode = nodesById.get( sourceId)
         if (srcNode && srcNode.type === 'homolo') {
           links.forEach(l2 => {
             const srcId2 = (typeof l2.source === 'object' && l2.source) ? l2.source.id : l2.source

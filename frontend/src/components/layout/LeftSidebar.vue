@@ -65,7 +65,6 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatTime } from '@/utils/format.js'
 
@@ -77,16 +76,6 @@ const props = defineProps({
 
 const emit = defineEmits(['task-select', 'submit-click'])
 const { t } = useI18n()
-
-const isMounted = ref(false)
-
-onMounted(() => {
-  isMounted.value = true
-})
-
-onUnmounted(() => {
-  isMounted.value = false
-})
 
 function isSelected(task) {
   if (props.selectedTaskId == null) return false

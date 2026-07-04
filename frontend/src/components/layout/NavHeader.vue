@@ -15,7 +15,7 @@
           class="brand-mark"
           role="link"
           tabindex="0"
-          aria-label="Go to homepage"
+          :aria-label="$t('nav.goHome')"
           data-testid="logo-home"
           @click="goHome"
           @keydown.enter="goHome"
@@ -28,7 +28,7 @@
             height="24"
           >
         </span>
-        <h1>Xenologous Evidence-based Network Resolver</h1>
+        <h1>{{ $t('nav.title') }}</h1>
       </div>
       <div class="user-area">
         <template v-if="isLoggedIn">

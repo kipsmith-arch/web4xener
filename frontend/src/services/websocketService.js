@@ -63,7 +63,6 @@ class WebSocketService {
       this.ws = new WebSocket(wsUrl)
 
       this.ws.onopen = () => {
-        console.log('WebSocket connected')
         this.reconnectAttempts = 0
         // 鉴权握手：服务端会回 {type:"auth_result", success:...}
         this.send({ action: 'auth', token: this._getToken() })
@@ -106,7 +105,6 @@ class WebSocketService {
       }
 
       this.ws.onclose = () => {
-        console.log('WebSocket closed')
         this._authAcked = false
         if (!this._intentionalClose) {
           this.handleDisconnect()
@@ -127,10 +125,8 @@ class WebSocketService {
     if (this._intentionalClose) return
     if (this.reconnectAttempts < MAX_RECONNECT_ATTEMPTS) {
       this.reconnectAttempts++
-      console.log(`Attempting to reconnect (${this.reconnectAttempts}/${MAX_RECONNECT_ATTEMPTS})`)
       this.reconnectTimer = setTimeout(() => this.connect(), 1000 * this.reconnectAttempts)
     } else {
-      console.log('Max reconnect attempts reached, falling back to polling')
       this.startPolling()
     }
   }

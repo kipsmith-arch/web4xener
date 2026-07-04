@@ -1,9 +1,22 @@
+let _locale = null
+export function _setFormatLocale(locale) { _locale = locale }
+
+function resolveLocale() {
+  if (_locale) return _locale
+  try {
+    const nav = navigator?.languages?.[0] || navigator?.language || 'en-US'
+    return nav
+  } catch {
+    return 'en-US'
+  }
+}
+
 export function formatTime(timeStr) {
   if (!timeStr) return '-'
   const date = new Date(timeStr)
   if (isNaN(date.getTime())) return '-'
   try {
-    return date.toLocaleString('zh-CN', {
+    return date.toLocaleString(resolveLocale(), {
       year: 'numeric',
       month: '2-digit',
       day: '2-digit',
@@ -11,7 +24,17 @@ export function formatTime(timeStr) {
       minute: '2-digit',
     })
   } catch {
-    return '-'
+    try {
+      return date.toLocaleString('en-US', {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+      })
+    } catch {
+      return '-'
+    }
   }
 }
 

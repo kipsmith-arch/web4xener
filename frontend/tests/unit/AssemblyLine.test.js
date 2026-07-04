@@ -278,10 +278,10 @@ describe('AssemblyLine.vue mounted - Story 14.4 + 18.C3', () => {
     expect(stations[2].find('.station-arrow').exists()).toBe(true)
   })
 
-  test('applies 300ms transition on workstation', async () => {
+  test('applies 300ms transition class on workstation', async () => {
     const wrapper = await createWrapper({ taskStatus: 'init' })
     const stations = wrapper.findAll('[data-testid^="station-"]')
-    expect(stations[0].attributes('style')).toMatch(/300ms/)
+    expect(stations[0].classes()).toContain('station--animated')
   })
 })
 

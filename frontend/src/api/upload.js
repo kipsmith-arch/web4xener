@@ -1,28 +1,6 @@
-/* eslint-disable no-restricted-imports */
-import axios from 'axios'
+import { apiClient } from './client.js'
 
-// 使用相对路径，前端和后端同源时不需要跨域
-// Dev 时通过 Vite 代理，生产时 /api 由后端/ nginx 处理
-const API_BASE_URL = ''
-
-const uploadClient = axios.create({
-  baseURL: API_BASE_URL,
-  timeout: 600000,
-  headers: {
-    'Content-Type': 'multipart/form-data'
-  }
-})
-
-uploadClient.interceptors.response.use(
-  response => response,
-  error => {
-    if (error.response) {
-      const message = error.response.data?.detail || error.response.data?.message || '上传失败'
-      return Promise.reject(new Error(message))
-    }
-    return Promise.reject(error)
-  }
-)
+const UPLOAD_TIMEOUT = 600000
 
 const ALLOWED_FILE_TYPES = ['h5ad', 'fasta', 'fa']
 
@@ -52,7 +30,8 @@ export async function uploadFile(file, fileType, onProgress) {
   formData.append('file', file)
   formData.append('file_type', fileType)
 
-  const response = await uploadClient.post('/api/upload', formData, {
+  const response = await apiClient.post('/api/upload', formData, {
+    timeout: UPLOAD_TIMEOUT,
     onUploadProgress: (progressEvent) => {
       if (progressEvent.total && onProgress) {
         const percentCompleted = Math.round((progressEvent.loaded * 100) / progressEvent.total)
@@ -92,7 +71,7 @@ export async function uploadFileChunked(file, fileType, onProgress) {
   mergeFormData.append('filename', filename)
   mergeFormData.append('total_chunks', totalChunks)
 
-  const response = await uploadClient.post('/api/upload/merge', mergeFormData)
+  const response = await apiClient.post('/api/upload/merge', mergeFormData, { timeout: UPLOAD_TIMEOUT })
 
   if (onProgress) {
     onProgress(100)
@@ -105,7 +84,8 @@ async function uploadWithRetry(formData, chunkIndex, totalChunks, onProgress) {
   let lastError = null
   for (let retry = 0; retry <= MAX_RETRIES; retry++) {
     try {
-      await uploadClient.post('/api/upload/chunk', formData, {
+      await apiClient.post('/api/upload/chunk', formData, {
+        timeout: UPLOAD_TIMEOUT,
         onUploadProgress: (progressEvent) => {
           if (progressEvent.total && onProgress) {
             const chunkProgress = (progressEvent.loaded / progressEvent.total) * 100
@@ -127,7 +107,7 @@ async function uploadWithRetry(formData, chunkIndex, totalChunks, onProgress) {
 
 export async function queryUploadStatus(uploadId, totalChunks) {
   try {
-    const response = await axios.get(`${API_BASE_URL}/api/upload/status`, {
+    const response = await apiClient.get('/api/upload/status', {
       params: {
         upload_id: uploadId,
         total_chunks: totalChunks

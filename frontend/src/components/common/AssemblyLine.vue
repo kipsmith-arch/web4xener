@@ -18,9 +18,8 @@
         v-for="(station, index) in STATIONS"
         :key="station.key"
         class="station"
-        :class="getStationClass(index)"
+        :class="[getStationClass(index), { 'station--animated': true }]"
         :data-testid="`station-${station.key}`"
-        :style="{ transition: 'background-color 300ms, transform 300ms' }"
       >
         <div class="station-icon">
           {{ getStationIcon(index) }}
@@ -51,7 +50,7 @@
           🏁
         </div>
         <div class="station-name">
-          Done
+          {{ $t('assembly.done') }}
         </div>
         <div class="station-check">
           ✓
@@ -222,6 +221,10 @@ function getStationIcon(index) {
   font-size: 14px;
   font-weight: bold;
   box-shadow: var(--shadow-sm);
+}
+
+.station--animated {
+  transition: background-color 300ms, transform 300ms;
 }
 
 .station--done {

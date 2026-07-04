@@ -15,9 +15,9 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { mount } from '@vue/test-utils'
 import { setActivePinia, createPinia } from 'pinia'
 import { apiClient } from '@/api/tasks'
+import { mountWithI18n } from './_helpers/mountWithI18n'
 
 // Mock window.innerWidth for resize tests
 const DEFAULT_INNER_WIDTH = 1440
@@ -29,7 +29,7 @@ const DEFAULT_INNER_WIDTH = 1440
  */
 async function mountCurtainDrawer(props = {}) {
   const mod = await import('@/components/report/CurtainDrawer.vue')
-  const wrapper = mount(mod.default, {
+  const wrapper = mountWithI18n(mod.default, {
     props: {
       visible: true,
       ...props,

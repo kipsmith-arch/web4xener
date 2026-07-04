@@ -63,7 +63,7 @@ import { ref, nextTick, watch, onUnmounted } from 'vue'
 import { useReportStore } from '@/stores/report'
 import { useI18n } from 'vue-i18n'
 import { getRefineUmapData, saveRefineToGlobal } from '@/api/results'
-import * as d3 from 'd3'
+import { scaleLinear, extent, scaleOrdinal, schemeCategory10 } from 'd3'
 
 const props = defineProps({
   // Shared UMAP extent metadata from SectionSubcluster. When provided, the
@@ -154,7 +154,7 @@ function renderSubclusterUmap(data) {
 
   const ctx = canvas.getContext('2d')
   if (!ctx) {
-    error.value = 'Canvas rendering unavailable'
+    error.value = t('report.subcluster.canvasUnavailable')
     return
   }
   ctx.scale(dpr, dpr)
@@ -197,19 +197,19 @@ function renderSubclusterUmap(data) {
     const sideLen = Math.max(xLen, yLen)
     const xCenter = (xMin + xMax) / 2
     const yCenter = (yMin + yMax) / 2
-    xScale = d3.scaleLinear()
+    xScale = scaleLinear()
       .domain([xCenter - sideLen / 2, xCenter + sideLen / 2])
       .range([padding, width - padding])
-    yScale = d3.scaleLinear()
+    yScale = scaleLinear()
       .domain([yCenter - sideLen / 2, yCenter + sideLen / 2])
       .range([height - padding, padding])
   } else {
-    const xExtent = d3.extent(points, d => d.x)
-    const yExtent = d3.extent(points, d => d.y)
-    xScale = d3.scaleLinear().domain(xExtent).range([padding, width - padding])
-    yScale = d3.scaleLinear().domain(yExtent).range([height - padding, padding])
+    const xExtent = extent(points, d => d.x)
+    const yExtent = extent(points, d => d.y)
+    xScale = scaleLinear().domain(xExtent).range([padding, width - padding])
+    yScale = scaleLinear().domain(yExtent).range([height - padding, padding])
   }
-  const colorScale = d3.scaleOrdinal(d3.schemeCategory10)
+  const colorScale = scaleOrdinal(schemeCategory10)
 
   points.forEach(p => {
     ctx.beginPath()

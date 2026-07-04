@@ -31,6 +31,8 @@ export function filterCompletePaths(nodes, links, opts = {}) {
     return { nodes: [], links: [] }
   }
 
+  const nodesById = new Map(nodes.map(n => [n.id, n]))
+
   // Build adjacency by edge type (skipping the link wrapper class on d3 later).
   // We use raw {source, target} id references from the parsed links.
   const geneToHomolo = new Map()     // gene id -> Set(homolo id)
@@ -45,8 +47,8 @@ export function filterCompletePaths(nodes, links, opts = {}) {
     const sId = idOf(l.source)
     const tId = idOf(l.target)
     if (sId == null || tId == null) continue
-    const sNode = nodes.find(n => n.id === sId)
-    const tNode = nodes.find(n => n.id === tId)
+    const sNode = nodesById.get(sId)
+    const tNode = nodesById.get(tId)
     if (!sNode || !tNode) continue
 
     if (sNode.type === 'gene' && tNode.type === 'homolo') {

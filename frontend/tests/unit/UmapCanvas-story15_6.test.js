@@ -655,7 +655,7 @@ describe('UmapCanvas.vue production source — Story 15.6 integration', () => {
     // data-empty branch (which is the only place that calls clearRect).
     // The old combined-guard `if (!ctx || !data || ...)` would have caused
     // null ctx → ctx.clearRect crash in resetZoom flow.
-    const m = src.match(/function renderWithTransform\(ctx, data, transform, xScale, yScale, color\)\s*\{[\s\S]*?\n\}/)
+    const m = src.match(/function renderWithTransform\(ctx, data, transform, xScale, yScale\)\s*\{[\s\S]*?\n\}/)
     expect(m).toBeTruthy()
     const fn = m[0]
     // !ctx early return (standalone, no clearRect in immediate vicinity)

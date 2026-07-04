@@ -21,7 +21,7 @@
  * EvidenceTable) invoke `nodeTooltipHtml(...)` as before — only the
  * internals changed.
  */
-import * as d3 from 'd3'
+import { select } from 'd3'
 import i18n from '@/i18n'
 
 // Node type → colour (harmonised with Direction A palette)
@@ -102,7 +102,7 @@ export function createNodeTooltip() {
   let el = null
   function ensure() {
     if (!el) {
-      el = d3.select('body').append('div')
+      el = select('body').append('div')
         .attr('class', 'node-display-tooltip')
         .style('position', 'absolute')
         .style('visibility', 'hidden')

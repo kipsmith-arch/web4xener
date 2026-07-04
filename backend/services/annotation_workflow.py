@@ -209,7 +209,7 @@ class AnnotationWorkflow:
             logger.error(f"初始化任务失败: {e}")
             if config is not None:
                 try:
-                    config['status'] = 'init'
+                    config['status'] = 'failed'
                     config['error_msg'] = str(e)
                     self._save_config(label, config)
                 except Exception:
@@ -218,7 +218,7 @@ class AnnotationWorkflow:
             return {
                 "success": False,
                 "label": label,
-                "status": "init",
+                "status": "failed",
                 "error_msg": str(e),
                 "message": f"初始化任务失败: {str(e)}"
             }

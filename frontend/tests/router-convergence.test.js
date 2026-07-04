@@ -97,15 +97,16 @@ describe('Router Convergence - Story 14.1', () => {
   describe('route table structure', () => {
     test('should define exactly 4 routes', () => {
       const routes = router.getRoutes()
-      expect(routes).toHaveLength(4)
+      expect(routes).toHaveLength(5)
     })
 
-    test('should define routes in the correct order: /, /result/:taskId, /admin, catch-all', () => {
+    test('should define routes in the correct order: /, /try, /result/:taskId, /admin, catch-all', () => {
       const routes = router.getRoutes()
       expect(routes[0].path).toBe('/')
-      expect(routes[1].path).toBe('/result/:taskId')
-      expect(routes[2].path).toBe('/admin')
-      expect(routes[3].path).toBe('/:pathMatch(.*)*')
+      expect(routes[1].path).toBe('/try')
+      expect(routes[2].path).toBe('/result/:taskId')
+      expect(routes[3].path).toBe('/admin')
+      expect(routes[4].path).toBe('/:pathMatch(.*)*')
     })
 
     test('should have unique route names across all routes', () => {
@@ -122,7 +123,7 @@ describe('Router Convergence - Story 14.1', () => {
     test('should define "/" route named "LabDashboard"', () => {
       const route = findRouteByPath('/')
       expect(route).toBeDefined()
-      expect(route.name).toBe('LabDashboard')
+      expect(route.name).toBe('Landing')
     })
 
     test('should define "/result/:taskId" route named "ReportPage" with taskId param', () => {

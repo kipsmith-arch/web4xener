@@ -1,4 +1,4 @@
-import * as d3 from 'd3'
+import { extent } from 'd3'
 
 /**
  * Compute the global UMAP extent metadata shared by every UmapCanvas on the
@@ -35,8 +35,8 @@ export function computeGlobalUmapExtent(umapData) {
   }
   if (xs.length === 0 || ys.length === 0) return null
 
-  const [xMin, xMax] = d3.extent(xs)
-  const [yMin, yMax] = d3.extent(ys)
+  const [xMin, xMax] = extent(xs)
+  const [yMin, yMax] = extent(ys)
   return {
     xDomain: [xMin, xMax],
     yDomain: [yMin, yMax],

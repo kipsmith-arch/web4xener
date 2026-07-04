@@ -84,7 +84,7 @@
         class="curtain-new-messages-hint"
         @click="scrollToBottom"
       >
-        {{ STATIC_TEXTS.newMessages }}
+        {{ t('curtain.newMessages') }}
       </div>
 
       <!-- 输入区域 (AC4) -->
@@ -92,7 +92,7 @@
         <input
           v-model="currentInput"
           class="curtain-input"
-          :placeholder="STATIC_TEXTS.inputPlaceholder"
+          :placeholder="t('curtain.placeholder')"
           :disabled="isStreaming"
           @keydown.enter.prevent="handleSend"
         >
@@ -101,7 +101,7 @@
           :disabled="isStreaming || !currentInput.trim()"
           @click="handleSend"
         >
-          {{ STATIC_TEXTS.sendBtn }}
+          {{ t('curtain.send') }}
         </button>
       </div>
     </div>
@@ -110,9 +110,12 @@
 
 <script setup>
 import { ref, watch, onMounted, onUnmounted, nextTick } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { parseMarkers } from '@/utils/parse-markers.js'
 import { useChatStream } from '@/composables/useChatStream.js'
 import { useReportStore } from '@/stores/report.js'
+
+const { t } = useI18n()
 
 /**
  * @typedef {Object} DrawerMessage
@@ -123,16 +126,6 @@ import { useReportStore } from '@/stores/report.js'
 
 const VALID_ROLES = ['user', 'assistant']
 const MAX_MESSAGES = 100
-
-/**
- * Static UI text. Placed here as a single object so that Story 18.C3
- * can replace it with `$t('curtain.*')` i18n keys in one pass.
- */
-const STATIC_TEXTS = {
-  inputPlaceholder: 'Ask Agent...',
-  sendBtn: '发送',
-  newMessages: 'New messages ↓',
-}
 
 const props = defineProps({
   visible: {
@@ -419,6 +412,9 @@ onUnmounted(() => {
  */
 function pushMessage (role, content) {
   if (!VALID_ROLES.includes(role)) return
+  if (typeof content === 'string' && content.length > 10000) {
+    content = content.slice(0, 10000) + '…'
+  }
   _msgCounter++
   messages.value.push({
     role,

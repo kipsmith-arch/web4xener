@@ -23,6 +23,8 @@ export default {
     back: '返回',
     logout: '登出',
     login: '登录',
+    goHome: '返回首页',
+    title: 'Xenologous Evidence-based Network Resolver',
   },
   task: {
     // 列表 / 侧边栏
@@ -96,6 +98,7 @@ export default {
   },
   assembly: {
     emptyHint: '提交任务开始分析',
+    done: '完成',
     // AssemblyLine 6 站 labels (18.C3)
     steps: {
       init: '初始化',
@@ -251,6 +254,7 @@ export default {
       saved: '已保存',
       generateFailed: '生成失败',
       saveFailed: '保存失败',
+      canvasUnavailable: 'Canvas 渲染不可用',
     },
 
     // --- 向后兼容占位 (18.A2) ---

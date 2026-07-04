@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref, computed, watch } from 'vue'
-import * as d3 from 'd3'
+import { schemeTableau10, schemeSet3, hsl, range } from 'd3'
 import { apiClient } from '@/api/tasks'
 import { getGeneGraph } from '@/api/results'
 import { parseGeneGraphXml } from '@/utils/parse-gene-graph-xml.js'
@@ -103,13 +103,13 @@ export const useReportStore = defineStore('report', () => {
   // read as a gradient — wrong semantics for categorical legends.)
   const legendPalette = computed(() => {
     const n = legendPaletteSize.value
-    const A = d3.schemeTableau10   // 10 colors
-    const B = d3.schemeSet3        // 12 colors
+    const A = schemeTableau10   // 10 colors
+    const B = schemeSet3        // 12 colors
     const named = [...A, ...B]     // 22 distinct qualitative colors
     if (n <= named.length) return named.slice(0, n)
     const head = named
-    const tail = d3.range(n - named.length).map(i =>
-      d3.hsl(((i * 360) / (n - named.length)) % 360, 0.65, 0.55).formatHex()
+    const tail = range(n - named.length).map(i =>
+      hsl(((i * 360) / (n - named.length)) % 360, 0.65, 0.55).formatHex()
     )
     return [...head, ...tail]
   })

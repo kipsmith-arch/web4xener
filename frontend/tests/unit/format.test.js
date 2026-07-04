@@ -163,28 +163,28 @@ describe('getStatusText', () => {
 
 describe('getStatusDotColor', () => {
   test('returns green for finished', () => {
-    expect(getStatusDotColor('finished')).toBe('#67C23A')
+    expect(getStatusDotColor('finished')).toBe('#10B981')
   })
 
   test('returns red for failed', () => {
-    expect(getStatusDotColor('failed')).toBe('#F56C6C')
+    expect(getStatusDotColor('failed')).toBe('#EF4444')
   })
 
   test('returns blue for running', () => {
-    expect(getStatusDotColor('running')).toBe('#409EFF')
+    expect(getStatusDotColor('running')).toBe('#F59E0B')
   })
 
   test('returns grey for queued', () => {
-    expect(getStatusDotColor('queued')).toBe('#909399')
+    expect(getStatusDotColor('queued')).toBe('#94A3B8')
   })
 
   test('returns orange/yellow for timeout', () => {
-    expect(getStatusDotColor('timeout')).toBe('#E6A23C')
+    expect(getStatusDotColor('timeout')).toBe('#D97706')
   })
 
   test('returns grey fallback for unknown status', () => {
-    expect(getStatusDotColor('cancelled')).toBe('#909399')
-    expect(getStatusDotColor('')).toBe('#909399')
+    expect(getStatusDotColor('cancelled')).toBe('#94A3B8')
+    expect(getStatusDotColor('')).toBe('#94A3B8')
   })
 })
 

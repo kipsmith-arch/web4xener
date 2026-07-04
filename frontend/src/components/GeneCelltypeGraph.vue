@@ -12,7 +12,7 @@
 
 <script setup>
 import { ref, watch, onMounted, onBeforeUnmount } from 'vue'
-import * as d3 from 'd3'
+import { drag as d3Drag, mean, select, zoom, zoomTransform, forceSimulation, forceLink, forceManyBody, forceCenter, forceCollide, forceX, forceY, zoomIdentity } from 'd3'
 import { getNodeColor, getNodeRadius, nodeTooltipHtml, createNodeTooltip } from '@/utils/node-display.js'
 import { getVisibleElementsFrom } from '@/utils/visible-graph-elements.js'
 
@@ -204,7 +204,7 @@ function drag(simulation) {
     d.fy = null
   }
 
-  return d3.drag()
+  return d3Drag()
     .on('start', dragstarted)
     .on('drag', dragged)
     .on('end', dragended)
@@ -230,8 +230,8 @@ function seedUnseenPositions(allNodes, links, cache, cx, cy) {
       .filter(p => p)
     let x, y
     if (anchors.length > 0) {
-      const ax = d3.mean(anchors, p => p.x)
-      const ay = d3.mean(anchors, p => p.y)
+      const ax = mean(anchors, p => p.x)
+      const ay = mean(anchors, p => p.y)
       x = ax + (Math.random() - 0.5) * R
       y = ay + (Math.random() - 0.5) * R
     } else {
@@ -276,15 +276,15 @@ function initGraph({ preserve = false, fit = true } = {}) {
   viewHeight = containerHeight
 
   // Clear previous content
-  d3.select(svgRef.value).selectAll('*').remove()
+  select(svgRef.value).selectAll('*').remove()
 
-  svg = d3.select(svgRef.value)
+  svg = select(svgRef.value)
     .attr('width', '100%')
     .attr('height', '100%')
     .attr('viewBox', [0, 0, containerWidth, containerHeight])
 
   // Add zoom behavior
-  zoomBehavior = d3.zoom()
+  zoomBehavior = zoom()
     .scaleExtent([0.1, 4])
     .on('zoom', (event) => {
       g.attr('transform', event.transform)
@@ -297,7 +297,7 @@ function initGraph({ preserve = false, fit = true } = {}) {
   // The svg node retains its zoom transform (__zoom) across re-renders, but a
   // freshly-appended <g> starts at identity -- re-apply the current transform so
   // the graph doesn't jump to raw coords on re-render (and snap back on first pan).
-  g.attr('transform', d3.zoomTransform(svg.node()))
+  g.attr('transform', zoomTransform(svg.node()))
 
   // Add arrow marker for directed edges
   svg.append('defs').append('marker')
@@ -342,20 +342,20 @@ function initGraph({ preserve = false, fit = true } = {}) {
   // Phase 4: simulate only when layout is not yet ready
   if (!isLayoutReady) {
     // First-time layout: run d3-force to settle, then cache all positions.
-    simulation = d3.forceSimulation(visibleNodes)
-      .force('link', d3.forceLink(visibleLinks).id(d => d.id).distance(100))
-      .force('charge', d3.forceManyBody().strength(-300).distanceMax(280))
-      .force('center', d3.forceCenter(cx, cy))
-      .force('collision', d3.forceCollide().radius(d => getNodeRadius(d) + 5))
-      .force('x', d3.forceX(cx).strength(0.05))
-      .force('y', d3.forceY(cy).strength(0.05))
+    simulation = forceSimulation(visibleNodes)
+      .force('link', forceLink(visibleLinks).id(d => d.id).distance(100))
+      .force('charge', forceManyBody().strength(-300).distanceMax(280))
+      .force('center', forceCenter(cx, cy))
+      .force('collision', forceCollide().radius(d => getNodeRadius(d) + 5))
+      .force('x', forceX(cx).strength(0.05))
+      .force('y', forceY(cy).strength(0.05))
 
     // Tighter centering pull when a celltype is expanded (showAllUpstream).
     if (props.showAllUpstream) {
       const centerNode = visibleNodes.find(n => n.id === props.showAllUpstream || n.name === props.showAllUpstream)
       if (centerNode) {
-        simulation.force('x', d3.forceX(cx).strength(0.1))
-        simulation.force('y', d3.forceY(cy).strength(0.1))
+        simulation.force('x', forceX(cx).strength(0.1))
+        simulation.force('y', forceY(cy).strength(0.1))
       }
     }
 
@@ -451,6 +451,8 @@ function initGraph({ preserve = false, fit = true } = {}) {
         .attr('y', d => d.y)
     })
   }
+
+  nodes = nodesAll; links = linksAll
 }
 
 // Check if node should be highlighted
@@ -615,7 +617,7 @@ function resetView() {
 
   svg.transition()
     .duration(500)
-    .call(zoomBehavior.transform, d3.zoomIdentity)
+    .call(zoomBehavior.transform, zoomIdentity)
 }
 
 // Zoom to fit
@@ -641,18 +643,22 @@ function zoomToFit() {
     .duration(500)
     .call(
       zoomBehavior.transform,
-      d3.zoomIdentity.translate(translate[0], translate[1]).scale(scale)
+      zoomIdentity.translate(translate[0], translate[1]).scale(scale)
     )
 }
 
 // Lifecycle
+let resizeObserverDebounce = null
 onMounted(() => {
   initGraph()
   if (containerRef.value) {
     resizeObserver = new ResizeObserver(() => {
-      if (svg && zoomBehavior) {
-        zoomToFit()
-      }
+      if (resizeObserverDebounce) cancelAnimationFrame(resizeObserverDebounce)
+      resizeObserverDebounce = requestAnimationFrame(() => {
+        if (svg && zoomBehavior) {
+          zoomToFit()
+        }
+      })
     })
     resizeObserver.observe(containerRef.value)
   }

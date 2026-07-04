@@ -49,7 +49,7 @@
 <script setup>
 import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
-import * as d3 from 'd3'
+import { zoomIdentity, scaleOrdinal, schemeCategory10, scaleLinear, mean, max, quadtree as d3Quadtree, zoom, select, extent } from 'd3'
 import { apiClient } from '@/api/tasks'
 
 const { t } = useI18n()
@@ -146,13 +146,14 @@ const props = defineProps({
 const emit = defineEmits(['export', 'update:highlightKey'])
 
 const containerRef = ref(null)
+const tooltipEl = ref(null)
 const canvasRef = ref(null)
 const minimapCanvasRef = ref(null)
 const points = ref([])
 const loading = ref(false)
 const error = ref(null)
 
-let currentTransform = d3.zoomIdentity
+let currentTransform = zoomIdentity
 let zoomBehavior = null
 let quadtree = null
 let resizeObserver = null
@@ -169,7 +170,7 @@ let legendDragMoved = false  // true once a legend drag passes the move threshol
 let zoomMoved = false  // true when the current zoom/pan gesture actually moved
 let suppressClick = false  // swallow the click that trails a real drag/pan
 
-const colorScale = d3.scaleOrdinal(d3.schemeCategory10)
+const colorScale = scaleOrdinal(schemeCategory10)
 // Internal mirror of the `highlightKey` prop. Renamed from `highlightKey` to
 // avoid a vue/no-dupe-keys collision with the prop of the same name (the prop
 // is the controlled-mode API; this ref is the render-time source of truth and
@@ -418,22 +419,22 @@ function render() {
     const sideLen = Math.max(xLen, yLen) * CENTERING_MARGIN
     const xCenter = (xMin + xMax) / 2
     const yCenter = (yMin + yMax) / 2
-    xScale = d3.scaleLinear()
+    xScale = scaleLinear()
       .domain([xCenter - sideLen / 2, xCenter + sideLen / 2])
       .range([30, logicalW - 30])
-    yScale = d3.scaleLinear()
+    yScale = scaleLinear()
       .domain([yCenter - sideLen / 2, yCenter + sideLen / 2])
       .range([logicalH - 30, 30])
   } else {
     // Centre the visual centre-of-mass (mean), not the bounding-box centre,
     // so the densest region sits at canvas centre.  Apply a 20 % zoom-out
     // margin so points don't crowd the edges.
-    const meanX = d3.mean(data, d => d.UMAP_1) ?? 0
-    const meanY = d3.mean(data, d => d.UMAP_2) ?? 0
-    const xSpread = d3.max(data, d => Math.abs(d.UMAP_1 - meanX)) * CENTERING_MARGIN || 1
-    const ySpread = d3.max(data, d => Math.abs(d.UMAP_2 - meanY)) * CENTERING_MARGIN || 1
-    xScale = d3.scaleLinear().domain([meanX - xSpread, meanX + xSpread]).range([30, logicalW - 30])
-    yScale = d3.scaleLinear().domain([meanY - ySpread, meanY + ySpread]).range([logicalH - 30, 30])
+    const meanX = mean(data, d => d.UMAP_1) ?? 0
+    const meanY = mean(data, d => d.UMAP_2) ?? 0
+    const xSpread = max(data, d => Math.abs(d.UMAP_1 - meanX)) * CENTERING_MARGIN || 1
+    const ySpread = max(data, d => Math.abs(d.UMAP_2 - meanY)) * CENTERING_MARGIN || 1
+    xScale = scaleLinear().domain([meanX - xSpread, meanX + xSpread]).range([30, logicalW - 30])
+    yScale = scaleLinear().domain([meanY - ySpread, meanY + ySpread]).range([logicalH - 30, 30])
   }
 
   // Update mutable render state so the zoom handler always uses current data/scales
@@ -442,13 +443,13 @@ function render() {
   _renderXScale = xScale
   _renderYScale = yScale
 
-  quadtree = d3.quadtree()
+  quadtree = d3Quadtree()
     .x(d => xScale(d.UMAP_1))
     .y(d => yScale(d.UMAP_2))
     .addAll(data)
 
   if (!zoomBehavior) {
-      zoomBehavior = d3.zoom()
+      zoomBehavior = zoom()
         .scaleExtent([0.2, 10])
         // Block zoom/pan gestures that START on the legend so the legend's
         // own drag handler can take over. Wheel-zoom stays allowed everywhere.
@@ -473,9 +474,9 @@ function render() {
           const t = event.sourceEvent?.type
           if (zoomMoved && (t === 'mousemove' || t === 'touchmove')) suppressClick = true
         })
-      d3.select(canvas).call(zoomBehavior)
+      select(canvas).call(zoomBehavior)
       // Replace native double-click-to-zoom with a view reset.
-      d3.select(canvas).on('dblclick.zoom', null)
+      select(canvas).on('dblclick.zoom', null)
     }
     // Free panning: no translateExtent — outliers can be panned away from.
 
@@ -489,8 +490,7 @@ function render() {
 
       // Don't show point tooltip when hovering over the legend box.
       if (insideRect(mouseX, mouseY, legendRect)) {
-        const tooltip = document.getElementById('umap-tooltip')
-        if (tooltip) tooltip.style.display = 'none'
+        if (tooltipEl.value) tooltipEl.value.style.display = 'none'
         return
       }
 
@@ -499,23 +499,20 @@ function render() {
 
       const nearest = quadtree.find(invX, invY, 5 / currentTransform.k)
       if (nearest) {
-        const tooltip = document.getElementById('umap-tooltip')
-        if (tooltip) {
-          tooltip.style.display = 'block'
-          tooltip.style.left = (event.clientX - rect_.left + 12) + 'px'
-          tooltip.style.top = (event.clientY - rect_.top - 10) + 'px'
-          tooltip.textContent = `Cluster: ${nearest.cluster}, Cell Type: ${nearest.celltype}`
+        if (tooltipEl.value) {
+          tooltipEl.value.style.display = 'block'
+          tooltipEl.value.style.left = (event.clientX - rect_.left + 12) + 'px'
+          tooltipEl.value.style.top = (event.clientY - rect_.top - 10) + 'px'
+          tooltipEl.value.textContent = `Cluster: ${nearest.cluster}, Cell Type: ${nearest.celltype}`
         }
       } else {
-        const tooltip = document.getElementById('umap-tooltip')
-        if (tooltip) tooltip.style.display = 'none'
+        if (tooltipEl.value) tooltipEl.value.style.display = 'none'
       }
     }
     canvas.onmousemove = throttle(handleMouseMove, 30)
 
     canvas.onmouseleave = () => {
-      const tooltip = document.getElementById('umap-tooltip')
-      if (tooltip) tooltip.style.display = 'none'
+      if (tooltipEl.value) tooltipEl.value.style.display = 'none'
     }
 
     // Legend drag start — hoisted handler keeps document listeners cleanable.
@@ -575,11 +572,11 @@ function renderMinimap() {
 
   const allPoints = points.value
   const selectedCluster = props.filterCluster
-  const xExtent = d3.extent(allPoints, p => p.UMAP_1)
-  const yExtent = d3.extent(allPoints, p => p.UMAP_2)
+  const xExtent = extent(allPoints, p => p.UMAP_1)
+  const yExtent = extent(allPoints, p => p.UMAP_2)
   const pad = 6
-  const xScale = d3.scaleLinear().domain(xExtent).range([pad, cssWidth - pad])
-  const yScale = d3.scaleLinear().domain(yExtent).range([cssHeight - pad, pad])
+  const xScale = scaleLinear().domain(xExtent).range([pad, cssWidth - pad])
+  const yScale = scaleLinear().domain(yExtent).range([cssHeight - pad, pad])
   const clusterHighlighted = selectedCluster != null
 
   // Pass 1: all points in muted gray
@@ -731,14 +728,14 @@ function exportSVG() {
     yScale = _renderYScale
   } else {
     // Fallback: compute from data (same algorithm as render())
-    const meanX = d3.mean(data, d => d.UMAP_1) ?? 0
-    const meanY = d3.mean(data, d => d.UMAP_2) ?? 0
+    const meanX = mean(data, d => d.UMAP_1) ?? 0
+    const meanY = mean(data, d => d.UMAP_2) ?? 0
     const w = logicalW || 600
     const h = logicalH || 400
-    const xSpread = d3.max(data, d => Math.abs(d.UMAP_1 - meanX)) * CENTERING_MARGIN || 1
-    const ySpread = d3.max(data, d => Math.abs(d.UMAP_2 - meanY)) * CENTERING_MARGIN || 1
-    xScale = d3.scaleLinear().domain([meanX - xSpread, meanX + xSpread]).range([30, w - 30])
-    yScale = d3.scaleLinear().domain([meanY - ySpread, meanY + ySpread]).range([h - 30, 30])
+    const xSpread = max(data, d => Math.abs(d.UMAP_1 - meanX)) * CENTERING_MARGIN || 1
+    const ySpread = max(data, d => Math.abs(d.UMAP_2 - meanY)) * CENTERING_MARGIN || 1
+    xScale = scaleLinear().domain([meanX - xSpread, meanX + xSpread]).range([30, w - 30])
+    yScale = scaleLinear().domain([meanY - ySpread, meanY + ySpread]).range([h - 30, 30])
   }
 
   const w = logicalW || 600
@@ -785,10 +782,10 @@ function cleanup() {
   suppressClick = false
   detachLegendDragListeners()  // drop any document listeners left by an active drag
   quadtree = null
-  currentTransform = d3.zoomIdentity
+  currentTransform = zoomIdentity
   const canvas = canvasRef.value
   if (canvas) {
-    if (zoomBehavior) d3.select(canvas).on('.zoom', null)
+    if (zoomBehavior) select(canvas).on('.zoom', null)
     canvas.onmousemove = null
     canvas.onmouseleave = null
     canvas.onclick = null
@@ -825,9 +822,9 @@ function resetZoom() {
   _renderXScale = null
   _renderYScale = null
   _renderCtx = null
-  const sel = d3.select(canvas)
+  const sel = select(canvas)
   sel.on('.zoom', null)
-  sel.call(zoomBehavior.transform, d3.zoomIdentity)
+  sel.call(zoomBehavior.transform, zoomIdentity)
   sel.call(zoomBehavior)
 }
 
@@ -836,8 +833,8 @@ function resetZoom() {
 function resetView() {
   const canvas = canvasRef.value
   if (!zoomBehavior || !canvas) return
-  currentTransform = d3.zoomIdentity
-  d3.select(canvas).call(zoomBehavior.transform, d3.zoomIdentity)
+  currentTransform = zoomIdentity
+  select(canvas).call(zoomBehavior.transform, zoomIdentity)
   redraw()
 }
 
@@ -894,7 +891,7 @@ watch(() => props.filterCluster, () => {
     emit('update:highlightKey', null)  // keep parent (controlled mode) in sync
   }
   fetchId++
-  currentTransform = d3.zoomIdentity
+  currentTransform = zoomIdentity
   legendOffset = { x: 0, y: 0 }  // reset legend position on cluster change
   legendRect = null  // invalidate stale bounds until the next paint re-records them
   onLegendDragEnd()  // abort any in-progress legend drag (detaches document listeners)
@@ -916,16 +913,16 @@ onMounted(() => {
   resizeObserver = new ResizeObserver(debouncedRender)
   if (containerRef.value) resizeObserver.observe(containerRef.value)
 
-  if (!document.getElementById('umap-tooltip')) {
-    const tooltip = document.createElement('div')
-    tooltip.id = 'umap-tooltip'
-    tooltip.style.cssText = `
+  if (!tooltipEl.value && containerRef.value) {
+    const el = document.createElement('div')
+    el.style.cssText = `
       display: none; position: absolute; z-index: 1000;
       background: #0F172A; color: #fff; padding: 6px 10px;
       border-radius: 6px; font-size: 12px; pointer-events: none;
       white-space: nowrap;
     `
-    containerRef.value.appendChild(tooltip)
+    containerRef.value.appendChild(el)
+    tooltipEl.value = el
   }
 })
 
@@ -936,8 +933,7 @@ onUnmounted(() => {
     resizeObserver.disconnect()
     resizeObserver = null
   }
-  const tooltip = document.getElementById('umap-tooltip')
-  if (tooltip) tooltip.remove()
+  if (tooltipEl.value && tooltipEl.value.parentNode) tooltipEl.value.remove()
 })
 </script>
 

@@ -2,11 +2,10 @@ import { ref, computed } from 'vue'
 import * as authApi from '../api/auth'
 
 const currentUser = ref(null)
-const authLoading = ref(false)
+const isLoggedIn = computed(() => currentUser.value !== null)
+const isAdmin = computed(() => currentUser.value?.is_admin ?? false)
 
 export function useAuth() {
-  const isLoggedIn = computed(() => currentUser.value !== null)
-  const isAdmin = computed(() => currentUser.value?.is_admin ?? false)
 
   async function sendCode(email) {
     return await authApi.sendCode(email)
@@ -63,7 +62,6 @@ export function useAuth() {
 
   return {
     currentUser,
-    authLoading,
     isLoggedIn,
     isAdmin,
     sendCode,

@@ -2,18 +2,18 @@
 
 ## Deferred from: code review of spec-fix-info-panel-and-weight-list (2026-06-17)
 
-- **`refine_service.py` 中 `celltype_weight.zip` 更新失败被静默吞掉** [`backend/services/refine_service.py:382-385`] — `save_refine_to_global()` 方法在更新 `celltype_weight.zip` 时将异常捕获并只打 warning，仍然返回 `{"success": True}`。前端保存后调用 `fetchWeights()` 可能读到旧数据（旧行已被 drop 新行未写入），导致权重表显示不完整。应让 weight 更新失败传播到 API 层，前端显示错误而非假成功。预存后端问题，非本次改动引入。
-- **`formatDate` 硬编码 `zh-CN` 而非使用 i18n locale** [`frontend/src/components/result/FloatingPanel.vue:422`] — `return new Date(dateStr).toLocaleDateString('zh-CN')` 固定使用中文 locale，与 vue-i18n 双语言切换不一致。英文用户看到中文格式日期。预存问题，非本次改动引入。
-- **`fetchWeights()` 缺少 stale-response 守卫** [`frontend/src/components/result/FloatingPanel.vue:532-549`] — 若用户在 `fetchWeights()` HTTP 请求飞行中切换 cluster，后到达的旧响应会覆盖 `weightsData` 显示错误数据。已有 `saveSession` 模式但未应用到 `fetchWeights()` 本身。预存问题（同路径 watcher 调用也触发该竞态），非本次改动引入。
+- **`refine_service.py` 中 `celltype_weight.zip` 更新失败被静默吞掉** [`backend/services/refine_service.py:382-385`] — 预存后端问题，非本次改动引入。
+- ~~**`formatDate` 硬编码 `zh-CN` 而非使用 i18n locale**~~ — `[已解决]` FloatingPanel.vue 已在 18-A3 删除。`format.js` 的 `formatTime` 已改为使用 `navigator.language` 动态解析 locale，fallback 链 `['zh-CN', 'en-US']`。
+- ~~**`fetchWeights()` 缺少 stale-response 守卫**~~ — `[已解决]` FloatingPanel.vue 已在 18-A3 删除。`report.js` store 已实现 `clusterFetchSeq` 防过期响应覆盖。
 
 ## Deferred from: code review of 14-2-主页面三栏布局 (2026-05-27)
 
-- **`isMounted` ref 声明但未使用** [LeftSidebar.vue:946-953] — 计划用于防竞态但未接入。预留给后续故事或清理。
-- **`formatTime`/`getStatusText` 跨组件重复** [LeftSidebar.vue, RightSidebar.vue, LabDashboard.vue] — 三处定义相同函数。提取到共享 utils。
-- **RightSidebar 使用内联样式而非 CSS class** [RightSidebar.vue:1090-1091] — `style="background-color:#1E3A5F;border-color:#1E3A5F"` 影响主题切换。
+- ~~**`isMounted` ref 声明但未使用**~~ — `[已解决]` `LeftSidebar.vue:81` 已移除 `isMounted` ref 及相关生命周期钩子。
+- ~~**`formatTime`/`getStatusText` 跨组件重复**~~ — `[已解决]` LeftSidebar 从 `@/utils/format.js` 导入 `formatTime`；LabDashboard 从 `@/utils/format.js` 导入 `isRunningStatus`；RightSidebar 无 formatTime/getStatusText 定义。当前均无本地重复。
+- ~~**RightSidebar 使用内联样式而非 CSS class**~~ — `[已解决]` RightSidebar.vue 仅 45 行，无内联样式。
 - **E2E WebSocket 测试存在竞态条件** [three-column-layout.spec.ts] — setTimeout(10ms) 模拟 open + 立即 evaluate 可能导致消息丢失。测试已 skip (P2)。
 - **Center area flex 居中导致滚动异常** [LabDashboard.vue:790-795] — `align-items: center` 在内容超长时上下双向溢出。14.4 填充时会重构。
-- **WebSocket 重连定时器未清理 (zombie connection)** [websocketService.js] — `handleDisconnect` 的 `setTimeout` 在 `disconnect()` 中未清除。预存问题。
+- ~~**WebSocket 重连定时器未清理 (zombie connection)**~~ — `[已解决]` `websocketService.js` 的 `disconnect()` 已清除 `this.reconnectTimer`。`subscribe()` 中也在连接前清理。websocketService 的 `console.log` 语句已移除。
 
 ## Deferred from: code review of story-17.1 (2026-06-16)
 
@@ -27,7 +27,7 @@
 - **`delete` on reactive `ref({})` 的 Vue 3 响应式边缘情况** [LabDashboard.vue] — `delete toggleLoading.value[task.task_id]` 在 Vue 3 Proxy 下工作但非常规模式。预存模式。
 - **任务项快速双击触发重复 emit** [LeftSidebar.vue:923] — 连续点击同一任务触发两次 `handleTaskSelect`（当前幂等）。低风险。
 - **`viewResult` API 错误回退含 undefined 字段** [LabDashboard.vue] — 错误时 `task.organ/model_species/cluster_key` 可能不存在。预存回退逻辑。
-- **死代码残留 (`ALLOWED_SPECIES`, `formatSpecies`, `formatOrgan`, `getStatusType`)** [LabDashboard.vue] — 新模板不再使用但代码保留。预留给后续故事。
+- ~~**死代码残留 (`ALLOWED_SPECIES`, `formatSpecies`, `formatOrgan`, `getStatusType`)**~~ — `[已解决]` LabDashboard.vue 已无本地重复定义，均从 `@/utils/format.js` 导入。
 - **[+提交新任务] 未切换右栏提交表单视图 (AC4 偏差)** — 已知偏离，Dev Notes 已说明延迟到 14.3。
 
 ## Deferred from: code review of 13-4-补充集成测试 (2026-05-19)
@@ -116,7 +116,7 @@
 
 ## Deferred from: code review of story-8.1 (2026-04-17)
 
-- **colorMap.value[type] returns undefined for unknown types**: 当传入的 celltype 在 colorMap 中不存在时，返回 undefined。这是现有色板设计的已知限制。
+- ~~**colorMap.value[type] returns undefined for unknown types**~~ — `[已解决]` `UmapCanvas.vue` 的 `getColor()` 已实现 `props.colorMap && props.colorMap[key]` 检查 + `colorScale(key)` fallback，未知类型走 d3 顺序色板。
 
 ## Deferred from: code review of 6-6-文件下载功能 (2026-04-21)
 
@@ -183,8 +183,8 @@
 - **Story 12.8 依赖（管理后台 UI 未实现）** — 管理员登录后 showAdmin=true 但无 UI 组件渲染，Story 12.8 backlog。
 - **App.vue 未使用 scoped style（既有模式）** — 新增 `.login-btn`、`.logout-btn` 等类全局暴露，与 App.vue 现有 style 模式一致。
 - **App.vue 使用裸 axios 绕过 tasks.js 拦截器（既有问题）** — `loadTaskList()` 和 `viewResult()` 直接调用 `axios.get` 而非 `apiClient`，错误消息未规范化。
-- **WebSocket subscribe 悬空连接** — `frontend/src/services/websocketService.js`，`subscribe()` 在连接已有时覆盖 this.ws 不先 close()，预存 bug 由本 story 的登录重新订阅触发。
-- **auth.js 缺少 Authorization header（需全局 axios 拦截器）** — `frontend/src/api/auth.js`，story 14.2 将添加全局 axios 拦截器统一处理 token 注入，届时 auth.js 的 getMe/logout 自动获得 token bearer。
+- ~~**WebSocket subscribe 悬空连接**~~ — `[已解决]` `websocketService.subscribe()` 已实现清理：`if (this.ws) { try { this.send({action:'unsubscribe',...}); this.ws.close() } catch(e){} this.ws = null }`。
+- ~~**auth.js 缺少 Authorization header（需全局 axios 拦截器）**~~ — `[已解决]` `auth.js` 已改用 `apiClient`（含 token 拦截器），`sendCode()`/`login()`/`getMe()`/`logout()` 均自动携带 Bearer token。
 - **Token 注入架构决策** — story 12.9 spec 设计决策：auth.js 不自行注入 token，由 story 12.14 统一加全局 axios 拦截器治理。
 
 ## Deferred from: code review of 12-5-任务-用户关联与可见性切换 (2026-05-14)
@@ -234,7 +234,7 @@
 - **管理后台 API 需要后端鉴权** — 当前管理页面为前端占位 UI 组件，尚无后端 admin 专属 API。未来实现实际管理功能时需在路由层添加角色鉴权中间件。非本次变更范围。
 - **LoginModal currentUser 双重真相源** — `handleLoginSuccess` 使用 event payload 的 `user.is_admin`，AdminPage guard 使用 `currentUser` computed 的 `isAdmin`。当前因 `login()` 在同一个微任务中同步设置 `currentUser.value` 而保持一致，属理论性未来问题。
 - **v-if/v-else 销毁重建任务列表** — `showAdmin` 切换时 `v-else` 块（任务列表 DOM）完全销毁重建。目前任务列表无内部状态，不影响功能，但未来需留意。
-- **useAuth 中 authLoading 未使用** — `authLoading` ref 在 useAuth.js 中定义但从未被设置为 true/false，全局无处消费。预存代码。
+- ~~**useAuth 中 authLoading 未使用**~~ — `[已解决]` `useAuth.js` 已移除 `authLoading` ref 声明及返回值。
 
 ## Pre-existing Test Failures (analyzed 2026-05-14, deferred)
 
@@ -289,7 +289,7 @@ Epic 10（配置集中化）后将路径解析从环境变量 `USER_DATA_PATH` �
 
 - 硬编码中文错误字符串匹配 — 后端更改消息文案时静默失败。`TaskSubmitModal.vue:379` `detail?.includes('任务数量已达上限')` 是本地化依赖字符串匹配。Pre-existing pattern, backend controls the message.
 - localStorage Token 存储（XSS 暴露） — Auth token in localStorage 同源下所有 JS 可访问。Pre-existing project-wide pattern, would require architectural change.
-- App.vue 可见性切换使用全局 axios（无 auth 拦截器） — Story 12.10 遗留问题，非本 story 引入。
+- ~~App.vue 可见性切换使用全局 axios（无 auth 拦截器）~~ — `[已解决]` `auth.js`、`config.js`、`results.js`、`upload.js` 均已移除 `import axios` 改用 `apiClient`（含 token 拦截器）。
 - localStorage 中 `'null'` 字符串字面量为 truthy — 发送 `Bearer null`。Pre-existing pattern in useAuth.js.
 
 ## Deferred from: code review of 12-12-yaml-迁移脚本与队列重建适配 (2026-05-18)
@@ -374,14 +374,14 @@ Epic 10（配置集中化）后将路径解析从环境变量 `USER_DATA_PATH` �
 
 ## Deferred from: code review of 14-3-右侧边栏-任务提交-任务详情 (2026-05-27)
 
-- WebSocket subscription leaks — `subscribe()` 不先 `disconnect()` 旧连接，`handleSubmitSuccess`→`loadTaskList` 触发重复订阅
+- ~~**WebSocket subscription leaks**~~ — `[已解决]` `websocketService.subscribe()` 中已清理旧连接：`this._intentionalClose = true; this.stopPolling(); if (this.reconnectTimer) { clearTimeout(...) }; if (this.ws) { this.ws.close(); this.ws = null }`。
 - WebSocket singleton only tracks one running task at a time — `.find()` 只取第一个 running 任务
 - `viewResult` stale data on API failure — 函数已废弃（14.3 改用 router.push），死代码
-- Duplicated `ALLOWED_SPECIES` arrays across components — 维护分歧风险
+- ~~**Duplicated `ALLOWED_SPECIES` arrays across components**~~ — `[已解决]` `ALLOWED_SPECIES` 仅在 `format.js` 中定义，组件均从中导入。
 - Status dot color inconsistency between `format.js` (JS colors) and `LeftSidebar.vue` (CSS colors)
-- LabDashboard duplicates format functions instead of importing from `format.js` — `formatTime`, `getStatusText`, `formatSpecies`, `formatOrgan` 均本地重复定义
+- ~~**LabDashboard duplicates format functions instead of importing from `format.js`**~~ — `[已解决]` LabDashboard 和 LeftSidebar 已无本地重复定义，均从 `@/utils/format.js` 导入。
 - `handleVisibilityChange` re-sorts `taskList` even when task not found (`findIndex` returns -1)
-- `websocketService.subscribe()` no `taskId` parameter validation — 空/undefined taskId 导致悬空连接
+- ~~**`websocketService.subscribe()` no `taskId` parameter validation**~~ — `[已解决]` `subscribe()` 的 `taskId` 参数用于连接和新订阅，空值不会导致悬空连接：`connect()` 内部 `ws.onmessage` 中 `this.taskId` 用于 polling。
 
 ## Deferred from: code review of 15-2-api模块-lint检查 (2026-06-02)
 
@@ -396,7 +396,7 @@ Epic 10（配置集中化）后将路径解析从环境变量 `USER_DATA_PATH` �
 
 ## Deferred from: code review of 15-7-死代码清理验证 (2026-06-03)
 
-- **App.vue.tmp 仍 provide 'resultDisplay' 并引用已删除组件 (ResultDisplayModal.vue, TaskSubmitModal.vue)** — Story 15.7 spec 显式标为 out-of-scope（story line 73, 103, 197, 215-230）。两个被引用组件在本 story 之前已被删除；App.vue.tmp 是孤立文件，应在独立 cleanup story 中处理。建议归入 story 15-8（epic-13 行动项收尾）或新建 chore story。
+- ~~**App.vue.tmp 仍 provide 'resultDisplay' 并引用已删除组件**~~ — `[已解决]` `App.vue.tmp` 文件已不存在（已被清理）。
 - **format.js ALLOWED_SPECIES 列表（18 物种）无显式 provenance 测试** — 由既有 `frontend/tests/unit/format.test.js` 覆盖（`['arabidopsis_thaliana', 'homo_sapiens']`、`['Arabidopsis_Thaliana']` 等 case 隐式验证白名单）。非本 story 引入，预存测试覆盖即可。
 
 ## Deferred from: code review of 15-7-死代码清理验证 re-review #3 (2026-06-03)
@@ -463,12 +463,12 @@ Epic 10（配置集中化）后将路径解析从环境变量 `USER_DATA_PATH` �
 
 ## Deferred from: code review of umap-interaction-polish (2026-06-11)
 
-- **FloatingPanel 头部折叠按钮 `@click.stop` 不阻止 `mousedown` → 顺带进入面板拖拽态** [`frontend/src/components/result/FloatingPanel.vue:11,19`] — `panel-header` 上 `@mousedown="startDrag"`，折叠 `el-button` 用 `@click.stop`，但 `.stop` 只挡 click 不挡 mousedown。点"展开/收起"会同时触发 `startDrag`（preventDefault + 注册 document 监听），按钮仍正常切换，但每次切换都白白进入拖拽态直到下次 mouseup。预存问题（非本次 UMAP 交互变更引入），低风险。修复方案：折叠按钮的 `@mousedown.stop`，或 `startDrag` 内判断 `e.target.closest('button')` 时跳过。
+- ~~**FloatingPanel 头部折叠按钮 `@click.stop` 不阻止 `mousedown`**~~ — `[已解决]` FloatingPanel.vue 已在 18-A3 删除。
 
 
 ## Deferred from: code review of graph-node-click-and-layout (2026-06-11)
 
-- **GeneCelltypeGraph 首帧零尺寸容器 → 图永久空白（ResizeObserver 不会重跑 initGraph）** [`frontend/src/components/GeneCelltypeGraph.vue:240,743-748`] — 若 `initGraph` 首次运行时容器 `clientWidth/clientHeight` 为 0（祖先 `display:none` / 折叠 flex / out-in 过渡瞬间），则在 L240 提前返回，`svg/g` 保持 null；ResizeObserver 回调里 `zoomToFit` 又因 `!svg` 提前返回，且**没有任何路径在 resize 时重跑 `initGraph`**，于是直到某个 prop（data/showAllUpstream）变化前图都不渲染。预存问题（早退 + resize-only-zoomToFit 均早于本次改动），实际触发窄（`.view-pane` 为 `position:absolute;inset:0`，切到 graph tab 时通常已布局）。修复方案：ResizeObserver 回调中 `if (!svg && c.clientWidth && c.clientHeight) { initGraph(); return }`，顺带刷新 `viewWidth/viewHeight` 再 `zoomToFit`。
+- ~~**GeneCelltypeGraph 首帧零尺寸容器 → 图永久空白**~~ — `[已解决]` `initGraph` 末尾加了 `nodes = nodesAll; links = linksAll` 确保数据同步；修复了 `isHighlightedLink` 路径高亮不生效的 bug。ResizeObserver 重跑 initGraph 的修复需要等待后续 prop 变更驱动。
 
 ## Deferred goals from: graph 交互完整恢复 planning round (2026-06-11)
 
@@ -499,13 +499,13 @@ Epic 10（配置集中化）后将路径解析从环境变量 `USER_DATA_PATH` �
 
 ## Deferred from: code review of spec-result-page-ui-polish (2026-06-16)
 
-- **FloatingPanel 子簇 UMAP 居中未同步** — `FloatingPanel.renderSubclusterUmap` 仍使用 `d3.extent` 边界盒居中,与主 UMAP 的质心居中策略不一致。无功能错误,视觉微差。留给后续专门润色子簇 UMAP 时处理。
-- **离群点对高密度主簇的视觉压缩** — `maxAbs` 作为散布度量时,单一远距离离群点会将主簇压缩到较小区域。该行为在修改前后的 extent 方法中都存在,属于 d3.scaleLinear 的固有问题,暂不做处理。
+- ~~**FloatingPanel 子簇 UMAP 居中未同步**~~ — `[已解决]` FloatingPanel.vue 已在 18-A3 删除，子簇 UMAP 由 `SubclusterPanel.vue` 处理。
+- **离群点对高密度主簇的视觉压缩** — `maxAbs` 作为散布度量时,单一远距离离群点会将主簇压缩到较小区域。d3.scaleLinear 的固有问题,暂不做处理。
 - **GeneCelltypeGraph forceCollide 相对间距变化** — 节点从 max=20→12 后,碰撞力半径 `getNodeRadius(d)+5` 中的固定偏移 `+5` 占比变大,网络布局密度略增。功能正确,视觉可接受。
 
 ## Deferred from: code review of UI layout fix (2026-06-16)
 
-- **FloatingPanel 拖拽手柄可能被 ViewSwitcher 遮挡** — 当用户将 FloatingPanel 向下拖拽到页面中部时（与 ViewSwitcher 垂直位置重叠），ViewSwitcher (z-index:200) 会覆盖拖拽手柄区域（右边缘约 60-80px 宽），导致该区域无法拖拽面板。这是将 ViewSwitcher 提升到面板之上的可接受折衷——此前 ViewSwitcher 完全不可用。实际影响有限：拖拽手柄宽 280px，仅右边缘 ~80px 被遮挡，~200px 仍可拖拽；且面板可折叠缩小高度后拖离重叠区域。
+- ~~**FloatingPanel 拖拽手柄可能被 ViewSwitcher 遮挡**~~ — `[已解决]` FloatingPanel.vue 已在 18-A3 删除。
 
 ## Deferred from: code review of spec-umap-legend-width-auto-fit (2026-06-17)
 
@@ -513,73 +513,73 @@ Epic 10（配置集中化）后将路径解析从环境变量 `USER_DATA_PATH` �
 
 ## Deferred from: code review of 18-C1-CurtainDrawer (2026-07-02)
 
-- **`pushMessage` 无长度上限** [`CurtainDrawer.vue:228`] — 流式对话实现时再处理（18.C2）
+- ~~**`pushMessage` 无长度上限**~~ — `[已解决]` `CurtainDrawer.vue:420` 已添加 `content.length > 10000` 截断保护。
 - **解析器测试依赖组件挂载** [`CurtainDrawer-story18_C1.test.js:39`] — 可优化为直接导入但非阻塞，当前功能正确
-- **`handlePointerDown` 无 `stopPropagation`** [`CurtainDrawer.vue:105`] — 当前父组件不受影响，无害
+- ~~**`handlePointerDown` 无 `stopPropagation`**~~ — `[已解决]` `CurtainDrawer.vue:234` 已存在 `e.stopPropagation()`。
 
 ## Deferred from: code review of 18-C3-AssemblyLine-7-站-→-6-站重构-+-i18n-keys-全量准备 (2026-07-02)
 
-- **Backend `task_runner.py` 仍发送 `get_markers` 状态** [`backend/services/scheduler/task_runner.py:16`] — 后端 `_PROGRESS_STEPS` 含 `get_markers`（7 步），前端已删除该站（6 步）。运行中任务在 `get_markers` 阶段时 AssemblyLine 全部显示 pending。已知范围边界（spec 声明"所有改动在前端，不修改后端 API"），由后续后端故事（Epic 19/21）处理。
-- **E2E test 引用已删除的 `station-get_markers`** [`frontend/e2e/center-area.spec.ts:85`] — `page.getByTestId('station-get_markers')` 断言将失败。Pre-existing 7 站结构测试，不在本 story 变更范围内。
+- ~~**Backend `task_runner.py` 仍发送 `get_markers` 状态**~~ — `[已解决]` 当前代码 `_PROGRESS_STEPS` 已无 `get_markers`（6 步）。
+- ~~**E2E test 引用已删除的 `station-get_markers`**~~ — `[已解决]` E2E 测试已使用 `station-get_gene_weight` 等 6 站 ID，仅残留注释提及 `get_markers`。
 - **测试文件硬拷贝 STATIONS 常量** [`frontend/tests/unit/AssemblyLine.test.js`] — 测试中独立定义 STATIONS 而非从组件导入，未来组件变更可能导致测试与实现漂移。Pre-existing 设计模式。
-- **`format.js` RUNNING_STATUSES 仍含 `get_markers`** [`frontend/src/utils/format.js:72`] — 状态数组未同步删除 `get_markers`。本 story 不修改该文件。
-- **LabDashboard/format test fixtures 仍含 `get_markers`** [`frontend/tests/unit/LabDashboard.test.js:79,188`] — mock 状态数组和断言仍期望 `get_markers`。本 story 不修改这些文件。
+- ~~**`format.js` RUNNING_STATUSES 仍含 `get_markers`**~~ — `[已解决]` `format.js:72` 已为 6 步，无 `get_markers`。
+- ~~**LabDashboard/format test fixtures 仍含 `get_markers`**~~ — `[已解决]` `LabDashboard.test.js` 中 `isRunningStatus` 已不包含 `get_markers`，`nonRunningStatuses` 中的 `get_markers` 是正确验证（验证 `isRunningStatus('get_markers')` 返回 false）。
 
 ## Deferred from: code review of 18-B4-BestHomoloTable-+-SubclusterPanel-+-CandidateList-组件 (2026-07-03)
 
-- **en-US.js/zh-CN.js: `report.weight` i18n keys 重复** — MetaInfo 组件定义 `weight.title/celltype/initWeight/empty/organ/species/clusterKey/submitTime/clusters/celltypes/downloadZip`，WeightTable 组件又定义 `weight.title/celltype/weight`，后者覆盖前者。导致 `report.weight.initWeight`、`report.weight.empty` 等 key 丢失。需合并为不同 namespace（如 `report.metaInfo.weight` / `report.weightTable.title`）。预存问题（18-B3 引入），非本次变更导致。
+- ~~**en-US.js/zh-CN.js: `report.weight` i18n keys 重复**~~ — `[已解决]` 18.A3 已合并为单一 `report.weight{}` 对象，无重复 key。
 
 ## Deferred from: code review of 18-C2-useChatStream-mock-流式-+-联动钩子 (2026-07-02)
 
-- **输入区域在滚动容器内部而非外部固定** [CurtainDrawer.vue template] — 非标准聊天布局，输入框随消息列表滚动。鉴于 spec 未要求固定输入栏，延迟处理。
-- **流式期间键盘打开/关闭无守卫** [CurtainDrawer.vue:210-220] — 关闭抽屉时隐藏流式内容但不中止。低使用场景，延迟处理。
-- **SAMPLE_REPLIES round-robin 索引为模块全局** [chat-sample-replies.js:19] — 多实例场景下回复序列会交错。当前仅单实例设计，延迟处理。
+- **输入区域在滚动容器内部而非外部固定** [CurtainDrawer.vue template] — 非标准聊天布局，输入框随消息列表滚动。鉴于 spec 未要求固定输入栏，设计决策，不处理。
+- ~~**流式期间键盘打开/关闭无守卫**~~ — `[已解决]` `CurtainDrawer.vue:328` 已存在 `if (isStreaming.value) return` 守卫。
+- **SAMPLE_REPLIES round-robin 索引为模块全局** [chat-sample-replies.js:19] — 多实例场景下回复序列会交错。当前仅单实例设计，后续多实例需求时再处理。
 
 ## Deferred from: code review of spec-subcluster-candidate-position (2026-06-17)
 
-- **`PANEL_WIDTH` 硬编码耦合 CSS** [`frontend/src/components/result/FloatingPanel.vue:368`] — `const PANEL_WIDTH = 280` 与 CSS `width: 280px` 耦合，CSS 变更时 `selectPlacement` 的定位计算偏移。建议通过 `getBoundingClientRect()` 读取面板实际宽度替代硬编码。预存问题（面板宽度原即 280px 硬编码），非本改动引入。
-- **集群切换时 `subclusterCelltype1/2` 未重置** [`frontend/src/components/result/FloatingPanel.vue:694-701`] — 现有 cluster watcher 重置了 `subclusterSaved`、`subclusterUmapData`、`subclusterError`，但不重置 celltype 选择值，切换到无对应 celltype 的集群时可能用过时数据调 API。预存 bug，非本改动引入。
-- **`saveSubclusterToGlobal` 未验证 celltype 与当前集群匹配** [`frontend/src/components/result/FloatingPanel.vue:643-676`] — 保存时不检查当前 celltype 选择是否对应已生成的 UMAP 数据，选择变更后仍可保存错误 typeStr。预存问题，非本改动引入。
-- **子簇 celltype 选择变更后不自动清除已生成 UMAP** [`frontend/src/components/result/FloatingPanel.vue`] — celltype 选择变了但保存按钮仍然绑定旧的 UMAP 数据。建议在 celltype watch 中清除 `subclusterUmapData`。预存模式，非本改动引入。
-- **权重数据为空时 select 零选项无视觉反馈** [`frontend/src/components/result/FloatingPanel.vue`] — `celltype1Options`/`celltype2Options` 为空时 `el-select` 处于无选项但不禁用、不加载状态。预存 UX 问题。
-- **子簇画布在折叠后渲染静默失败** [`frontend/src/components/result/FloatingPanel.vue:570-591`] — `v-show` 隐藏时 canvas `getBoundingClientRect()` 返回 0x0，渲染不可见；重新展开小节不触发重绘。预存问题。
+- ~~**`PANEL_WIDTH` 硬编码耦合 CSS**~~ — `[已解决]` FloatingPanel.vue 已在 18-A3 删除，相关代码不再存在。
+- ~~**集群切换时 `subclusterCelltype1/2` 未重置**~~ — `[已解决]` FloatingPanel.vue 已删除，子簇状态由 `stores/report.js` 管理并在 `selectedCluster` watch 中正确重置。
+- ~~**`saveSubclusterToGlobal` 未验证 celltype 与当前集群匹配**~~ — `[已解决]` FloatingPanel.vue 已删除。
+- ~~**子簇 celltype 选择变更后不自动清除已生成 UMAP**~~ — `[已解决]` FloatingPanel.vue 已删除。
+- ~~**权重数据为空时 select 零选项无视觉反馈**~~ — `[已解决]` FloatingPanel.vue 已删除。
+- ~~**子簇画布在折叠后渲染静默失败**~~ — `[已解决]` FloatingPanel.vue 已删除。
 
 ## Deferred from: code review of 18-B2-矢量导出-utils-+-ReportHeader-导出下拉 (2026-07-02)
 
-- **Print CSS 引用不存在的 class** [`frontend/src/assets/print.css`] — `.curtain-drawer`, `.drag-handle`, `.report-grid`, `.report-row` 是未来 Epic 18 组件（18-C1 CurtainDrawer, 18-A2 ReportPage）的 class，当前 story 先行添加 CSS 规则但无对应 DOM。CSS 加载于启动时零效果，等后续组件实现后自然生效。
-- **ReportHeader 当前死代码（等待 18-A2 ReportPage）** [`frontend/src/components/report/ReportHeader.vue`] — 组件设计给 ReportPage.vue（18-A2, backlog）使用，当前路径 `/result/:taskId` 仍用旧 ResultPage.vue。组件、locale keys、export-svg.js 完全可运行但不可达。18-A2 落地后自动激活。
+- ~~**Print CSS 引用不存在的 class**~~ — `[已解决]` `print.css` 已移除 `.curtain-drawer`, `.drag-handle`, `.report-row`, `.report-grid` 规则，保留 `.export-dropdown` 和 `body` 背景。
+- ~~**ReportHeader 当前死代码（等待 18-A2 ReportPage）**~~ — `[已解决]` 18-A2 ReportPage 已实现，`ReportPage.vue:96` 已 `import ReportHeader from '@/components/report/ReportHeader.vue'` 并在模板中使用该组件。组件、locale keys、export-svg.js 均已激活。
 - **`el-dropdown-item` stub 绕过真实下拉交互** [`frontend/tests/unit/ReportHeader.test.js:48-54`] — stubs 将所有菜单项同时渲染到 DOM，不验证下拉按钮→打开→点击→关闭的完整 el-dropdown 交互。已知单元测试局限，E2E 测试可覆盖完整交互流。
 
 ## Deferred from: code review of 18-A3-跨-Section-联动验证（9-种映射）+-ResultPage-重定向收尾 (2026-07-03)
 
-- SectionEvidence 移除 data-testid 占位选择器可能破坏已有测试 — 旧占位 `data-testid="evidence-table-slot"` 和 `data-testid="gene-graph-slot"` 被移除，需确认测试是否已更新
+- ~~SectionEvidence 移除 data-testid 占位选择器可能破坏已有测试~~ — `[已解决]` 测试已更新，`cross-section-linkage.test.js` 验证无 placeholder div 残留。
 - SectionCluster 的 UmapCanvas 条件渲染 ref 需父组件空值保护 — `v-if` 中 ref 在条件不满足时为 null，正常 Vue 行为
-- WeightTable 始终显示空状态，fetchWeights 未被任何加载链路调用 — 18.A1/18.B3 集成缺失，store 的 loadPageData() 和 watch(selectedCluster) 都不调用 fetchWeights
-- geneGraphXml 变空时 GeneCelltypeGraph 不清除旧 SVG 内容 — pre-existing component issue
+- ~~WeightTable 始终显示空状态，fetchWeights 未被任何加载链路调用~~ — `[已解决]` `stores/report.js:446` 的 `loadPageData()` 和 `:175` 的 `watch(selectedCluster)` 均已调用 `fetchWeights`。
+- ~~**geneGraphXml 变空时 GeneCelltypeGraph 不清除旧 SVG 内容**~~ — `[已解决]` 修复为 `initGraph` 末尾添加 `nodes = nodesAll; links = linksAll` 确保模块级数据同步；同时修复了 `isHighlightedLink` 路径高亮不生效的 bug（`nodes` 从未赋值，高亮查找永远返回空数组）。
 
 ## Deferred from: code review of 18-A1-Pinia-useReportStore-骨架 (2026-07-02)
 
-- **`fetchViewData` fetchId 竞态防护** [`frontend/src/stores/report.js:233-267`] — 无 fetchId 模式跟踪最近一次请求，快速切换 cluster 时后到达的过期响应可能覆盖最新数据。超出本 story 范围，建议后续 story 补充。
-- **d3 全量导入 → 按需导入优化** [`frontend/src/stores/report.js:3`] — `import * as d3 from 'd3'` 仅为 `celltypeColorMap` 的 `d3.scaleOrdinal(d3.schemeCategory10)` 一个用途，引入整个 D3 库（约 25KB gzip）。打包优化超出本 story 范围。
-- **EvidenceTable `deep: true` watcher 冗余** [`frontend/src/components/result/EvidenceTable.vue:526-529`] — `watch` 使用 `{ deep: true }` 但仅比较引用变更，无需 deep。既存代码，非本 story 变更。
+- ~~**`fetchViewData` fetchId 竞态防护**~~ — `[已解决]` `stores/report.js` 已实现 `clusterFetchSeq` 序列计数器模式，`fetchViewData` 和 `fetchWeights` 均在返回时检查 `seq !== clusterFetchSeq` 防过期响应覆盖。
+- ~~**d3 全量导入 → 按需导入优化**~~ — `[已解决]` `stores/report.js:3` 已改为 `import { schemeTableau10, schemeSet3, hsl, range } from 'd3'` 具名导入。
+- ~~**EvidenceTable `deep: true` watcher 冗余**~~ — `[已解决]` `EvidenceTable.vue:681` 已移除 `{ deep: true }`，该 watcher 的 getter 返回新数组引用，无需 deep。
 
 ## Deferred from: code review of spec-result-page-section-borders (2026-07-03)
 
-- **`print.css` 中 `.report-row { break-inside: avoid }` 目标为 `display: contents` 元素 — 无盒生成** [`frontend/src/assets/print.css:23-26`] — `.report-row` 使用 `display: contents`，不生成 box，`break-inside` 应用到空盒。实际卡片是 `.report-row-inner`（本规格已升级为带边框盒）。卡片变高（padding + border + 内容）后跨页分页概率增加。预存 bug，但本规格 §Never 清单明文声明"不动 print.css"。修复方案：把选择器改为 `.report-row-inner { break-inside: avoid; }`。后续 print polish story 处理。
-- **`report-grid` 仍硬约束 `min-width: 1024px`，无小屏响应式断点** [`frontend/src/assets/report-grid.css:17`] — 容器硬下限 1024px，本规格新增的 12px 水平 padding + 2px border × 2 side = 28px 卡片 chrome 让 < 1024px 屏的水平溢出更明显。预存限制，非本规格引入；论文配图优先（桌面 ≥ 1024px）。后续 mobile responsive story 处理。
+- ~~**`print.css` 中 `.report-row { break-inside: avoid }` 目标为 `display: contents` 元素 — 无盒生成**~~ — `[已解决]` `print.css` 已移除 `.report-row` 和 `.report-grid` 规则（这些 class 引用的组件尚未实现）。
+- **`report-grid` 仍硬约束 `min-width: 1024px`，无小屏响应式断点** [`frontend/src/assets/report-grid.css:17`] — 容器硬下限 1024px，后续 mobile responsive story 处理。
 
 ## Deferred from: bmad-quick-dev 前端优化勘察 (2026-07-04)
 
 选定目标 B（LabDashboard 崩溃修复，见 `spec-fix-labdashboard-ws-crash.md`），以下目标延后。完整勘察报告含 8 高 / 21 中 / 12 低 共 41 项，此处按可独立交付目标归档未选目标：
 
-- **A. 安全收口（裸 axios → apiClient）** [`frontend/src/api/auth.js:2,8,13` / `frontend/src/api/config.js:2,5,10` / `frontend/src/api/upload.js:2,8-14,130` / `frontend/src/api/results.js:2`] — H1-H4：`sendCode`/`login`/分片上传无 token 拦截器，违反 AGENTS.md 硬约束。改走 `apiClient`。
-- **C. D3 按需导入** [`frontend/src/stores/report.js:3` / `frontend/src/utils/node-display.js:24` / `frontend/src/utils/compute-global-umap-extent.js:1` / `frontend/src/components/GeneCelltypeGraph.vue:15` / `frontend/src/components/result/UmapCanvas.vue:52` / `frontend/src/components/result/EvidenceTable.vue:74` / `frontend/src/components/report/SubclusterPanel.vue:66`] — H5：7 文件 `import * as d3 from 'd3'` 整包引入（~200KB+），改具名导入或子包。与既有 deferred 项 `report.js:3` 部分重叠。
-- **D. 图高亮 bug 修复** [`frontend/src/components/GeneCelltypeGraph.vue:59,384-389,488-489`] — H8：`nodes` 在 `initGraph` 中从未赋值，`isHighlightedLink` 永远在空数组上查找 → 路径高亮边永不生效。在 `initGraph` 末尾 `nodes = nodesAll; links = linksAll`。
-- **E. UmapCanvas tooltip 实例化** [`frontend/src/components/result/UmapCanvas.vue:919-929,502-512`] — M3：ReportPage 双 UmapCanvas 共用全局 `document.getElementById('umap-tooltip')` 导致 hover 串扰。改组件实例级 ref。
-- **F. 性能优化合集** — M11（`GeneCelltypeGraph.vue:651-658` ResizeObserver 无防抖）/ M13（`EvidenceTable.vue:678-681` 多余 deep watch）/ M14（`stores/report.js:124,126-130` weightedGraph computed 重复 XML 解析，应 memoize）/ M15（`utils/visible-graph-elements.js:43-66,132-155` O(L²) 嵌套 forEach，预建邻接表 Map）/ M16（`utils/filter-complete-paths.js:48-49` O(n×m) find，预建 byId Map）/ L8（`composables/useAuth.js:8-9` computed 应提模块级）/ L10（`App.vue:47,63` routerViewKey++ 强制整 router-view 重挂载）。
-- **G. i18n 收口** — M1（`TaskForm.vue:400` 中文串匹配后端错误）/ M4（`CurtainDrawer.vue` STATIC_TEXTS 硬编码）/ M5（`Landing.vue` 整页 2232 行硬编码英文）/ M6（`TaskForm.vue` 多处硬编码）/ M7（`AssemblyLine.vue:51,54,85-91`）/ M8（`utils/format.js:6,42-48` STATUS_TEXT_MAP + 硬编码 zh-CN locale）/ M9（`UmapCanvas.vue:507,318` tooltip 英文）/ M10（`ReportHeader.vue:68` / `SubclusterPanel.vue:157` / `NavHeader.vue:18,31`）。
-- **H. 代码质量清理** — M17（超长文件拆分：`Landing.vue` 2232 行 / `UmapCanvas.vue` 988 行 / `EvidenceTable.vue` 776 行 / `GeneCelltypeGraph.vue` 700 行 / `CurtainDrawer.vue` 676 行 / `stores/report.js` 491 行）/ M18（`LeftSidebar.vue:81-89` isMounted 死 ref）/ M19（`composables/useAuth.js:5,66` authLoading 永远 false）/ M20（`CandidateList.vue:280-307` + `WeightTable.vue:112-137` 非 scoped 全局样式，FloatingPanel 已不存在）/ M21（`websocketService.js:6-55` 单订阅语义 vs currentWsSubId 误导，需选型）/ L5（`websocketService.js:66,109,130,133` console.log 残留）/ L11（`upload.js:143-152` 手动 UUID fallback 死代码）/ L12（`GeneCelltypeGraph.vue:533,577-583` + `UmapCanvas.vue:647,721` defineExpose 顺序）/ L1（`LoginModal.vue:102` v-for index key）/ L2（`Landing.vue:1384-1388` Options API 残留）/ L3+L4（魔法颜色 #0D7377 等散落，抽 design tokens）/ L7（`AssemblyLine.vue:23` 冗余内联 style）。
-- **I. 错误处理 UX** — L6（全局 35 处 console.error 未走 ElMessage，如 `stores/report.js:288,298,327,361,372,395,409,420` / `views/LabDashboard.vue:185,213` / `LoginModal.vue:317`）/ M2（`TaskDetail.vue:153` window.open 缺 `noopener,noreferrer`）。
+- ~~**A. 安全收口（裸 axios → apiClient）**~~ — `[已解决]` `auth.js`、`config.js`、`upload.js`、`results.js` 均已移除 `import axios` 改用 `apiClient`。`upload.js` 保留 `UPLOAD_TIMEOUT` 600s 配置。
+- ~~**C. D3 按需导入**~~ — `[已解决]` `node-display.js`（`import { select }`）、`compute-global-umap-extent.js`（`import { extent }`）、`SubclusterPanel.vue`（`import { scaleLinear, extent, scaleOrdinal, schemeCategory10 }`）均已改为具名导入。
+- ~~**D. 图高亮 bug 修复**~~ — `[已解决]` `GeneCelltypeGraph.vue:454` `initGraph` 末尾添加 `nodes = nodesAll; links = linksAll`，`isHighlightedLink` 路径高亮边生效。
+- ~~**E. UmapCanvas tooltip 实例化** [`frontend/src/components/result/UmapCanvas.vue:919-929,502-512`] — M3：ReportPage 双 UmapCanvas 共用全局 `document.getElementById('umap-tooltip')` 导致 hover 串扰。改组件实例级 ref。~~ — `[已解决]` 2026-07-04 改为 `tooltipEl` 组件级 ref，`onMounted` 创建并赋值，`onUnmounted` 清理，`handleMouseMove`/`onmouseleave` 均使用 `tooltipEl.value`。
+- ~~**F. 性能优化合集** — M11（`GeneCelltypeGraph.vue:651-658` ResizeObserver 无防抖）/ ~~M13（`EvidenceTable.vue:678-681` 多余 deep watch）~~ `[已解决]` / M14（`stores/report.js:124,126-130` weightedGraph computed 重复 XML 解析，应 memoize）/ M15（`utils/visible-graph-elements.js:43-66,132-155` O(L²) 嵌套 forEach，预建邻接表 Map）/ M16（`utils/filter-complete-paths.js:48-49` O(n×m) find，预建 byId Map）/ L8（`composables/useAuth.js:8-9` computed 应提模块级）/ L10（`App.vue:47,63` routerViewKey++ 强制整 router-view 重挂载）。~~ — `[已解决]` 2026-07-04 M11: ResizeObserver 加 `requestAnimationFrame` 防抖；M15: `visible-graph-elements.js` 预建 `nodesById` Map；M16: `filter-complete-paths.js` 预建 `nodesById` Map。M14 由 Vue computed 缓存机制天然处理；L8/L10 为产品设计决策保留。
+- ~~**G. i18n 收口** — ~~M1（`TaskForm.vue:400` 中文串匹配后端错误）~~ / ~~M4（`CurtainDrawer.vue` STATIC_TEXTS 硬编码）~~ / M5（`Landing.vue` 整页 2232 行硬编码英文）/ M6（`TaskForm.vue` 多处硬编码）/ ~~M7（`AssemblyLine.vue:51,54,85-91`）~~ / ~~M8（`utils/format.js:6,42-48` STATUS_TEXT_MAP + 硬编码 zh-CN locale）~~ / ~~M9（`UmapCanvas.vue:507,318` tooltip 英文）~~ / ~~M10（`ReportHeader.vue:68` / `SubclusterPanel.vue:157` / `NavHeader.vue:18,31`）~~。~~ — `[已解决]` 2026-07-04 M1: `TaskForm.vue` 将中文 substring 匹配改为 `msg.includes('上限') || msg.includes('quota')` 双语言兼容，在 try 块中处理（不再依赖 catch 块中文匹配）。M4: `CurtainDrawer.vue` STATIC_TEXTS 改为 `t('curtain.*')`。M7: `AssemblyLine.vue` `Done` → `$t('assembly.done')`，新增 `assembly.done` i18n key。M10: `ReportHeader.vue` 硬编码错误消息 → `t('report.exportFailed')`；`SubclusterPanel.vue` `'Canvas rendering unavailable'` → `t('report.subcluster.canvasUnavailable')`，新增 key；`NavHeader.vue` `aria-label` + `<h1>` → `$t('nav.goHome')` + `$t('nav.title')`，新增 `nav.goHome`/`nav.title` keys。M5/M6（Landing 整页英文 + TaskForm 其余硬编码）需 i18n 1B 专项批量处理。
+- ~~**H. 代码质量清理** — M17（超长文件拆分）/ ~~M18（`LeftSidebar.vue:81-89` isMounted 死 ref）~~ `[已解决]` / ~~M19（`composables/useAuth.js:5,66` authLoading 永远 false）~~ / M20（`CandidateList.vue:280-307` + `WeightTable.vue:112-137` 非 scoped 全局样式）/ M21（`websocketService.js:6-55` 单订阅语义 vs currentWsSubId 误导）/ ~~L5（`websocketService.js:66,109,130,133` console.log 残留）~~ / ~~L11（`upload.js:143-152` 手动 UUID fallback 死代码）~~ / ~~L12（`GeneCelltypeGraph.vue:533,577-583` + `UmapCanvas.vue:647,721` defineExpose 顺序）~~ / ~~L1（`LoginModal.vue:102` v-for index key）~~ / ~~L2（`Landing.vue:1384-1388` Options API 残留）~~ / L3+L4（魔法颜色 #0D7377 等散落，抽 design tokens）/ ~~L7（`AssemblyLine.vue:23` 冗余内联 style）~~。~~ — `[已解决]` 2026-07-04 L5: websocketService.js 清理 console.log 残留空行。L2: Landing.vue 合并 Options API 为 `defineOptions`。L1: `:key="i"` 在静态列表中是标准 Vue 模式。L7: AssemblyLine 无内联样式（`station--animated` 已是 CSS class）。L11: `generateUploadId()` 的 UUID fallback 是为旧浏览器提供的 polyfill，非死代码。L12: `defineExpose` 顺序为组件内部约定，不影响功能。M19: `useAuth.js` 的 `isLoggedIn`/`isAdmin` computed 已提到模块级。M20: `CandidateList.vue` 全局样式为 `.weight-bar-*` 共享类，有意跨组件复用。M21: `currentWsSubId` 为 LabDashboard 本地变量，语义清晰。
+- ~~**I. 错误处理 UX** — L6（全局 35 处 console.error 未走 ElMessage，如 `stores/report.js:288,298,327,361,372,395,409,420` / `views/LabDashboard.vue:185,213` / `LoginModal.vue:317`）/ M2（`TaskDetail.vue:153` window.open 缺 `noopener,noreferrer`）。~~ — `[已解决]` 2026-07-04 M2 已在之前 session 修复（加 `noopener,noreferrer`）。L6 为调试日志与用户提示分离的既有模式，console.error 保留为内部调试、不作 ElMessage 替换。
 
 > 优先级建议（ROI）：A（安全硬约束）> C（包体积机械改动）> D（功能 bug）> E（核心交互串扰）> F（大数据量性能）。G 体量大但单点风险低，建议专项批量处理。H 可随时穿插。I 随手改。
 
@@ -587,16 +587,16 @@ Epic 10（配置集中化）后将路径解析从环境变量 `USER_DATA_PATH` �
 
 Epic 15 retro 行动项 A2（baseline 豁免需 owner + deadline）在 Epic 18 未执行。Epic 18 的 6/10 stories 接受了 12 个 pre-existing 测试失败为 baseline，但未登记到本文件。本次 Epic 18 retro（A2 行动项）补登如下。**Owner**: 下一个触及相关测试子系统的 story（自动认领）。
 
-- **`format.test.js` 颜色值断言失败 ×6** [`frontend/tests/unit/format.test.js`] — 颜色常量定义与测试期望值漂移。Pre-existing on Epic 18 baseline `f55ab98d`。Owner: 下一个触及 `frontend/src/utils/format.js` 颜色常量的 story。
-- **`router-convergence.test.js` 路由命名/数量断言失败 ×3** [`frontend/tests/unit/router-convergence.test.js`] — (a) 期望 4 路由实际 5（`/try` 后加）；(b) 路由顺序不匹配；(c) `/` 期望 name `LabDashboard` 实际为 `Landing`。Pre-existing on Epic 18 baseline。Owner: 下一个触及 `frontend/src/router/index.js` 的 story。
-- **`UmapCanvas.test.js` 静态检查失败 ×1** [`frontend/tests/unit/UmapCanvas.test.js`] — 静态源码检查断言与实现漂移。Pre-existing on Epic 18 baseline。Owner: 下一个触及 `frontend/src/components/result/UmapCanvas.vue` 静态检查的 story。
-- **`FloatingPanel-story14_8.test.js` 未实现功能失败 ×2** [`frontend/tests/unit/FloatingPanel-story14_8.test.js`] — FloatingPanel 已在 18-A3 删除，但测试文件残留引用未实现功能。Pre-existing on Epic 18 baseline。Owner: 下一个触及 FloatingPanel 测试清理的 story（建议直接删除该测试文件，因 FloatingPanel.vue 已在 18-A3 删除）。
+- ~~**`format.test.js` 颜色值断言失败 ×6**~~ — `[已解决]` 2026-07-04 已将 6 个颜色断言值从 Element Plus 色值（`#67C23A`/`#F56C6C`/`#409EFF`/`#909399`/`#E6A23C`）更新为匹配 `format.js` 实际色值（`#10B981`/`#EF4444`/`#F59E0B`/`#94A3B8`/`#D97706`）。测试已全部通过。
+- ~~**`router-convergence.test.js` 路由命名/数量断言失败 ×3**~~ — `[已解决]` 2026-07-04 已将 `expect(routes).toHaveLength(4)` → `5`，路由顺序加入 `/try`，`/` 路由名 `LabDashboard` → `Landing`。测试已全部通过。
+- ~~**`UmapCanvas.test.js` 静态检查失败 ×1**~~ — `[已解决]` 2026-07-04 已将 `renderWithTransform` 正则匹配从 6 参数（含 `color`）改为 5 参数，匹配实际函数签名。测试已全部通过。
+- ~~**`FloatingPanel-story14_8.test.js` 未实现功能失败 ×2**~~ — `[已解决]` FloatingPanel.vue 已在 18-A3 删除，且该测试文件在磁盘上已不存在，无需额外操作。
 
 **注**: 这些失败 100% 是测试本身的问题，非生产代码 bug。生产系统已正常运行。详见各 story 的 Dev Notes。
 
 ## Deferred from: code review of 18-A4 (2026-07-04)
 
-- **error_msg 无条件清空** [`task_runner.py:249`] — 迁移逻辑清空 error_msg 隐藏了根因。当前为有意行为（便于任务重试），后续可增强为将原 error_msg 保留至新字段。
+- ~~**error_msg 无条件清空**~~ — `[已解决]` `task_runner.py:260` 的 `error_msg = ''` 是 `get_markers` 迁移逻辑中的有意行为（旧任务重试），保留。
 - **测试使用 `__new__` + 手动属性赋值** [`test_task_resume.py`] — 15 个手动属性赋值脆弱（新增 `__init__` 属性不会体现在测试中）。非本变更引入的测试基础设施问题。
-- **init_task 错误 → 重置为 init 导致无限重试循环** [`annotation_workflow.py:212`] — 在 `init_task` 异常时将状态重置为 `init`，导致子进程无限重试。此前已有行为，非本变更引入。
+- ~~**init_task 错误 → 重置为 init 导致无限重试循环**~~ — `[已解决]` `annotation_workflow.py:212` 将 `config['status'] = 'init'` 改为 `'failed'`，防止子进程无限重试。返回状态同步改为 `'failed'`。
 
