@@ -11,7 +11,7 @@ Cross-species single-cell cell type annotation web app (FastAPI + Vue 3).
 | `frontend/` | `npm test` | Vitest unit tests |
 | `frontend/` | `npm run lint` | ESLint with autofix |
 | `frontend/` | `npm run test:e2e` | Playwright all browsers |
-| root | `python -m uvicorn backend.main:app --reload` | Backend dev server (port 8000) |
+| root | `python -m backend.main` | Backend dev server (port = `.env` 的 `BACKEND_PORT`,默认 8541;热重载) |
 | root | `python -m pytest backend/tests/ -v` | All backend tests |
 | root | `python -m pytest backend/tests/ -m unit` | Backend unit tests |
 

@@ -225,4 +225,6 @@ async def health():
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host=BACKEND_HOST, port=BACKEND_PORT)
+    # 必须用字符串导入路径 + reload=True，否则 reload 不生效
+    # host/port 走 settings.backend_host/backend_port (.env 的 BACKEND_HOST/BACKEND_PORT)
+    uvicorn.run("backend.main:app", host=BACKEND_HOST, port=BACKEND_PORT, reload=True)
