@@ -27,3 +27,5 @@ test_data/
 frontend/nul
 skill
 _bmad
+.opencode
+*.csv
