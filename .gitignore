@@ -33,3 +33,4 @@ _bmad-output/planning-artifacts/ux-designs
 skill
 .worktrees*
 usage*
+*.csv
