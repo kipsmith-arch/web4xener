@@ -1,0 +1,184 @@
+<template>
+  <div class="gene-table-page">
+    <main>
+      <div class="wrap">
+        <div class="page-head">
+          <h1>{{ $t('geneTable.title') }}</h1>
+        </div>
+
+        <div class="filters">
+          <el-select
+            v-model="selectedSpecies"
+            filterable
+            clearable
+            :placeholder="$t('geneTable.filterSpecies')"
+            class="filter-select"
+            data-testid="filter-species"
+          >
+            <el-option
+              v-for="sp in speciesOptions"
+              :key="sp"
+              :label="sp"
+              :value="sp"
+            />
+          </el-select>
+          <el-select
+            v-model="selectedCelltype"
+            filterable
+            clearable
+            :placeholder="$t('geneTable.filterCelltype')"
+            class="filter-select"
+            data-testid="filter-celltype"
+          >
+            <el-option
+              v-for="ct in celltypeOptions"
+              :key="ct"
+              :label="ct"
+              :value="ct"
+            />
+          </el-select>
+        </div>
+
+        <div
+          v-if="!error"
+          class="table-wrap"
+        >
+          <el-table
+            v-loading="loading"
+            :data="filteredRows"
+            border
+            stripe
+            style="width: 100%"
+            max-height="max(180px, calc(100vh - 240px))"
+          >
+            <el-table-column
+              v-for="col in columns"
+              :key="col.prop"
+              :prop="col.prop"
+              :label="$t(`geneTable.${col.label}`)"
+              :show-overflow-tooltip="col.tooltip"
+              :align="col.numeric ? 'right' : 'left'"
+              :min-width="col.tooltip ? 220 : 140"
+            />
+            <template #empty>
+              {{ loading ? $t('geneTable.loading') : $t('geneTable.empty') }}
+            </template>
+          </el-table>
+        </div>
+
+        <p
+          v-if="error"
+          class="error"
+          data-testid="gene-table-error"
+        >
+          {{ $t('geneTable.loadError') }}
+        </p>
+      </div>
+    </main>
+  </div>
+</template>
+
+<script setup>
+import { ref, computed, onMounted } from 'vue'
+import { csv, autoType } from 'd3'
+
+const CSV_URL = '/species_celltype_Core_Broad_Narrow_Unique_gene_names.csv'
+
+const columns = [
+  { prop: 'Species', label: 'column.species' },
+  { prop: 'Celltype', label: 'column.celltype' },
+  { prop: 'Core_GeneNames', label: 'column.coreGenes', tooltip: true },
+  { prop: 'Broad_GeneNames', label: 'column.broadGenes', tooltip: true },
+  { prop: 'Narrow_GeneNames', label: 'column.narrowGenes', tooltip: true },
+  { prop: 'Unique_GeneNames', label: 'column.uniqueGenes', tooltip: true },
+  { prop: 'Core_MarkerOccurrenceCount', label: 'column.coreMarkerOccurrence', numeric: true },
+  { prop: 'Broad_MarkerOccurrenceCount', label: 'column.broadMarkerOccurrence', numeric: true },
+  { prop: 'Narrow_MarkerOccurrenceCount', label: 'column.narrowMarkerOccurrence', numeric: true },
+  { prop: 'Unique_MarkerOccurrenceCount', label: 'column.uniqueMarkerOccurrence', numeric: true },
+  { prop: 'Core_UniqueGeneCount', label: 'column.coreUniqueGene', numeric: true },
+  { prop: 'Broad_UniqueGeneCount', label: 'column.broadUniqueGene', numeric: true },
+  { prop: 'Narrow_UniqueGeneCount', label: 'column.narrowUniqueGene', numeric: true },
+  { prop: 'Unique_UniqueGeneCount', label: 'column.uniqueUniqueGene', numeric: true },
+  { prop: 'Total_MarkerOccurrenceCount', label: 'column.totalMarkerOccurrence', numeric: true },
+  { prop: 'Total_UniqueGeneCount', label: 'column.totalUniqueGene', numeric: true },
+]
+
+const rows = ref([])
+const loading = ref(true)
+const error = ref(false)
+const selectedSpecies = ref('')
+const selectedCelltype = ref('')
+
+const speciesOptions = computed(() =>
+  [...new Set(rows.value.map((r) => r.Species))].sort(),
+)
+const celltypeOptions = computed(() =>
+  [...new Set(rows.value.map((r) => r.Celltype))].sort(),
+)
+
+const filteredRows = computed(() =>
+  rows.value.filter((r) => {
+    const matchSp = !selectedSpecies.value || r.Species === selectedSpecies.value
+    const matchCt = !selectedCelltype.value || r.Celltype === selectedCelltype.value
+    return matchSp && matchCt
+  }),
+)
+
+onMounted(async () => {
+  try {
+    const data = await csv(CSV_URL, autoType)
+    rows.value = data
+  } catch (err) {
+    console.error('Gene table load failed:', err)
+    error.value = true
+  } finally {
+    loading.value = false
+  }
+})
+</script>
+
+<style scoped>
+.gene-table-page {
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  min-height: calc(100vh - 60px);
+}
+
+.gene-table-page .wrap {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 24px 24px 40px;
+}
+
+.page-head h1 {
+  margin: 0 0 16px;
+  font-size: 24px;
+  font-weight: var(--font-weight-semibold);
+}
+
+.filters {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.filter-select {
+  width: 280px;
+}
+
+.table-wrap {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.error {
+  margin-top: 16px;
+  color: var(--color-danger);
+  font-size: 14px;
+}
+</style>

@@ -26,7 +26,10 @@ export default {
     logout: 'Logout',
     login: 'Login',
     goHome: 'Go to homepage',
-    title: 'Xenologous Evidence-based Network Resolver',
+    home: 'Home',
+    try: 'Try',
+    cite: 'Cite',
+    geneTable: 'Gene Table',
   },
   task: {
     // List / sidebar
@@ -324,5 +327,37 @@ export default {
     cardTasks: 'Task Management',
     placeholder: 'Specific admin features will be implemented in upcoming iterations',
     // backHome is reused from result.* — no separate key
+  },
+  // CitePage.vue — standalone citation page (extracted from Landing #cite)
+  citePage: {
+    title: 'Paper & Source',
+    desc: 'Under review. Citation block will be filled in on acceptance.',
+  },
+  // GeneTablePage.vue — filterable marker-gene table (static CSV)
+  geneTable: {
+    title: 'Gene Table',
+    filterSpecies: 'Species',
+    filterCelltype: 'Cell Type',
+    empty: 'No matching rows',
+    loading: 'Loading table...',
+    loadError: 'Failed to load gene table data',
+    column: {
+      species: 'Species',
+      celltype: 'Cell Type',
+      coreGenes: 'Core Genes',
+      broadGenes: 'Broad Genes',
+      narrowGenes: 'Narrow Genes',
+      uniqueGenes: 'Unique Genes',
+      coreMarkerOccurrence: 'Core Marker Occurrence',
+      broadMarkerOccurrence: 'Broad Marker Occurrence',
+      narrowMarkerOccurrence: 'Narrow Marker Occurrence',
+      uniqueMarkerOccurrence: 'Unique Marker Occurrence',
+      coreUniqueGene: 'Core Unique Genes',
+      broadUniqueGene: 'Broad Unique Genes',
+      narrowUniqueGene: 'Narrow Unique Genes',
+      uniqueUniqueGene: 'Unique Unique Genes',
+      totalMarkerOccurrence: 'Total Marker Occurrence',
+      totalUniqueGene: 'Total Unique Genes',
+    },
   },
 }

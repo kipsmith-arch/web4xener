@@ -24,7 +24,10 @@ export default {
     logout: '登出',
     login: '登录',
     goHome: '返回首页',
-    title: 'Xenologous Evidence-based Network Resolver',
+    home: '首页',
+    try: '试运行',
+    cite: '引用',
+    geneTable: '基因表',
   },
   task: {
     // 列表 / 侧边栏
@@ -316,5 +319,37 @@ export default {
     cardTasks: '任务管理',
     placeholder: '具体管理功能将在后续迭代中实现',
     // 返回主页复用 result.* — 不另设 key
+  },
+  // CitePage.vue — 独立引用页（从 Landing #cite 抽离）
+  citePage: {
+    title: '论文与数据来源',
+    desc: '审稿中。录用后填充引用信息。',
+  },
+  // GeneTablePage.vue — 可过滤的标记基因表（静态 CSV）
+  geneTable: {
+    title: '基因表',
+    filterSpecies: '物种',
+    filterCelltype: '细胞类型',
+    empty: '无匹配行',
+    loading: '加载表中...',
+    loadError: '加载基因表数据失败',
+    column: {
+      species: '物种',
+      celltype: '细胞类型',
+      coreGenes: 'Core 基因',
+      broadGenes: 'Broad 基因',
+      narrowGenes: 'Narrow 基因',
+      uniqueGenes: 'Unique 基因',
+      coreMarkerOccurrence: 'Core 标记出现次数',
+      broadMarkerOccurrence: 'Broad 标记出现次数',
+      narrowMarkerOccurrence: 'Narrow 标记出现次数',
+      uniqueMarkerOccurrence: 'Unique 标记出现次数',
+      coreUniqueGene: 'Core 唯一基因数',
+      broadUniqueGene: 'Broad 唯一基因数',
+      narrowUniqueGene: 'Narrow 唯一基因数',
+      uniqueUniqueGene: 'Unique 唯一基因数',
+      totalMarkerOccurrence: '总标记出现次数',
+      totalUniqueGene: '总唯一基因数',
+    },
   },
 }

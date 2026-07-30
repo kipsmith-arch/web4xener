@@ -5,48 +5,6 @@
       href="#hero"
     >Skip to main content</a>
 
-    <header role="banner">
-      <nav
-        class="top"
-        aria-label="Primary"
-      >
-        <div class="wrap row">
-          <span class="logo">
-            <img
-              class="mark"
-              src="@/assets/logo.svg"
-              alt=""
-              width="28"
-              height="28"
-            >
-            <span class="name">xener</span>
-          </span>
-          <span class="links">
-            <a href="#hero">hero</a>
-            <a href="#schematic">schematic</a>
-            <a href="#graph">graph</a>
-            <a href="#box">box</a>
-            <a href="#how">how</a>
-            <a href="#cite">cite</a>
-          </span>
-          <span class="spacer" />
-          <span class="nav-right">
-            <router-link
-              to="/try"
-              class="try-link"
-              data-testid="nav-try"
-              aria-label="Try — open the lab dashboard and start a task"
-            >
-              Try <span
-                class="arrow"
-                aria-hidden="true"
-              >&rarr;</span>
-            </router-link>
-          </span>
-        </div>
-      </nav>
-    </header>
-
     <main>
       <!-- ============== HERO ============== -->
       <section
@@ -62,8 +20,7 @@
             Cross-species single-cell cell-type annotation, grounded in a knowledge graph.
           </p>
           <p class="tagline-secondary">
-            Xenologous Evidence-based Network Resolver. Single-cell cell-type annotation
-            grounded in cross-species homology, not in a black-box embedding.
+            Single-cell cell-type annotation grounded in cross-species homology, not in a black-box embedding.
           </p>
 
           <!-- ===== 4 pipeline step cards (asymmetric, no CTA per D-L09) ===== -->
@@ -1172,7 +1129,9 @@
               <p>
                 The celltype at the end of a high-weight path wins, and you can read the
                 entire trail in
-                <a href="#cite"><code>cluster_*_gene2celltype.xml</code></a>.
+                <router-link to="/cite">
+                  <code>cluster_*_gene2celltype.xml</code>
+                </router-link>.
               </p>
               <pre><span style="color:var(--text-mute)"># cluster_*_gene2celltype.xml (excerpt, schematic)</span>
 &lt;node name="gene_X"     type="gene"     weight="0.X"/&gt;
@@ -1280,59 +1239,6 @@
           </div>
         </div>
       </section>
-
-      <!-- ============== #cite ============== -->
-      <section id="cite">
-        <div class="wrap">
-          <div class="sec-head">
-            <span class="num">05</span>
-            <h2>Paper &amp; source.</h2>
-            <span class="desc">Under review. Citation block will be filled in on acceptance.</span>
-          </div>
-          <div class="cite">
-            <div class="bib">
-              <div class="t">
-                [author names withheld &mdash; paper under review]
-              </div>
-              <div style="margin-top:6px">
-                <em>Xener: cross-species single-cell annotation through knowledge-graph propagation of marker orthologs.</em>
-              </div>
-              <div style="margin-top:10px; color:var(--text-mute)">
-                BGI Research Group &middot; preprint forthcoming &middot; 2026
-              </div>
-              <div style="margin-top:6px; color:var(--text-mute)">
-                Subjects: cross-species single-cell annotation, plant model species, knowledge-graph propagation.
-              </div>
-            </div>
-            <div class="links">
-              <a
-                href="#"
-                aria-disabled="true"
-                tabindex="-1"
-                class="placeholder"
-              >[ Paper PDF ] &middot; doi:10.xxxx/xxxxx</a>
-              <a
-                href="#"
-                aria-disabled="true"
-                tabindex="-1"
-                class="placeholder"
-              >[ GitHub ] &middot; github.com/&lt;org&gt;/xener</a>
-              <a
-                href="#"
-                aria-disabled="true"
-                tabindex="-1"
-                class="placeholder"
-              >/docs &middot; API &amp; CLI</a>
-              <a
-                href="#"
-                aria-disabled="true"
-                tabindex="-1"
-                class="placeholder"
-              >placeholder@example.invalid</a>
-            </div>
-          </div>
-        </div>
-      </section>
     </main>
 
     <footer role="contentinfo">
@@ -1357,7 +1263,9 @@
             <a href="#graph">graph</a>
             <a href="#box">box</a>
             <a href="#how">how</a>
-            <a href="#cite">cite</a>
+            <router-link to="/cite">
+              cite
+            </router-link>
           </nav>
           <button
             class="top-btn"
@@ -1418,8 +1326,6 @@ function scrollToTop() {
   -webkit-font-smoothing: antialiased;
   min-height: 100vh;
   scroll-behavior: smooth;
-  /* nav is fixed; pad the page so the hero isn't hidden under it (D-L14) */
-  padding-top: 60px;
 }
 
 .landing-page * {
@@ -1504,90 +1410,6 @@ function scrollToTop() {
 .landing-page a.skip:focus-visible {
   left: 8px;
   top: 8px;
-}
-
-/* ---------- NAV (fixed) ---------- */
-.landing-page nav.top {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 10;
-  background: color-mix(in srgb, var(--bg) 88%, transparent);
-  backdrop-filter: blur(8px);
-  border-bottom: 1px solid var(--border);
-}
-.landing-page nav.top .row {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-  height: 60px;
-}
-.landing-page .logo {
-  display: inline-flex;
-  align-items: center;
-  gap: 11px;
-  font-family: var(--mono);
-  font-size: 15px;
-  color: var(--text);
-}
-.landing-page .logo .mark {
-  width: 28px;
-  height: 28px;
-  display: block;
-}
-.landing-page .logo .name {
-  font-size: 15.5px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-}
-.landing-page nav .links {
-  display: flex;
-  gap: 22px;
-  font-family: var(--mono);
-  font-size: 13.5px;
-}
-.landing-page nav .links a {
-  color: var(--accent-2);
-}
-.landing-page nav .links a:hover {
-  color: var(--text);
-  text-decoration: none;
-}
-.landing-page .spacer {
-  flex: 1;
-}
-.landing-page .nav-right {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  font-family: var(--mono);
-  font-size: 13.5px;
-}
-.landing-page .nav-right a.try-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 8px 18px;
-  background: var(--accent);
-  border: 1px solid var(--accent);
-  border-radius: var(--radius-md);
-  color: var(--color-text-inverse);
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  transition: background-color 160ms, border-color 160ms;
-}
-.landing-page .nav-right a.try-link:hover {
-  background: color-mix(in srgb, var(--accent) 85%, #000);
-  border-color: color-mix(in srgb, var(--accent) 85%, #000);
-  color: var(--color-text-inverse);
-  text-decoration: none;
-}
-.landing-page .nav-right a.try-link .arrow {
-  transition: transform 160ms;
-}
-.landing-page .nav-right a.try-link:hover .arrow {
-  transform: translateX(2px);
 }
 
 /* ---------- HERO ---------- */
@@ -2054,46 +1876,6 @@ function scrollToTop() {
   color: var(--text-mute);
 }
 
-/* ---------- #cite ---------- */
-.landing-page .cite {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  padding: 24px 28px;
-  display: grid;
-  grid-template-columns: 1.4fr 1fr;
-  gap: 28px;
-  align-items: start;
-}
-.landing-page .cite .bib {
-  font-family: var(--mono);
-  font-size: 12.5px;
-  line-height: 1.7;
-  color: var(--text-dim);
-}
-.landing-page .cite .bib .t {
-  color: var(--text);
-}
-.landing-page .cite .links {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  font-family: var(--mono);
-  font-size: 13px;
-}
-.landing-page .cite .links a {
-  color: var(--accent-2);
-}
-.landing-page .cite .links .placeholder {
-  color: var(--text-mute);
-  text-decoration: none;
-  cursor: not-allowed;
-}
-.landing-page .cite .links .placeholder:hover {
-  color: var(--text-mute);
-  text-decoration: none;
-}
-
 /* ---------- FOOTER ---------- */
 .landing-page footer {
   border-top: 1px solid var(--border);
@@ -2199,12 +1981,8 @@ function scrollToTop() {
   }
   .landing-page .result-grid,
   .landing-page .graph-wrap,
-  .landing-page .box-grid,
-  .landing-page .cite {
+  .landing-page .box-grid {
     grid-template-columns: 1fr;
-  }
-  .landing-page nav .links {
-    display: none;
   }
 }
 @media (max-width: 767px) {

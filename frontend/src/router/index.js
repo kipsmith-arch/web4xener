@@ -6,12 +6,21 @@ const routes = [
     path: '/',
     name: 'Landing',
     component: () => import('@/views/Landing.vue'),
-    meta: { hideNavHeader: true },
   },
   {
     path: '/try',
     name: 'LabDashboard',
     component: () => import('@/views/LabDashboard.vue'),
+  },
+  {
+    path: '/cite',
+    name: 'CitePage',
+    component: () => import('@/views/CitePage.vue'),
+  },
+  {
+    path: '/gene-table',
+    name: 'GeneTablePage',
+    component: () => import('@/views/GeneTablePage.vue'),
   },
   {
     path: '/result/:taskId',

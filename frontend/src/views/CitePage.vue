@@ -1,0 +1,154 @@
+<template>
+  <div class="cite-page">
+    <main>
+      <div class="wrap">
+        <div class="sec-head">
+          <h1>{{ $t('citePage.title') }}</h1>
+          <p class="desc">
+            {{ $t('citePage.desc') }}
+          </p>
+        </div>
+
+        <div class="cite">
+          <div class="bib">
+            <div class="t">
+              [author names withheld &mdash; paper under review]
+            </div>
+            <div class="paper">
+              <em>Xener: cross-species single-cell annotation through knowledge-graph propagation of marker orthologs.</em>
+            </div>
+            <div class="meta">
+              BGI Research Group &middot; preprint forthcoming &middot; 2026
+            </div>
+            <div class="subjects">
+              Subjects: cross-species single-cell annotation, plant model species, knowledge-graph propagation.
+            </div>
+          </div>
+
+          <div class="links">
+            <a
+              href="#"
+              aria-disabled="true"
+              tabindex="-1"
+              class="placeholder"
+              @click.prevent
+            >[ Paper PDF ] &middot; doi:10.xxxx/xxxxx</a>
+            <a
+              href="#"
+              aria-disabled="true"
+              tabindex="-1"
+              class="placeholder"
+              @click.prevent
+            >[ GitHub ] &middot; github.com/&lt;org&gt;/xener</a>
+            <a
+              href="#"
+              aria-disabled="true"
+              tabindex="-1"
+              class="placeholder"
+              @click.prevent
+            >/docs &middot; API &amp; CLI</a>
+            <a
+              href="#"
+              aria-disabled="true"
+              tabindex="-1"
+              class="placeholder"
+              @click.prevent
+            >placeholder@example.invalid</a>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</template>
+
+<script setup>
+</script>
+
+<style scoped>
+.cite-page {
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  min-height: calc(100vh - 60px);
+  -webkit-font-smoothing: antialiased;
+}
+
+.cite-page .wrap {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 56px 24px 80px;
+}
+
+.sec-head h1 {
+  margin: 0 0 8px;
+  font-size: 32px;
+  font-weight: var(--font-weight-semibold);
+}
+
+.sec-head .desc {
+  margin: 0 0 32px;
+  color: var(--color-text-secondary);
+  font-size: 15px;
+}
+
+.cite {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 24px 28px;
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 28px;
+  align-items: start;
+}
+
+.cite .bib {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: var(--color-text-secondary);
+}
+
+.cite .bib .t {
+  color: var(--color-text);
+}
+
+.cite .bib .paper {
+  margin-top: 6px;
+}
+
+.cite .bib .meta,
+.cite .bib .subjects {
+  margin-top: 6px;
+  color: var(--color-text-muted);
+}
+
+.cite .links {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+.cite .links a {
+  color: var(--color-accent-secondary);
+}
+
+.cite .links .placeholder {
+  color: var(--color-text-muted);
+  text-decoration: none;
+  cursor: not-allowed;
+}
+
+.cite .links .placeholder:hover {
+  color: var(--color-text-muted);
+  text-decoration: none;
+}
+
+@media (max-width: 760px) {
+  .cite {
+    grid-template-columns: 1fr;
+  }
+}
+</style>

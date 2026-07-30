@@ -28,6 +28,8 @@ import { describe, test, expect, vi } from 'vitest'
 
 vi.mock('@/views/LabDashboard.vue', () => ({ default: { template: '<div>Dashboard</div>' } }))
 vi.mock('@/views/ReportPage.vue', () => ({ default: { template: '<div>Result</div>' } }))
+vi.mock('@/views/CitePage.vue', () => ({ default: { template: '<div>Cite</div>' } }))
+vi.mock('@/views/GeneTablePage.vue', () => ({ default: { template: '<div>GeneTable</div>' } }))
 vi.mock('@/components/AdminPage.vue', () => ({ default: { template: '<div>Admin</div>' } }))
 
 // ==================== Mock vue-router ====================
@@ -95,18 +97,20 @@ describe('Router Convergence - Story 14.1', () => {
   // ==================== Route Table Structure ====================
 
   describe('route table structure', () => {
-    test('should define exactly 4 routes', () => {
+    test('should define exactly 7 routes', () => {
       const routes = router.getRoutes()
-      expect(routes).toHaveLength(5)
+      expect(routes).toHaveLength(7)
     })
 
-    test('should define routes in the correct order: /, /try, /result/:taskId, /admin, catch-all', () => {
+    test('should define routes in the correct order: /, /try, /cite, /gene-table, /result/:taskId, /admin, catch-all', () => {
       const routes = router.getRoutes()
       expect(routes[0].path).toBe('/')
       expect(routes[1].path).toBe('/try')
-      expect(routes[2].path).toBe('/result/:taskId')
-      expect(routes[3].path).toBe('/admin')
-      expect(routes[4].path).toBe('/:pathMatch(.*)*')
+      expect(routes[2].path).toBe('/cite')
+      expect(routes[3].path).toBe('/gene-table')
+      expect(routes[4].path).toBe('/result/:taskId')
+      expect(routes[5].path).toBe('/admin')
+      expect(routes[6].path).toBe('/:pathMatch(.*)*')
     })
 
     test('should have unique route names across all routes', () => {

@@ -108,8 +108,8 @@ test.describe('Router convergence (Epic 14)', () => {
   test('[P1] NavHeader visible on app routes', async ({ page, auth }) => {
     // --- Route: /try (unauthenticated) ---
     await page.goto('/try');
-    // The NavHeader (with the app title) is visible on the workbench, regardless of login state.
-    await expect(page.locator('.el-header')).toBeVisible();
+    // The shared TopNav is visible on the workbench, regardless of login state.
+    await expect(page.getByTestId('top-nav')).toBeVisible();
 
     // --- Route: /result/:taskId (may be authenticated from a prior test) ---
     await page.route('**/api/tasks/nav-header-test', async (route) => {
@@ -118,13 +118,14 @@ test.describe('Router convergence (Epic 14)', () => {
       });
     });
     await page.goto('/result/nav-header-test');
-    await expect(page.locator('.el-header')).toBeVisible();
+    // ResultPage keeps its own ReportHeader; the shared TopNav is NOT rendered.
+    await expect(page.getByTestId('top-nav')).toHaveCount(0);
 
     // --- Route: /admin (authenticated as admin) ---
     await auth.loginAsAdmin('1718600332@qq.com');
     await page.waitForURL('/admin');
     await expect(page.getByTestId('admin-page')).toBeVisible();
-    await expect(page.locator('.el-header')).toBeVisible();
+    await expect(page.getByTestId('top-nav')).toBeVisible();
     await expect(page.getByTestId('user-email')).toBeVisible();
   });
 
@@ -135,9 +136,9 @@ test.describe('Router convergence (Epic 14)', () => {
     await page.goto('/nonexistent-route');
     // The catch-all route redirects to / — which is now the Landing homepage.
     await page.waitForURL('/');
-    // Landing renders its own nav with a Try link; the app NavHeader is absent.
+    // The shared TopNav renders on the Landing homepage with a Try link.
     await expect(page.getByTestId('nav-try')).toBeVisible();
-    await expect(page.locator('.el-header')).toHaveCount(0);
+    await expect(page.getByTestId('top-nav')).toBeVisible();
   });
 
   // ============================================================

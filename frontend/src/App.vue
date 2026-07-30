@@ -1,7 +1,7 @@
 <template>
   <el-config-provider :locale="elLocale">
     <div id="app">
-      <NavHeader
+      <TopNav
         v-if="!$route.meta.hideNavHeader"
         @login-click="showLoginModal = true"
         @logout="handleLogout"
@@ -34,7 +34,7 @@ import { ElConfigProvider } from 'element-plus'
 import zhCn from 'element-plus/dist/locale/zh-cn.mjs'
 import en from 'element-plus/dist/locale/en.mjs'
 import i18n, { SUPPORTED_LOCALES } from '@/i18n'
-import NavHeader from '@/components/layout/NavHeader.vue'
+import TopNav from '@/components/layout/TopNav.vue'
 import LoginModal from '@/components/LoginModal.vue'
 
 // Element Plus locale map. Lives in App.vue (not i18n/index.js) so that
@@ -105,13 +105,6 @@ onBeforeUnmount(() => {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   color: var(--color-text);
-}
-
-.el-header {
-  background-color: var(--el-color-primary);
-  color: var(--color-text-inverse);
-  display: flex;
-  align-items: center;
 }
 
 .el-main {
