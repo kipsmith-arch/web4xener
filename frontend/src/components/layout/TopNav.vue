@@ -103,10 +103,9 @@ const { currentUser, isLoggedIn } = useAuth()
 
 .top-nav-inner {
   width: 100%;
-  max-width: 1280px;
-  margin: 0 auto;
   padding: 0 24px;
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
   gap: 28px;
 }
@@ -114,6 +113,7 @@ const { currentUser, isLoggedIn } = useAuth()
 .brand {
   display: inline-flex;
   align-items: center;
+  justify-self: start;
   gap: 8px;
   text-decoration: none;
   color: var(--color-text);
@@ -134,6 +134,7 @@ const { currentUser, isLoggedIn } = useAuth()
 .nav-links {
   display: flex;
   align-items: center;
+  justify-self: center;
   gap: 22px;
   font-size: 14px;
 }
@@ -157,7 +158,7 @@ const { currentUser, isLoggedIn } = useAuth()
 }
 
 .user-area {
-  margin-left: auto;
+  justify-self: end;
   display: flex;
   align-items: center;
   gap: 12px;

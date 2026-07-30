@@ -28,134 +28,72 @@
             <!-- card 1: init (tall) -->
             <article
               class="step s1"
-              aria-label="Step 01 init, completed (schematic)"
+              aria-label="Step 01 init, completed"
             >
               <div class="head">
                 <span class="title">step 01 &middot; init</span>
-                <span class="meta">~</span>
                 <span
                   class="pill done"
                   role="status"
                   aria-label="done, status indicator green"
                 ><span class="dot" />done</span>
               </div>
-              <div
-                class="body"
-                aria-hidden="true"
-              >
-                <div class="cmd">
-                  <span class="prompt">$</span>xener init
-                </div>
-                <div class="out">
-                  <span class="k">load</span>     <span class="n">.h5ad + .fasta</span><br>
-                  <span class="k">build</span>    <span class="n">data_info.yaml</span><br>
-                  <span class="k">cluster</span>  <span class="n">leiden &middot; neighbors</span><br>
-                  <span class="k">project</span>  <span class="n">umap &middot; 2-D</span><br>
-                  <span class="ok">ok</span> <span class="meta">data_info.yaml written</span>
-                </div>
-              </div>
-              <div class="foot">
-                <span>init</span>
-                <span>~</span>
+              <div class="body">
+                <p>Open your single-cell data and matching sequences, run clustering with Leiden, and project to UMAP. A checkpoint file is written so every later step can resume.</p>
               </div>
             </article>
 
             <!-- card 2: markers -->
             <article
               class="step s2"
-              aria-label="Step 02 markers, completed (schematic)"
+              aria-label="Step 02 markers, completed"
             >
               <div class="head">
                 <span class="title">step 02 &middot; markers</span>
-                <span class="meta">top_n=30</span>
                 <span
                   class="pill done"
                   role="status"
                   aria-label="done, status indicator green"
                 ><span class="dot" />done</span>
               </div>
-              <div
-                class="body"
-                aria-hidden="true"
-              >
-                <div class="cmd">
-                  <span class="prompt">$</span>xener markers
-                </div>
-                <div class="out">
-                  <span class="k">rank</span>   <span class="n">per cluster</span><br>
-                  <span class="k">keep</span>   <span class="n">top_n=30</span><br>
-                  <span class="ok">ok</span> <span class="meta">markers.csv written</span>
-                </div>
-              </div>
-              <div class="foot">
-                <span>markers</span>
-                <span>~</span>
+              <div class="body">
+                <p>For each cluster, rank the differentially expressed genes and keep the top markers as a cluster-to-gene table.</p>
               </div>
             </article>
 
             <!-- card 3: weights · homolo (running) -->
             <article
               class="step s3"
-              aria-label="Step 03 weights and homolo, running (schematic)"
+              aria-label="Step 03 weights and homolo, running"
             >
               <div class="head">
                 <span class="title">step 03 &middot; weights &middot; homolo</span>
-                <span class="meta">~</span>
                 <span
                   class="pill run"
                   role="status"
                   aria-label="running, status indicator amber, pulsing"
                 ><span class="dot" />running</span>
               </div>
-              <div
-                class="body"
-                aria-hidden="true"
-              >
-                <div class="cmd">
-                  <span class="prompt">$</span>xener weights --homolo
-                </div>
-                <div class="out">
-                  <span class="k">gene</span>     <span class="n">&rarr; homologs</span><br>
-                  <span class="k">weight</span>   <span class="w">= decay_factor^0.7</span><br>
-                  <span class="k">progress</span> <span class="cursor">&#9612;</span>
-                </div>
-              </div>
-              <div class="foot">
-                <span>weights &middot; homolo</span>
-                <span>~</span>
+              <div class="body">
+                <p>Project the markers into the knowledge graph, carrying edge weights along homology links to the chosen model species.</p>
               </div>
             </article>
 
             <!-- card 4: annotation (queued) -->
             <article
               class="step s4"
-              aria-label="Step 04 annotation, queued (schematic)"
+              aria-label="Step 04 annotation, queued"
             >
               <div class="head">
                 <span class="title">step 04 &middot; annotation</span>
-                <span class="meta">mode: path</span>
                 <span
                   class="pill queue"
                   role="status"
                   aria-label="queued, status indicator muted"
                 ><span class="dot" />queued</span>
               </div>
-              <div
-                class="body"
-                aria-hidden="true"
-              >
-                <div class="cmd">
-                  <span class="prompt">$</span>xener annotation --mode path
-                </div>
-                <div class="out">
-                  <span class="k">resolve</span>  <span class="n">cluster &rarr; celltype</span><br>
-                  <span class="k">weight</span>   <span class="n">&ge; 0.6</span><br>
-                  <span class="k">queued</span>   <span class="n">awaiting step 3</span>
-                </div>
-              </div>
-              <div class="foot">
-                <span>annotation</span>
-                <span>~</span>
+              <div class="body">
+                <p>Walk the graph, score candidate cell types by total path weight, and assign the best label to each cluster.</p>
               </div>
             </article>
           </div>
@@ -740,26 +678,6 @@
                   </li>
                 </ul>
               </div>
-              <div class="csv-preview">
-                <div class="head">
-                  xener_result.csv &middot; head 4 rows (schematic)
-                </div>
-                <div class="row">
-                  <span class="c0">UMAP_1,UMAP_2,seurat_clusters,xener</span>
-                </div>
-                <div class="row">
-                  <span class="c1">&ndash;,</span><span class="c0"> &ndash;,</span><span class="c0"> &ndash;,</span><span class="c3"> &lt;label&gt;</span>
-                </div>
-                <div class="row">
-                  <span class="c1">&ndash;,</span><span class="c0"> &ndash;,</span><span class="c0"> &ndash;,</span><span class="c3"> &lt;label&gt;</span>
-                </div>
-                <div class="row">
-                  <span class="c1">&ndash;,</span><span class="c0"> &ndash;,</span><span class="c0"> &ndash;,</span><span class="c3"> &lt;label&gt;</span>
-                </div>
-                <div class="row">
-                  <span class="c1">&ndash;,</span><span class="c0"> &ndash;,</span><span class="c0"> &ndash;,</span><span class="c3"> &lt;label&gt;</span>
-                </div>
-              </div>
             </div>
           </div>
         </div>
@@ -1130,15 +1048,9 @@
                 The celltype at the end of a high-weight path wins, and you can read the
                 entire trail in
                 <router-link to="/cite">
-                  <code>cluster_*_gene2celltype.xml</code>
+                  cluster_*_gene2celltype.xml
                 </router-link>.
               </p>
-              <pre><span style="color:var(--text-mute)"># cluster_*_gene2celltype.xml (excerpt, schematic)</span>
-&lt;node name="gene_X"     type="gene"     weight="0.X"/&gt;
-&lt;node name="homolog_1"  type="homolo"   weight="0.X"/&gt;
-&lt;node name="celltype_X" type="celltype" weight="0.X"/&gt;
-&lt;edge from="gene_X"     to="homolog_1"   weight="0.X"/&gt;
-&lt;edge from="homolog_1"  to="celltype_X"  weight="0.X"/&gt;</pre>
             </div>
           </div>
         </div>
@@ -1177,7 +1089,7 @@
                 <li><span class="name">refine</span><span class="badge">per-cluster deepening</span></li>
               </ul>
               <p class="desc">
-                Each step is checkpointed to <code>data_info.yaml</code>, so a rerun picks up where it stopped.
+                Each step is checkpointed to a data_info.yaml file, so a rerun picks up where it stopped.
               </p>
             </div>
 
@@ -1191,7 +1103,7 @@
                 <li><span class="name">xener.log</span><span class="badge">text</span></li>
               </ul>
               <p class="desc">
-                Every <code>.zip</code> wraps a single <code>.csv</code>. The XML keeps the reasoning trail.
+                Every .zip wraps a single .csv. The XML keeps the reasoning trail.
               </p>
             </div>
           </div>
@@ -1209,23 +1121,23 @@
           <div class="how">
             <p>
               <span class="muted">Step 01 &middot; init.</span>
-              Xener opens the user's <code>.h5ad</code> and <code>.fasta</code>, runs PCA and a
+              Xener opens the user's .h5ad and .fasta, runs PCA and a
               neighborhood graph, clusters with Leiden, projects to UMAP, and writes a
-              <code>data_info.yaml</code> that every later step reads. If the file already
+              data_info.yaml file that every later step reads. If the file already
               has UMAP, Xener reuses it.
             </p>
             <p>
               <span class="muted">Step 02 &middot; markers.</span>
               For each cluster, Xener ranks differentially expressed genes
-              (default <code>top_num=30</code>, method <code>prod</code>) and writes the
-              result as a <code>markers.csv</code> of <em>cluster &rarr; gene</em> pairs.
+              (default top_num=30, method prod) and writes the
+              result as a markers.csv of <em>cluster &rarr; gene</em> pairs.
             </p>
             <p>
               <span class="muted">Step 03 &middot; weights &middot; homolo.</span>
               Markers are projected into the knowledge graph: gene&ndash;celltype edges from
               curated plant resources, plus ortholog (<em>homolo</em>) edges between the
-              user's species and the chosen model species. Edge weights decay by
-              <code>decay_factor=0.7</code> per hop. <span class="muted">(Card 3 in the hero bundles <code>get_gene_weight</code> + <code>mapping</code> + <code>get_topk_gene</code>; the per-step YAML lives in <code>data_info.yaml</code>.)</span>
+              user's species and the chosen model species. Edge weights decay by a
+              decay factor of 0.7 per hop. <span class="muted">The hero's third card bundles the gene-weight, mapping, and top-k gene steps; the per-step state lives in data_info.yaml.</span>
             </p>
             <p>
               <span class="muted">Step 04 &middot; annotation &middot; refine.</span>
@@ -1234,7 +1146,7 @@
               to a celltype above a configurable weight threshold. The <em>refine</em> pass
               then deepens low-confidence clusters by re-walking from their strongest
               marker. The whole trail is preserved per cluster in
-              <code>cluster_*_gene2celltype.xml</code>.
+              cluster_*_gene2celltype.xml.
             </p>
           </div>
         </div>
@@ -1348,9 +1260,6 @@ function scrollToTop() {
   .landing-page .pill.run .dot {
     animation: none !important;
   }
-  .landing-page .cursor {
-    animation: none !important;
-  }
 }
 
 /* ---------- pulse keyframes (running-status dot, opacity only) ---------- */
@@ -1363,16 +1272,6 @@ function scrollToTop() {
     opacity: 0.4;
   }
 }
-@keyframes cursor-blink {
-  0%,
-  49% {
-    opacity: 1;
-  }
-  50%,
-  100% {
-    opacity: 0;
-  }
-}
 
 /* ---------- base ---------- */
 .landing-page a {
@@ -1382,12 +1281,6 @@ function scrollToTop() {
 .landing-page a:hover {
   color: var(--text);
   text-decoration: underline;
-}
-.landing-page code,
-.landing-page .mono,
-.landing-page pre,
-.landing-page kbd {
-  font-family: var(--mono);
 }
 .landing-page .wrap {
   max-width: 1240px;
@@ -1462,8 +1355,7 @@ function scrollToTop() {
   background: var(--bg-card);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  min-height: 200px;
-  max-height: 280px;
+  min-height: 120px;
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -1482,56 +1374,15 @@ function scrollToTop() {
 .landing-page .step .head .title {
   color: var(--text);
 }
-.landing-page .step .head .meta {
-  color: var(--text-mute);
-  font-size: 11px;
-}
 .landing-page .step .body {
-  padding: 14px 14px 12px;
-  font-family: var(--mono);
-  font-size: 12px;
-  line-height: 1.55;
+  padding: 14px 14px 16px;
   flex: 1;
 }
-.landing-page .step .body .cmd {
-  color: var(--text);
-}
-.landing-page .step .body .cmd .prompt {
-  color: var(--accent);
-  margin-right: 6px;
-}
-.landing-page .step .body .out {
+.landing-page .step .body p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.55;
   color: var(--text-dim);
-}
-.landing-page .step .body .out .k {
-  color: var(--accent);
-}
-.landing-page .step .body .out .n {
-  color: var(--text);
-}
-.landing-page .step .body .out .w {
-  color: var(--warn);
-}
-.landing-page .step .body .out .meta {
-  color: var(--text-mute);
-}
-.landing-page .step .body .out .ok {
-  color: var(--accent);
-}
-.landing-page .step .body .out .e {
-  color: var(--err);
-}
-.landing-page .cursor {
-  animation: cursor-blink 1s steps(1) infinite;
-}
-.landing-page .step .foot {
-  border-top: 1px solid var(--border);
-  padding: 7px 12px;
-  font-family: var(--mono);
-  font-size: 11px;
-  color: var(--text-mute);
-  display: flex;
-  justify-content: space-between;
 }
 .landing-page .pill {
   display: inline-flex;
@@ -1704,31 +1555,6 @@ function scrollToTop() {
   color: var(--text-mute);
   font-size: 11.5px;
 }
-.landing-page .csv-preview {
-  margin-top: 18px;
-  background: var(--bg-elev);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  padding: 12px 14px;
-  font-family: var(--mono);
-  font-size: 11.5px;
-  line-height: 1.6;
-  color: var(--text-dim);
-  overflow-x: auto;
-}
-.landing-page .csv-preview .head {
-  color: var(--text-mute);
-  margin-bottom: 6px;
-}
-.landing-page .csv-preview .row .c0 {
-  color: var(--text);
-}
-.landing-page .csv-preview .row .c1 {
-  color: var(--accent-2);
-}
-.landing-page .csv-preview .row .c3 {
-  color: var(--accent);
-}
 
 /* ---------- abstract 6-color cluster palette (schematic UMAP) ---------- */
 .landing-page .cluster-1 {
@@ -1784,17 +1610,6 @@ function scrollToTop() {
 }
 .landing-page .graph-side p a {
   color: var(--accent-2);
-}
-.landing-page .graph-side pre {
-  margin: 0;
-  padding: 12px 14px;
-  background: var(--bg-elev);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  font-family: var(--mono);
-  font-size: 11.5px;
-  color: var(--text-dim);
-  overflow-x: auto;
 }
 
 /* ---------- #box ---------- */
@@ -1864,13 +1679,6 @@ function scrollToTop() {
 }
 .landing-page .how p a {
   color: var(--accent-2);
-}
-.landing-page .how code {
-  background: var(--bg-elev);
-  border: 1px solid var(--border);
-  padding: 1px 6px;
-  border-radius: var(--radius-md);
-  font-size: 12.5px;
 }
 .landing-page .how .muted {
   color: var(--text-mute);
