@@ -110,10 +110,14 @@ const selectedSpecies = ref('')
 const selectedCelltype = ref('')
 
 const speciesOptions = computed(() =>
-  [...new Set(rows.value.map((r) => r.Species))].sort(),
+  [...new Set(rows.value
+    .filter((r) => r.Species && (!selectedCelltype.value || r.Celltype === selectedCelltype.value))
+    .map((r) => r.Species))].sort(),
 )
 const celltypeOptions = computed(() =>
-  [...new Set(rows.value.map((r) => r.Celltype))].sort(),
+  [...new Set(rows.value
+    .filter((r) => r.Celltype && (!selectedSpecies.value || r.Species === selectedSpecies.value))
+    .map((r) => r.Celltype))].sort(),
 )
 
 const filteredRows = computed(() =>
