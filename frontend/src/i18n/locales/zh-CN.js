@@ -324,6 +324,9 @@ export default {
   citePage: {
     title: '论文与数据来源',
     desc: '审稿中。录用后填充引用信息。',
+    copy: '复制引用',
+    copySuccess: '引用已复制到剪贴板',
+    copyFailed: '复制引用失败',
   },
   // GeneTablePage.vue — 可过滤的标记基因表（静态 CSV）
   geneTable: {
@@ -333,6 +336,10 @@ export default {
     empty: '无匹配行',
     loading: '加载表中...',
     loadError: '加载基因表数据失败',
+    copy: '复制 CSV',
+    copySuccess: '表格已复制为 CSV',
+    copyFailed: '复制表格失败',
+    copyEmpty: '没有可复制的行',
     column: {
       species: '物种',
       celltype: '细胞类型',

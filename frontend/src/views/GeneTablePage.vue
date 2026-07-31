@@ -4,6 +4,15 @@
       <div class="wrap">
         <div class="page-head">
           <h1>{{ $t('geneTable.title') }}</h1>
+          <el-button
+            size="small"
+            :icon="CopyDocument"
+            class="copy-btn"
+            data-testid="gene-table-copy"
+            @click="copyTableAsCsv"
+          >
+            {{ $t('geneTable.copy') }}
+          </el-button>
         </div>
 
         <div class="filters">
@@ -80,7 +89,18 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import { csv, autoType } from 'd3'
+import { csv, autoType, csvFormat } from 'd3'
+import { CopyDocument } from '@element-plus/icons-vue'
+import { ElNotification } from 'element-plus'
+import { useI18n } from 'vue-i18n'
+import { copyText } from '@/utils/clipboard'
+
+const { t } = useI18n()
+
+// Toast below the sticky 60px TopNav so it never covers the nav tabs.
+function toast(type, message) {
+  ElNotification({ type, message, position: 'top-right', offset: 70, duration: 2000 })
+}
 
 const CSV_URL = '/species_celltype_Core_Broad_Narrow_Unique_gene_names.csv'
 
@@ -128,6 +148,20 @@ const filteredRows = computed(() =>
   }),
 )
 
+// Copy the currently displayed (filtered) rows as RFC-4180 CSV. Uses d3's
+// csvFormat with the column prop order so fields containing commas (gene
+// name lists) are quoted correctly. Headers are the raw prop names, matching
+// the source CSV schema for downstream re-use.
+async function copyTableAsCsv() {
+  if (!filteredRows.value.length) {
+    toast('warning', t('geneTable.copyEmpty'))
+    return
+  }
+  const text = csvFormat(filteredRows.value, columns.map((c) => c.prop))
+  const ok = await copyText(text)
+  ok ? toast('success', t('geneTable.copySuccess')) : toast('error', t('geneTable.copyFailed'))
+}
+
 onMounted(async () => {
   try {
     const data = await csv(CSV_URL, autoType)
@@ -156,10 +190,22 @@ onMounted(async () => {
   padding: 24px 24px 40px;
 }
 
+.page-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
 .page-head h1 {
-  margin: 0 0 16px;
+  margin: 0;
   font-size: 24px;
   font-weight: var(--font-weight-semibold);
+}
+
+.page-head .copy-btn {
+  flex-shrink: 0;
 }
 
 .filters {

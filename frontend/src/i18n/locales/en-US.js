@@ -332,6 +332,9 @@ export default {
   citePage: {
     title: 'Paper & Source',
     desc: 'Under review. Citation block will be filled in on acceptance.',
+    copy: 'Copy Citation',
+    copySuccess: 'Citation copied to clipboard',
+    copyFailed: 'Failed to copy citation',
   },
   // GeneTablePage.vue — filterable marker-gene table (static CSV)
   geneTable: {
@@ -341,6 +344,10 @@ export default {
     empty: 'No matching rows',
     loading: 'Loading table...',
     loadError: 'Failed to load gene table data',
+    copy: 'Copy CSV',
+    copySuccess: 'Table copied as CSV',
+    copyFailed: 'Failed to copy table',
+    copyEmpty: 'No rows to copy',
     column: {
       species: 'Species',
       celltype: 'Cell Type',

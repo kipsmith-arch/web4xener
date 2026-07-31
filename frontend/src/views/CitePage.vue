@@ -4,13 +4,25 @@
       <div class="wrap">
         <div class="sec-head">
           <h1>{{ $t('citePage.title') }}</h1>
+          <el-button
+            size="small"
+            :icon="CopyDocument"
+            class="copy-btn"
+            data-testid="cite-copy"
+            @click="copyCitation"
+          >
+            {{ $t('citePage.copy') }}
+          </el-button>
           <p class="desc">
             {{ $t('citePage.desc') }}
           </p>
         </div>
 
         <div class="cite">
-          <div class="bib">
+          <div
+            ref="bibRef"
+            class="bib"
+          >
             <div class="t">
               [author names withheld &mdash; paper under review]
             </div>
@@ -62,6 +74,34 @@
 </template>
 
 <script setup>
+import { ref } from 'vue'
+import { CopyDocument } from '@element-plus/icons-vue'
+import { ElNotification } from 'element-plus'
+import { useI18n } from 'vue-i18n'
+import { copyText } from '@/utils/clipboard'
+
+const { t } = useI18n()
+
+const bibRef = ref(null)
+
+// Toast below the sticky 60px TopNav so it never covers the nav tabs.
+function toast(type, message) {
+  ElNotification({ type, message, position: 'top-right', offset: 70, duration: 2000 })
+}
+
+// Copy the .bib block verbatim: each direct child div becomes one line,
+// joined by newlines. Reads from the rendered DOM so the copied text
+// matches exactly what the user sees (HTML entities resolved to chars).
+async function copyCitation() {
+  const el = bibRef.value
+  if (!el) {
+    toast('error', t('citePage.copyFailed'))
+    return
+  }
+  const text = [...el.children].map((c) => c.textContent.trim()).join('\n')
+  const ok = await copyText(text)
+  ok ? toast('success', t('citePage.copySuccess')) : toast('error', t('citePage.copyFailed'))
+}
 </script>
 
 <style scoped>
@@ -79,16 +119,29 @@
   padding: 56px 24px 80px;
 }
 
+.sec-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+}
+
 .sec-head h1 {
-  margin: 0 0 8px;
+  margin: 0;
   font-size: 32px;
   font-weight: var(--font-weight-semibold);
 }
 
 .sec-head .desc {
+  flex-basis: 100%;
   margin: 0 0 32px;
   color: var(--color-text-secondary);
   font-size: 15px;
+}
+
+.sec-head .copy-btn {
+  flex-shrink: 0;
 }
 
 .cite {
