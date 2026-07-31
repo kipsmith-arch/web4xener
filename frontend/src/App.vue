@@ -1,6 +1,10 @@
 <template>
   <el-config-provider :locale="elLocale">
     <div id="app">
+      <div
+        class="bg-cells"
+        aria-hidden="true"
+      />
       <TopNav
         v-if="!$route.meta.hideNavHeader"
         @login-click="showLoginModal = true"
@@ -27,7 +31,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuth } from '@/composables/useAuth'
 import { ElConfigProvider } from 'element-plus'
@@ -74,29 +78,6 @@ async function handleLogout() {
     router.push('/try')
   }
 }
-
-// Attach title attribute to every table cell so truncated content is
-// visible on hover via the browser's native tooltip.
-let tableTitleObserver = null
-onMounted(() => {
-  function setCellTitles(root) {
-    root.querySelectorAll('.el-table__cell .cell').forEach(el => {
-      if (!el.hasAttribute('title')) {
-        el.setAttribute('title', el.textContent.trim())
-      }
-    })
-  }
-  setCellTitles(document)
-  tableTitleObserver = new MutationObserver((mutations) => {
-    for (const m of mutations) {
-      if (m.addedNodes.length > 0) setCellTitles(m.target)
-    }
-  })
-  tableTitleObserver.observe(document.body, { childList: true, subtree: true })
-})
-onBeforeUnmount(() => {
-  if (tableTitleObserver) tableTitleObserver.disconnect()
-})
 </script>
 
 <style>
@@ -105,6 +86,20 @@ onBeforeUnmount(() => {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   color: var(--color-text);
+}
+
+/* Global cell-pattern overlay — sits above static page content (z-index: 1)
+   but below UI chrome (nav, dialogs ~100+). Data surfaces (UMAP, report rows)
+   get z-index: 2 to punch through cleanly. pointer-events: none keeps it
+   non-interactive. */
+.bg-cells {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400'%3E%3Cg fill='%230D7377'%3E%3Ccircle cx='90' cy='110' r='48' opacity='0.08'/%3E%3Ccircle cx='98' cy='100' r='16' opacity='0.14'/%3E%3Ccircle cx='300' cy='290' r='58' opacity='0.08'/%3E%3Ccircle cx='292' cy='298' r='19' opacity='0.14'/%3E%3C/g%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 400px 400px;
 }
 
 .el-main {

@@ -2,111 +2,202 @@
   <div class="landing-page">
     <a
       class="skip"
-      href="#hero"
+      href="#intro"
     >Skip to main content</a>
 
     <main>
-      <!-- ============== HERO ============== -->
+      <!-- ============== #intro ============== -->
       <section
-        id="hero"
+        id="intro"
         tabindex="-1"
       >
         <div class="wrap">
-          <div class="eyebrow">
-            #hero &nbsp; / &nbsp; cross-species single-cell annotation &nbsp; / &nbsp; bgi-research
-          </div>
           <h1>Xener</h1>
           <p class="tag">
             Cross-species single-cell cell-type annotation, grounded in a knowledge graph.
           </p>
-          <p class="tagline-secondary">
-            Single-cell cell-type annotation grounded in cross-species homology, not in a black-box embedding.
-          </p>
-
-          <!-- ===== 4 pipeline step cards (asymmetric, no CTA per D-L09) ===== -->
-          <div class="pipeline">
-            <!-- card 1: init (tall) -->
-            <article
-              class="step s1"
-              aria-label="Step 01 init, completed"
+          <div
+            class="intro-motifs"
+            aria-hidden="true"
+          >
+            <svg
+              class="motif"
+              viewBox="0 0 80 80"
+              xmlns="http://www.w3.org/2000/svg"
             >
-              <div class="head">
-                <span class="title">step 01 &middot; init</span>
-                <span
-                  class="pill done"
-                  role="status"
-                  aria-label="done, status indicator green"
-                ><span class="dot" />done</span>
-              </div>
-              <div class="body">
-                <p>Open your single-cell data and matching sequences, run clustering with Leiden, and project to UMAP. A checkpoint file is written so every later step can resume.</p>
-              </div>
-            </article>
-
-            <!-- card 2: markers -->
-            <article
-              class="step s2"
-              aria-label="Step 02 markers, completed"
+              <circle
+                cx="40"
+                cy="40"
+                r="26"
+                fill="none"
+                stroke="var(--accent)"
+                stroke-width="2"
+              />
+              <circle
+                cx="44"
+                cy="36"
+                r="9"
+                fill="var(--accent)"
+                fill-opacity="0.22"
+                stroke="var(--accent)"
+                stroke-width="1.5"
+              />
+            </svg>
+            <span class="arrow">&rarr;</span>
+            <svg
+              class="motif"
+              viewBox="0 0 80 80"
+              xmlns="http://www.w3.org/2000/svg"
             >
-              <div class="head">
-                <span class="title">step 02 &middot; markers</span>
-                <span
-                  class="pill done"
-                  role="status"
-                  aria-label="done, status indicator green"
-                ><span class="dot" />done</span>
-              </div>
-              <div class="body">
-                <p>For each cluster, rank the differentially expressed genes and keep the top markers as a cluster-to-gene table.</p>
-              </div>
-            </article>
-
-            <!-- card 3: weights · homolo (running) -->
-            <article
-              class="step s3"
-              aria-label="Step 03 weights and homolo, running"
+              <g
+                stroke="var(--text-mute)"
+                stroke-width="1.2"
+                opacity="0.4"
+              >
+                <line
+                  x1="26"
+                  y1="16"
+                  x2="54"
+                  y2="16"
+                />
+                <line
+                  x1="20"
+                  y1="24"
+                  x2="60"
+                  y2="24"
+                />
+                <line
+                  x1="26"
+                  y1="32"
+                  x2="54"
+                  y2="32"
+                />
+                <line
+                  x1="26"
+                  y1="48"
+                  x2="54"
+                  y2="48"
+                />
+                <line
+                  x1="20"
+                  y1="56"
+                  x2="60"
+                  y2="56"
+                />
+                <line
+                  x1="26"
+                  y1="64"
+                  x2="54"
+                  y2="64"
+                />
+              </g>
+              <path
+                d="M40,8 L54,16 L60,24 L54,32 L40,40 L26,48 L20,56 L26,64 L40,72"
+                fill="none"
+                stroke="var(--accent)"
+                stroke-width="2.2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+              <path
+                d="M40,8 L26,16 L20,24 L26,32 L40,40 L54,48 L60,56 L54,64 L40,72"
+                fill="none"
+                stroke="var(--accent-2)"
+                stroke-width="2.2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+            <span class="arrow">&rarr;</span>
+            <svg
+              class="motif"
+              viewBox="0 0 80 80"
+              xmlns="http://www.w3.org/2000/svg"
             >
-              <div class="head">
-                <span class="title">step 03 &middot; weights &middot; homolo</span>
-                <span
-                  class="pill run"
-                  role="status"
-                  aria-label="running, status indicator amber, pulsing"
-                ><span class="dot" />running</span>
-              </div>
-              <div class="body">
-                <p>Project the markers into the knowledge graph, carrying edge weights along homology links to the chosen model species.</p>
-              </div>
-            </article>
-
-            <!-- card 4: annotation (queued) -->
-            <article
-              class="step s4"
-              aria-label="Step 04 annotation, queued"
-            >
-              <div class="head">
-                <span class="title">step 04 &middot; annotation</span>
-                <span
-                  class="pill queue"
-                  role="status"
-                  aria-label="queued, status indicator muted"
-                ><span class="dot" />queued</span>
-              </div>
-              <div class="body">
-                <p>Walk the graph, score candidate cell types by total path weight, and assign the best label to each cluster.</p>
-              </div>
-            </article>
+              <g
+                stroke="var(--text-mute)"
+                stroke-width="1.2"
+                opacity="0.45"
+                fill="none"
+              >
+                <line
+                  x1="40"
+                  y1="14"
+                  x2="18"
+                  y2="40"
+                />
+                <line
+                  x1="40"
+                  y1="14"
+                  x2="62"
+                  y2="40"
+                />
+                <line
+                  x1="18"
+                  y1="40"
+                  x2="40"
+                  y2="66"
+                />
+                <line
+                  x1="62"
+                  y1="40"
+                  x2="40"
+                  y2="66"
+                />
+                <line
+                  x1="18"
+                  y1="40"
+                  x2="62"
+                  y2="40"
+                  opacity="0.5"
+                />
+              </g>
+              <circle
+                cx="40"
+                cy="14"
+                r="7"
+                fill="var(--bg-elev)"
+                stroke="var(--accent)"
+                stroke-width="2"
+              />
+              <circle
+                cx="18"
+                cy="40"
+                r="6"
+                fill="var(--bg-elev)"
+                stroke="var(--accent-2)"
+                stroke-width="1.8"
+              />
+              <circle
+                cx="62"
+                cy="40"
+                r="6"
+                fill="var(--bg-elev)"
+                stroke="var(--accent-2)"
+                stroke-width="1.8"
+              />
+              <rect
+                x="32"
+                y="59"
+                width="16"
+                height="14"
+                rx="2"
+                fill="var(--bg-elev)"
+                stroke="var(--accent)"
+                stroke-width="2"
+              />
+            </svg>
           </div>
         </div>
       </section>
 
-      <!-- ============== #schematic ============== -->
-      <section id="schematic">
+      <!-- ============== #result ============== -->
+      <section id="result">
         <div class="wrap">
           <div class="sec-head">
             <span class="num">01</span>
             <h2>What a result looks like.</h2>
-            <span class="desc">Schematic. Not a real result.</span>
+            <span class="desc">A demo, not a real result.</span>
           </div>
           <div class="result-grid">
             <div class="umap-card">
@@ -645,36 +736,42 @@
                       class="cluster-1"
                       style="background:#E63946"
                     /><span class="ct">cluster_1</span></span>
+                    <span class="lbl">parenchyma</span>
                   </li>
                   <li>
                     <span class="sw"><i
                       class="cluster-2"
                       style="background:#457B9D"
                     /><span class="ct">cluster_2</span></span>
+                    <span class="lbl">epidermis</span>
                   </li>
                   <li>
                     <span class="sw"><i
                       class="cluster-3"
                       style="background:#2A9D8F"
                     /><span class="ct">cluster_3</span></span>
+                    <span class="lbl">xylem</span>
                   </li>
                   <li>
                     <span class="sw"><i
                       class="cluster-4"
                       style="background:#F4A261"
                     /><span class="ct">cluster_4</span></span>
+                    <span class="lbl">phloem</span>
                   </li>
                   <li>
                     <span class="sw"><i
                       class="cluster-5"
                       style="background:#D4A437"
                     /><span class="ct">cluster_5</span></span>
+                    <span class="lbl">meristem</span>
                   </li>
                   <li>
                     <span class="sw"><i
                       class="cluster-6"
                       style="background:#264653"
                     /><span class="ct">cluster_6</span></span>
+                    <span class="lbl">collenchyma</span>
                   </li>
                 </ul>
               </div>
@@ -683,13 +780,13 @@
         </div>
       </section>
 
-      <!-- ============== #graph ============== -->
-      <section id="graph">
+      <!-- ============== #how ============== -->
+      <section id="how">
         <div class="wrap">
           <div class="sec-head">
             <span class="num">02</span>
-            <h2>Why a knowledge graph.</h2>
-            <span class="desc">Annotation propagates along weighted <em>homolo</em> and <em>gene&ndash;celltype</em> edges, not a flat lookup.</span>
+            <h2>How it works.</h2>
+            <span class="desc">A knowledge graph carries the annotation, and four steps walk it.</span>
           </div>
           <div class="graph-wrap">
             <div class="graph-card">
@@ -1040,29 +1137,47 @@
             <div class="graph-side">
               <h3>Every annotation is a weighted path.</h3>
               <p>
-                Each cluster's annotation path is a small graph: a species root, the cluster's
-                top marker genes, a <em>homolo</em> aggregator, and a celltype &mdash; with edge
-                weights carried from the source knowledge graph.
+                A path runs: species root &rarr; marker genes &rarr; <em>homolog</em> &rarr; celltype,
+                with weights from the knowledge graph. The highest-weight path wins.
               </p>
               <p>
-                The celltype at the end of a high-weight path wins, and you can read the
-                entire trail in
-                <router-link to="/cite">
-                  cluster_*_gene2celltype.xml
-                </router-link>.
+                The full trail lives in cluster_*_gene2celltype.xml.
               </p>
             </div>
+          </div>
+
+          <div class="how">
+            <p>
+              <span class="muted">Step 01 &middot; init.</span>
+              Open .h5ad + .fasta, run PCA, Leiden clustering, UMAP. A checkpoint file
+              lets every later step resume.
+            </p>
+            <p>
+              <span class="muted">Step 02 &middot; markers.</span>
+              Rank differentially expressed genes per cluster, keep the top markers.
+            </p>
+            <p>
+              <span class="muted">Step 03 &middot; weights &middot; homolo.</span>
+              Project markers into the graph: gene&ndash;celltype edges plus cross-species
+              homolog edges. Weights decay 0.7 per hop.
+            </p>
+            <p>
+              <span class="muted">Step 04 &middot; annotation &middot; refine.</span>
+              Walk the graph, score celltypes by total path weight, pick the best. A refine
+              pass deepens low-confidence clusters. The trail lands in
+              cluster_*_gene2celltype.xml.
+            </p>
           </div>
         </div>
       </section>
 
-      <!-- ============== #box ============== -->
-      <section id="box">
+      <!-- ============== #io ============== -->
+      <section id="io">
         <div class="wrap">
           <div class="sec-head">
             <span class="num">03</span>
-            <h2>What's in the box.</h2>
-            <span class="desc">Three columns, no fluff. Real inputs, real steps, real outputs.</span>
+            <h2>Inputs and outputs.</h2>
+            <span class="desc">What you upload, and what you get back.</span>
           </div>
           <div class="box-grid">
             <div class="box-col">
@@ -1076,20 +1191,6 @@
               </ul>
               <p class="desc">
                 A drop of single-cell counts and the matching sequences. Nothing else.
-              </p>
-            </div>
-
-            <div class="box-col">
-              <h3>Pipeline</h3>
-              <ul>
-                <li><span class="name">init</span><span class="badge">h5ad + fasta &rarr; data_info.yaml</span></li>
-                <li><span class="name">markers</span><span class="badge">per-cluster marker genes</span></li>
-                <li><span class="name">weights &middot; homolo</span><span class="badge">celltype weights via KG</span></li>
-                <li><span class="name">annotation</span><span class="badge">cluster &rarr; celltype</span></li>
-                <li><span class="name">refine</span><span class="badge">per-cluster deepening</span></li>
-              </ul>
-              <p class="desc">
-                Each step is checkpointed to a data_info.yaml file, so a rerun picks up where it stopped.
               </p>
             </div>
 
@@ -1109,48 +1210,6 @@
           </div>
         </div>
       </section>
-
-      <!-- ============== #how ============== -->
-      <section id="how">
-        <div class="wrap">
-          <div class="sec-head">
-            <span class="num">04</span>
-            <h2>How it works.</h2>
-            <span class="desc">Four pipeline cards, four paragraphs. Same order.</span>
-          </div>
-          <div class="how">
-            <p>
-              <span class="muted">Step 01 &middot; init.</span>
-              Xener opens the user's .h5ad and .fasta, runs PCA and a
-              neighborhood graph, clusters with Leiden, projects to UMAP, and writes a
-              data_info.yaml file that every later step reads. If the file already
-              has UMAP, Xener reuses it.
-            </p>
-            <p>
-              <span class="muted">Step 02 &middot; markers.</span>
-              For each cluster, Xener ranks differentially expressed genes
-              (default top_num=30, method prod) and writes the
-              result as a markers.csv of <em>cluster &rarr; gene</em> pairs.
-            </p>
-            <p>
-              <span class="muted">Step 03 &middot; weights &middot; homolo.</span>
-              Markers are projected into the knowledge graph: gene&ndash;celltype edges from
-              curated plant resources, plus ortholog (<em>homolo</em>) edges between the
-              user's species and the chosen model species. Edge weights decay by a
-              decay factor of 0.7 per hop. <span class="muted">The hero's third card bundles the gene-weight, mapping, and top-k gene steps; the per-step state lives in data_info.yaml.</span>
-            </p>
-            <p>
-              <span class="muted">Step 04 &middot; annotation &middot; refine.</span>
-              For each cluster, Xener walks the graph, scores candidate celltypes by their
-              total path weight, and picks the best &mdash; resolving, for example, a cluster
-              to a celltype above a configurable weight threshold. The <em>refine</em> pass
-              then deepens low-confidence clusters by re-walking from their strongest
-              marker. The whole trail is preserved per cluster in
-              cluster_*_gene2celltype.xml.
-            </p>
-          </div>
-        </div>
-      </section>
     </main>
 
     <footer role="contentinfo">
@@ -1166,19 +1225,6 @@
             >
             <span class="name">xener</span>
           </span>
-          <nav
-            class="foot-links"
-            aria-label="Footer"
-          >
-            <a href="#hero">hero</a>
-            <a href="#schematic">schematic</a>
-            <a href="#graph">graph</a>
-            <a href="#box">box</a>
-            <a href="#how">how</a>
-            <router-link to="/cite">
-              cite
-            </router-link>
-          </nav>
           <button
             class="top-btn"
             type="button"
@@ -1232,7 +1278,7 @@ function scrollToTop() {
   --mono: var(--font-mono);
   --sans: var(--font-sans);
 
-  background: var(--bg);
+  background: transparent;
   color: var(--text);
   font-family: var(--sans);
   -webkit-font-smoothing: antialiased;
@@ -1256,20 +1302,6 @@ function scrollToTop() {
 @media (prefers-reduced-motion: reduce) {
   .landing-page {
     scroll-behavior: auto;
-  }
-  .landing-page .pill.run .dot {
-    animation: none !important;
-  }
-}
-
-/* ---------- pulse keyframes (running-status dot, opacity only) ---------- */
-@keyframes pulse-dot {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.4;
   }
 }
 
@@ -1305,146 +1337,42 @@ function scrollToTop() {
   top: 8px;
 }
 
-/* ---------- HERO ---------- */
-.landing-page .hero,
-.landing-page #hero {
+/* ---------- #intro ---------- */
+.landing-page #intro {
   scroll-margin-top: 80px;
+  padding: 104px 0 88px;
+  text-align: center;
 }
-.landing-page #hero {
-  padding: 72px 0 56px;
-}
-.landing-page .eyebrow {
+.landing-page #intro h1 {
   font-family: var(--mono);
-  font-size: 12px;
-  color: var(--text-mute);
-  letter-spacing: 0.08em;
-  margin-bottom: 18px;
-}
-.landing-page #hero h1 {
-  font-family: var(--mono);
-  font-size: 56px;
+  font-size: 104px;
   font-weight: 600;
-  line-height: 1.05;
-  letter-spacing: -0.02em;
-  margin: 0 0 18px;
-  max-width: 880px;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  margin: 0 0 24px;
 }
-.landing-page .tag {
-  font-size: 19px;
-  line-height: 1.45;
+.landing-page #intro .tag {
+  font-size: 20px;
+  line-height: 1.5;
   color: var(--text-dim);
-  max-width: 640px;
-  margin: 0 0 18px;
+  max-width: 620px;
+  margin: 0 auto 44px;
 }
-.landing-page .tagline-secondary {
-  font-size: 15px;
-  line-height: 1.55;
-  color: var(--text-dim);
-  max-width: 640px;
-  margin: 0 0 36px;
-}
-
-/* ---------- pipeline step cards ---------- */
-.landing-page .pipeline {
-  display: grid;
-  grid-template-columns: 1.35fr 1fr 1.15fr 0.95fr;
-  grid-template-rows: auto auto;
-  gap: 14px;
-}
-.landing-page .step {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  min-height: 120px;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-}
-.landing-page .step .head {
+.landing-page .intro-motifs {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--border);
-  background: var(--bg-elev);
+  justify-content: center;
+  gap: 22px;
+}
+.landing-page .intro-motifs .motif {
+  display: block;
+  width: 64px;
+  height: 64px;
+}
+.landing-page .intro-motifs .arrow {
   font-family: var(--mono);
-  font-size: 11.5px;
-  color: var(--text-dim);
-}
-.landing-page .step .head .title {
-  color: var(--text);
-}
-.landing-page .step .body {
-  padding: 14px 14px 16px;
-  flex: 1;
-}
-.landing-page .step .body p {
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.55;
-  color: var(--text-dim);
-}
-.landing-page .pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-family: var(--mono);
-  font-size: 11px;
-  font-weight: 500;
-  padding: 2px 7px;
-  border-radius: 999px;
-  border: 1px solid var(--border-strong);
-}
-.landing-page .pill .dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-}
-.landing-page .pill.done {
-  color: var(--accent);
-  border-color: color-mix(in srgb, var(--accent) 30%, var(--border-strong));
-}
-.landing-page .pill.done .dot {
-  background: var(--accent);
-}
-.landing-page .pill.run {
-  color: var(--warn);
-  border-color: color-mix(in srgb, var(--warn) 30%, var(--border-strong));
-}
-.landing-page .pill.run .dot {
-  background: var(--warn);
-  animation: pulse-dot 1.5s ease-in-out infinite;
-}
-.landing-page .pill.queue {
-  color: var(--text-dim);
-  border-color: var(--border-strong);
-}
-.landing-page .pill.queue .dot {
-  background: var(--text-dim);
-}
-.landing-page .pill.fail {
-  color: var(--err);
-  border-color: color-mix(in srgb, var(--err) 30%, var(--border-strong));
-}
-.landing-page .pill.fail .dot {
-  background: var(--err);
-}
-
-/* ---------- asymmetric grid placement (4 step cards, no CTA) ---------- */
-.landing-page .step.s1 {
-  grid-row: 1 / span 2;
-}
-.landing-page .step.s2 {
-  grid-column: 2;
-  grid-row: 1;
-}
-.landing-page .step.s3 {
-  grid-column: 3;
-  grid-row: 1;
-}
-.landing-page .step.s4 {
-  grid-column: 2 / span 2;
-  grid-row: 2;
+  font-size: 22px;
+  color: var(--text-mute);
 }
 
 /* ---------- SECTIONS ---------- */
@@ -1455,14 +1383,26 @@ function scrollToTop() {
 }
 .landing-page .sec-head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 14px;
   margin-bottom: 32px;
 }
 .landing-page .sec-head .num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 72% 28%, var(--accent-light) 0 3.5px, transparent 4.5px),
+    var(--bg-elev);
+  border: 1.5px solid var(--accent);
+  color: var(--accent);
   font-family: var(--mono);
   font-size: 12px;
-  color: var(--text-mute);
+  font-weight: 600;
 }
 .landing-page .sec-head h2 {
   font-family: var(--mono);
@@ -1479,7 +1419,7 @@ function scrollToTop() {
   max-width: 420px;
 }
 
-/* ---------- #schematic ---------- */
+/* ---------- #result ---------- */
 .landing-page .result-grid {
   display: grid;
   grid-template-columns: 1.4fr 1fr;
@@ -1551,6 +1491,9 @@ function scrollToTop() {
 .landing-page .legend .ct {
   color: var(--text);
 }
+.landing-page .legend .lbl {
+  color: var(--text-dim);
+}
 .landing-page .legend .pct {
   color: var(--text-mute);
   font-size: 11.5px;
@@ -1576,7 +1519,7 @@ function scrollToTop() {
   fill: #264653;
 }
 
-/* ---------- #graph ---------- */
+/* ---------- #how (graph) ---------- */
 .landing-page .graph-wrap {
   display: grid;
   grid-template-columns: 1fr 0.9fr;
@@ -1608,14 +1551,12 @@ function scrollToTop() {
   line-height: 1.55;
   margin: 0 0 14px;
 }
-.landing-page .graph-side p a {
-  color: var(--accent-2);
-}
 
-/* ---------- #box ---------- */
+
+/* ---------- #io ---------- */
 .landing-page .box-grid {
   display: grid;
-  grid-template-columns: 1fr 1.4fr 1fr;
+  grid-template-columns: 1fr 1fr;
   gap: 20px;
 }
 .landing-page .box-col {
@@ -1677,9 +1618,6 @@ function scrollToTop() {
   color: var(--text);
   margin: 0 0 18px;
 }
-.landing-page .how p a {
-  color: var(--accent-2);
-}
 .landing-page .how .muted {
   color: var(--text-mute);
 }
@@ -1715,18 +1653,6 @@ function scrollToTop() {
   font-weight: 600;
   letter-spacing: 0.02em;
 }
-.landing-page footer .foot-links {
-  display: flex;
-  gap: 20px;
-  font-size: 13px;
-}
-.landing-page footer .foot-links a {
-  color: var(--accent-2);
-}
-.landing-page footer .foot-links a:hover {
-  color: var(--text);
-  text-decoration: none;
-}
 .landing-page footer .top-btn {
   appearance: none;
   background: transparent;
@@ -1759,33 +1685,15 @@ function scrollToTop() {
 }
 
 /* ---------- RESPONSIVE (down to 1024) ---------- */
-@media (max-width: 1180px) {
-  .landing-page .pipeline {
-    grid-template-columns: 1.2fr 1fr 1fr 0.9fr;
-  }
-}
 @media (max-width: 1024px) {
   .landing-page .wrap {
     padding: 0 22px;
   }
-  .landing-page #hero h1 {
-    font-size: 44px;
+  .landing-page #intro h1 {
+    font-size: 72px;
   }
   .landing-page .sec-head h2 {
     font-size: 32px;
-  }
-  .landing-page .pipeline {
-    grid-template-columns: 1fr 1fr;
-  }
-  .landing-page .step.s1,
-  .landing-page .step.s2,
-  .landing-page .step.s3,
-  .landing-page .step.s4 {
-    grid-column: auto;
-    grid-row: auto;
-  }
-  .landing-page .step.s1 {
-    grid-column: 1 / span 2;
   }
   .landing-page .result-grid,
   .landing-page .graph-wrap,
@@ -1794,21 +1702,21 @@ function scrollToTop() {
   }
 }
 @media (max-width: 767px) {
-  .landing-page #hero {
-    padding: 32px 0 24px;
+  .landing-page #intro {
+    padding: 56px 0 48px;
   }
-  .landing-page #hero h1 {
-    font-size: 32px;
+  .landing-page #intro h1 {
+    font-size: 44px;
   }
-  .landing-page .tag,
-  .landing-page .tagline-secondary {
+  .landing-page #intro .tag {
     font-size: 15px;
   }
-  .landing-page .pipeline {
-    grid-template-columns: 1fr;
+  .landing-page .intro-motifs {
+    gap: 14px;
   }
-  .landing-page .step.s1 {
-    grid-column: 1;
+  .landing-page .intro-motifs .motif {
+    width: 48px;
+    height: 48px;
   }
 }
 </style>

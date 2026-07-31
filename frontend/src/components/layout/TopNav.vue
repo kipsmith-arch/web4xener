@@ -38,18 +38,18 @@
           {{ $t('nav.try') }}
         </router-link>
         <router-link
-          to="/cite"
-          class="nav-link"
-          data-testid="nav-cite"
-        >
-          {{ $t('nav.cite') }}
-        </router-link>
-        <router-link
           to="/gene-table"
           class="nav-link"
           data-testid="nav-gene-table"
         >
           {{ $t('nav.geneTable') }}
+        </router-link>
+        <router-link
+          to="/cite"
+          class="nav-link"
+          data-testid="nav-cite"
+        >
+          {{ $t('nav.cite') }}
         </router-link>
       </nav>
 

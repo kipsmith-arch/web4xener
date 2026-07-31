@@ -220,10 +220,50 @@ onMounted(async () => {
 }
 
 .table-wrap {
-  background: var(--color-surface);
+  position: relative;
+  z-index: 2;
+  background: transparent;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   overflow: hidden;
+}
+
+/* Pull el-table internals above the global cell-pattern overlay and make
+   their surfaces transparent, so the background motif reads through the
+   semi-transparent rows instead of being covered. */
+:deep(.el-table),
+:deep(.el-table tr),
+:deep(.el-table__body-wrapper),
+:deep(.el-table__header-wrapper) {
+  background: transparent;
+}
+:deep(.el-table th.el-table__cell) {
+  background: rgba(255, 255, 255, 0.85);
+}
+/* Adjacent rows distinguished by different wash levels — the background
+   pattern shows through both, more muted on the denser row. */
+:deep(.el-table .el-table__row > td.el-table__cell) {
+  background-color: rgba(255, 255, 255, 0.42) !important;
+}
+:deep(.el-table .el-table__row--striped > td.el-table__cell) {
+  background-color: rgba(255, 255, 255, 0.7) !important;
+}
+/* Hover: drop the wash so the motif shows clearly. The row outline is
+   drawn with INSET box-shadow on each cell — inset stays inside the cell,
+   so it is NOT painted over by the next row's background (which is what
+   killed the <tr> outline). Vertical cell borders are zeroed on hover so
+   neighbouring cells butt flush and the horizontal lines join seamlessly. */
+:deep(.el-table .el-table__row:hover > td.el-table__cell) {
+  background-color: rgba(255, 255, 255, 0.08) !important;
+  border-left-width: 0 !important;
+  border-right-width: 0 !important;
+  box-shadow: inset 0 2px 0 var(--color-primary), inset 0 -2px 0 var(--color-primary);
+}
+:deep(.el-table .el-table__row:hover > td.el-table__cell:first-child) {
+  box-shadow: inset 2px 0 0 var(--color-primary), inset 0 2px 0 var(--color-primary), inset 0 -2px 0 var(--color-primary);
+}
+:deep(.el-table .el-table__row:hover > td.el-table__cell:last-child) {
+  box-shadow: inset -2px 0 0 var(--color-primary), inset 0 2px 0 var(--color-primary), inset 0 -2px 0 var(--color-primary);
 }
 
 .error {

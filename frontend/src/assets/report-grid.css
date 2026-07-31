@@ -29,6 +29,8 @@
 
 /* ---- Row Inner (visible box: card with border + padding + spacing) ---- */
 .report-row-inner {
+  position: relative;
+  z-index: 2;
   display: flex;
   gap: 8px;
   padding: 8px;

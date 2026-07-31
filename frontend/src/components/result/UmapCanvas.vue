@@ -957,6 +957,7 @@ onUnmounted(() => {
   width: 100%;
   height: 100%;
   position: relative;
+  z-index: 2;
   min-height: 300px;
 }
 
@@ -965,6 +966,7 @@ onUnmounted(() => {
   width: 100%;
   height: 100%;
   cursor: grab;
+  background: var(--color-surface);
 }
 
 .umap-minimap {
