@@ -1211,51 +1211,12 @@
         </div>
       </section>
     </main>
-
-    <footer role="contentinfo">
-      <div class="wrap">
-        <div class="foot-main">
-          <span class="foot-brand">
-            <img
-              class="mark"
-              src="@/assets/logo.svg"
-              alt=""
-              width="22"
-              height="22"
-            >
-            <span class="name">xener</span>
-          </span>
-          <button
-            class="top-btn"
-            type="button"
-            aria-label="Back to top"
-            @click="scrollToTop"
-          >
-            &uarr; top
-          </button>
-        </div>
-        <div class="foot-meta">
-          <div class="copyright">
-            &copy; 2026 BGI Research Group. All rights reserved.
-          </div>
-          <div class="build">
-            xener &middot; cross-species single-cell annotation &middot; built 2026-06-08
-          </div>
-        </div>
-      </div>
-    </footer>
   </div>
 </template>
 
 <script setup>
 import { defineOptions } from 'vue'
 defineOptions({ name: 'LandingPage' })
-function scrollToTop() {
-  const reduced =
-    window.matchMedia &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' })
-}
 </script>
 
 <style scoped>
@@ -1635,68 +1596,6 @@ function scrollToTop() {
   margin: 0 0 18px;
 }
 .landing-page .how .muted {
-  color: var(--text-mute);
-}
-
-/* ---------- FOOTER ---------- */
-.landing-page footer {
-  border-top: 1px solid var(--border);
-  background: var(--bg-elev);
-  padding: 36px 0 40px;
-  color: var(--text-mute);
-  font-family: var(--mono);
-  font-size: var(--font-size-sm);
-}
-.landing-page footer .foot-main {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-  flex-wrap: wrap;
-}
-.landing-page footer .foot-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--text);
-}
-.landing-page footer .foot-brand .mark {
-  width: 22px;
-  height: 22px;
-  display: block;
-}
-.landing-page footer .foot-brand .name {
-  font-size: var(--font-size-base);
-  font-weight: 600;
-  letter-spacing: 0.02em;
-}
-.landing-page footer .top-btn {
-  appearance: none;
-  background: transparent;
-  border: 0;
-  color: var(--accent-2);
-  font: inherit;
-  cursor: pointer;
-  padding: 4px 0;
-  margin-left: auto;
-}
-.landing-page footer .top-btn:hover {
-  color: var(--text);
-  text-decoration: underline;
-}
-.landing-page footer .foot-meta {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-  flex-wrap: wrap;
-  margin-top: 22px;
-  padding-top: 18px;
-  border-top: 1px solid var(--border);
-}
-.landing-page footer .foot-meta .copyright {
-  color: var(--text-dim);
-}
-.landing-page footer .foot-meta .build {
   color: var(--text-mute);
 }
 

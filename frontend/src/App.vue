@@ -22,6 +22,8 @@
         </transition>
       </router-view>
 
+      <SiteFooter />
+
       <LoginModal
         v-model:visible="showLoginModal"
         @login-success="handleLoginSuccess"
@@ -39,6 +41,7 @@ import zhCn from 'element-plus/dist/locale/zh-cn.mjs'
 import en from 'element-plus/dist/locale/en.mjs'
 import i18n, { SUPPORTED_LOCALES } from '@/i18n'
 import TopNav from '@/components/layout/TopNav.vue'
+import SiteFooter from '@/components/layout/SiteFooter.vue'
 import LoginModal from '@/components/LoginModal.vue'
 
 // Element Plus locale map. Lives in App.vue (not i18n/index.js) so that
