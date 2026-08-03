@@ -407,10 +407,15 @@ test.describe('Center-Area AssemblyLine & UMAP Combined View (Story 14.4)', () =
     const canvas = umapContainer.locator('canvas');
     await expect(canvas).toBeVisible();
 
-    // Verify tooltip DOM element is created
-    const tooltip = page.locator('#umap-tooltip');
-    await expect(tooltip).toBeAttached();
-    await expect(tooltip).not.toBeVisible(); // hidden until hover
+    // Tooltip is lazily created on <body> by the shared node-display controller
+    // (appended on first hover), so hover to confirm it mounts and is visible.
+    const box = await canvas.boundingBox();
+    if (box) {
+      await canvas.hover({ position: { x: box.width / 2, y: box.height / 2 } });
+      const tooltip = page.locator('.node-display-tooltip');
+      await expect(tooltip).toBeAttached();
+      await expect(tooltip).toBeVisible();
+    }
   });
 
   // ============================================================
@@ -432,8 +437,9 @@ test.describe('Center-Area AssemblyLine & UMAP Combined View (Story 14.4)', () =
     if (box) {
       await canvas.hover({ position: { x: box.width / 2, y: box.height / 2 } });
       // Tooltip should appear with cluster/celltype info
-      const tooltip = page.locator('#umap-tooltip');
+      const tooltip = page.locator('.node-display-tooltip');
       await expect(tooltip).toBeAttached();
+      await expect(tooltip).toBeVisible();
     }
   });
 

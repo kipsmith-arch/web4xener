@@ -50,7 +50,7 @@ export function getNodeColor(type, fallback = '#0D7377') {
 
 // Escape text injected into tooltip innerHTML (names may contain & < >),
 // both for layout integrity and XSS hardening.
-function escapeHtml(s) {
+export function escapeHtml(s) {
   return String(s == null ? '' : s)
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')

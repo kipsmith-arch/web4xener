@@ -67,6 +67,7 @@ import { useI18n } from 'vue-i18n'
 import { Aim } from '@element-plus/icons-vue'
 import { zoomIdentity, scaleOrdinal, schemeCategory10, scaleLinear, mean, max, quadtree as d3Quadtree, zoom, select, extent } from 'd3'
 import { apiClient } from '@/api/tasks'
+import { createNodeTooltip, escapeHtml } from '@/utils/node-display.js'
 
 const { t } = useI18n()
 
@@ -161,8 +162,12 @@ const props = defineProps({
 
 const emit = defineEmits(['export', 'update:highlightKey'])
 
+// Shared hover tooltip controller (node-display module). Attaches to <body>,
+// so it is never clipped by ancestor overflow (unlike a child of the canvas
+// container). Removed on unmount.
+const tooltip = createNodeTooltip()
+
 const containerRef = ref(null)
-const tooltipEl = ref(null)
 const canvasRef = ref(null)
 const minimapCanvasRef = ref(null)
 const points = ref([])
@@ -186,6 +191,7 @@ let draggingLegend = false  // true while the legend itself is being dragged
 let legendDragMoved = false  // true once a legend drag passes the move threshold
 let zoomMoved = false  // true when the current zoom/pan gesture actually moved
 let suppressClick = false  // swallow the click that trails a real drag/pan
+let tooltipVisible = false  // true while the hover tooltip is on screen
 
 const colorScale = scaleOrdinal(schemeCategory10)
 // Internal mirror of the `highlightKey` prop. Renamed from `highlightKey` to
@@ -512,15 +518,20 @@ function render() {
 
     // Throttled mousemove handler for hover tooltip
     const handleMouseMove = (event) => {
-      if (draggingLegend) return  // suppress tooltip while dragging the legend
-      if (!quadtree || displayPoints.value.length === 0) return
+      if (draggingLegend) { tooltip.hide(); tooltipVisible = false; return }  // suppress tooltip while dragging the legend
+      if (!quadtree || displayPoints.value.length === 0) {
+        tooltip.hide()
+        tooltipVisible = false
+        return
+      }
       const rect_ = canvas.getBoundingClientRect()
       const mouseX = event.clientX - rect_.left
       const mouseY = event.clientY - rect_.top
 
       // Don't show point tooltip when hovering over the legend box.
       if (insideRect(mouseX, mouseY, legendRect)) {
-        if (tooltipEl.value) tooltipEl.value.style.display = 'none'
+        tooltip.hide()
+        tooltipVisible = false
         return
       }
 
@@ -529,20 +540,19 @@ function render() {
 
       const nearest = quadtree.find(invX, invY, 5 / currentTransform.k)
       if (nearest) {
-        if (tooltipEl.value) {
-          tooltipEl.value.style.display = 'block'
-          tooltipEl.value.style.left = (event.clientX - rect_.left + 12) + 'px'
-          tooltipEl.value.style.top = (event.clientY - rect_.top - 10) + 'px'
-          tooltipEl.value.textContent = `Cluster: ${nearest.cluster}, Cell Type: ${nearest.celltype}`
-        }
+        const html = `Cluster: ${escapeHtml(nearest.cluster)}, Cell Type: ${escapeHtml(nearest.celltype)}`
+        if (tooltipVisible) tooltip.move(event)
+        else { tooltip.show(event, html); tooltipVisible = true }
       } else {
-        if (tooltipEl.value) tooltipEl.value.style.display = 'none'
+        tooltip.hide()
+        tooltipVisible = false
       }
     }
     canvas.onmousemove = throttle(handleMouseMove, 30)
 
     canvas.onmouseleave = () => {
-      if (tooltipEl.value) tooltipEl.value.style.display = 'none'
+      tooltip.hide()
+      tooltipVisible = false
     }
 
     // Legend drag start — hoisted handler keeps document listeners cleanable.
@@ -810,6 +820,8 @@ function cleanup() {
   draggingLegend = false
   legendDragMoved = false
   suppressClick = false
+  tooltip.hide()
+  tooltipVisible = false
   detachLegendDragListeners()  // drop any document listeners left by an active drag
   quadtree = null
   currentTransform = zoomIdentity
@@ -966,18 +978,6 @@ onMounted(() => {
   }, 150)
   resizeObserver = new ResizeObserver(debouncedRender)
   if (containerRef.value) resizeObserver.observe(containerRef.value)
-
-  if (!tooltipEl.value && containerRef.value) {
-    const el = document.createElement('div')
-    el.style.cssText = `
-      display: none; position: absolute; z-index: 1000;
-      background: #0F172A; color: #fff; padding: 6px 10px;
-      border-radius: 6px; font-size: var(--font-size-xs, 12px); pointer-events: none;
-      white-space: nowrap;
-    `
-    containerRef.value.appendChild(el)
-    tooltipEl.value = el
-  }
 })
 
 onUnmounted(() => {
@@ -987,7 +987,7 @@ onUnmounted(() => {
     resizeObserver.disconnect()
     resizeObserver = null
   }
-  if (tooltipEl.value && tooltipEl.value.parentNode) tooltipEl.value.remove()
+  tooltip.remove()
 })
 </script>
 
