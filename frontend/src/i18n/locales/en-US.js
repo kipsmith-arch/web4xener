@@ -337,6 +337,7 @@ export default {
     copyFailed: 'Failed to copy citation',
     authorsTitle: 'Authors',
     institutionsTitle: 'Institutions',
+    linksTitle: 'Links',
   },
   // GeneTablePage.vue — filterable marker-gene table (static CSV)
   geneTable: {

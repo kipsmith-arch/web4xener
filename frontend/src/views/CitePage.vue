@@ -65,18 +65,31 @@
           </div>
         </section>
 
-        <div class="links">
-          <a
-            v-for="(link, i) in cite.links"
-            :key="link.label + '-' + i"
-            :href="link.href"
-            :aria-disabled="link.placeholder || undefined"
-            :tabindex="link.placeholder ? '-1' : '0'"
-            :class="{ placeholder: link.placeholder }"
-            @click="(e) => guardLinkClick(e, link)"
-          >{{ link.label }}<template v-if="link.note">
-            &nbsp;&middot; {{ link.note }}</template></a>
-        </div>
+        <section class="links">
+          <div class="people-col">
+            <h2>{{ $t('citePage.linksTitle') }}</h2>
+            <ul>
+              <li
+                v-for="(link, i) in cite.links"
+                :key="link.label + '-' + i"
+              >
+                <a
+                  class="p-link"
+                  :href="link.href"
+                  :aria-disabled="isPlaceholder(link) || undefined"
+                  :tabindex="isPlaceholder(link) ? '-1' : '0'"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  @click="(e) => guardPlaceholder(e, link)"
+                >{{ link.label }}</a>
+                <span
+                  v-if="link.note"
+                  class="p-aff"
+                >{{ link.note }}</span>
+              </li>
+            </ul>
+          </div>
+        </section>
       </div>
     </main>
   </div>
@@ -96,9 +109,14 @@ const cite = citeTemplate
 
 const bibRef = ref(null)
 
-// Placeholder links are inert (no navigation). Real links pass through.
-function guardLinkClick(e, link) {
-  if (link.placeholder) e.preventDefault()
+// Links whose href is still a '#' placeholder: keep them selectable/copyable
+// and out of the tab order, but never navigate (avoids opening a junk tab).
+function isPlaceholder(link) {
+  return !link.href || link.href === '#'
+}
+
+function guardPlaceholder(e, link) {
+  if (isPlaceholder(link)) e.preventDefault()
 }
 
 // Toast below the sticky 60px TopNav so it never covers the nav tabs.
@@ -192,34 +210,17 @@ async function copyCitation() {
 
 .links {
   margin-top: 28px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card);
-  padding: 16px 24px;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 10px;
-  font-family: var(--font-mono);
-  font-size: var(--font-size-sm);
 }
 
-.links a {
-  color: var(--color-accent-secondary);
+.people-col .p-link {
+  color: var(--color-accent-secondary-text);
+  text-decoration: none;
   max-width: 100%;
   overflow-wrap: anywhere;
 }
 
-.links .placeholder {
-  color: var(--color-text-muted);
-  text-decoration: none;
-  cursor: not-allowed;
-}
-
-.links .placeholder:hover {
-  color: var(--color-text-muted);
-  text-decoration: none;
+.people-col .p-link:hover {
+  text-decoration: underline;
 }
 
 .people {

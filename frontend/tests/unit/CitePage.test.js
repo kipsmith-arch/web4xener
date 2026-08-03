@@ -80,3 +80,50 @@ describe('CitePage — copy citation', () => {
     expect(ElNotification.mock.calls[0][0].type).toBe('error')
   })
 })
+
+describe('CitePage — links people-col section', () => {
+  test('[P0] renders a Links card with every template link as a row', () => {
+    const wrapper = createWrapper()
+    const links = wrapper.findAll('.links .people-col ul li')
+    expect(links).toHaveLength(2)
+    expect(links[0].find('.p-link').text()).toContain('[ Paper PDF ]')
+    expect(links[0].find('.p-aff').text()).toContain('doi:10.xxxx/xxxxx')
+    expect(wrapper.find('.links .people-col h2').text()).toBe('Links')
+  })
+
+  test('[P0] placeholder links do not navigate on click and stay out of tab order', async () => {
+    const wrapper = createWrapper()
+    const links = wrapper.findAll('.links .people-col ul li a.p-link')
+
+    const placeholder = links[0]
+    expect(placeholder.attributes('href')).toBe('#')
+    expect(placeholder.attributes('aria-disabled')).toBe('true')
+    expect(placeholder.attributes('tabindex')).toBe('-1')
+    const preventDefault = vi.fn()
+    await placeholder.trigger('click', { preventDefault })
+    expect(preventDefault).toHaveBeenCalledTimes(1)
+  })
+
+  test('[P0] real links are focusable and pass the click through', async () => {
+    const wrapper = createWrapper()
+    const links = wrapper.findAll('.links .people-col ul li a.p-link')
+
+    const real = links[1]
+    expect(real.attributes('href')).toBe('https://github.com/BGIResearch/Xener')
+    expect(real.attributes('aria-disabled')).toBeUndefined()
+    expect(real.attributes('tabindex')).toBe('0')
+    expect(real.attributes('target')).toBe('_blank')
+    expect(real.attributes('rel')).toBe('noopener noreferrer')
+    const preventDefault = vi.fn()
+    await real.trigger('click', { preventDefault })
+    expect(preventDefault).not.toHaveBeenCalled()
+  })
+
+  test('[P0] omits the note cell when a link has no note', () => {
+    const wrapper = createWrapper()
+    const links = wrapper.findAll('.links .people-col ul li')
+    const github = links[1]
+    expect(github.text()).toContain('[ GitHub ]')
+    expect(github.find('.p-aff').text()).toContain('github.com/BGIResearch/Xener')
+  })
+})

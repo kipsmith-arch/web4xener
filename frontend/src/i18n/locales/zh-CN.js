@@ -329,6 +329,7 @@ export default {
     copyFailed: '复制引用失败',
     authorsTitle: '作者',
     institutionsTitle: '机构',
+    linksTitle: '链接',
   },
   // GeneTablePage.vue — 可过滤的标记基因表（静态 CSV）
   geneTable: {

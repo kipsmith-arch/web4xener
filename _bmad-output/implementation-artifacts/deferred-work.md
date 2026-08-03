@@ -605,3 +605,8 @@ Epic 15 retro 行动项 A2（baseline 豁免需 owner + deadline）在 Epic 18 �
 
 - **Cite 复制按钮的"恰好 4 行"约定非结构化** [`frontend/src/views/CitePage.vue` copyCitation] — copy 逻辑读取 .bib 的直接子 div，靠 `CitePage.test.js` 枚举 4 个字段来维持 4 行契约；若在 `citeTemplate.bib` 中新增第 5 个字段，复制输出会静默变成 5 行。建议后续在模板中加有序 `bib.fields: ['authors','title','meta','subjects']`，copy 按索引读取，让结构与复制循环共享单一来源。
 - **复制内容与作者卡片展示存在双源漂移风险** [`frontend/src/config/citeTemplate.js` bib.authors vs authors[]] — 录用前两者独立是有意为之（占位）；录用后需同时更新两处，模板内已加注释提醒。若未来要避免漂移，可从 authors[] 生成 bib.authors。
+
+## Deferred from: one-shot spec-cite-links-people-col-style (2026-08-03)
+
+- **新标签页打开缺少无障碍提示（affordance）** [`frontend/src/views/CitePage.vue` .p-link] — 真实链接（如 GitHub）点击 `target="_blank"` 新标签打开，但无图标 / aria-label / sr-only 提示，读屏用户（和有视力用户）不会得知将开新标签。当前大多数链接仍是 `href:'#'` 占位，添加提示为时过早；等真实 URL 填齐后再补 `aria-label` 或 `title`。
+- **长真实 URL 可能溢出压扁行** [`frontend/src/views/CitePage.vue` .p-link/.p-aff] — `.p-aff` 无 `overflow-wrap`/`min-width:0`，`.p-link` 有 `overflow-wrap:anywhere` 但无 `min-width:0`。占位阶段 label/note 都短所以看不出来；填真实长 URL/note 时需补 `min-width:0` 防溢出。

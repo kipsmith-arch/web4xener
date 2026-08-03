@@ -38,11 +38,12 @@ export const citeTemplate = {
     { name: '[ Institution B ]', location: '[ City, Country ]' },
   ],
 
-  // ---- 链接列表（label 为名称，note 为补充说明）----
+  // ---- 链接列表（label 为名称，note 为补充说明；href 填写真实地址后点击新标签页打开）----
   links: [
-    { label: '[ Paper PDF ]', note: 'doi:10.xxxx/xxxxx', href: '#', placeholder: true },
-    { label: '[ GitHub ]', note: 'github.com/<org>/xener', href: '#', placeholder: true },
-    { label: '/docs', note: 'API & CLI', href: '#', placeholder: true },
-    { label: 'placeholder@example.invalid', note: '', href: '#', placeholder: true },
+    { label: '[ Paper PDF ]', note: 'doi:10.xxxx/xxxxx', href: '#' },
+    { label: '[ GitHub ]', note: 'github.com/BGIResearch/Xener', href: 'https://github.com/BGIResearch/Xener' },
+    { label: '[ PyPI ]', note: 'pypi.org/project/xener', href: 'https://pypi.org/project/xener' },
+    // { label: '/docs', note: 'API & CLI', href: '#' },
+    // { label: 'placeholder@example.invalid', note: '', href: '#' },
   ],
 }
