@@ -192,6 +192,7 @@ let legendDragMoved = false  // true once a legend drag passes the move threshol
 let zoomMoved = false  // true when the current zoom/pan gesture actually moved
 let suppressClick = false  // swallow the click that trails a real drag/pan
 let tooltipVisible = false  // true while the hover tooltip is on screen
+let lastHoverKey = null  // "cluster|celltype" of the currently rendered tooltip
 
 const colorScale = scaleOrdinal(schemeCategory10)
 // Internal mirror of the `highlightKey` prop. Renamed from `highlightKey` to
@@ -540,12 +541,17 @@ function render() {
 
       const nearest = quadtree.find(invX, invY, 5 / currentTransform.k)
       if (nearest) {
+        // Refresh tooltip content whenever the hovered point changes. Previously
+        // only move() was called once the tooltip was visible, so dense (small)
+        // UMAPs with no empty gaps kept stale info from the first hovered point.
+        const key = `${nearest.cluster}|${nearest.celltype}`
         const html = `Cluster: ${escapeHtml(nearest.cluster)}, Cell Type: ${escapeHtml(nearest.celltype)}`
-        if (tooltipVisible) tooltip.move(event)
-        else { tooltip.show(event, html); tooltipVisible = true }
+        if (tooltipVisible && key === lastHoverKey) tooltip.move(event)
+        else { tooltip.show(event, html); tooltipVisible = true; lastHoverKey = key }
       } else {
         tooltip.hide()
         tooltipVisible = false
+        lastHoverKey = null
       }
     }
     canvas.onmousemove = throttle(handleMouseMove, 30)

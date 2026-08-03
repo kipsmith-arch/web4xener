@@ -632,3 +632,37 @@ Epic 15 retro 行动项 A2（baseline 豁免需 owner + deadline）在 Epic 18 �
 - source_spec: `_bmad-output/implementation-artifacts/spec-overview-right-cell-independent-scroll.md`
   summary: 新增的右格滚动容器无键盘可达路径（无 tabindex/role），键盘用户无法滚到折叠线下内容（下载按钮、图例）
   evidence: SectionOverview.vue:34 的 .report-cell-right 为纯 div 滚动容器；legend-tag-cloud 已有同模式（预存），本变更把该模式扩展到整个格子
+
+## Deferred from: one-shot fix-umap-tooltip-stale-content (2026-08-03)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-fix-umap-tooltip-stale-content.md`
+  summary: 程序化重绘（缩放/平移/filterCluster 切换/resetView/图例高亮）时若鼠标静止，tooltip 不会隐藏，残留旧点内容直到下一次 mousemove
+  evidence: zoom handler (UmapCanvas.vue:501-505)、filterCluster watcher (953-973)、resetView (896-904)、legend-click (563-582) 均只重绘不调 tooltip.hide()。与本次修复同一类 staleness bug，但触发源是渲染而非移动；预存在，非本次变更引入。
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-fix-umap-tooltip-stale-content.md`
+  summary: UMAP hover tooltip 内容硬编码英文 `Cluster:`/`Cell Type:`，未走 i18n，与其他视图的 node-display 多语言 tooltip 不一致
+  evidence: UmapCanvas.vue:547 使用模板字符串拼接英文；node-display.js 的 nodeTooltipHtml/getTypeLabel 已 i18n 化。预存问题，非本次变更引入。
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-fix-umap-tooltip-stale-content.md`
+  summary: tooltip 内容刷新回归无自动化覆盖（单元/E2E 均未断言连续悬停两个邻近点后内容变化）
+  evidence: 仓库 UmapCanvas 测试均不触达 canvas mousemove + quadtree + tooltip 路径（happy-dom 下需 mock canvas ctx/quadtree，代价高）；E2E 仅断言 tooltip 附着与可见。本次修复的 bug 可能静默回归。
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-fix-umap-tooltip-stale-content.md`
+  summary: leading-edge throttle (30ms) 丢弃 trailing 调用，快速横扫时 tooltip 可能显示鼠标已离开的点
+  evidence: UmapCanvas.vue:75-84 throttle 在窗口期内丢弃事件；与既有工具提示行为一致，预存取舍，非本次变更引入。
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-fix-umap-tooltip-stale-content.md`
+  summary: filterCluster 切换后到 rAF render() 重建 quadtree 前的窗口期内，mousemove 用旧 quadtree 可命中不在当前 displayPoints 的点
+  evidence: filterCluster watcher (953-973) 不置空 quadtree，render() (482-485) 才重建；预存竞态窗口，非本次变更引入。
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-fix-umap-tooltip-stale-content.md`
+  summary: 高缩放 (k=10) 时点实际渲染尺寸 > 命中半径 (5/k)，可见点悬停无 tooltip，视觉与 hover 反馈不一致
+  evidence: arc 半径 POINT_RADIUS 随 transform.k 缩放 (256-266)，quadtree.find 命中半径恒为 5/k 屏幕 px；预存问题，非本次变更引入。
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-fix-umap-tooltip-stale-content.md`
+  summary: tooltip 定位 (pageX+12, pageY-10) 无视口钳制，悬停右/下边缘点部分溢出屏幕
+  evidence: node-display.js show() 无 clamping；本次改为更频繁 show() 使该路径触发更多，但为预存行为，非本次变更引入。
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-fix-umap-tooltip-stale-content.md`
+  summary: taskId watcher 的 else-if 分支 (`!props.umapData || props.umapData.length === 0`) 恒为真（首分支已排除），冗余死分支
+  evidence: UmapCanvas.vue:939 — 当外层 if 为 false 时 umapData 必为空或未传；死代码，与本次 tooltip 修复无关。
