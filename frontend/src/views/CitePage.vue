@@ -36,19 +36,6 @@
               {{ cite.bib.subjects }}
             </div>
           </div>
-
-          <div class="links">
-            <a
-              v-for="(link, i) in cite.links"
-              :key="link.label + '-' + i"
-              :href="link.href"
-              :aria-disabled="link.placeholder || undefined"
-              :tabindex="link.placeholder ? '-1' : '0'"
-              :class="{ placeholder: link.placeholder }"
-              @click="(e) => guardLinkClick(e, link)"
-            >{{ link.label }}<template v-if="link.note">
-              &nbsp;&middot; {{ link.note }}</template></a>
-          </div>
         </div>
 
         <section class="people">
@@ -77,6 +64,19 @@
             </ul>
           </div>
         </section>
+
+        <div class="links">
+          <a
+            v-for="(link, i) in cite.links"
+            :key="link.label + '-' + i"
+            :href="link.href"
+            :aria-disabled="link.placeholder || undefined"
+            :tabindex="link.placeholder ? '-1' : '0'"
+            :class="{ placeholder: link.placeholder }"
+            @click="(e) => guardLinkClick(e, link)"
+          >{{ link.label }}<template v-if="link.note">
+            &nbsp;&middot; {{ link.note }}</template></a>
+        </div>
       </div>
     </main>
   </div>
@@ -167,10 +167,6 @@ async function copyCitation() {
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
   padding: 24px 28px;
-  display: grid;
-  grid-template-columns: 1.4fr 1fr;
-  gap: 28px;
-  align-items: start;
 }
 
 .cite .bib {
@@ -194,25 +190,31 @@ async function copyCitation() {
   color: var(--color-text-muted);
 }
 
-.cite .links {
+.links {
+  margin-top: 28px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  padding: 16px 24px;
   display: flex;
-  flex-direction: column;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 10px 28px;
   font-family: var(--font-mono);
   font-size: var(--font-size-sm);
 }
 
-.cite .links a {
+.links a {
   color: var(--color-accent-secondary);
 }
 
-.cite .links .placeholder {
+.links .placeholder {
   color: var(--color-text-muted);
   text-decoration: none;
   cursor: not-allowed;
 }
 
-.cite .links .placeholder:hover {
+.links .placeholder:hover {
   color: var(--color-text-muted);
   text-decoration: none;
 }
@@ -273,10 +275,6 @@ async function copyCitation() {
 }
 
 @media (max-width: 760px) {
-  .cite {
-    grid-template-columns: 1fr;
-  }
-
   .people {
     grid-template-columns: 1fr;
   }
