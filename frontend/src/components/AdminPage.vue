@@ -94,8 +94,15 @@ watch(isAdmin, (val) => {
   flex: 1;
   min-width: 280px;
   border: 1px dashed var(--color-border-strong);
-  background: var(--color-bg);
+  background: var(--color-surface);
   border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.admin-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
 }
 
 .admin-card-header {

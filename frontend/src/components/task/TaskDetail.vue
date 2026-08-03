@@ -166,7 +166,7 @@ async function handleVisibilityChange(newVal) {
 
 .detail-title {
   margin: 0 0 20px;
-  font-size: var(--font-size-lg);
+  font-size: var(--font-size-title, 17px);
   font-weight: var(--font-weight-semibold);
   color: var(--color-text);
 }
@@ -182,7 +182,7 @@ async function handleVisibilityChange(newVal) {
 }
 
 .info-section {
-  background: var(--color-bg);
+  background: var(--color-surface-2);
   border-radius: var(--radius-lg);
   padding: var(--space-4);
 }
@@ -215,7 +215,7 @@ async function handleVisibilityChange(newVal) {
 
 .status-section {
   padding: var(--space-4);
-  background: var(--color-surface);
+  background: var(--color-surface-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
 }
@@ -242,9 +242,9 @@ async function handleVisibilityChange(newVal) {
 
 .status-finished { color: var(--color-success); }
 .status-failed { color: var(--color-danger); }
-.status-running { color: var(--color-accent); }
+.status-running { color: var(--color-accent-text); }
 .status-queued { color: var(--color-text-muted); }
-.status-timeout { color: var(--color-accent); }
+.status-timeout { color: var(--color-accent-text); }
 
 .step-text {
   font-size: var(--font-size-sm);
@@ -283,7 +283,7 @@ async function handleVisibilityChange(newVal) {
 
 .visibility-section {
   padding: var(--space-4);
-  background: var(--color-surface);
+  background: var(--color-surface-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
 }

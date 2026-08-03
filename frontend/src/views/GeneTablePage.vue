@@ -269,6 +269,6 @@ onMounted(async () => {
 .error {
   margin-top: 16px;
   color: var(--color-danger);
-  font-size: 14px;
+  font-size: var(--font-size-base);
 }
 </style>

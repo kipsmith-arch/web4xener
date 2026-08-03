@@ -26,7 +26,9 @@
   --color-accent:          #F59E0B;
   --color-accent-hover:    #D4890A;
   --color-accent-light:    #FEF3CD;   /* light amber bg */
+  --color-accent-text:     #B45309;   /* amber on light bg (contrast ≥ 4.5:1) */
   --color-accent-secondary: #0891B2;  /* cyan-600 — links, secondary emphasis */
+  --color-accent-secondary-text: #0E7490; /* cyan-700 — text-safe (contrast ≥ 4.5:1 on white) */
 
   --color-success:         #10B981;
   --color-success-light:   #D1FAE5;
@@ -39,6 +41,7 @@
   /* Neutral palette */
   --color-bg:              #F8FAFC;   /* page background */
   --color-surface:         #FFFFFF;   /* cards, sidebars, overlays */
+  --color-surface-2:       #F1F5F9;   /* nested panels inside cards (浮雕层次) */
   --color-border:          #E2E8F0;
   --color-border-light:    #F1F5F9;
   --color-border-strong:   #CBD5E1;
@@ -63,9 +66,10 @@
   --font-mono:  ui-monospace, 'JetBrains Mono', 'Fira Code', Menlo,
                 Consolas, monospace;
 
-  --font-size-xs:    11px;
-  --font-size-sm:    12px;
-  --font-size-base:  14px;
+  --font-size-xs:    12px;
+  --font-size-sm:    13px;
+  --font-size-base:  15px;
+  --font-size-title: 17px;   /* section / block titles (body + 2px hierarchy) */
   --font-size-lg:    16px;
   --font-size-xl:    18px;
   --font-size-2xl:   24px;
@@ -110,6 +114,9 @@
   --shadow-md:  0 4px 12px rgba(15, 23, 42, 0.08);
   --shadow-lg:  0 8px 24px rgba(15, 23, 42, 0.12);
   --shadow-xl:  0 12px 36px rgba(15, 23, 42, 0.16);
+
+  /* resting card shadow — soft depth without lifting */
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 3px 10px rgba(15, 23, 42, 0.06);
 
   /* --------------------------------------------------------------------
      Transitions
@@ -189,9 +196,9 @@
   /* Font */
   --el-font-family:           'Inter', -apple-system, BlinkMacSystemFont,
                               'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  --el-font-size-base:        14px;
-  --el-font-size-small:       12px;
-  --el-font-size-large:       16px;
+  --el-font-size-base:        15px;
+  --el-font-size-small:       13px;
+  --el-font-size-large:       17px;
   --el-font-weight-primary:   500;
 
   /* Transition */

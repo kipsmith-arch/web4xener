@@ -181,7 +181,7 @@ function isSelected(task) {
 }
 
 .task-item__visibility {
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   padding: 0 4px;
   border-radius: var(--radius-sm);
   line-height: 1.4;

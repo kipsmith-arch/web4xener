@@ -115,7 +115,7 @@ function handleCandidateSelect(side, celltype) {
 }
 
 .section-title {
-  font-size: var(--font-size-sm, 13px);
+  font-size: var(--font-size-title, 17px);
   font-weight: var(--font-weight-semibold, 600);
   color: var(--color-text, #0f172a);
 }

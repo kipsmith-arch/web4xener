@@ -200,7 +200,7 @@
             <span class="desc">A demo, not a real result.</span>
           </div>
           <div class="result-grid">
-            <div class="umap-card">
+            <div class="umap-card hover-lift">
               <div class="head">
                 <span>schematic &middot; cluster_1..cluster_6</span>
                 <span>UMAP_1 vs UMAP_2</span>
@@ -728,7 +728,7 @@
             </div>
 
             <div>
-              <div class="legend">
+              <div class="legend hover-lift">
                 <h3>cluster &rarr; label</h3>
                 <ul>
                   <li>
@@ -789,7 +789,7 @@
             <span class="desc">A knowledge graph carries the annotation, and four steps walk it.</span>
           </div>
           <div class="graph-wrap">
-            <div class="graph-card">
+            <div class="graph-card hover-lift">
               <!-- schematic subgraph SVG: species root, gene nodes, homolo, celltype -->
               <svg
                 viewBox="0 0 540 360"
@@ -1180,7 +1180,7 @@
             <span class="desc">What you upload, and what you get back.</span>
           </div>
           <div class="box-grid">
-            <div class="box-col">
+            <div class="box-col hover-lift">
               <h3>Input</h3>
               <ul>
                 <li><span class="name">.h5ad</span><span class="badge">anndata</span></li>
@@ -1194,7 +1194,7 @@
               </p>
             </div>
 
-            <div class="box-col">
+            <div class="box-col hover-lift">
               <h3>Output</h3>
               <ul>
                 <li><span class="name">xener_result.zip</span><span class="badge">csv</span></li>
@@ -1329,7 +1329,7 @@ function scrollToTop() {
   color: var(--accent-2);
   padding: 2px 8px;
   font-family: var(--mono);
-  font-size: 12.5px;
+  font-size: var(--font-size-sm);
   z-index: 100;
 }
 .landing-page a.skip:focus-visible {
@@ -1396,12 +1396,12 @@ function scrollToTop() {
   flex-shrink: 0;
   border-radius: 50%;
   background:
-    radial-gradient(circle at 72% 28%, var(--accent-light) 0 3.5px, transparent 4.5px),
+    radial-gradient(circle at 72% 28%, var(--color-accent-light) 0 3.5px, transparent 4.5px),
     var(--bg-elev);
-  border: 1.5px solid var(--accent);
-  color: var(--accent);
+  border: 1.5px solid var(--color-accent);
+  color: var(--color-accent-text);
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: var(--font-size-sm);
   font-weight: 600;
 }
 .landing-page .sec-head h2 {
@@ -1414,7 +1414,7 @@ function scrollToTop() {
 }
 .landing-page .sec-head .desc {
   color: var(--text-dim);
-  font-size: 15px;
+  font-size: var(--font-size-base);
   margin-left: auto;
   max-width: 420px;
 }
@@ -1431,13 +1431,17 @@ function scrollToTop() {
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   padding: 16px;
+  box-shadow: var(--shadow-card);
+}
+.landing-page .umap-card.hover-lift:hover {
+  box-shadow: var(--shadow-md);
 }
 .landing-page .umap-card .head {
   display: flex;
   justify-content: space-between;
   align-items: center;
   font-family: var(--mono);
-  font-size: 11.5px;
+  font-size: var(--font-size-sm);
   color: var(--text-dim);
   margin-bottom: 10px;
 }
@@ -1451,10 +1455,14 @@ function scrollToTop() {
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   padding: 16px;
+  box-shadow: var(--shadow-card);
+}
+.landing-page .legend.hover-lift:hover {
+  box-shadow: var(--shadow-md);
 }
 .landing-page .legend h3 {
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: var(--font-size-sm);
   color: var(--text-dim);
   font-weight: 500;
   margin: 0 0 12px;
@@ -1471,7 +1479,7 @@ function scrollToTop() {
   align-items: center;
   justify-content: space-between;
   font-family: var(--mono);
-  font-size: 12.5px;
+  font-size: var(--font-size-sm);
   padding: 5px 0;
   border-bottom: 1px solid var(--border);
 }
@@ -1496,7 +1504,7 @@ function scrollToTop() {
 }
 .landing-page .legend .pct {
   color: var(--text-mute);
-  font-size: 11.5px;
+  font-size: var(--font-size-sm);
 }
 
 /* ---------- abstract 6-color cluster palette (schematic UMAP) ---------- */
@@ -1531,6 +1539,10 @@ function scrollToTop() {
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   padding: 12px;
+  box-shadow: var(--shadow-card);
+}
+.landing-page .graph-card.hover-lift:hover {
+  box-shadow: var(--shadow-md);
 }
 .landing-page .graph-card svg {
   display: block;
@@ -1547,7 +1559,7 @@ function scrollToTop() {
 }
 .landing-page .graph-side p {
   color: var(--text-dim);
-  font-size: 14.5px;
+  font-size: var(--font-size-base);
   line-height: 1.55;
   margin: 0 0 14px;
 }
@@ -1564,10 +1576,14 @@ function scrollToTop() {
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   padding: 20px 22px;
+  box-shadow: var(--shadow-card);
+}
+.landing-page .box-col.hover-lift:hover {
+  box-shadow: var(--shadow-md);
 }
 .landing-page .box-col h3 {
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: var(--font-size-sm);
   color: var(--text-mute);
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -1586,7 +1602,7 @@ function scrollToTop() {
   padding: 8px 0;
   border-bottom: 1px solid var(--border);
   font-family: var(--mono);
-  font-size: 12.5px;
+  font-size: var(--font-size-sm);
 }
 .landing-page .box-col li:last-child {
   border-bottom: none;
@@ -1599,11 +1615,11 @@ function scrollToTop() {
   border: 1px solid var(--border-strong);
   padding: 1px 6px;
   border-radius: var(--radius-md);
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 }
 .landing-page .box-col .desc {
   color: var(--text-dim);
-  font-size: 12px;
+  font-size: var(--font-size-sm);
   margin-top: 14px;
   line-height: 1.5;
 }
@@ -1613,7 +1629,7 @@ function scrollToTop() {
   max-width: 760px;
 }
 .landing-page .how p {
-  font-size: 15px;
+  font-size: var(--font-size-base);
   line-height: 1.6;
   color: var(--text);
   margin: 0 0 18px;
@@ -1629,7 +1645,7 @@ function scrollToTop() {
   padding: 36px 0 40px;
   color: var(--text-mute);
   font-family: var(--mono);
-  font-size: 13px;
+  font-size: var(--font-size-sm);
 }
 .landing-page footer .foot-main {
   display: flex;
@@ -1649,7 +1665,7 @@ function scrollToTop() {
   display: block;
 }
 .landing-page footer .foot-brand .name {
-  font-size: 14.5px;
+  font-size: var(--font-size-base);
   font-weight: 600;
   letter-spacing: 0.02em;
 }
@@ -1709,7 +1725,7 @@ function scrollToTop() {
     font-size: 44px;
   }
   .landing-page #intro .tag {
-    font-size: 15px;
+    font-size: var(--font-size-base);
   }
   .landing-page .intro-motifs {
     gap: 14px;

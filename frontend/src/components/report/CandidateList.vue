@@ -231,7 +231,7 @@ function safeBarPct(weight) {
   font-weight: var(--font-weight-semibold);
   font-size: var(--font-size-sm);
   padding: 8px 0;
-  color: var(--color-accent);
+  color: var(--color-accent-text);
 }
 .candidate-search {
   margin-bottom: 4px;

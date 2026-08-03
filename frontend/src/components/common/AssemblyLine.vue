@@ -202,7 +202,7 @@ function getStationIcon(index) {
   bottom: -22px;
   left: 50%;
   transform: translateX(-50%);
-  font-size: 14px;
+  font-size: var(--font-size-base);
   color: var(--color-primary);
   animation: bounce-arrow 1s ease-in-out infinite;
 }
@@ -218,7 +218,7 @@ function getStationIcon(index) {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 14px;
+  font-size: var(--font-size-base);
   font-weight: bold;
   box-shadow: var(--shadow-sm);
 }
@@ -260,13 +260,13 @@ function getStationIcon(index) {
 }
 
 .assembly-line--compact .station-name {
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 }
 
 .assembly-line--compact .station-check {
   width: 16px;
   height: 16px;
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   top: -6px;
   right: -6px;
 }

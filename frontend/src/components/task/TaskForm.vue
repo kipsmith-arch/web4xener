@@ -418,7 +418,7 @@ async function handleSubmit() {
 
 .form-title {
   margin: 0 0 20px;
-  font-size: var(--font-size-lg);
+  font-size: var(--font-size-title, 17px);
   font-weight: var(--font-weight-semibold);
   color: var(--color-text);
 }

@@ -38,6 +38,7 @@ const emit = defineEmits(['submit-success', 'visibility-change'])
   width: 400px;
   flex-shrink: 0;
   border-left: 1px solid var(--color-border);
+  box-shadow: var(--shadow-sm);
   overflow-y: auto;
   background: var(--color-surface);
   height: 100%;

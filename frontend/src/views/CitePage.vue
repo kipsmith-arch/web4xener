@@ -148,6 +148,7 @@ async function copyCitation() {
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
   padding: 24px 28px;
   display: grid;
   grid-template-columns: 1.4fr 1fr;
@@ -157,7 +158,7 @@ async function copyCitation() {
 
 .cite .bib {
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: var(--font-size-sm);
   line-height: 1.7;
   color: var(--color-text-secondary);
 }
@@ -181,7 +182,7 @@ async function copyCitation() {
   flex-direction: column;
   gap: 10px;
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: var(--font-size-sm);
 }
 
 .cite .links a {

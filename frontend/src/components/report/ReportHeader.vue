@@ -75,7 +75,7 @@ function handleExport() {
 }
 
 .header-title {
-  font-size: var(--font-size-base);
+  font-size: var(--font-size-lg);
   font-weight: var(--font-weight-semibold);
   color: var(--color-text);
   white-space: nowrap;

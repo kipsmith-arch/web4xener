@@ -607,7 +607,7 @@ defineExpose({
 /* ===================== New Messages Hint (AC5.5) ===================== */
 .curtain-new-messages-hint {
   text-align: center;
-  font-size: 12px;
+  font-size: var(--font-size-sm);
   color: var(--color-primary, #0D7377);
   cursor: pointer;
   padding: 4px 0;

@@ -136,7 +136,7 @@ const { currentUser, isLoggedIn } = useAuth()
   align-items: center;
   justify-self: center;
   gap: 22px;
-  font-size: 14px;
+  font-size: var(--font-size-base);
 }
 
 .nav-link {
@@ -148,7 +148,7 @@ const { currentUser, isLoggedIn } = useAuth()
 }
 
 .nav-link:hover {
-  color: var(--color-text);
+  color: var(--color-accent-secondary-text);
 }
 
 .nav-link.router-link-exact-active {
@@ -165,7 +165,7 @@ const { currentUser, isLoggedIn } = useAuth()
 }
 
 .user-email {
-  font-size: 14px;
+  font-size: var(--font-size-base);
   color: var(--color-text-secondary);
 }
 
@@ -175,7 +175,7 @@ const { currentUser, isLoggedIn } = useAuth()
   border: 1px solid var(--color-primary);
   border-radius: var(--radius-md);
   padding: 6px 18px;
-  font-size: 14px;
+  font-size: var(--font-size-base);
   font-weight: var(--font-weight-medium);
   cursor: pointer;
   transition: background-color var(--transition-fast);
@@ -192,7 +192,7 @@ const { currentUser, isLoggedIn } = useAuth()
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   padding: 4px 12px;
-  font-size: 13px;
+  font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);
   cursor: pointer;
   transition: all var(--transition-fast);
