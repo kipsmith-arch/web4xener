@@ -725,7 +725,8 @@ onBeforeUnmount(() => {
 <style scoped>
 .gene-celltype-graph {
   width: 100%;
-  aspect-ratio: 1 / 1;
+  height: 100%;
+  min-height: 0;
   background: var(--color-surface);
   border-radius: var(--radius-lg);
   overflow: hidden;

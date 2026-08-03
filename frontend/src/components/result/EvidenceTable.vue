@@ -707,7 +707,6 @@ defineExpose({ svgRef, render })
   height: 100%;
   position: relative;
   min-height: 300px;
-  max-height: 500px;
   overflow: auto;
 }
 

@@ -18,7 +18,7 @@
       :data="weightsData"
       size="small"
       style="width: 100%"
-      max-height="100%"
+      height="100%"
       :row-class-name="weightRowClassName"
       @row-click="handleWeightRowClick"
     >
@@ -85,10 +85,12 @@ function weightRowClassName({ row }) {
 <style scoped>
 .weight-table {
   width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  min-height: 0;
-  flex: 1;
+  overflow: hidden;
 }
 
 .celltype-dot {

@@ -34,6 +34,7 @@
     <!-- Empty state -->
     <div
       v-if="!store.canGenerateSubcluster && !subclusterUmapDataLocal && !error"
+      class="subcluster-empty"
       data-testid="subcluster-empty"
     >
       <el-empty :description="$t('report.subcluster.empty')" />
@@ -49,12 +50,30 @@
     </div>
 
     <!-- UMAP Canvas -->
-    <canvas
+    <div
       v-if="subclusterUmapDataLocal"
-      ref="subclusterCanvasRef"
-      class="subcluster-umap"
-      data-testid="subcluster-umap-canvas"
-    />
+      class="subcluster-umap-wrap"
+    >
+      <canvas
+        ref="subclusterCanvasRef"
+        class="subcluster-umap"
+        data-testid="subcluster-umap-canvas"
+      />
+      <el-tooltip
+        :content="t('umap.resetView')"
+        placement="left"
+      >
+        <el-button
+          class="subcluster-umap-reset-btn"
+          size="small"
+          circle
+          :icon="Aim"
+          aria-label="Reset view"
+          data-testid="subcluster-umap-reset"
+          @click="resetSubclusterView"
+        />
+      </el-tooltip>
+    </div>
   </div>
 </template>
 
@@ -62,8 +81,9 @@
 import { ref, nextTick, watch, onUnmounted } from 'vue'
 import { useReportStore } from '@/stores/report'
 import { useI18n } from 'vue-i18n'
+import { Aim } from '@element-plus/icons-vue'
 import { getRefineUmapData, saveRefineToGlobal } from '@/api/results'
-import { scaleLinear, scaleOrdinal, schemeCategory10, mean, max } from 'd3'
+import { scaleLinear, scaleOrdinal, schemeCategory10, mean, max, zoom, zoomIdentity, select } from 'd3'
 
 const props = defineProps({})
 
@@ -73,7 +93,13 @@ const { t } = useI18n()
 
 // Lifecycle guard — prevent state updates after unmount
 const isDestroyed = ref(false)
-onUnmounted(() => { isDestroyed.value = true })
+onUnmounted(() => {
+  isDestroyed.value = true
+  if (subclusterResizeObserver) {
+    subclusterResizeObserver.disconnect()
+    subclusterResizeObserver = null
+  }
+})
 
 // Local state (not store) for UMAP data and control flags
 const loading = ref(false)
@@ -125,6 +151,63 @@ async function generateSubcluster() {
   }
 }
 
+// Mutable render state for the zoom handler closure (survives re-renders).
+// Mirrors UmapCanvas's pattern so the subcluster canvas gets the same
+// pan/zoom + reset-to-centroid behavior as the main UMAPs.
+let subclusterZoomBehavior = null
+let subclusterTransform = zoomIdentity
+let subclusterCtx = null
+let subclusterPoints = []
+let subclusterXScale = null
+let subclusterYScale = null
+let subclusterLogicalW = 0
+let subclusterLogicalH = 0
+let subclusterResizeObserver = null
+let subclusterLastCanvas = null
+const subclusterColorScale = scaleOrdinal(schemeCategory10)
+
+function drawSubcluster() {
+  if (!subclusterCtx || subclusterPoints.length === 0) return
+  subclusterCtx.clearRect(0, 0, subclusterLogicalW, subclusterLogicalH)
+  subclusterCtx.save()
+  subclusterCtx.translate(subclusterTransform.x, subclusterTransform.y)
+  subclusterCtx.scale(subclusterTransform.k, subclusterTransform.k)
+  subclusterPoints.forEach(p => {
+    subclusterCtx.beginPath()
+    subclusterCtx.arc(subclusterXScale(p.x), subclusterYScale(p.y), 2.6, 0, Math.PI * 2)
+    subclusterCtx.fillStyle = subclusterColorScale(p.celltype)
+    subclusterCtx.globalAlpha = 0.7
+    subclusterCtx.fill()
+  })
+  subclusterCtx.globalAlpha = 1
+  subclusterCtx.restore()
+}
+
+// Home view: data centroid (mean) at view center, zoom factor 1. The scale
+// domain is already mean-centered so this usually collapses to identity, but
+// computing it explicitly keeps the semantics unambiguous.
+function computeSubclusterHomeTransform() {
+  let t = zoomIdentity
+  if (subclusterPoints.length > 0 && subclusterXScale && subclusterYScale && subclusterLogicalW > 0 && subclusterLogicalH > 0) {
+    const meanX = mean(subclusterPoints, d => d.x)
+    const meanY = mean(subclusterPoints, d => d.y)
+    if (isFinite(meanX) && isFinite(meanY)) {
+      const cx = subclusterXScale(meanX)
+      const cy = subclusterYScale(meanY)
+      t = zoomIdentity.translate(subclusterLogicalW / 2 - cx, subclusterLogicalH / 2 - cy)
+    }
+  }
+  return t
+}
+
+function resetSubclusterView() {
+  const canvas = subclusterCanvasRef.value
+  if (!canvas || !subclusterZoomBehavior) return
+  subclusterTransform = computeSubclusterHomeTransform()
+  select(canvas).call(subclusterZoomBehavior.transform, subclusterTransform)
+  drawSubcluster()
+}
+
 function renderSubclusterUmap(data) {
   const canvas = subclusterCanvasRef.value
   if (!canvas || !data) return
@@ -134,10 +217,10 @@ function renderSubclusterUmap(data) {
   if (rect.width === 0 || rect.height === 0) return
 
   const dpr = window.devicePixelRatio || 1
-  // The canvas CSS uses aspect-ratio: 1/1 + max-height: 360px, so the actual
-  // rendered height is min(width, 360px). Read it from CSS so the backing
-  // store matches what the user sees.
-  const cssHeight = Math.min(rect.width, 360)
+  // The canvas fills .subcluster-umap-wrap (which fills panel-area), so the
+  // rendered height matches the visible rect — read it from the layout. The
+  // zero-size guard above guarantees rect.height > 0.
+  const cssHeight = rect.height
   canvas.width = Math.round(rect.width * dpr)
   canvas.height = Math.round(cssHeight * dpr)
   canvas.style.width = rect.width + 'px'
@@ -152,8 +235,8 @@ function renderSubclusterUmap(data) {
 
   const width = rect.width
   const height = cssHeight
-
-  ctx.clearRect(0, 0, width, height)
+  subclusterLogicalW = width
+  subclusterLogicalH = height
 
   const { umap, celltypes } = data
   // Guard: empty or missing arrays
@@ -172,28 +255,61 @@ function renderSubclusterUmap(data) {
   // of gravity sits at canvas center (mitigates outlier influence).
   // Subcluster data has its own coordinate space (independent of the main
   // UMAP), so we always use local spread — never globalExtent.
-  let xScale, yScale
   const padding = 10
   const meanX = mean(points, d => d.x) ?? 0
   const meanY = mean(points, d => d.y) ?? 0
   const xSpread = max(points, d => Math.abs(d.x - meanX)) * 1.2 || 1
   const ySpread = max(points, d => Math.abs(d.y - meanY)) * 1.2 || 1
-  xScale = scaleLinear()
+  subclusterXScale = scaleLinear()
     .domain([meanX - xSpread, meanX + xSpread])
     .range([padding, width - padding])
-  yScale = scaleLinear()
+  subclusterYScale = scaleLinear()
     .domain([meanY - ySpread, meanY + ySpread])
     .range([height - padding, padding])
-  const colorScale = scaleOrdinal(schemeCategory10)
 
-  points.forEach(p => {
-    ctx.beginPath()
-    ctx.arc(xScale(p.x), yScale(p.y), 2.6, 0, Math.PI * 2)
-    ctx.fillStyle = colorScale(p.celltype)
-    ctx.globalAlpha = 0.7
-    ctx.fill()
+  subclusterCtx = ctx
+  subclusterPoints = points
+
+  // Pan/zoom — mirrors UmapCanvas. The canvas element is recreated by the
+  // v-if toggle on data change, so re-attach the behavior on every render
+  // (d3-zoom's .on() overwrites same-name listeners, making it idempotent).
+  if (!subclusterZoomBehavior) {
+    subclusterZoomBehavior = zoom()
+      .scaleExtent([0.2, 10])
+      .on('zoom', (event) => {
+        subclusterTransform = event.transform
+        drawSubcluster()
+      })
+  }
+  select(canvas).call(subclusterZoomBehavior)
+  // Replace native double-click-to-zoom with a view reset (matches UmapCanvas).
+  select(canvas).on('dblclick.zoom', null)
+  canvas.ondblclick = () => resetSubclusterView()
+
+  // A re-render is either a fresh dataset (new canvas element → start from the
+  // home view) or a resize re-render (same canvas → preserve the user's
+  // pan/zoom; only the backing store + scales are rebuilt against the new box).
+  if (canvas !== subclusterLastCanvas) {
+    subclusterLastCanvas = canvas
+    subclusterTransform = computeSubclusterHomeTransform()
+  }
+  select(canvas).call(subclusterZoomBehavior.transform, subclusterTransform)
+  drawSubcluster()
+
+  // Keep the backing store + scales in sync with the visible box on resize.
+  // The canvas fills panel-area, so window reflows change its size — without
+  // this the bitmap and the zoom coordinate space would go stale (and a
+  // zero-size render would never retry).
+  if (subclusterResizeObserver) subclusterResizeObserver.disconnect()
+  subclusterResizeObserver = new ResizeObserver((entries) => {
+    const entry = entries && entries[0]
+    if (!entry || !subclusterUmapDataLocal.value) return
+    const w = entry.contentRect.width
+    const h = entry.contentRect.height
+    if (w === subclusterLogicalW && h === subclusterLogicalH) return
+    renderSubclusterUmap(subclusterUmapDataLocal.value)
   })
-  ctx.globalAlpha = 1
+  subclusterResizeObserver.observe(canvas)
 }
 
 async function saveSubclusterToGlobal() {
@@ -236,6 +352,8 @@ watch(subclusterUmapDataLocal, (data) => {
   gap: 8px;
   padding: 0;
   width: 100%;
+  height: 100%;
+  min-height: 0;
 }
 
 /* Generate + Save share this row so they don't stack. Save keeps its DOM
@@ -254,17 +372,48 @@ watch(subclusterUmapDataLocal, (data) => {
   padding: 4px 0;
 }
 
-/* Square aspect ratio. Both axes capped at 360px so the canvas stays square
-   even when the parent column is wider — without max-width, width: 100%
-   would win at desktop widths and produce a 520x360 rectangle (aspect-ratio
-   alone caps only the height). */
-.subcluster-umap {
+/* Empty state fills the remaining panel-area height so el-empty centers
+   vertically, matching the canvas when data is present. */
+.subcluster-empty {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Wrapper fills the remaining panel-area height; the canvas fills the
+   wrapper (no fixed square aspect-ratio — the UMAP adapts to panel-area). */
+.subcluster-umap-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
   width: 100%;
-  max-width: 100%;
-  aspect-ratio: 1 / 1;
-  max-height: 100%;
-  height: auto;
   border: 1px solid var(--color-border-light);
   border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.subcluster-umap {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+}
+
+.subcluster-umap:active {
+  cursor: grabbing;
+}
+
+/* Floating "reset view" control — re-centers the data centroid and resets the
+   zoom factor to 1. Sibling of the canvas, so clicks don't leak into it. */
+.subcluster-umap-reset-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 20;
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid var(--color-border, #e5e7eb);
+  box-shadow: var(--shadow-sm);
 }
 </style>

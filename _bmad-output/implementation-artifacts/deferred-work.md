@@ -610,3 +610,13 @@ Epic 15 retro 行动项 A2（baseline 豁免需 owner + deadline）在 Epic 18 �
 
 - **新标签页打开缺少无障碍提示（affordance）** [`frontend/src/views/CitePage.vue` .p-link] — 真实链接（如 GitHub）点击 `target="_blank"` 新标签打开，但无图标 / aria-label / sr-only 提示，读屏用户（和有视力用户）不会得知将开新标签。当前大多数链接仍是 `href:'#'` 占位，添加提示为时过早；等真实 URL 填齐后再补 `aria-label` 或 `title`。
 - **长真实 URL 可能溢出压扁行** [`frontend/src/views/CitePage.vue` .p-link/.p-aff] — `.p-aff` 无 `overflow-wrap`/`min-width:0`，`.p-link` 有 `overflow-wrap:anywhere` 但无 `min-width:0`。占位阶段 label/note 都短所以看不出来；填真实长 URL/note 时需补 `min-width:0` 防溢出。
+
+## Deferred from: spec-report-umap-reset-layout (2026-08-03)
+
+- source_spec: _bmad-output/implementation-artifacts/spec-report-umap-reset-layout.md
+  summary: SubclusterPanel 未校验 UMAP_1/UMAP_2 数组长度一致，长度不一致时 NaN 坐标导致空白绘制
+  evidence: renderSubclusterUmap 用并行索引 map 生成 points，未做长度检查（UmapCanvas.preprocessData 有此守卫）；后端返回异常数据时会产生 NaN mean/scales。预存在问题，非本变更引入。
+
+- source_spec: _bmad-output/implementation-artifacts/spec-report-umap-reset-layout.md
+  summary: SubclusterPanel 每次生成会重复渲染两次（显式 nextTick + watch），且渲染不再清空用户 pan/zoom 前应先收敛为单一渲染入口
+  evidence: generateSubcluster 的 nextTick(renderSubclusterUmap) 与 watch(subclusterUmapDataLocal) 均触发渲染；当前因 v-if 重建 canvas 而良性，但一旦对已存在 canvas 复用渲染（如未来增加交互重绘）会丢弃用户视角。预存在，非本变更引入。

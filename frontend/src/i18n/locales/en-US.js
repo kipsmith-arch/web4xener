@@ -142,6 +142,7 @@ export default {
     emptyForCluster: 'No UMAP data for this cluster',
     empty: 'No UMAP data',
     loadFailed: 'Failed to load UMAP data',
+    resetView: 'Reset View',
   },
   // EvidenceTable.vue — Table view states
   evidenceTable: {

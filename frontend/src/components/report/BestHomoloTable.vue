@@ -19,7 +19,7 @@
       :data="homoloList"
       size="small"
       style="width: 100%"
-      max-height="100%"
+      height="100%"
       row-key="gene"
       :row-class-name="rowClassName"
       @row-click="handleRowClick"
@@ -81,10 +81,12 @@ function rowClassName({ row }) {
 <style scoped>
 .best-homolo-table {
   width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  min-height: 0;
-  flex: 1;
+  overflow: hidden;
 }
 
 :deep(.el-table__body tr.best-homolo-row-active > td.el-table__cell) {

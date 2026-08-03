@@ -135,6 +135,7 @@ export default {
     emptyForCluster: '该 cluster 无 UMAP 数据',
     empty: '暂无UMAP数据',
     loadFailed: '获取UMAP数据失败',
+    resetView: '重置视图',
   },
   // EvidenceTable.vue — Table 视图状态
   evidenceTable: {

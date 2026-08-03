@@ -75,7 +75,16 @@
 .sub-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
+  grid-template-rows: minmax(0, 1fr);
   gap: 8px;
   height: 100%;
+  min-height: 0;
+}
+
+/* Grid items default to min-width:auto — long table content would otherwise
+   stretch a 1fr track past its equal share and unbalance the 50:50 split.
+   min-height:0 keeps the el-table's internal scrollbar inside the cell. */
+.sub-grid > * {
+  min-width: 0;
   min-height: 0;
 }

@@ -43,12 +43,28 @@
       ref="minimapCanvasRef"
       class="umap-minimap"
     />
+    <el-tooltip
+      v-if="!loading && !error && displayPoints.length > 0"
+      :content="t('umap.resetView')"
+      placement="left"
+    >
+      <el-button
+        class="umap-reset-btn"
+        size="small"
+        circle
+        :icon="Aim"
+        aria-label="Reset view"
+        data-testid="umap-reset-view"
+        @click="resetView"
+      />
+    </el-tooltip>
   </div>
 </template>
 
 <script setup>
 import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { Aim } from '@element-plus/icons-vue'
 import { zoomIdentity, scaleOrdinal, schemeCategory10, scaleLinear, mean, max, quadtree as d3Quadtree, zoom, select, extent } from 'd3'
 import { apiClient } from '@/api/tasks'
 
@@ -154,6 +170,7 @@ const loading = ref(false)
 const error = ref(null)
 
 let currentTransform = zoomIdentity
+let homeTransform = null  // last-applied home transform; null = never applied
 let zoomBehavior = null
 let quadtree = null
 let resizeObserver = null
@@ -438,19 +455,17 @@ function render() {
   }
 
   // Center the data mean (center of gravity) at canvas center to mitigate
-  // outlier influence. Only applies when the view hasn't been panned/zoomed
-  // yet (currentTransform is the initial identity reference).
-  if (currentTransform === zoomIdentity) {
-    const meanX = mean(data, d => d.UMAP_1)
-    const meanY = mean(data, d => d.UMAP_2)
-    if (isFinite(meanX) && isFinite(meanY)) {
-      const cx = xScale(meanX)
-      const cy = yScale(meanY)
-      const canvasCx = logicalW / 2
-      const canvasCy = logicalH / 2
-      currentTransform = zoomIdentity.translate(canvasCx - cx, canvasCy - cy)
-    }
+  // outlier influence. Applies on first render and whenever the view is still
+  // at the last-applied home transform (e.g. after a reset then a re-layout),
+  // so the centroid stays centered across resizes until the user pans/zooms.
+  const home = computeHomeTransform(xScale, yScale, data, logicalW, logicalH)
+  const atHome = homeTransform === null
+    ? currentTransform === zoomIdentity
+    : (currentTransform.x === homeTransform.x && currentTransform.y === homeTransform.y && currentTransform.k === homeTransform.k)
+  if (atHome) {
+    currentTransform = home
   }
+  homeTransform = home
 
   // Update mutable render state so the zoom handler always uses current data/scales
   _renderCtx = ctx
@@ -656,7 +671,7 @@ function exportPNG() {
   return canvas.toDataURL('image/png')
 }
 
-defineExpose({ exportPNG, exportSVG })
+defineExpose({ exportPNG, exportSVG, resetView })
 
 // ── Story 18.B1: SVG export (no side effects) ──
 
@@ -798,6 +813,7 @@ function cleanup() {
   detachLegendDragListeners()  // drop any document listeners left by an active drag
   quadtree = null
   currentTransform = zoomIdentity
+  homeTransform = null
   const canvas = canvasRef.value
   if (canvas) {
     if (zoomBehavior) select(canvas).on('.zoom', null)
@@ -843,13 +859,35 @@ function resetZoom() {
   sel.call(zoomBehavior)
 }
 
-// Reset view to the initial fit WITHOUT discarding render state, then repaint.
-// Used by the double-click handler so the canvas doesn't go blank.
+// Home transform: data centroid (mean) at view center, zoom factor 1. When
+// scales are null/unready (pre-render), falls back to identity.
+function computeHomeTransform(xs, ys, data, w, h) {
+  let t = zoomIdentity
+  if (data && data.length > 0 && xs && ys && w > 0 && h > 0) {
+    const meanX = mean(data, d => d.UMAP_1)
+    const meanY = mean(data, d => d.UMAP_2)
+    if (isFinite(meanX) && isFinite(meanY)) {
+      const cx = xs(meanX)
+      const cy = ys(meanY)
+      t = zoomIdentity.translate(w / 2 - cx, h / 2 - cy)
+    }
+  }
+  return t
+}
+
+// Reset view to center-of-gravity + zoom 1 (k=1), WITHOUT discarding render
+// state, then repaint. Used by the reset button and the double-click handler.
+// In globalExtent (ReportPage) mode the scale domain is the shared global
+// extent, so plain identity would center the extent center — not the data
+// centroid. Compute the translate that puts the current data mean at the
+// view center so the reset is unambiguous across all modes.
 function resetView() {
   const canvas = canvasRef.value
   if (!zoomBehavior || !canvas) return
-  currentTransform = zoomIdentity
-  select(canvas).call(zoomBehavior.transform, zoomIdentity)
+  const t = computeHomeTransform(_renderXScale, _renderYScale, displayPoints.value, logicalW, logicalH)
+  currentTransform = t
+  homeTransform = t
+  select(canvas).call(zoomBehavior.transform, t)
   redraw()
 }
 
@@ -907,6 +945,7 @@ watch(() => props.filterCluster, () => {
   }
   fetchId++
   currentTransform = zoomIdentity
+  homeTransform = null  // fresh cluster → re-center to the new data's centroid
   legendOffset = { x: 0, y: 0 }  // reset legend position on cluster change
   legendRect = null  // invalidate stale bounds until the next paint re-records them
   onLegendDragEnd()  // abort any in-progress legend drag (detaches document listeners)
@@ -979,6 +1018,19 @@ onUnmounted(() => {
   border-radius: var(--radius-sm);
   pointer-events: none;
   z-index: 10;
+  box-shadow: var(--shadow-sm);
+}
+
+/* Floating "reset view" control — re-centers the data centroid and resets the
+   zoom factor to 1. Sibling of the canvas (never inside it), so clicks don't
+   leak into the canvas drag/zoom handlers. */
+.umap-reset-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 30;
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid var(--color-border, #e5e7eb);
   box-shadow: var(--shadow-sm);
 }
 
