@@ -30,7 +30,12 @@
           {{ footer.copyright }}
         </div>
         <div class="build">
-          {{ footer.build }}
+          <div class="build-desc">
+            {{ footer.description }}
+          </div>
+          <div class="build-meta">
+            {{ footer.version }} &middot; {{ footer.buildDate }}
+          </div>
         </div>
       </div>
     </div>
@@ -126,8 +131,20 @@ function scrollToTop() {
   color: var(--color-text-secondary);
 }
 
-.site-footer .foot-meta .build {
+.site-footer .build {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: right;
+}
+
+.site-footer .build .build-desc {
   color: var(--color-text-muted);
+}
+
+.site-footer .build .build-meta {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
 }
 
 @media (max-width: 1024px) {

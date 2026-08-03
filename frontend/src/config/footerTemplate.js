@@ -10,6 +10,10 @@ export const footerTemplate = {
   topLabel: '↑ top',
   // 版权行
   copyright: '© 2026 BGI Research Group. All rights reserved.',
-  // 版本 / 构建信息行
-  build: 'xener · cross-species single-cell annotation · built 2026-06-08',
+  // 产品描述
+  description: 'cross-species single-cell annotation',
+  // 版本号（与 frontend/package.json 的 version 保持一致）
+  version: 'v1.0.0',
+  // 构建日期信息
+  buildDate: 'built 2026-06-08',
 }
