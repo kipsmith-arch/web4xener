@@ -15,5 +15,5 @@ export const footerTemplate = {
   // 版本号（与 frontend/package.json 的 version 保持一致）
   version: 'v1.0.0',
   // 构建日期信息
-  buildDate: 'built 2026-06-08',
+  buildDate: 'built 2026-06-08 by ShuaiLiu',
 }

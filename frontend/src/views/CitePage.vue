@@ -18,7 +18,7 @@
           </p>
         </div>
 
-        <div class="cite">
+        <div class="cite hover-lift">
           <div
             ref="bibRef"
             class="bib"
@@ -39,7 +39,7 @@
         </div>
 
         <section class="people">
-          <div class="people-col">
+          <div class="people-col hover-lift">
             <h2>{{ $t('citePage.authorsTitle') }}</h2>
             <ul>
               <li
@@ -51,7 +51,7 @@
               </li>
             </ul>
           </div>
-          <div class="people-col">
+          <div class="people-col hover-lift">
             <h2>{{ $t('citePage.institutionsTitle') }}</h2>
             <ul>
               <li
@@ -66,7 +66,7 @@
         </section>
 
         <section class="links">
-          <div class="people-col">
+          <div class="people-col hover-lift">
             <h2>{{ $t('citePage.linksTitle') }}</h2>
             <ul>
               <li

@@ -85,9 +85,10 @@ describe('CitePage — links people-col section', () => {
   test('[P0] renders a Links card with every template link as a row', () => {
     const wrapper = createWrapper()
     const links = wrapper.findAll('.links .people-col ul li')
-    expect(links).toHaveLength(2)
+    expect(links).toHaveLength(3)
     expect(links[0].find('.p-link').text()).toContain('[ Paper PDF ]')
     expect(links[0].find('.p-aff').text()).toContain('doi:10.xxxx/xxxxx')
+    expect(links[2].find('.p-link').text()).toContain('[ PyPI ]')
     expect(wrapper.find('.links .people-col h2').text()).toBe('Links')
   })
 
