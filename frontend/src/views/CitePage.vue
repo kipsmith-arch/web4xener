@@ -198,14 +198,17 @@ async function copyCitation() {
   box-shadow: var(--shadow-card);
   padding: 16px 24px;
   display: flex;
-  flex-wrap: wrap;
-  gap: 10px 28px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
   font-family: var(--font-mono);
   font-size: var(--font-size-sm);
 }
 
 .links a {
   color: var(--color-accent-secondary);
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .links .placeholder {
