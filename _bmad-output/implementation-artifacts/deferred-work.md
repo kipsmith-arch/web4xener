@@ -600,3 +600,8 @@ Epic 15 retro 行动项 A2（baseline 豁免需 owner + deadline）在 Epic 18 �
 - **测试使用 `__new__` + 手动属性赋值** [`test_task_resume.py`] — 15 个手动属性赋值脆弱（新增 `__init__` 属性不会体现在测试中）。非本变更引入的测试基础设施问题。
 - ~~**init_task 错误 → 重置为 init 导致无限重试循环**~~ — `[已解决]` `annotation_workflow.py:212` 将 `config['status'] = 'init'` 改为 `'failed'`，防止子进程无限重试。返回状态同步改为 `'failed'`。
 
+
+## Deferred from: one-shot spec-cite-content-template-and-landing-copy (2026-08-03)
+
+- **Cite 复制按钮的"恰好 4 行"约定非结构化** [`frontend/src/views/CitePage.vue` copyCitation] — copy 逻辑读取 .bib 的直接子 div，靠 `CitePage.test.js` 枚举 4 个字段来维持 4 行契约；若在 `citeTemplate.bib` 中新增第 5 个字段，复制输出会静默变成 5 行。建议后续在模板中加有序 `bib.fields: ['authors','title','meta','subjects']`，copy 按索引读取，让结构与复制循环共享单一来源。
+- **复制内容与作者卡片展示存在双源漂移风险** [`frontend/src/config/citeTemplate.js` bib.authors vs authors[]] — 录用前两者独立是有意为之（占位）；录用后需同时更新两处，模板内已加注释提醒。若未来要避免漂移，可从 authors[] 生成 bib.authors。
