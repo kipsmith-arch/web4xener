@@ -46,7 +46,7 @@ const { locale, setLocale } = useLocale()
   border: 1px solid rgba(255, 255, 255, 0.5);
   border-radius: 4px;
   padding: 4px 10px;
-  font-size: 12px;
+  font-size: var(--font-size-xs);
   cursor: pointer;
   transition: background-color 200ms, color 200ms, border-color 200ms;
 }

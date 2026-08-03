@@ -531,7 +531,7 @@ defineExpose({
 .curtain-message-content {
   padding: 8px 12px;
   border-radius: 8px;
-  font-size: 14px;
+  font-size: var(--font-size-md);
   line-height: 1.5;
   word-break: break-word;
 }
@@ -633,7 +633,7 @@ defineExpose({
   padding: 8px 12px;
   border: 1px solid var(--color-curtain-border, rgba(255, 255, 255, 0.25));
   border-radius: 6px;
-  font-size: 14px;
+  font-size: var(--font-size-md);
   background: var(--color-surface, #FFFFFF);
   color: var(--color-text, #1E293B);
   outline: none;
@@ -653,7 +653,7 @@ defineExpose({
   padding: 8px 16px;
   border: none;
   border-radius: 6px;
-  font-size: 14px;
+  font-size: var(--font-size-md);
   background: var(--color-primary, #0D7377);
   color: #FFFFFF;
   cursor: pointer;

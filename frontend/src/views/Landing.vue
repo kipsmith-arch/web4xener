@@ -790,12 +790,12 @@
           </div>
           <div class="graph-wrap">
             <div class="graph-card hover-lift">
-              <!-- schematic subgraph SVG: species root, gene nodes, homolo, celltype -->
+              <!-- schematic subgraph SVG: species, gene nodes, homolo, celltype -->
               <svg
                 viewBox="0 0 540 360"
                 xmlns="http://www.w3.org/2000/svg"
                 role="img"
-                aria-label="Schematic knowledge subgraph: species root walking through marker genes and homologs to a celltype, illustrative"
+                aria-label="Schematic knowledge subgraph: species walking through marker genes and homologs to a celltype, illustrative"
               >
                 <defs>
                   <marker
@@ -926,9 +926,9 @@
                   >homolo 0.X</text>
                 </g>
 
-                <!-- node: species root -->
+                <!-- node: species -->
                 <g>
-                  <title>species_A species root, weight 0</title>
+                  <title>species_A species, weight 0</title>
                   <rect
                     x="30"
                     y="58"
@@ -954,7 +954,7 @@
                     font-family="ui-monospace, monospace"
                     font-size="10"
                     fill="var(--text-mute)"
-                  >species root</text>
+                  >species</text>
                 </g>
 
                 <!-- gene nodes (3) -->
@@ -1137,7 +1137,7 @@
             <div class="graph-side">
               <h3>Every annotation is a weighted path.</h3>
               <p>
-                A path runs: species root &rarr; marker genes &rarr; <em>homolog</em> &rarr; celltype,
+                A path runs: species &rarr; marker genes &rarr; <em>homolog</em> &rarr; celltype,
                 with weights from the knowledge graph. The highest-weight path wins.
               </p>
               <p>
@@ -1345,14 +1345,14 @@ function scrollToTop() {
 }
 .landing-page #intro h1 {
   font-family: var(--mono);
-  font-size: 104px;
+  font-size: var(--font-size-hero);
   font-weight: 600;
   line-height: 1;
   letter-spacing: -0.04em;
   margin: 0 0 24px;
 }
 .landing-page #intro .tag {
-  font-size: 20px;
+  font-size: var(--font-size-20);
   line-height: 1.5;
   color: var(--text-dim);
   max-width: 620px;
@@ -1371,7 +1371,7 @@ function scrollToTop() {
 }
 .landing-page .intro-motifs .arrow {
   font-family: var(--mono);
-  font-size: 22px;
+  font-size: var(--font-size-22);
   color: var(--text-mute);
 }
 
@@ -1407,7 +1407,7 @@ function scrollToTop() {
 .landing-page .sec-head h2 {
   font-family: var(--mono);
   font-weight: 600;
-  font-size: 40px;
+  font-size: var(--font-size-4xl);
   letter-spacing: -0.02em;
   line-height: 1.1;
   margin: 0;
@@ -1551,7 +1551,7 @@ function scrollToTop() {
 }
 .landing-page .graph-side h3 {
   font-family: var(--mono);
-  font-size: 22px;
+  font-size: var(--font-size-22);
   line-height: 1.3;
   margin: 0 0 14px;
   font-weight: 600;
@@ -1706,10 +1706,10 @@ function scrollToTop() {
     padding: 0 22px;
   }
   .landing-page #intro h1 {
-    font-size: 72px;
+    font-size: var(--font-size-hero-md);
   }
   .landing-page .sec-head h2 {
-    font-size: 32px;
+    font-size: var(--font-size-3xl);
   }
   .landing-page .result-grid,
   .landing-page .graph-wrap,
@@ -1722,7 +1722,7 @@ function scrollToTop() {
     padding: 56px 0 48px;
   }
   .landing-page #intro h1 {
-    font-size: 44px;
+    font-size: var(--font-size-hero-sm);
   }
   .landing-page #intro .tag {
     font-size: var(--font-size-base);

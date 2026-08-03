@@ -249,7 +249,7 @@ defineExpose({
 }
 
 .upload-icon {
-  font-size: 32px;
+  font-size: var(--font-size-3xl);
   color: var(--color-text-muted);
 }
 

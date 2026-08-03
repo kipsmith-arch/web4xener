@@ -126,7 +126,7 @@ const { currentUser, isLoggedIn } = useAuth()
 
 .brand-name {
   font-family: var(--font-mono);
-  font-size: 16px;
+  font-size: var(--font-size-lg);
   font-weight: var(--font-weight-semibold);
   letter-spacing: 0.02em;
 }

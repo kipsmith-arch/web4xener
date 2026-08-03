@@ -129,7 +129,7 @@ async function copyCitation() {
 
 .sec-head h1 {
   margin: 0;
-  font-size: 32px;
+  font-size: var(--font-size-3xl);
   font-weight: var(--font-weight-semibold);
 }
 
@@ -137,7 +137,7 @@ async function copyCitation() {
   flex-basis: 100%;
   margin: 0 0 32px;
   color: var(--color-text-secondary);
-  font-size: 15px;
+  font-size: var(--font-size-base);
 }
 
 .sec-head .copy-btn {

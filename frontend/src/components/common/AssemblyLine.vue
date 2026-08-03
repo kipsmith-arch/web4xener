@@ -186,7 +186,7 @@ function getStationIcon(index) {
 }
 
 .station-icon {
-  font-size: 22px;
+  font-size: var(--font-size-22);
   margin-bottom: 6px;
   line-height: 1;
 }
@@ -255,7 +255,7 @@ function getStationIcon(index) {
 }
 
 .assembly-line--compact .station-icon {
-  font-size: 16px;
+  font-size: var(--font-size-lg);
   margin-bottom: 2px;
 }
 

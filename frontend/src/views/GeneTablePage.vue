@@ -200,7 +200,7 @@ onMounted(async () => {
 
 .page-head h1 {
   margin: 0;
-  font-size: 24px;
+  font-size: var(--font-size-2xl);
   font-weight: var(--font-weight-semibold);
 }
 

@@ -68,13 +68,19 @@
 
   --font-size-xs:    12px;
   --font-size-sm:    13px;
+  --font-size-md:    14px;
   --font-size-base:  15px;
   --font-size-title: 17px;   /* section / block titles (body + 2px hierarchy) */
   --font-size-lg:    16px;
   --font-size-xl:    18px;
+  --font-size-20:    20px;   /* modal title / hero tagline */
+  --font-size-22:    22px;   /* icons, card sub-headings */
   --font-size-2xl:   24px;
   --font-size-3xl:   32px;
   --font-size-4xl:   40px;
+  --font-size-hero:      104px; /* Landing H1 */
+  --font-size-hero-md:   72px;  /* Landing H1 @ ≤1024px */
+  --font-size-hero-sm:   44px;  /* Landing H1 @ ≤767px */
 
   --font-weight-normal:   400;
   --font-weight-medium:   500;

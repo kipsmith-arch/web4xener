@@ -110,7 +110,7 @@ export function createNodeTooltip() {
         .style('color', '#fff')
         .style('padding', '8px 12px')
         .style('border-radius', '6px')
-        .style('font-size', '12px')
+        .style('font-size', 'var(--font-size-xs, 12px)')
         .style('line-height', '1.5')
         .style('max-width', '260px')
         .style('pointer-events', 'none')

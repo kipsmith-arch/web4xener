@@ -408,7 +408,7 @@ function onCodeFocus(index) {
   right: 16px;
   background: none;
   border: none;
-  font-size: 24px;
+  font-size: var(--font-size-2xl);
   color: var(--color-text-muted);
   cursor: pointer;
   line-height: 1;
@@ -425,7 +425,7 @@ function onCodeFocus(index) {
 }
 
 .modal-title {
-  font-size: 20px;
+  font-size: var(--font-size-20);
   font-weight: var(--font-weight-semibold);
   color: var(--color-primary);
   margin: 0;
@@ -480,7 +480,7 @@ function onCodeFocus(index) {
   color: var(--color-text-inverse);
   border: none;
   border-radius: var(--radius-md);
-  font-size: 15px;
+  font-size: var(--font-size-base);
   font-weight: var(--font-weight-medium);
   cursor: pointer;
   display: flex;
@@ -561,7 +561,7 @@ function onCodeFocus(index) {
   border: 1px solid var(--el-border-color);
   border-radius: var(--radius-md);
   text-align: center;
-  font-size: 24px;
+  font-size: var(--font-size-2xl);
   font-family: var(--font-mono);
   color: var(--color-text);
   outline: none;
