@@ -624,11 +624,11 @@ Epic 15 retro è¡ŒåŠ¨é¡¹ A2ï¼ˆbaseline è±å…éœ€ owner + deadlineï¼‰åœ¨ Epic 18 æ
 ## Deferred from: code review of spec-overview-right-cell-independent-scroll (2026-08-03)
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-overview-right-cell-independent-scroll.md`
-  summary: SectionCluster µÄ .report-cell-right Î´¼Ó overflow-y£¬WeightTable/BestHomolo ÄÚÈİ³¬¸ßÊ± Row 2 ÈÔÕûĞĞ¹ö¶¯£¬Óë Overview ĞĞĞĞÎª²»¶Ô³Æ
-  evidence: SectionCluster.vue:148-150 ¶¨ÒåÍ¬Ãûµ¥¸ñ¸²¸Çµ«ÎŞ overflow-y£»±¾´Î¸Ä¶¯Ö»Õë¶Ô Overview ĞĞ£¬Î´´¥Åö Cluster ĞĞ£¨ÓÃ»§Î´ÒªÇó£©¡£Ô¤´æÒ»ÖÂĞÔÈ±¿Ú£¬·Ç±¾±ä¸üÒıÈë
+  summary: SectionCluster çš„ .report-cell-right æœªåŠ  overflow-yï¼ŒWeightTable/BestHomolo å†…å®¹è¶…é«˜æ—¶ Row 2 ä»æ•´è¡Œæ»šåŠ¨ï¼Œä¸ Overview è¡Œè¡Œä¸ºä¸å¯¹ç§°
+  evidence: SectionCluster.vue:148-150 å®šä¹‰åŒåå•æ ¼è¦†ç›–ä½†æ—  overflow-yï¼›æœ¬æ¬¡æ”¹åŠ¨åªé’ˆå¯¹ Overview è¡Œï¼Œæœªè§¦ç¢° Cluster è¡Œï¼ˆç”¨æˆ·æœªè¦æ±‚ï¼‰ã€‚é¢„å­˜ä¸€è‡´æ€§ç¼ºå£ï¼Œéæœ¬å˜æ›´å¼•å…¥
 - source_spec: `_bmad-output/implementation-artifacts/spec-overview-right-cell-independent-scroll.md`
-  summary: ÓÒ¸ñ¶ÀÁ¢¹ö¶¯ĞĞÎªÎŞ×Ô¶¯»¯»Ø¹é²âÊÔ£¬ÒÀÀµ report-grid.css ¶¨¸ßÁ´£¨.report-grid overflow:hidden + .report-row-inner min-height:0£©£¬Î´À´ CSS ¸Ä¶¯¿ÉÄÜ¾²Ä¬ÍË»¯»ØÕûĞĞ¹ö¶¯
-  evidence: Playwright ÊÖ²âÒÑÓÃ mock API ÑéÖ¤ÓÒ¸ñ scrollHeight>clientHeight Ê±×ó¸ñÓë row-inner ¾ù²»Ëæ¹öÂÖÒÆ¶¯£»µ«²Ö¿âÎŞ¶ÏÑÔ¸ÃĞĞÎªµÄ²âÊÔ¡£±¾±ä¸üĞÂÔöĞĞÎª£¬½¨ÒéºóĞø²¹ E2E/×é¼ş²âÊÔ
+  summary: å³æ ¼ç‹¬ç«‹æ»šåŠ¨è¡Œä¸ºæ— è‡ªåŠ¨åŒ–å›å½’æµ‹è¯•ï¼Œä¾èµ– report-grid.css å®šé«˜é“¾ï¼ˆ.report-grid overflow:hidden + .report-row-inner min-height:0ï¼‰ï¼Œæœªæ¥ CSS æ”¹åŠ¨å¯èƒ½é™é»˜é€€åŒ–å›æ•´è¡Œæ»šåŠ¨
+  evidence: Playwright æ‰‹æµ‹å·²ç”¨ mock API éªŒè¯å³æ ¼ scrollHeight>clientHeight æ—¶å·¦æ ¼ä¸ row-inner å‡ä¸éšæ»šè½®ç§»åŠ¨ï¼›ä½†ä»“åº“æ— æ–­è¨€è¯¥è¡Œä¸ºçš„æµ‹è¯•ã€‚æœ¬å˜æ›´æ–°å¢è¡Œä¸ºï¼Œå»ºè®®åç»­è¡¥ E2E/ç»„ä»¶æµ‹è¯•
 - source_spec: `_bmad-output/implementation-artifacts/spec-overview-right-cell-independent-scroll.md`
-  summary: ĞÂÔöµÄÓÒ¸ñ¹ö¶¯ÈİÆ÷ÎŞ¼üÅÌ¿É´ïÂ·¾¶£¨ÎŞ tabindex/role£©£¬¼üÅÌÓÃ»§ÎŞ·¨¹öµ½ÕÛµşÏßÏÂÄÚÈİ£¨ÏÂÔØ°´Å¥¡¢Í¼Àı£©
-  evidence: SectionOverview.vue:34 µÄ .report-cell-right Îª´¿ div ¹ö¶¯ÈİÆ÷£»legend-tag-cloud ÒÑÓĞÍ¬Ä£Ê½£¨Ô¤´æ£©£¬±¾±ä¸ü°Ñ¸ÃÄ£Ê½À©Õ¹µ½Õû¸ö¸ñ×Ó
+  summary: æ–°å¢çš„å³æ ¼æ»šåŠ¨å®¹å™¨æ— é”®ç›˜å¯è¾¾è·¯å¾„ï¼ˆæ—  tabindex/roleï¼‰ï¼Œé”®ç›˜ç”¨æˆ·æ— æ³•æ»šåˆ°æŠ˜å çº¿ä¸‹å†…å®¹ï¼ˆä¸‹è½½æŒ‰é’®ã€å›¾ä¾‹ï¼‰
+  evidence: SectionOverview.vue:34 çš„ .report-cell-right ä¸ºçº¯ div æ»šåŠ¨å®¹å™¨ï¼›legend-tag-cloud å·²æœ‰åŒæ¨¡å¼ï¼ˆé¢„å­˜ï¼‰ï¼Œæœ¬å˜æ›´æŠŠè¯¥æ¨¡å¼æ‰©å±•åˆ°æ•´ä¸ªæ ¼å­
