@@ -24,50 +24,59 @@
             class="bib"
           >
             <div class="t">
-              [author names withheld &mdash; paper under review]
+              {{ cite.bib.authors }}
             </div>
             <div class="paper">
-              <em>Xener: cross-species single-cell annotation through knowledge-graph propagation of marker orthologs.</em>
+              <em>{{ cite.bib.title }}</em>
             </div>
             <div class="meta">
-              BGI Research Group &middot; preprint forthcoming &middot; 2026
+              {{ cite.bib.meta }}
             </div>
             <div class="subjects">
-              Subjects: cross-species single-cell annotation, plant model species, knowledge-graph propagation.
+              {{ cite.bib.subjects }}
             </div>
           </div>
 
           <div class="links">
             <a
-              href="#"
-              aria-disabled="true"
-              tabindex="-1"
-              class="placeholder"
-              @click.prevent
-            >[ Paper PDF ] &middot; doi:10.xxxx/xxxxx</a>
-            <a
-              href="#"
-              aria-disabled="true"
-              tabindex="-1"
-              class="placeholder"
-              @click.prevent
-            >[ GitHub ] &middot; github.com/&lt;org&gt;/xener</a>
-            <a
-              href="#"
-              aria-disabled="true"
-              tabindex="-1"
-              class="placeholder"
-              @click.prevent
-            >/docs &middot; API &amp; CLI</a>
-            <a
-              href="#"
-              aria-disabled="true"
-              tabindex="-1"
-              class="placeholder"
-              @click.prevent
-            >placeholder@example.invalid</a>
+              v-for="(link, i) in cite.links"
+              :key="link.label + '-' + i"
+              :href="link.href"
+              :aria-disabled="link.placeholder || undefined"
+              :tabindex="link.placeholder ? '-1' : '0'"
+              :class="{ placeholder: link.placeholder }"
+              @click="(e) => guardLinkClick(e, link)"
+            >{{ link.label }}<template v-if="link.note">
+              &nbsp;&middot; {{ link.note }}</template></a>
           </div>
         </div>
+
+        <section class="people">
+          <div class="people-col">
+            <h2>{{ $t('citePage.authorsTitle') }}</h2>
+            <ul>
+              <li
+                v-for="(author, i) in cite.authors"
+                :key="author.name + '-' + i"
+              >
+                <span class="p-name">{{ author.name }}</span>
+                <span class="p-aff">{{ author.affiliation }}</span>
+              </li>
+            </ul>
+          </div>
+          <div class="people-col">
+            <h2>{{ $t('citePage.institutionsTitle') }}</h2>
+            <ul>
+              <li
+                v-for="(inst, i) in cite.institutions"
+                :key="inst.name + '-' + i"
+              >
+                <span class="p-name">{{ inst.name }}</span>
+                <span class="p-aff">{{ inst.location }}</span>
+              </li>
+            </ul>
+          </div>
+        </section>
       </div>
     </main>
   </div>
@@ -79,10 +88,18 @@ import { CopyDocument } from '@element-plus/icons-vue'
 import { ElNotification } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import { copyText } from '@/utils/clipboard'
+import { citeTemplate } from '@/config/citeTemplate'
 
 const { t } = useI18n()
 
+const cite = citeTemplate
+
 const bibRef = ref(null)
+
+// Placeholder links are inert (no navigation). Real links pass through.
+function guardLinkClick(e, link) {
+  if (link.placeholder) e.preventDefault()
+}
 
 // Toast below the sticky 60px TopNav so it never covers the nav tabs.
 function toast(type, message) {
@@ -200,8 +217,67 @@ async function copyCitation() {
   text-decoration: none;
 }
 
+.people {
+  margin-top: 28px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+.people-col {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  padding: 20px 24px;
+}
+
+.people-col h2 {
+  margin: 0 0 14px;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.people-col ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.people-col li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--color-border);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-sm);
+}
+
+.people-col li:last-child {
+  border-bottom: none;
+}
+
+.people-col .p-name {
+  color: var(--color-text);
+}
+
+.people-col .p-aff {
+  color: var(--color-text-muted);
+  text-align: right;
+}
+
 @media (max-width: 760px) {
   .cite {
+    grid-template-columns: 1fr;
+  }
+
+  .people {
     grid-template-columns: 1fr;
   }
 }

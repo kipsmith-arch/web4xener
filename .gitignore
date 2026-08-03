@@ -34,3 +34,5 @@ skill
 .worktrees*
 usage*
 *.csv
+*.diff
+*.patch

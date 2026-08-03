@@ -790,12 +790,12 @@
           </div>
           <div class="graph-wrap">
             <div class="graph-card hover-lift">
-              <!-- schematic subgraph SVG: species, gene nodes, homolo, celltype -->
+              <!-- schematic subgraph SVG: cluster, gene nodes, homolo, celltype -->
               <svg
                 viewBox="0 0 540 360"
                 xmlns="http://www.w3.org/2000/svg"
                 role="img"
-                aria-label="Schematic knowledge subgraph: species walking through marker genes and homologs to a celltype, illustrative"
+                aria-label="Schematic knowledge subgraph: cluster walking through marker genes and homologs to a celltype, illustrative"
               >
                 <defs>
                   <marker
@@ -832,7 +832,7 @@
                     y2="100"
                     marker-end="url(#arr)"
                   >
-                    <title>edge species_A &rarr; gene_1, weight 0.X</title>
+                    <title>edge cluster_A &rarr; gene_1, weight 0.X</title>
                   </line>
                   <line
                     x1="80"
@@ -841,7 +841,7 @@
                     y2="180"
                     marker-end="url(#arr)"
                   >
-                    <title>edge species_A &rarr; gene_2, weight 0.X</title>
+                    <title>edge cluster_A &rarr; gene_2, weight 0.X</title>
                   </line>
                   <line
                     x1="80"
@@ -850,7 +850,7 @@
                     y2="260"
                     marker-end="url(#arr)"
                   >
-                    <title>edge species_A &rarr; gene_3, weight 0.X</title>
+                    <title>edge cluster_A &rarr; gene_3, weight 0.X</title>
                   </line>
                   <line
                     x1="290"
@@ -926,9 +926,9 @@
                   >homolo 0.X</text>
                 </g>
 
-                <!-- node: species -->
+                <!-- node: cluster -->
                 <g>
-                  <title>species_A species, weight 0</title>
+                  <title>cluster_A cluster, weight 0</title>
                   <rect
                     x="30"
                     y="58"
@@ -946,7 +946,7 @@
                     font-family="ui-monospace, monospace"
                     font-size="11"
                     fill="var(--text)"
-                  >species_A</text>
+                  >cluster_A</text>
                   <text
                     x="80"
                     y="92"
@@ -954,7 +954,7 @@
                     font-family="ui-monospace, monospace"
                     font-size="10"
                     fill="var(--text-mute)"
-                  >species</text>
+                  >cluster</text>
                 </g>
 
                 <!-- gene nodes (3) -->
@@ -1093,7 +1093,7 @@
                   <text
                     x="46"
                     y="329"
-                  >species</text>
+                  >cluster</text>
                   <circle
                     cx="120"
                     cy="325"
@@ -1137,7 +1137,7 @@
             <div class="graph-side">
               <h3>Every annotation is a weighted path.</h3>
               <p>
-                A path runs: species &rarr; marker genes &rarr; <em>homolog</em> &rarr; celltype,
+                A path runs: cluster &rarr; marker genes &rarr; <em>homolog</em> &rarr; celltype,
                 with weights from the knowledge graph. The highest-weight path wins.
               </p>
               <p>
