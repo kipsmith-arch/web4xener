@@ -620,3 +620,15 @@ Epic 15 retro è¡ŒåŠ¨é¡¹ A2ï¼ˆbaseline è±å…éœ€ owner + deadlineï¼‰åœ¨ Epic 18 æ
 - source_spec: _bmad-output/implementation-artifacts/spec-report-umap-reset-layout.md
   summary: SubclusterPanel æ¯æ¬¡ç”Ÿæˆä¼šé‡å¤æ¸²æŸ“ä¸¤æ¬¡ï¼ˆæ˜¾å¼ nextTick + watchï¼‰ï¼Œä¸”æ¸²æŸ“ä¸å†æ¸…ç©ºç”¨æˆ· pan/zoom å‰åº”å…ˆæ”¶æ•›ä¸ºå•ä¸€æ¸²æŸ“å…¥å£
   evidence: generateSubcluster çš„ nextTick(renderSubclusterUmap) ä¸ watch(subclusterUmapDataLocal) å‡è§¦å‘æ¸²æŸ“ï¼›å½“å‰å›  v-if é‡å»º canvas è€Œè‰¯æ€§ï¼Œä½†ä¸€æ—¦å¯¹å·²å­˜åœ¨ canvas å¤ç”¨æ¸²æŸ“ï¼ˆå¦‚æœªæ¥å¢åŠ äº¤äº’é‡ç»˜ï¼‰ä¼šä¸¢å¼ƒç”¨æˆ·è§†è§’ã€‚é¢„å­˜åœ¨ï¼Œéæœ¬å˜æ›´å¼•å…¥ã€‚
+
+## Deferred from: code review of spec-overview-right-cell-independent-scroll (2026-08-03)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-overview-right-cell-independent-scroll.md`
+  summary: SectionCluster µÄ .report-cell-right Î´¼Ó overflow-y£¬WeightTable/BestHomolo ÄÚÈİ³¬¸ßÊ± Row 2 ÈÔÕûĞĞ¹ö¶¯£¬Óë Overview ĞĞĞĞÎª²»¶Ô³Æ
+  evidence: SectionCluster.vue:148-150 ¶¨ÒåÍ¬Ãûµ¥¸ñ¸²¸Çµ«ÎŞ overflow-y£»±¾´Î¸Ä¶¯Ö»Õë¶Ô Overview ĞĞ£¬Î´´¥Åö Cluster ĞĞ£¨ÓÃ»§Î´ÒªÇó£©¡£Ô¤´æÒ»ÖÂĞÔÈ±¿Ú£¬·Ç±¾±ä¸üÒıÈë
+- source_spec: `_bmad-output/implementation-artifacts/spec-overview-right-cell-independent-scroll.md`
+  summary: ÓÒ¸ñ¶ÀÁ¢¹ö¶¯ĞĞÎªÎŞ×Ô¶¯»¯»Ø¹é²âÊÔ£¬ÒÀÀµ report-grid.css ¶¨¸ßÁ´£¨.report-grid overflow:hidden + .report-row-inner min-height:0£©£¬Î´À´ CSS ¸Ä¶¯¿ÉÄÜ¾²Ä¬ÍË»¯»ØÕûĞĞ¹ö¶¯
+  evidence: Playwright ÊÖ²âÒÑÓÃ mock API ÑéÖ¤ÓÒ¸ñ scrollHeight>clientHeight Ê±×ó¸ñÓë row-inner ¾ù²»Ëæ¹öÂÖÒÆ¶¯£»µ«²Ö¿âÎŞ¶ÏÑÔ¸ÃĞĞÎªµÄ²âÊÔ¡£±¾±ä¸üĞÂÔöĞĞÎª£¬½¨ÒéºóĞø²¹ E2E/×é¼ş²âÊÔ
+- source_spec: `_bmad-output/implementation-artifacts/spec-overview-right-cell-independent-scroll.md`
+  summary: ĞÂÔöµÄÓÒ¸ñ¹ö¶¯ÈİÆ÷ÎŞ¼üÅÌ¿É´ïÂ·¾¶£¨ÎŞ tabindex/role£©£¬¼üÅÌÓÃ»§ÎŞ·¨¹öµ½ÕÛµşÏßÏÂÄÚÈİ£¨ÏÂÔØ°´Å¥¡¢Í¼Àı£©
+  evidence: SectionOverview.vue:34 µÄ .report-cell-right Îª´¿ div ¹ö¶¯ÈİÆ÷£»legend-tag-cloud ÒÑÓĞÍ¬Ä£Ê½£¨Ô¤´æ£©£¬±¾±ä¸ü°Ñ¸ÃÄ£Ê½À©Õ¹µ½Õû¸ö¸ñ×Ó

@@ -109,5 +109,8 @@ function handleExportUmapFull() {
 
 .report-cell-right {
   min-width: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
 }
 </style>

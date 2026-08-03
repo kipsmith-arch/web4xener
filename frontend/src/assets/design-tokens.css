@@ -320,7 +320,8 @@ body {
 .report-page .evidence-right,
 .report-page .candidate-items,
 .report-page .legend-tag-cloud,
-.report-page .evidence-table-container {
+.report-page .evidence-table-container,
+.report-page .report-cell-right {
   scrollbar-width: none;
 }
 
