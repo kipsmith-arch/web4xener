@@ -53,60 +53,54 @@
           class="table-wrap"
         >
           <el-table
-            v-model:expand-row-keys="expandedRowKeys"
             v-loading="loading"
             :data="filteredRows"
-            :row-key="rowKey"
+            :row-class-name="rowClassName"
             border
             stripe
             style="width: 100%"
             max-height="max(180px, calc(100vh - 240px))"
             @row-click="onRowClick"
           >
-            <el-table-column type="expand">
-              <template #default="{ row }">
-                <div
-                  class="detail-grid"
-                  data-testid="marker-detail"
-                >
-                  <div
-                    v-for="col in detailColumns"
-                    :key="col.prop"
-                    class="detail-col"
-                  >
-                    <div class="detail-col-title">
-                      {{ $t(`geneTable.${col.label}`) }}
-                    </div>
-                    <div
-                      class="detail-col-scroll"
-                      :data-testid="`marker-detail-${col.prop}`"
-                    >
-                      <span
-                        v-for="(gene, i) in geneList(row[col.prop])"
-                        :key="`${gene}-${i}`"
-                        class="gene-line"
-                      >
-                        {{ gene }}
-                      </span>
-                      <span
-                        v-if="!geneList(row[col.prop]).length"
-                        class="gene-line gene-empty"
-                      >
-                        —
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </template>
-            </el-table-column>
             <el-table-column
               v-for="col in tableColumns"
               :key="col.prop"
               :prop="col.prop"
               :label="$t(`geneTable.${col.label}`)"
-              :show-overflow-tooltip="col.tooltip"
               :min-width="col.tooltip ? 220 : 140"
-            />
+            >
+              <template
+                v-if="col.tooltip"
+                #default="{ row }"
+              >
+                <div
+                  v-if="isExpandedRow(row)"
+                  class="cell-detail"
+                  :data-testid="`marker-detail-${col.prop}`"
+                >
+                  <span
+                    v-for="(gene, i) in geneList(row[col.prop])"
+                    :key="`${gene}-${i}`"
+                    class="gene-line"
+                  >
+                    {{ gene }}
+                  </span>
+                  <span
+                    v-if="!geneList(row[col.prop]).length"
+                    class="gene-line gene-empty"
+                  >
+                    —
+                  </span>
+                </div>
+                <span
+                  v-else
+                  class="cell-truncate"
+                  :title="row[col.prop] || ''"
+                >
+                  {{ row[col.prop] }}
+                </span>
+              </template>
+            </el-table-column>
             <template #empty>
               {{ loading ? $t('geneTable.loading') : $t('geneTable.empty') }}
             </template>
@@ -126,7 +120,7 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { csv, autoType, csvFormat } from 'd3'
 import { CopyDocument } from '@element-plus/icons-vue'
 import { ElNotification } from 'element-plus'
@@ -166,13 +160,10 @@ const loading = ref(true)
 const error = ref(false)
 const selectedSpecies = ref('')
 const selectedCelltype = ref('')
-const expandedRowKeys = ref([])
 
 // Only the identifier + gene-list columns are shown in the table; numeric
 // occurrence/count columns stay hidden.
 const tableColumns = computed(() => columns.filter((c) => !c.numeric))
-// The expanded single-row detail shows each gene-list column's full content.
-const detailColumns = columns.filter((c) => c.tooltip)
 
 const speciesOptions = computed(() =>
   [...new Set(rows.value
@@ -193,49 +184,29 @@ const filteredRows = computed(() =>
   }),
 )
 
-// Species+Celltype pairs are unique in the source data, so a single row is
-// the stable key for el-table row expansion.
-function rowKey(row) {
-  return `${row.Species}||${row.Celltype}`
+// When both filters are set there is theoretically exactly one row left.
+// That lone row grows in place: each gene-list cell switches from the
+// truncated single-line value to its full, individually scrollable list.
+const singleRow = computed(() => (filteredRows.value.length === 1 ? filteredRows.value[0] : null))
+
+function isExpandedRow(row) {
+  return singleRow.value === row
 }
 
-// Guard the row-key uniqueness invariant the expansion relies on — duplicate
-// pairs would break el-table expansion. Warn loudly instead of failing
-// silently when the source data drifts.
-function assertUniqueRowKeys(data) {
-  const counts = new Map()
-  data.forEach((r) => counts.set(rowKey(r), (counts.get(rowKey(r)) || 0) + 1))
-  const dups = [...counts].filter(([, n]) => n > 1).map(([k]) => k)
-  if (dups.length) {
-    console.warn('[GeneTablePage] duplicate Species||Celltype rows — expansion will be unreliable:', dups)
-  }
+// Highlight the expanded row so the in-place growth reads as intentional.
+function rowClassName({ row }) {
+  return isExpandedRow(row) ? 'expanded-row' : ''
 }
 
 // Clicking a row pins BOTH the species and celltype filters at once; the
-// combination narrows the table to a single row, which then auto-expands.
-// Re-clicking the pinned row forces the expansion back open even if the user
-// manually collapsed it (the collapse caret stops propagation, so this only
-// fires for real row-body clicks).
+// combination narrows the table to that single row, which then expands.
 function onRowClick(row) {
   selectedSpecies.value = row.Species
   selectedCelltype.value = row.Celltype
-  expandedRowKeys.value = [rowKey(row)]
 }
 
-// When both filters are set there is theoretically exactly one row left —
-// expand it automatically to reveal the per-column detail.
-const singleRow = computed(() => (filteredRows.value.length === 1 ? filteredRows.value[0] : null))
-
-watch(
-  singleRow,
-  (row) => {
-    expandedRowKeys.value = row ? [rowKey(row)] : []
-  },
-  { immediate: true },
-)
-
 // Split a comma-separated gene list into individual lines so the expanded
-// detail wraps after every comma.
+// cell content wraps after every comma.
 function geneList(value) {
   return String(value ?? '')
     .split(',')
@@ -261,7 +232,6 @@ onMounted(async () => {
   try {
     const data = await csv(CSV_URL, autoType)
     rows.value = data
-    assertUniqueRowKeys(data)
   } catch (err) {
     console.error('Gene table load failed:', err)
     error.value = true
@@ -367,41 +337,33 @@ onMounted(async () => {
   cursor: pointer;
 }
 
-/* Expanded single-row detail: one box per gene-list column, each with its
-   own independent vertical scroll. */
-:deep(.el-table .el-table__expanded-cell) {
-  padding: 0;
-  background: rgba(255, 255, 255, 0.55);
+/* The pinned single row grows in place: its gene-list cells switch from
+   truncated single-line values to full scrollable lists. The persistent
+   outline mirrors the hover affordance so it reads as an open row. */
+:deep(.el-table .expanded-row > td.el-table__cell) {
+  background-color: rgba(255, 255, 255, 0.78) !important;
+  box-shadow: inset 0 2px 0 var(--color-primary), inset 0 -2px 0 var(--color-primary);
+}
+:deep(.el-table .expanded-row > td.el-table__cell:first-child) {
+  box-shadow: inset 2px 0 0 var(--color-primary), inset 0 2px 0 var(--color-primary), inset 0 -2px 0 var(--color-primary);
+}
+:deep(.el-table .expanded-row > td.el-table__cell:last-child) {
+  box-shadow: inset -2px 0 0 var(--color-primary), inset 0 2px 0 var(--color-primary), inset 0 -2px 0 var(--color-primary);
 }
 
-.detail-grid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-  padding: 16px;
+/* Collapsed state: single-line value with ellipsis + native hover tooltip. */
+.cell-truncate {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.detail-col {
-  flex: 1 1 220px;
-  min-width: 200px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.detail-col-title {
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-text-secondary);
-}
-
-.detail-col-scroll {
+/* Expanded state: the full gene list inside its own scrollable cell. */
+.cell-detail {
   max-height: 260px;
   overflow-y: auto;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  padding: 10px 12px;
-  background: rgba(255, 255, 255, 0.72);
+  padding: 4px 0;
   font-family: var(--font-mono);
   font-size: var(--font-size-sm);
 }

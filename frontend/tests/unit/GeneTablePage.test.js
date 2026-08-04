@@ -147,9 +147,9 @@ describe('GeneTablePage — copy as CSV', () => {
   })
 })
 
-// ===== Real Element Plus mount — covers row-click pinning, auto-expand and
-// the expanded detail grid (the stub wrapper above cannot render el-table
-// column slots, so the new interactions get faithful coverage here). =====
+// ===== Real Element Plus mount — covers row-click pinning and the in-place
+// row expansion (the stub wrapper above cannot render el-table column slots,
+// so the new interactions get faithful coverage here). =====
 function createRealWrapper() {
   return mount(GeneTablePage, {
     global: {
@@ -164,7 +164,7 @@ describe('GeneTablePage — Marker table interactions (real el-table)', () => {
     csv.mockResolvedValue(MOCK_ROWS)
   })
 
-  test('[P0] renders only non-numeric columns (expand caret + 6 data columns)', async () => {
+  test('[P0] renders only non-numeric columns (6 data columns, no expand caret)', async () => {
     const wrapper = createRealWrapper()
     await flushPromises()
 
@@ -175,27 +175,26 @@ describe('GeneTablePage — Marker table interactions (real el-table)', () => {
     expect(headers).toEqual(['Species', 'Cell Type', 'Core Genes', 'Broad Genes', 'Narrow Genes', 'Unique Genes'])
     // No numeric occurrence/count columns leak into the table.
     expect(headers.join(' ')).not.toMatch(/Occurrence|Total Unique Gene/)
+    // No separate expand column (in-place row growth, not a new row).
+    expect(wrapper.find('.el-table__expand-icon').exists()).toBe(false)
   })
 
-  test('[P0] clicking a row pins both filters, collapses to one row and auto-expands the detail', async () => {
+  test('[P0] clicking a row pins both filters, collapses to one row and expands it in place', async () => {
     const wrapper = createRealWrapper()
     await flushPromises()
 
     expect(wrapper.findAll('.el-table__row')).toHaveLength(2)
-    expect(wrapper.find('[data-testid="marker-detail"]').exists()).toBe(false)
+    // Multiple rows → truncated single-line cells, no in-place detail.
+    expect(wrapper.find('[data-testid="marker-detail-Core_GeneNames"]').exists()).toBe(false)
 
     await wrapper.findAll('.el-table__row')[0].trigger('click')
     await flushPromises()
 
     // Species + Celltype pinned → only the clicked row remains.
     expect(wrapper.findAll('.el-table__row')).toHaveLength(1)
-    const detail = wrapper.find('[data-testid="marker-detail"]')
-    expect(detail.exists()).toBe(true)
+    expect(wrapper.find('.el-table__row').classes()).toContain('expanded-row')
 
-    // One scrollable box per gene-list column (Core/Broad/Narrow/Unique).
-    expect(wrapper.findAll('.detail-col')).toHaveLength(4)
-
-    // Comma-separated genes are split onto individual lines.
+    // Comma-separated genes are split onto individual lines inside the cell.
     expect(
       wrapper
         .find('[data-testid="marker-detail-Core_GeneNames"]')
@@ -208,22 +207,21 @@ describe('GeneTablePage — Marker table interactions (real el-table)', () => {
     expect(wrapper.find('[data-testid="marker-detail-Unique_GeneNames"]').text()).toBe('—')
   })
 
-  test('[P0] re-clicking the manually collapsed pinned row re-expands it', async () => {
+  test('[P0] the in-place expansion is the row itself: same row, no extra row; re-click keeps it open', async () => {
     const wrapper = createRealWrapper()
     await flushPromises()
 
     await wrapper.findAll('.el-table__row')[0].trigger('click')
     await flushPromises()
-    expect(wrapper.find('[data-testid="marker-detail"]').exists()).toBe(true)
 
-    // Manual collapse via the caret.
-    await wrapper.find('.el-table__expand-icon').trigger('click')
-    await flushPromises()
-    expect(wrapper.find('[data-testid="marker-detail"]').exists()).toBe(false)
+    // One row total — the expanded state lives inside that same row's cells.
+    expect(wrapper.findAll('.el-table__row')).toHaveLength(1)
+    expect(wrapper.find('[data-testid="marker-detail-Core_GeneNames"]').exists()).toBe(true)
 
-    // Clicking the row body again re-expands the single row.
+    // Re-clicking the pinned row is a no-op (same filters, stays expanded).
     await wrapper.findAll('.el-table__row')[0].trigger('click')
     await flushPromises()
-    expect(wrapper.find('[data-testid="marker-detail"]').exists()).toBe(true)
+    expect(wrapper.findAll('.el-table__row')).toHaveLength(1)
+    expect(wrapper.find('[data-testid="marker-detail-Core_GeneNames"]').exists()).toBe(true)
   })
 })

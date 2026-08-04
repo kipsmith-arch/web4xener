@@ -12,31 +12,34 @@ route: 'one-shot'
 
 **Problem:** The gene-table page still carries the old naming ("Try", "Gene Table") and its full 16-column layout buries the marker-gene lists under numeric occurrence/count columns; there is no way to inspect one species×celltype combination in detail.
 
-**Approach:** Rename the nav/page labels ("Try"→"Workspace", "Gene Table"/"基因表"→"Marker"/"标记"), drop the numeric columns from the table, and make clicking a row pin both the species and celltype filters at once — when the pair narrows to a single row it auto-expands into per-column detail boxes, each independently scrollable, with comma-separated gene lists wrapped line-by-line.
+**Approach:** Rename the nav/page labels ("Try"→"Workspace", "Gene Table"/"基因表"→"Marker"/"标记"), drop the numeric columns from the table, and make clicking a row pin both the species and celltype filters at once — when the pair narrows to a single row that row grows **in place** (no separate expanded row): each gene-list cell switches from a truncated line to its full list in an independently scrollable box, with comma-separated genes wrapped line-by-line.
 
 ## Suggested Review Order
 
-**Column filtering & detail model**
+**In-place expansion & column filtering**
 
-- Table now renders only non-numeric columns; detail boxes are the tooltip-marked gene-list columns.
-  [`GeneTablePage.vue:173`](../../frontend/src/views/GeneTablePage.vue#L173)
+- Table renders only non-numeric columns; gene-list cells carry the in-place detail slot, other columns use default rendering.
+  [`GeneTablePage.vue:166`](../../frontend/src/views/GeneTablePage.vue#L166)
 
-- Expand column renders one scrollable box per gene column with a comma-split line per gene and a placeholder for empty lists.
-  [`GeneTablePage.vue:66`](../../frontend/src/views/GeneTablePage.vue#L66)
+- Cell slot: expanded row shows the full comma-wrapped list with a `—` placeholder for empty lists; otherwise a truncated line with a native hover tooltip.
+  [`GeneTablePage.vue:71`](../../frontend/src/views/GeneTablePage.vue#L71)
+
+- `isExpandedRow` keys the detail off the pinned single row; `rowClassName` adds the persistent `expanded-row` outline that makes the growth read as the row opening.
+  [`GeneTablePage.vue:192`](../../frontend/src/views/GeneTablePage.vue#L192)
+
+- `singleRow` derives from the filtered rows, so expansion is purely filter-driven (clear a filter to collapse).
+  [`GeneTablePage.vue:190`](../../frontend/src/views/GeneTablePage.vue#L190)
 
 - `geneList` splits on `,`, trims, drops empties — null-safe for d3 `autoType` empty fields.
-  [`GeneTablePage.vue:239`](../../frontend/src/views/GeneTablePage.vue#L239)
+  [`GeneTablePage.vue:210`](../../frontend/src/views/GeneTablePage.vue#L210)
 
-**Row-click pin & auto-expand interaction**
+- Expanded cells: each scrolls independently (max-height 260px) and the expanded row is outlined with the primary color to mirror the hover affordance.
+  [`GeneTablePage.vue:343`](../../frontend/src/views/GeneTablePage.vue#L343)
 
-- Row click pins species + celltype and forces the expansion open (re-click works after a manual collapse; the caret stops propagation).
-  [`GeneTablePage.vue:219`](../../frontend/src/views/GeneTablePage.vue#L219)
+**Row-click pin interaction**
 
-- `singleRow` watcher auto-expands the lone filtered row and clears expansion otherwise.
-  [`GeneTablePage.vue:227`](../../frontend/src/views/GeneTablePage.vue#L227)
-
-- `Species||Celltype` is the expand row key, guarded against duplicates on load.
-  [`GeneTablePage.vue:198`](../../frontend/src/views/GeneTablePage.vue#L198)
+- Row click pins species + celltype; the combination narrows the table to that single row, which then expands in place.
+  [`GeneTablePage.vue:203`](../../frontend/src/views/GeneTablePage.vue#L203)
 
 **Naming renames**
 
@@ -48,5 +51,5 @@ route: 'one-shot'
 
 **Tests**
 
-- Real el-table mount covering hidden numeric columns, row-click pin + auto-expand detail, comma-split lines, placeholders, and re-expand after collapse.
+- Real el-table mount covering hidden numeric columns, no expand caret, row-click pin + in-place expansion, comma-split lines, placeholders, and the single-row shape.
   [`GeneTablePage.test.js:148`](../../frontend/tests/unit/GeneTablePage.test.js#L148)
