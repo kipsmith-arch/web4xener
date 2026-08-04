@@ -113,4 +113,45 @@ describe('TopNav', () => {
       expect(wrapper.emitted('logout')).toHaveLength(1)
     })
   })
+
+  describe('hamburger menu (Story 24.0 / AC2)', () => {
+    test('renders a hamburger button with aria-expanded="false" and an aria-label', () => {
+      const wrapper = createWrapper()
+      const hamburger = wrapper.find('[data-testid="nav-hamburger"]')
+      expect(hamburger.exists()).toBe(true)
+      expect(hamburger.attributes('aria-expanded')).toBe('false')
+      expect(hamburger.attributes('aria-label')).toBeTruthy()
+      expect(hamburger.attributes('type')).toBe('button')
+    })
+
+    test('clicking the hamburger expands the menu (aria-expanded + open class)', async () => {
+      const wrapper = createWrapper()
+      const hamburger = wrapper.find('[data-testid="nav-hamburger"]')
+      await hamburger.trigger('click')
+      expect(hamburger.attributes('aria-expanded')).toBe('true')
+      expect(wrapper.find('.nav-links').classes()).toContain('nav-links--open')
+    })
+
+    test('clicking the hamburger again collapses the menu', async () => {
+      const wrapper = createWrapper()
+      const hamburger = wrapper.find('[data-testid="nav-hamburger"]')
+      await hamburger.trigger('click')
+      await hamburger.trigger('click')
+      expect(hamburger.attributes('aria-expanded')).toBe('false')
+      expect(wrapper.find('.nav-links').classes()).not.toContain('nav-links--open')
+    })
+
+    test('clicking a nav link (inside nav-links) closes the menu', async () => {
+      const wrapper = createWrapper()
+      await wrapper.find('[data-testid="nav-hamburger"]').trigger('click')
+      expect(wrapper.find('.nav-links').classes()).toContain('nav-links--open')
+      await wrapper.find('.nav-links').trigger('click')
+      expect(wrapper.find('.nav-links').classes()).not.toContain('nav-links--open')
+    })
+
+    test('mobile styles keep the four desktop nav links in the DOM', () => {
+      const wrapper = createWrapper()
+      expect(wrapper.findAll('.nav-link')).toHaveLength(4)
+    })
+  })
 })

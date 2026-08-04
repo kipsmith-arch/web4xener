@@ -193,6 +193,13 @@ let zoomMoved = false  // true when the current zoom/pan gesture actually moved
 let suppressClick = false  // swallow the click that trails a real drag/pan
 let tooltipVisible = false  // true while the hover tooltip is on screen
 let lastHoverKey = null  // "cluster|celltype" of the currently rendered tooltip
+// Story 24.0 hub: marks that the most recent input was a touch (tap → click
+// bridge). Consumed by the trailing click so the expanded ≥44px legend-row
+// hit area is only applied to touch-originated clicks, never to mouse clicks.
+let pendingTouchTap = false
+// Debounce timer for the tap tooltip: a two-finger pinch starts with a single
+// finger, so showing the tooltip immediately would flash it during pinch.
+const TAP_TOOLTIP_DELAY = 100  // ms — long enough for a pinch's 2nd finger to cancel
 
 const colorScale = scaleOrdinal(schemeCategory10)
 // Internal mirror of the `highlightKey` prop. Renamed from `highlightKey` to
@@ -397,15 +404,107 @@ function onLegendDragEnd() {
 
 function onLegendDragStart(event) {
   const p = getCanvasPoint(event)
-  if (!p || !insideRect(p.x, p.y, legendRect)) return
-  draggingLegend = true
-  legendDragMoved = false
-  legendDragStart = { mx: p.x, my: p.y, ox: legendOffset.x, oy: legendOffset.y }
-  document.addEventListener('mousemove', onLegendDragMove)
-  document.addEventListener('mouseup', onLegendDragEnd)
-  document.addEventListener('touchmove', onLegendDragMove, { passive: false })
-  document.addEventListener('touchend', onLegendDragEnd)
-  document.addEventListener('touchcancel', onLegendDragEnd)
+  if (!p) return
+  const touch = event.touches?.[0] || event.changedTouches?.[0]
+  // Any touch (legend or plot) marks the trailing click as touch-originated,
+  // so the click handler applies the expanded ≥44px legend-row hit area only
+  // for touch taps (never for mouse clicks).
+  if (touch) {
+    pendingTouchTap = true
+    if (event.touches && event.touches.length > 1) {
+      // Two-finger pinch: never treat it as a tap.
+      cancelPendingTap()
+      pendingTouchTap = false
+    }
+  }
+  if (insideRect(p.x, p.y, legendRect)) {
+    draggingLegend = true
+    legendDragMoved = false
+    legendDragStart = { mx: p.x, my: p.y, ox: legendOffset.x, oy: legendOffset.y }
+    document.addEventListener('mousemove', onLegendDragMove)
+    document.addEventListener('mouseup', onLegendDragEnd)
+    document.addEventListener('touchmove', onLegendDragMove, { passive: false })
+    document.addEventListener('touchend', onLegendDragEnd)
+    document.addEventListener('touchcancel', onLegendDragEnd)
+    return
+  }
+  // Mouse down on the plot keeps its old behavior (no tooltip on mousedown).
+  if (!touch) return
+  // A tap landing in the expanded ≥44px legend-row band (outside the legend
+  // box) is a legend interaction: let the trailing click toggle the highlight,
+  // don't show a point tooltip on top of it.
+  if (findLegendRowAt(p.x, p.y, true)) return
+  scheduleTap(event)
+}
+
+// Story 24.0 hub (AC3): tap → show tooltip at the tapped data point (reuses
+// quadtree.find + the shared createNodeTooltip controller); tap on blank area
+// hides it. Uses the touch coordinates for positioning (pageX/pageY).
+// Accepts a plain {clientX, clientY, pageX, pageY} snapshot so a debounced
+// call never reads a stale/live TouchEvent.
+function handleTap(snapshot) {
+  const canvas = canvasRef.value
+  if (!canvas || !quadtree || displayPoints.value.length === 0) return
+  const p = getCanvasPoint(snapshot)
+  if (!p) return
+  const invX = (p.x - currentTransform.x) / currentTransform.k
+  const invY = (p.y - currentTransform.y) / currentTransform.k
+  const nearest = quadtree.find(invX, invY, 5 / currentTransform.k)
+  const touch = snapshot.touches?.[0] || snapshot.changedTouches?.[0] || snapshot
+  if (nearest) {
+    const key = `${nearest.cluster}|${nearest.celltype}`
+    const html = `Cluster: ${escapeHtml(nearest.cluster)}, Cell Type: ${escapeHtml(nearest.celltype)}`
+    tooltip.show({ pageX: touch.pageX, pageY: touch.pageY }, html)
+    tooltipVisible = true
+    lastHoverKey = key
+  } else {
+    tooltip.hide()
+    tooltipVisible = false
+    lastHoverKey = null
+  }
+}
+
+// A pinch begins with a single finger, so a tap tooltip must be debounced —
+// if a second finger lands within TAP_TOOLTIP_DELAY the timer is cancelled
+// and no tooltip flashes. Snapshot the touch coordinates so the delayed call
+// does not depend on the (potentially expired) TouchEvent.
+let pendingTapTimer = null
+let pendingTapPoint = null
+
+function cancelPendingTap() {
+  if (pendingTapTimer !== null) {
+    clearTimeout(pendingTapTimer)
+    pendingTapTimer = null
+  }
+  pendingTapPoint = null
+}
+
+function scheduleTap(event) {
+  cancelPendingTap()
+  const touch = event.touches?.[0] || event.changedTouches?.[0]
+  if (!touch) return
+  pendingTapPoint = {
+    clientX: touch.clientX,
+    clientY: touch.clientY,
+    pageX: touch.pageX,
+    pageY: touch.pageY,
+  }
+  pendingTapTimer = setTimeout(() => {
+    pendingTapTimer = null
+    handleTap(pendingTapPoint)
+    pendingTapPoint = null
+  }, TAP_TOOLTIP_DELAY)
+}
+
+// Story 24.0 hub (AC3): legend row hit-test. Rows are drawn 20px tall; on
+// touch, expand the hit band to ≥44px (WCAG 2.5.5) so each row is an adequate
+// tap target without changing the drawn legend.
+function findLegendRowAt(x, y, expanded) {
+  const pad = expanded ? 12 : 0
+  return legendItems.find(item =>
+    x >= item.x && x <= item.x + item.w &&
+    y >= item.y - pad && y <= item.y + item.h + pad
+  )
 }
 
 function render() {
@@ -501,6 +600,11 @@ function render() {
         .on('start', () => { zoomMoved = false })
         .on('zoom', (event) => {
           zoomMoved = true
+          // Story 24.0 hub (AC3): once the gesture actually pans/zooms, drop
+          // the tap tooltip — the pointed-at data point is moving away.
+          cancelPendingTap()
+          tooltip.hide()
+          tooltipVisible = false
           currentTransform = event.transform
           renderWithTransform(_renderCtx, _renderData, currentTransform, _renderXScale, _renderYScale)
         })
@@ -571,10 +675,12 @@ function render() {
       const rect_ = canvas.getBoundingClientRect()
       const mouseX = event.clientX - rect_.left
       const mouseY = event.clientY - rect_.top
-      const clickedItem = legendItems.find(item =>
-        mouseX >= item.x && mouseX <= item.x + item.w &&
-        mouseY >= item.y && mouseY <= item.y + item.h
-      )
+      // Story 24.0 hub (AC3): a tap fires a trailing click — use the expanded
+      // ≥44px touch hit area only when the click was preceded by a touch
+      // gesture (consumed flag), never for a plain mouse click.
+      const isTouchClick = pendingTouchTap
+      pendingTouchTap = false
+      const clickedItem = findLegendRowAt(mouseX, mouseY, isTouchClick)
       if (clickedItem) {
         // Toggle: if already highlighted, clear; otherwise highlight it
         setHighlightKey(highlightState.value === clickedItem.celltype ? null : clickedItem.celltype)
@@ -826,6 +932,8 @@ function cleanup() {
   draggingLegend = false
   legendDragMoved = false
   suppressClick = false
+  cancelPendingTap()
+  pendingTouchTap = false
   tooltip.hide()
   tooltipVisible = false
   detachLegendDragListeners()  // drop any document listeners left by an active drag
@@ -1012,6 +1120,10 @@ onUnmounted(() => {
   height: 100%;
   cursor: grab;
   background: var(--color-surface);
+  /* Story 24.0 hub (AC3): required for d3 zoom multi-touch pinch — without
+     it the browser gesture (scroll/zoom) wins over the canvas handlers.
+     Scoped to the canvas element only; desktop wheel zoom still works. */
+  touch-action: none;
 }
 
 .umap-minimap {

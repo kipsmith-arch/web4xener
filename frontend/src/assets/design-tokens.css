@@ -131,6 +131,16 @@
   --transition-normal: 200ms ease;
   --transition-slow:   300ms ease;
 
+  /* --------------------------------------------------------------------
+     Breakpoints (Story 24.0 hub — AD-36 / UX-DR24)
+     Three tiers: mobile <768px · tablet 768–1023px · desktop ≥1024px.
+     Single source for `useBreakpoint`; CSS media queries mirror these values
+     (custom properties are not resolvable inside media-query conditions, so
+     keep the @media numbers in this file in sync with these tokens).
+     -------------------------------------------------------------------- */
+  --bp-tablet:  768px;
+  --bp-desktop: 1024px;
+
   /* ================================================================
      Element Plus CSS Variable Override
      Override EP's default theme tokens at the :root level so all
@@ -387,4 +397,40 @@ body {
 @keyframes fadeIn {
   from { opacity: 0; }
   to { opacity: 1; }
+}
+
+/* ==========================================================================
+   Breakpoint Utility Classes (Story 24.0 hub — contract in docs/mobile-contract.md)
+   ==========================================================================
+   Opt-in visibility helpers for all tracks (24.A1/A2, 24.B1/B2, 24.C1/C2).
+   Naming contract:
+     .bp-mobile-only   → visible only below 768px (mobile)
+     .bp-tablet-only   → visible only 768px – 1023px (tablet)
+     .bp-desktop-only  → visible only ≥1024px (desktop)
+     .bp-mobile-up     → visible ≥768px (tablet + desktop)
+     .bp-tablet-up     → visible ≥1024px (desktop)
+     .bp-desktop-down  → visible <1024px (mobile + tablet)
+   Keep the literal px values here in sync with --bp-tablet / --bp-desktop.
+   Mobile-first: base = mobile tier, min-width blocks widen the viewport.
+   ========================================================================== */
+.bp-mobile-only { display: block; }
+.bp-tablet-only,
+.bp-desktop-only,
+.bp-mobile-up,
+.bp-tablet-up { display: none; }
+.bp-desktop-down { display: block; }
+
+@media (min-width: 768px) {
+  .bp-mobile-only { display: none; }
+  .bp-tablet-only,
+  .bp-mobile-up { display: block; }
+  /* .bp-desktop-only / .bp-tablet-up stay hidden; .bp-desktop-down stays visible (<1024) */
+}
+
+@media (min-width: 1024px) {
+  .bp-tablet-only,
+  .bp-desktop-down { display: none; }
+  .bp-desktop-only,
+  .bp-mobile-up,
+  .bp-tablet-up { display: block; }
 }

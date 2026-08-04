@@ -616,4 +616,53 @@ function onCodeFocus(index) {
   opacity: 0;
   transform: scale(0.95);
 }
+
+/* Story 24.0 hub (AC2): mobile (<768px) modal adaptation — narrower width,
+   ≥44px touch targets on inputs/buttons, no horizontal overflow. */
+@media (max-width: 767px) {
+  .login-modal {
+    width: calc(100vw - 32px);
+    max-width: 420px;
+    padding: var(--space-6);
+  }
+
+  .login-overlay {
+    padding: 0 4px;
+  }
+
+  .modal-close {
+    padding: 14px;
+  }
+
+  .email-input {
+    height: 44px;
+  }
+
+  .btn-primary {
+    min-height: 44px;
+  }
+
+  .code-input-group {
+    gap: 4px;
+  }
+
+  .code-input {
+    width: 40px;
+    height: 44px;
+    font-size: var(--font-size-xl);
+    min-width: 0;
+  }
+
+  .link-btn,
+  .resend-btn {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .email-display {
+    flex-wrap: wrap;
+    word-break: break-all;
+  }
+}
 </style>

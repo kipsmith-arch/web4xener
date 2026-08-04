@@ -152,4 +152,37 @@ function scrollToTop() {
     padding: 0 22px;
   }
 }
+
+/* Story 24.0 hub (AC2): mobile (<768px) stacks foot-main / foot-meta
+   vertically so the footer never crowds the narrow viewport. */
+@media (max-width: 767px) {
+  .site-footer .wrap {
+    padding: 0 16px;
+  }
+
+  .site-footer .foot-main {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+  }
+
+  .site-footer .foot-meta {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    margin-top: 18px;
+  }
+
+  .site-footer .top-btn {
+    margin-left: 0;
+    min-height: 44px;
+    min-width: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .site-footer .build {
+    text-align: left;
+  }
+}
 </style>

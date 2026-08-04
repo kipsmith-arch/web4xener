@@ -22,15 +22,35 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
+      // Story 24.0 hub (AC4): mobile-only specs stay off desktop projects.
+      testIgnore: /mobile-.*\.spec\.ts/,
       use: { ...devices['Desktop Chrome'] },
     },
     {
       name: 'firefox',
+      testIgnore: /mobile-.*\.spec\.ts/,
       use: { ...devices['Desktop Firefox'] },
     },
     ...(process.env.CI === 'true' ? [] : [{
       name: 'webkit',
+      testIgnore: /mobile-.*\.spec\.ts/,
       use: { ...devices['Desktop Safari'] },
     }]),
+    // Story 24.0 hub (AC4): mobile viewport projects with touch enabled.
+    // Restricted to mobile-*.spec.ts so the existing desktop specs don't
+    // accidentally run (and fail) on touch viewports.
+    // CI only installs the chromium browser (docs/e2e-test-pitfalls.md §4
+    // excludes WebKit from CI), so mobile-iphone pins the chromium engine
+    // while keeping the iPhone viewport + touch flags.
+    {
+      name: 'mobile-iphone',
+      testMatch: /mobile-.*\.spec\.ts/,
+      use: { ...devices['iPhone 13'], browserName: 'chromium' },
+    },
+    {
+      name: 'mobile-pixel',
+      testMatch: /mobile-.*\.spec\.ts/,
+      use: { ...devices['Pixel 7'] },
+    },
   ],
 });

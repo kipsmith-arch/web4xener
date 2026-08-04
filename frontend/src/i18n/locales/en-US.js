@@ -30,6 +30,8 @@ export default {
     try: 'Try',
     cite: 'Cite',
     geneTable: 'Gene Table',
+    menu: 'Menu',
+    closeMenu: 'Close menu',
   },
   task: {
     // List / sidebar

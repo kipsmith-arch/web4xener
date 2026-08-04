@@ -28,6 +28,8 @@ export default {
     try: '试运行',
     cite: '引用',
     geneTable: '基因表',
+    menu: '菜单',
+    closeMenu: '关闭菜单',
   },
   task: {
     // 列表 / 侧边栏

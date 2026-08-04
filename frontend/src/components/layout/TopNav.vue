@@ -21,7 +21,10 @@
 
       <nav
         class="nav-links"
+        :class="{ 'nav-links--open': menuOpen }"
         aria-label="Primary"
+        data-testid="nav-links"
+        @click="closeMenu"
       >
         <router-link
           to="/"
@@ -53,40 +56,69 @@
         </router-link>
       </nav>
 
-      <div class="user-area">
-        <template v-if="isLoggedIn">
-          <span
-            class="user-email"
-            data-testid="user-email"
-          >{{ currentUser.email }}</span>
-          <button
-            class="logout-btn"
-            data-testid="logout-btn"
-            @click="emit('logout')"
-          >
-            {{ $t('nav.logout') }}
-          </button>
-        </template>
-        <template v-else>
-          <button
-            class="login-btn"
-            data-testid="login-trigger"
-            @click="emit('login-click')"
-          >
-            {{ $t('nav.login') }}
-          </button>
-        </template>
+      <div class="top-nav-actions">
+        <div class="user-area">
+          <template v-if="isLoggedIn">
+            <span
+              class="user-email"
+              data-testid="user-email"
+            >{{ currentUser.email }}</span>
+            <button
+              class="logout-btn"
+              data-testid="logout-btn"
+              @click="emit('logout')"
+            >
+              {{ $t('nav.logout') }}
+            </button>
+          </template>
+          <template v-else>
+            <button
+              class="login-btn"
+              data-testid="login-trigger"
+              @click="emit('login-click')"
+            >
+              {{ $t('nav.login') }}
+            </button>
+          </template>
+        </div>
+
+        <!-- Story 24.0 hub (AC2): hamburger shown only below the tablet
+             breakpoint (<768px); expands/collapses the nav-links dropdown.
+             Touch target ≥44×44px, with aria-expanded + aria-label. -->
+        <button
+          class="nav-hamburger"
+          type="button"
+          data-testid="nav-hamburger"
+          :aria-expanded="menuOpen ? 'true' : 'false'"
+          :aria-label="menuOpen ? $t('nav.closeMenu') : $t('nav.menu')"
+          @click="toggleMenu"
+        >
+          <span class="hamburger-bar" />
+          <span class="hamburger-bar" />
+          <span class="hamburger-bar" />
+        </button>
       </div>
     </div>
   </header>
 </template>
 
 <script setup>
+import { ref } from 'vue'
 import { useAuth } from '@/composables/useAuth'
 
 const emit = defineEmits(['login-click', 'logout'])
 
 const { currentUser, isLoggedIn } = useAuth()
+
+const menuOpen = ref(false)
+
+function toggleMenu() {
+  menuOpen.value = !menuOpen.value
+}
+
+function closeMenu() {
+  menuOpen.value = false
+}
 </script>
 
 <style scoped>
@@ -164,6 +196,60 @@ const { currentUser, isLoggedIn } = useAuth()
   gap: 12px;
 }
 
+/* Story 24.0 hub (AC2): groups the login/logout area with the hamburger so
+   the third grid column stays self-contained at every breakpoint. */
+.top-nav-actions {
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Hamburger — desktop-hidden by default, mobile-only via the media query. */
+.nav-hamburger {
+  display: none;
+  appearance: none;
+  background: transparent;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  cursor: pointer;
+  padding: 0;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.nav-hamburger:hover {
+  background: var(--color-primary-light);
+  border-color: var(--color-primary-light);
+}
+
+.hamburger-bar {
+  display: block;
+  width: 18px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--color-text);
+  transition: transform var(--transition-fast), opacity var(--transition-fast);
+}
+
+.nav-hamburger[aria-expanded='true'] .hamburger-bar:nth-child(1) {
+  transform: translateY(6px) rotate(45deg);
+}
+
+.nav-hamburger[aria-expanded='true'] .hamburger-bar:nth-child(2) {
+  opacity: 0;
+}
+
+.nav-hamburger[aria-expanded='true'] .hamburger-bar:nth-child(3) {
+  transform: translateY(-6px) rotate(-45deg);
+}
+
 .user-email {
   font-size: var(--font-size-base);
   color: var(--color-text-secondary);
@@ -210,9 +296,52 @@ const { currentUser, isLoggedIn } = useAuth()
   outline-offset: 2px;
 }
 
-@media (max-width: 768px) {
+/* Story 24.0 hub (AC2): mobile only (<768px, aligned to --bp-tablet).
+   Nav links collapse into a hamburger dropdown; touch targets ≥44px. */
+@media (max-width: 767px) {
+  .top-nav-inner {
+    padding: 0 12px;
+    gap: 12px;
+  }
+
   .nav-links {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
     display: none;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    background: var(--color-surface);
+    border-bottom: 1px solid var(--color-border);
+    box-shadow: var(--shadow-md);
+    padding: 8px 16px 12px;
+    z-index: 99;
+  }
+
+  .nav-links--open {
+    display: flex;
+  }
+
+  .nav-link {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    padding: 8px 4px;
+    border-bottom: 1px solid var(--color-border-light);
+  }
+
+  .nav-link:last-child {
+    border-bottom: none;
+  }
+
+  .nav-link.router-link-exact-active {
+    border-bottom-color: transparent;
+  }
+
+  .nav-hamburger {
+    display: inline-flex;
   }
 }
 </style>
