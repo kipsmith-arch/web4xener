@@ -381,6 +381,19 @@ development_status:
   23-C2-数据生命周期-+-管理员清理端点: backlog
   epic-23-retrospective: optional
 
+  # Epic 24: 移动端适配（响应式全页面）
+  # v5 追加: 2026-08-04 — 纯前端，7 stories (24.0 hub + A1-A2 + B1-B2 + C1-C2)
+  # 并行: 24.0 hub 先行 → A/B/C 三 track 并行，track 间禁止依赖
+  epic-24: backlog
+  24-0-Hub-移动端公共支撑（断点token-+-useBreakpoint-+-TopNav汉堡-+-Umap触摸-+-Playwright移动fixtures）: backlog
+  24-A1-LabDashboard-响应式（三栏→移动抽屉/底栏-+-AssemblyLine移动布局）: backlog
+  24-A2-TaskForm-TaskDetail-移动表单重排-+-Lab域移动E2E: backlog
+  24-B1-ReportPage-响应式（report-grid→单列-+-Section*移动布局）: backlog
+  24-B2-EvidenceTable-WeightTable触摸-+-CurtainDrawer移动全屏-+-报告域移动E2E: backlog
+  24-C1-Landing-Cite-GeneTable-响应式: backlog
+  24-C2-AdminPage-+-全局移动E2E冒烟: backlog
+  epic-24-retrospective: optional
+
 # ============================================================
 # Action Items (from retrospectives)
 # ============================================================

@@ -2703,6 +2703,172 @@ So that 我能控制存储增长。
 
 ---
 
+## Epic 24: 移动端适配（响应式全页面）
+
+**Epic 目标：** 在现有前端基础上，将 Landing / Lab Dashboard / ReportPage / AdminPage / 全局导航适配到移动端与平板。核心难点：三栏布局→单栏堆叠、2×2 报告网格→单列、鼠标 hover 交互→触摸（tap）交互。
+
+**基础前提：** 不修改后端 API 契约，纯前端 CSS + 交互改造。
+
+**断点规格：**
+- 桌面 >1024px（现状，保持不变）
+- 平板 768-1024px（三栏→两栏/抽屉）
+- 移动 <768px（单栏 + 底部导航/抽屉）
+
+**关键路径：** 24.0 → A/B/C 三 track 并行（每 track 2 story）
+
+**并行约束：** 各 track 仅依赖 24.0 产出的契约；track 之间禁止相互依赖（按域划分：Lab 域 / Report 域 / 内容页域，共享组件全部下沉到 24.0）。
+
+**共享组件归属（保证 track 无交叉）：**
+
+| 组件 | 使用域 | 归属 |
+|------|--------|------|
+| UmapCanvas / TopNav / SiteFooter / LoginModal / 断点基建 | 全局 | **24.0** |
+| AssemblyLine / TaskForm / TaskDetail / LeftSidebar / RightSidebar | 仅 Lab | Track A |
+| report-grid / Section* / EvidenceTable / CurtainDrawer | 仅 Report | Track B |
+| Landing / Cite / GeneTable / Admin | 仅内容页 | Track C |
+
+### Story 24.0（Hub，先行，不并行 — 它是并行的前提）
+
+As a 前端架构师,
+I want 建立移动端公共支撑层，让 A/B/C track 可按契约独立实现,
+So that 三个 track 无需等待彼此即可并行开发。
+
+**并行解耦点：** 本 story 是唯一前置；产出断点 token / useBreakpoint / TopNav 汉堡 / UmapCanvas 触摸基础 / Playwright 移动 fixtures，后续 track 按契约实现，禁止 track 间互相依赖。
+
+**Acceptance Criteria:**
+
+**Given** 当前前端为桌面专用（`min-width: 1024px` 硬约束、无移动断点、UMAP tooltip 仅 mousemove）
+
+**When** 完成 24.0 hub
+
+**Then**
+- `design-tokens.css` 定义断点 token（`--bp-desktop: 1024px` / `--bp-tablet: 768px`），新增 `useBreakpoint` composable 单例（isDesktop / isTablet / isMobile）
+- TopNav 移动断点下导航链接收敛为汉堡菜单（可展开/收起）；SiteFooter 移动断点堆叠；LoginModal 移动适配（44px 触控目标）
+- UmapCanvas 支持 tap 显示/隐藏 tooltip、双指 pinch 缩放、图例 touch 拖拽（沿用现有 touch 基础），触控目标 ≥44×44px
+- Playwright 移动视口 fixtures（iPhone/Pixel 模拟）+ touch 断言工具
+- 契约文档产出：断点 class 命名规范 / useBreakpoint API / UmapCanvas tap 行为
+
+### Story 24.A1: LabDashboard 响应式（三栏 → 移动抽屉/底栏 + AssemblyLine 移动布局）
+
+As a 前端工程师,
+I want LabDashboard 在移动端将三栏布局切换为抽屉/底栏导航,
+So that 用户在手机上可查看任务列表、提交表单并查看进度。
+
+**基础前置：** 24.0
+**所属 Track：** A（Lab 域）
+
+**Acceptance Criteria:**
+
+**Given** 移动视口（<768px）
+
+**When** 访问 /try
+
+**Then**
+- 三栏布局切换为单栏堆叠：LeftSidebar 任务列表收敛为抽屉/底栏，RightSidebar 表单/详情纵向排列
+- AssemblyLine 移动布局适配（工位节点不横向溢出）
+- 桌面视口（>1024px）布局保持不变，回归通过
+
+### Story 24.A2: TaskForm/TaskDetail 移动表单重排 + Lab 域移动 E2E
+
+As a 前端工程师,
+I want TaskForm/TaskDetail 在移动端重新排列表单与文件上传区,
+So that 用户可在手机上完成任务提交与详情操作。
+
+**基础前置：** 24.0
+**所属 Track：** A（Lab 域）
+
+**Acceptance Criteria:**
+
+**Given** 移动视口（<768px）
+
+**When** 使用任务提交表单 / 任务详情
+
+**Then**
+- 文件上传区（H5AD/FASTA）、参数区、可见性区纵向重排，不横向溢出
+- 表单控件触控目标 ≥44×44px
+- Playwright 移动视口 E2E：提交任务 + 查看任务详情通过
+
+### Story 24.B1: ReportPage 响应式（report-grid → 单列 + Section* 移动布局）
+
+As a 前端工程师,
+I want ReportPage 在移动端将 2×2 报告网格切换为单列堆叠,
+So that 用户在手机上可纵向阅读论文级结果报告。
+
+**基础前置：** 24.0
+**所属 Track：** B（Report 域）
+
+**Acceptance Criteria:**
+
+**Given** 移动视口（<768px）
+
+**When** 访问 /result/:taskId
+
+**Then**
+- `report-grid` 2×2 网格（`min-width: 1024px` 硬约束）切换为单列堆叠，Section 按 Row 顺序纵向排列
+- 各 Section* 组件（Overview/Cluster/Evidence/Subcluster）移动布局适配
+- 桌面视口（>1024px）布局保持不变，回归通过
+
+### Story 24.B2: EvidenceTable/WeightTable 触摸 + CurtainDrawer 移动全屏 + 报告域移动 E2E
+
+As a 前端工程师,
+I want 报告页表格与窗帘抽屉在移动端支持触摸交互,
+So that 用户可在手机上操作证据表、权重表与 Agent 对话抽屉。
+
+**基础前置：** 24.0
+**所属 Track：** B（Report 域）
+
+**Acceptance Criteria:**
+
+**Given** 移动视口（<768px）
+
+**When** 操作证据表/权重表/窗帘抽屉
+
+**Then**
+- EvidenceTable/WeightTable 改为横向滚动容器，保留点击高亮，tooltip 支持 tap
+- CurtainDrawer 移动端默认收起为窄条，点击展开全屏覆盖
+- Playwright 移动视口 E2E：报告页表格点击高亮 + 抽屉展开/收起通过
+
+### Story 24.C1: Landing + CitePage + GeneTablePage 响应式
+
+As a 前端工程师,
+I want 落地页、引用页、基因表页在移动端适配,
+So that 内容型页面在手机上可读。
+
+**基础前置：** 24.0
+**所属 Track：** C（内容页域）
+
+**Acceptance Criteria:**
+
+**Given** 移动视口（<768px）
+
+**When** 访问 /、/cite、/gene-table
+
+**Then**
+- Landing 的 Hero/Schematic/Graph/What's in the box/How it works 区块移动端纵向堆叠
+- CitePage、GeneTablePage 表格/链接移动端不横向溢出（可横向滚动）
+- 桌面视口（>1024px）布局保持不变，回归通过
+
+### Story 24.C2: AdminPage + 全局移动 E2E 冒烟
+
+As a 前端工程师,
+I want AdminPage 适配移动端并完成全局移动端冒烟测试,
+So that 管理员可在手机上访问后台且全站移动端可用性有保障。
+
+**基础前置：** 24.0
+**所属 Track：** C（内容页域）
+
+**Acceptance Criteria:**
+
+**Given** 移动视口（<768px）
+
+**When** 管理员访问 /admin
+
+**Then**
+- AdminPage 三张卡片（Status/Users/Tasks）移动端纵向堆叠
+- 全局移动 E2E 冒烟：Landing → LabDashboard → ReportPage → Admin 全路径移动视口通过
+
+---
+
 ## 总览：Epic 状态
 
 | Epic | Track 数 | Story 数 | 优先级 | 关键路径 | 依赖 |
@@ -2713,7 +2879,8 @@ So that 我能控制存储增长。
 | 21: Worker | 3 (A/B/C) | 7 (A1-A2 + B1-B2 + C1-C3) | 🟡 P1 | A1→B1→B2 | 20.A1（proto） |
 | 22: Agent | 3 (A/B/C) | 8 (A1-A2 + B1-B3 + C1-C3) | 🟢 P2 | A1→B2→B3→C1→C2 | 21.A1（MCP Server）+ 21.B2（契约）+ 19.C2（NotifyUploadComplete） |
 | 23: 可观测+部署 | 3 (A/B/C) | 6 (A1-A2 + B1-B2 + C1-C2) | 🟢 P2 | B1→A2 | 19.A1（Master）+ 21 + 22 |
-| **合计** | **18 track** | **50** | | | |
+| 24: 移动端适配 | 3 (A/B/C) | 7 (Hub 24.0 + A1-A2 + B1-B2 + C1-C2) | 🟢 P2 | 24.0 → A/B/C 并行 | 24.0（Hub 先行） |
+| **合计** | **21 track** | **57** | | | |
 
 ### v4.1 并行重排变更（3 人团队，相对 v3.1 的 story 拆分）
 

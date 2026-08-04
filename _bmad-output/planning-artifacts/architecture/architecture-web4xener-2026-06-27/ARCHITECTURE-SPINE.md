@@ -603,6 +603,12 @@ Worker `script_runner` 维护正在执行的进程表（task_id → PID）。收
 
 **(4) error_msg 列语义**：`error_msg` 仅在 `status IN ('failed', 'timeout', 'cancelled')` 时填写；运维写必填 `error_msg`，业务写可选
 
+### AD-36 — 前端响应式断点（移动端适配）
+
+- **Binds:** 前端断点统一为三档：桌面 >1024px / 平板 768-1024px / 移动 <768px；共享交互组件（UmapCanvas/TopNav/CurtainDrawer 等）的触摸支持集中实现，各页面域（Lab/Report/内容页）仅做布局级适配
+- **Prevents:** 各页面各自实现断点导致漂移；共享组件（UMAP 被 Lab+Report 共用）的触摸逻辑在各页面重复且互相冲突
+- **Rule:** 断点常量定义在 design-tokens.css；新增页面级适配必须复用 useBreakpoint；共享组件的触摸改造在 Epic 24.0 hub 中一次性完成
+
 ## Consistency Conventions
 
 | Concern | Convention |

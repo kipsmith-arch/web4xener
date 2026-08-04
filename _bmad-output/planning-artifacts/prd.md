@@ -792,7 +792,7 @@ homolo2celltype: null
 
 ### 5.1 Lab Dashboard (/try)
 
-**布局**: 三栏布局（`min-width: 1024px`，非响应式）
+**布局**: 三栏布局（`min-width: 1024px`）；移动端（<768px）自动切换为单栏堆叠：任务列表收敛为抽屉/底栏，中央区域与表单依次纵向排列
 
 ```
 ┌──────────┬──────────────────────────┬──────────────┐
@@ -878,6 +878,7 @@ homolo2celltype: null
 - 列间距: 16px，左右列宽比: 50% : 50%
 - UMAP 容器: aspect-ratio: 1/1 (正方形)
 - 页面最大宽度: 1440px，居中，左右 padding: 24px，行内 padding: 16px
+- 移动端（<768px）: 2×2 网格切换为单列堆叠，Section 按 Row 顺序纵向排列，CurtainDrawer 默认收起为窄条（展开为全屏覆盖）
 
 **核心设计变化** (vs 旧 ResultPage):
 - 视图从互斥切换 (UMAP/Graph/Table 三选一) → 长页面同时可见
