@@ -14,20 +14,22 @@ const MOCK_ROWS = [
   {
     Species: 'arabidopsis',
     Celltype: 'Columella',
-    Core_GeneNames: 'AT1G01010, AT2G27030',
-    Core_MarkerOccurrenceCount: 5,
-    Core_UniqueGeneCount: 2,
-    Total_MarkerOccurrenceCount: 5,
-    Total_UniqueGeneCount: 2,
+    'Core GeneNames': 'AT1G01010, AT2G27030',
+    'Core MarkerOccurrenceCount': 5,
+    'Core UniqueGeneCount': 2,
+    'Total MarkerOccurrenceCount': 5,
+    'Total UniqueGeneCount': 2,
+    EVIDENCE: 'SRP338044|SRP398011',
   },
   {
     Species: 'rice',
     Celltype: 'Columella',
-    Core_GeneNames: 'Os01g01010',
-    Core_MarkerOccurrenceCount: 3,
-    Core_UniqueGeneCount: 1,
-    Total_MarkerOccurrenceCount: 3,
-    Total_UniqueGeneCount: 1,
+    'Core GeneNames': 'Os01g01010',
+    'Core MarkerOccurrenceCount': 3,
+    'Core UniqueGeneCount': 1,
+    'Total MarkerOccurrenceCount': 3,
+    'Total UniqueGeneCount': 1,
+    EVIDENCE: 'SRP182008',
   },
 ]
 
@@ -103,11 +105,29 @@ describe('GeneTablePage — copy as CSV', () => {
     await Promise.resolve()
 
     expect(csvFormat).toHaveBeenCalledTimes(1)
-    // csvFormat receives the rows array and the column prop-name list (16 cols)
+    // csvFormat receives the rows array and the column prop-name list — the
+    // exact header order of the served CSV, with EVIDENCE last.
     const [rowsArg, colsArg] = csvFormat.mock.calls[0]
     expect(rowsArg).toHaveLength(2)
-    expect(colsArg).toEqual(expect.arrayContaining(['Species', 'Celltype', 'Core_GeneNames']))
-    expect(colsArg).toHaveLength(16)
+    expect(colsArg).toEqual([
+      'Species',
+      'Celltype',
+      'Core GeneNames',
+      'Broad GeneNames',
+      'Narrow GeneNames',
+      'Unique GeneNames',
+      'Core MarkerOccurrenceCount',
+      'Broad MarkerOccurrenceCount',
+      'Narrow MarkerOccurrenceCount',
+      'Unique MarkerOccurrenceCount',
+      'Core UniqueGeneCount',
+      'Broad UniqueGeneCount',
+      'Narrow UniqueGeneCount',
+      'Unique UniqueGeneCount',
+      'Total MarkerOccurrenceCount',
+      'Total UniqueGeneCount',
+      'EVIDENCE',
+    ])
 
     expect(copyText).toHaveBeenCalledTimes(1)
     // The copied text is exactly what csvFormat returned
@@ -164,7 +184,7 @@ describe('GeneTablePage — Marker table interactions (real el-table)', () => {
     csv.mockResolvedValue(MOCK_ROWS)
   })
 
-  test('[P0] renders only non-numeric columns (6 data columns, no expand caret)', async () => {
+  test('[P0] renders only non-numeric columns (7 data columns, no expand caret)', async () => {
     const wrapper = createRealWrapper()
     await flushPromises()
 
@@ -172,7 +192,7 @@ describe('GeneTablePage — Marker table interactions (real el-table)', () => {
       .findAll('.el-table__header th')
       .map((th) => th.text().trim())
       .filter(Boolean)
-    expect(headers).toEqual(['Species', 'Cell Type', 'Core Genes', 'Broad Genes', 'Narrow Genes', 'Unique Genes'])
+    expect(headers).toEqual(['Species', 'Cell Type', 'Core Genes', 'Broad Genes', 'Narrow Genes', 'Unique Genes', 'Evidence'])
     // No numeric occurrence/count columns leak into the table.
     expect(headers.join(' ')).not.toMatch(/Occurrence|Total Unique Gene/)
     // No separate expand column (in-place row growth, not a new row).
@@ -185,7 +205,7 @@ describe('GeneTablePage — Marker table interactions (real el-table)', () => {
 
     expect(wrapper.findAll('.el-table__row')).toHaveLength(2)
     // Multiple rows → truncated single-line cells, no in-place detail.
-    expect(wrapper.find('[data-testid="marker-detail-Core_GeneNames"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="marker-detail-Core GeneNames"]').exists()).toBe(false)
 
     await wrapper.findAll('.el-table__row')[0].trigger('click')
     await flushPromises()
@@ -197,14 +217,22 @@ describe('GeneTablePage — Marker table interactions (real el-table)', () => {
     // Comma-separated genes are split onto individual lines inside the cell.
     expect(
       wrapper
-        .find('[data-testid="marker-detail-Core_GeneNames"]')
+        .find('[data-testid="marker-detail-Core GeneNames"]')
         .findAll('.gene-line')
         .map((n) => n.text()),
     ).toEqual(['AT1G01010', 'AT2G27030'])
 
+    // Pipe-separated evidence accessions are split onto individual lines too.
+    expect(
+      wrapper
+        .find('[data-testid="marker-detail-EVIDENCE"]')
+        .findAll('.gene-line')
+        .map((n) => n.text()),
+    ).toEqual(['SRP338044', 'SRP398011'])
+
     // Columns with no genes show a placeholder, not an empty box.
-    expect(wrapper.find('[data-testid="marker-detail-Broad_GeneNames"]').text()).toBe('—')
-    expect(wrapper.find('[data-testid="marker-detail-Unique_GeneNames"]').text()).toBe('—')
+    expect(wrapper.find('[data-testid="marker-detail-Broad GeneNames"]').text()).toBe('—')
+    expect(wrapper.find('[data-testid="marker-detail-Unique GeneNames"]').text()).toBe('—')
   })
 
   test('[P0] the in-place expansion is the row itself: same row, no extra row; re-click keeps it open', async () => {
@@ -216,12 +244,12 @@ describe('GeneTablePage — Marker table interactions (real el-table)', () => {
 
     // One row total — the expanded state lives inside that same row's cells.
     expect(wrapper.findAll('.el-table__row')).toHaveLength(1)
-    expect(wrapper.find('[data-testid="marker-detail-Core_GeneNames"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="marker-detail-Core GeneNames"]').exists()).toBe(true)
 
     // Re-clicking the pinned row is a no-op (same filters, stays expanded).
     await wrapper.findAll('.el-table__row')[0].trigger('click')
     await flushPromises()
     expect(wrapper.findAll('.el-table__row')).toHaveLength(1)
-    expect(wrapper.find('[data-testid="marker-detail-Core_GeneNames"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="marker-detail-Core GeneNames"]').exists()).toBe(true)
   })
 })

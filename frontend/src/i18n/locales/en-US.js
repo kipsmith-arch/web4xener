@@ -361,6 +361,7 @@ export default {
       broadGenes: 'Broad Genes',
       narrowGenes: 'Narrow Genes',
       uniqueGenes: 'Unique Genes',
+      evidence: 'Evidence',
       coreMarkerOccurrence: 'Core Marker Occurrence',
       broadMarkerOccurrence: 'Broad Marker Occurrence',
       narrowMarkerOccurrence: 'Narrow Marker Occurrence',

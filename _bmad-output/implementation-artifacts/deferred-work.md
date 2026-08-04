@@ -1341,3 +1341,15 @@ Epic 15 retro 行动项 A2（baseline 豁免需 owner + deadline）在 Epic 18 �
 - **.bp-* 工具 class 硬编码 display:block** [design-tokens.css:415-420] — 对 flex/inline 消费者会覆盖 display；契约示例为 badge（block），track 使用需注意。deferred, 契约设计限制。
 - **touch-action:none 移动端滚动陷阱** [frontend/src/components/result/UmapCanvas.vue:1071] — d3 pinch 必需，但结果页 canvas 占满视口时页面滚动无法从 canvas 起始。deferred, 需产品决策。
 - **mobile.ts 契约死导出** [e2e/support/helpers/mobile.ts:24-57] — isTablet/isDesktop/tapByTestId/tapLocator/assertViewportSize 已文档化（契约 §5）但无 spec 使用，供 24.A/B/C 复用。deferred, 非死代码。
+
+## Deferred from: one-shot marker-gene-table-evidence (2026-08-04)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-marker-gene-table-evidence.md`
+  summary: Marker 页新 CSV `species_celltype_gene_names_with_evidence.csv` 及旧 CSV 均被仓库级 `*.csv` gitignore 排除，fresh clone + `npm run build` 的 dist 不会含该文件，Marker 页会进入 error 态
+  evidence: 根 `.gitignore` 有 `*.csv`；`git ls-files` 无任何 CSV；本次按既有数据交付模式手工拷贝到 frontend/public、dist、frontend_dist（三者均 gitignored）。旧 CSV 亦是同模式交付，行为未恶化，故归为既有交付模式问题而非本次回归。
+- source_spec: `_bmad-output/implementation-artifacts/spec-marker-gene-table-evidence.md`
+  summary: 无自动化检查保证 served CSV 表头与 GeneTablePage.vue 手写 columns 数组一致，上游 CSV 增删/改序列会静默丢列或错列
+  evidence: columns 17 个 prop 为手工镜像 CSV 表头；单测用 d3 mock，从不加载真实文件做表头<->props 一致性断言。预存测试缺口，本次仅新增 EVIDENCE 时也靠人工核对。
+- source_spec: `_bmad-output/implementation-artifacts/spec-marker-gene-table-evidence.md`
+  summary: `_bmad-output/implementation-artifacts/spec-unified-nav-cite-gene-table.md` 仍描述旧 CSV 文件名与 16 列表格，与实际代码不符
+  evidence: 该 spec L30/L65/L82-83 引用 `species_celltype_Core_Broad_Narrow_Unique_gene_names.csv` 与 16 列；本次改为 17 列 + 新文件名后文档失效。历史 spec，非本次变更引入。

@@ -134,25 +134,28 @@ function toast(type, message) {
   ElNotification({ type, message, position: 'top-right', offset: 70, duration: 2000 })
 }
 
-const CSV_URL = '/species_celltype_Core_Broad_Narrow_Unique_gene_names.csv'
+const CSV_URL = '/species_celltype_gene_names_with_evidence.csv'
 
+// Column props mirror the source CSV header names exactly, so the copy-to-CSV
+// output stays schema-identical to the served file for downstream re-use.
 const columns = [
   { prop: 'Species', label: 'column.species' },
   { prop: 'Celltype', label: 'column.celltype' },
-  { prop: 'Core_GeneNames', label: 'column.coreGenes', tooltip: true },
-  { prop: 'Broad_GeneNames', label: 'column.broadGenes', tooltip: true },
-  { prop: 'Narrow_GeneNames', label: 'column.narrowGenes', tooltip: true },
-  { prop: 'Unique_GeneNames', label: 'column.uniqueGenes', tooltip: true },
-  { prop: 'Core_MarkerOccurrenceCount', label: 'column.coreMarkerOccurrence', numeric: true },
-  { prop: 'Broad_MarkerOccurrenceCount', label: 'column.broadMarkerOccurrence', numeric: true },
-  { prop: 'Narrow_MarkerOccurrenceCount', label: 'column.narrowMarkerOccurrence', numeric: true },
-  { prop: 'Unique_MarkerOccurrenceCount', label: 'column.uniqueMarkerOccurrence', numeric: true },
-  { prop: 'Core_UniqueGeneCount', label: 'column.coreUniqueGene', numeric: true },
-  { prop: 'Broad_UniqueGeneCount', label: 'column.broadUniqueGene', numeric: true },
-  { prop: 'Narrow_UniqueGeneCount', label: 'column.narrowUniqueGene', numeric: true },
-  { prop: 'Unique_UniqueGeneCount', label: 'column.uniqueUniqueGene', numeric: true },
-  { prop: 'Total_MarkerOccurrenceCount', label: 'column.totalMarkerOccurrence', numeric: true },
-  { prop: 'Total_UniqueGeneCount', label: 'column.totalUniqueGene', numeric: true },
+  { prop: 'Core GeneNames', label: 'column.coreGenes', tooltip: true },
+  { prop: 'Broad GeneNames', label: 'column.broadGenes', tooltip: true },
+  { prop: 'Narrow GeneNames', label: 'column.narrowGenes', tooltip: true },
+  { prop: 'Unique GeneNames', label: 'column.uniqueGenes', tooltip: true },
+  { prop: 'Core MarkerOccurrenceCount', label: 'column.coreMarkerOccurrence', numeric: true },
+  { prop: 'Broad MarkerOccurrenceCount', label: 'column.broadMarkerOccurrence', numeric: true },
+  { prop: 'Narrow MarkerOccurrenceCount', label: 'column.narrowMarkerOccurrence', numeric: true },
+  { prop: 'Unique MarkerOccurrenceCount', label: 'column.uniqueMarkerOccurrence', numeric: true },
+  { prop: 'Core UniqueGeneCount', label: 'column.coreUniqueGene', numeric: true },
+  { prop: 'Broad UniqueGeneCount', label: 'column.broadUniqueGene', numeric: true },
+  { prop: 'Narrow UniqueGeneCount', label: 'column.narrowUniqueGene', numeric: true },
+  { prop: 'Unique UniqueGeneCount', label: 'column.uniqueUniqueGene', numeric: true },
+  { prop: 'Total MarkerOccurrenceCount', label: 'column.totalMarkerOccurrence', numeric: true },
+  { prop: 'Total UniqueGeneCount', label: 'column.totalUniqueGene', numeric: true },
+  { prop: 'EVIDENCE', label: 'column.evidence', tooltip: true },
 ]
 
 const rows = ref([])
@@ -205,11 +208,12 @@ function onRowClick(row) {
   selectedCelltype.value = row.Celltype
 }
 
-// Split a comma-separated gene list into individual lines so the expanded
-// cell content wraps after every comma.
+// Split a comma- or pipe-separated list into individual lines so the
+// expanded cell content wraps after every delimiter (gene lists use commas,
+// the EVIDENCE accession list uses pipes).
 function geneList(value) {
   return String(value ?? '')
-    .split(',')
+    .split(/[,|]/)
     .map((s) => s.trim())
     .filter(Boolean)
 }

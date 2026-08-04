@@ -353,6 +353,7 @@ export default {
       broadGenes: 'Broad 基因',
       narrowGenes: 'Narrow 基因',
       uniqueGenes: 'Unique 基因',
+      evidence: '证据',
       coreMarkerOccurrence: 'Core 标记出现次数',
       broadMarkerOccurrence: 'Broad 标记出现次数',
       narrowMarkerOccurrence: 'Narrow 标记出现次数',
