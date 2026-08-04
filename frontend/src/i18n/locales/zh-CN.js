@@ -25,9 +25,9 @@ export default {
     login: '登录',
     goHome: '返回首页',
     home: '首页',
-    try: '试运行',
+    try: '工作区',
     cite: '引用',
-    geneTable: '基因表',
+    geneTable: '标记',
     menu: '菜单',
     closeMenu: '关闭菜单',
   },
@@ -336,7 +336,7 @@ export default {
   },
   // GeneTablePage.vue — 可过滤的标记基因表（静态 CSV）
   geneTable: {
-    title: '基因表',
+    title: '标记',
     filterSpecies: '物种',
     filterCelltype: '细胞类型',
     empty: '无匹配行',

@@ -27,9 +27,9 @@ export default {
     login: 'Login',
     goHome: 'Go to homepage',
     home: 'Home',
-    try: 'Try',
+    try: 'Workspace',
     cite: 'Cite',
-    geneTable: 'Gene Table',
+    geneTable: 'Marker',
     menu: 'Menu',
     closeMenu: 'Close menu',
   },
@@ -344,7 +344,7 @@ export default {
   },
   // GeneTablePage.vue — filterable marker-gene table (static CSV)
   geneTable: {
-    title: 'Gene Table',
+    title: 'Marker',
     filterSpecies: 'Species',
     filterCelltype: 'Cell Type',
     empty: 'No matching rows',

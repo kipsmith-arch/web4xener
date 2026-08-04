@@ -43,15 +43,22 @@ vi.mock('d3', () => ({
   }),
 }))
 
-vi.mock('element-plus', () => ({
-  ElNotification: vi.fn(),
-}))
+vi.mock('element-plus', async (importOriginal) => {
+  const actual = await importOriginal()
+  return {
+    ...actual,
+    // Only the notification call is mocked; the real ElementPlus plugin
+    // (default export) stays intact so the real el-table can be mounted.
+    ElNotification: vi.fn(),
+  }
+})
 
 vi.mock('@/utils/clipboard', () => ({
   copyText: vi.fn(),
 }))
 
 import { mount, flushPromises } from '@vue/test-utils'
+import ElementPlus from 'element-plus'
 import { createPinia } from 'pinia'
 import i18n from '@/i18n'
 import GeneTablePage from '@/views/GeneTablePage.vue'
@@ -137,5 +144,86 @@ describe('GeneTablePage — copy as CSV', () => {
     expect(copyText).toHaveBeenCalled()
     expect(ElNotification).toHaveBeenCalled()
     expect(ElNotification.mock.calls[0][0].type).toBe('error')
+  })
+})
+
+// ===== Real Element Plus mount — covers row-click pinning, auto-expand and
+// the expanded detail grid (the stub wrapper above cannot render el-table
+// column slots, so the new interactions get faithful coverage here). =====
+function createRealWrapper() {
+  return mount(GeneTablePage, {
+    global: {
+      plugins: [ElementPlus, i18n, createPinia()],
+    },
+  })
+}
+
+describe('GeneTablePage — Marker table interactions (real el-table)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    csv.mockResolvedValue(MOCK_ROWS)
+  })
+
+  test('[P0] renders only non-numeric columns (expand caret + 6 data columns)', async () => {
+    const wrapper = createRealWrapper()
+    await flushPromises()
+
+    const headers = wrapper
+      .findAll('.el-table__header th')
+      .map((th) => th.text().trim())
+      .filter(Boolean)
+    expect(headers).toEqual(['Species', 'Cell Type', 'Core Genes', 'Broad Genes', 'Narrow Genes', 'Unique Genes'])
+    // No numeric occurrence/count columns leak into the table.
+    expect(headers.join(' ')).not.toMatch(/Occurrence|Total Unique Gene/)
+  })
+
+  test('[P0] clicking a row pins both filters, collapses to one row and auto-expands the detail', async () => {
+    const wrapper = createRealWrapper()
+    await flushPromises()
+
+    expect(wrapper.findAll('.el-table__row')).toHaveLength(2)
+    expect(wrapper.find('[data-testid="marker-detail"]').exists()).toBe(false)
+
+    await wrapper.findAll('.el-table__row')[0].trigger('click')
+    await flushPromises()
+
+    // Species + Celltype pinned → only the clicked row remains.
+    expect(wrapper.findAll('.el-table__row')).toHaveLength(1)
+    const detail = wrapper.find('[data-testid="marker-detail"]')
+    expect(detail.exists()).toBe(true)
+
+    // One scrollable box per gene-list column (Core/Broad/Narrow/Unique).
+    expect(wrapper.findAll('.detail-col')).toHaveLength(4)
+
+    // Comma-separated genes are split onto individual lines.
+    expect(
+      wrapper
+        .find('[data-testid="marker-detail-Core_GeneNames"]')
+        .findAll('.gene-line')
+        .map((n) => n.text()),
+    ).toEqual(['AT1G01010', 'AT2G27030'])
+
+    // Columns with no genes show a placeholder, not an empty box.
+    expect(wrapper.find('[data-testid="marker-detail-Broad_GeneNames"]').text()).toBe('—')
+    expect(wrapper.find('[data-testid="marker-detail-Unique_GeneNames"]').text()).toBe('—')
+  })
+
+  test('[P0] re-clicking the manually collapsed pinned row re-expands it', async () => {
+    const wrapper = createRealWrapper()
+    await flushPromises()
+
+    await wrapper.findAll('.el-table__row')[0].trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-testid="marker-detail"]').exists()).toBe(true)
+
+    // Manual collapse via the caret.
+    await wrapper.find('.el-table__expand-icon').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-testid="marker-detail"]').exists()).toBe(false)
+
+    // Clicking the row body again re-expands the single row.
+    await wrapper.findAll('.el-table__row')[0].trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-testid="marker-detail"]').exists()).toBe(true)
   })
 })
