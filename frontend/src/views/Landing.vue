@@ -14,7 +14,7 @@
         <div class="wrap">
           <h1>Xener</h1>
           <p class="tag">
-            Cross-species single-cell cell-type annotation, grounded in a knowledge graph.
+            bidirectional evidence propagation on a plant cell-type knowledge graph for inspectable cross-species annotation.
           </p>
           <div
             class="intro-motifs"

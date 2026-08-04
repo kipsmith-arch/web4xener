@@ -16,7 +16,7 @@
           width="24"
           height="24"
         >
-        <span class="brand-name">xener</span>
+        <span class="brand-name">Xener</span>
       </router-link>
 
       <nav
