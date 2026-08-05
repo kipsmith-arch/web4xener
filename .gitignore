@@ -36,3 +36,4 @@ usage*
 *.csv
 *.diff
 *.patch
+.worktree/*
