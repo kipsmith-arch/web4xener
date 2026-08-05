@@ -69,6 +69,21 @@
               :label="$t(`geneTable.${col.label}`)"
               :min-width="col.tooltip ? 220 : 140"
             >
+              <template #header>
+                <span class="col-header">
+                  {{ $t(`geneTable.${col.label}`) }}
+                  <el-tooltip
+                    v-if="col.hint"
+                    :content="$t(`geneTable.${col.hint}`)"
+                    placement="top"
+                    :show-after="200"
+                  >
+                    <el-icon class="hint-icon">
+                      <QuestionFilled />
+                    </el-icon>
+                  </el-tooltip>
+                </span>
+              </template>
               <template
                 v-if="col.tooltip"
                 #default="{ row }"
@@ -122,7 +137,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { csv, autoType, csvFormat } from 'd3'
-import { CopyDocument } from '@element-plus/icons-vue'
+import { CopyDocument, QuestionFilled } from '@element-plus/icons-vue'
 import { ElNotification } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import { copyText } from '@/utils/clipboard'
@@ -141,10 +156,10 @@ const CSV_URL = '/species_celltype_gene_names_with_evidence.csv'
 const columns = [
   { prop: 'Species', label: 'column.species' },
   { prop: 'Celltype', label: 'column.celltype' },
-  { prop: 'Core GeneNames', label: 'column.coreGenes', tooltip: true },
-  { prop: 'Broad GeneNames', label: 'column.broadGenes', tooltip: true },
-  { prop: 'Narrow GeneNames', label: 'column.narrowGenes', tooltip: true },
-  { prop: 'Unique GeneNames', label: 'column.uniqueGenes', tooltip: true },
+  { prop: 'Core GeneNames', label: 'column.coreGenes', tooltip: true, hint: 'column.coreGenesHint' },
+  { prop: 'Broad GeneNames', label: 'column.broadGenes', tooltip: true, hint: 'column.broadGenesHint' },
+  { prop: 'Narrow GeneNames', label: 'column.narrowGenes', tooltip: true, hint: 'column.narrowGenesHint' },
+  { prop: 'Unique GeneNames', label: 'column.uniqueGenes', tooltip: true, hint: 'column.uniqueGenesHint' },
   { prop: 'Core MarkerOccurrenceCount', label: 'column.coreMarkerOccurrence', numeric: true },
   { prop: 'Broad MarkerOccurrenceCount', label: 'column.broadMarkerOccurrence', numeric: true },
   { prop: 'Narrow MarkerOccurrenceCount', label: 'column.narrowMarkerOccurrence', numeric: true },
@@ -361,6 +376,18 @@ onMounted(async () => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.col-header {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.hint-icon {
+  font-size: 14px;
+  color: var(--color-text-secondary);
+  cursor: help;
 }
 
 /* Expanded state: the full gene list inside its own scrollable cell. */
