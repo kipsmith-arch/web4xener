@@ -278,9 +278,45 @@ async function copyCitation() {
   text-align: right;
 }
 
-@media (max-width: 760px) {
+/* Mobile tier (<768px — contract §1.1, "mobile only" is max-width: 767px,
+   NOT 760px): people columns stack, touch targets reach ≥44×44px, and no
+   element may overflow the viewport horizontally. */
+@media (max-width: 767px) {
+  .cite-page .wrap {
+    padding: 40px 16px 56px;
+  }
+
   .people {
     grid-template-columns: 1fr;
+  }
+
+  .cite {
+    padding: 18px 16px;
+  }
+
+  .cite .bib {
+    overflow-wrap: anywhere;
+  }
+
+  .sec-head .copy-btn {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  .people-col li {
+    flex-wrap: wrap;
+  }
+
+  .people-col .p-aff {
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+
+  .people-col .p-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    min-width: 44px;
   }
 }
 </style>

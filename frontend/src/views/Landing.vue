@@ -1381,9 +1381,11 @@ defineOptions({ name: 'LandingPage' })
 }
 
 /* ---------- #result ---------- */
+/* Mobile-first: a single column below the desktop tier (contract §1.1/§1.2);
+   the two-column layout is restored at ≥1024px below. */
 .landing-page .result-grid {
   display: grid;
-  grid-template-columns: 1.4fr 1fr;
+  grid-template-columns: 1fr;
   gap: 28px;
   align-items: start;
 }
@@ -1491,7 +1493,7 @@ defineOptions({ name: 'LandingPage' })
 /* ---------- #how (graph) ---------- */
 .landing-page .graph-wrap {
   display: grid;
-  grid-template-columns: 1fr 0.9fr;
+  grid-template-columns: 1fr;
   gap: 32px;
   align-items: center;
 }
@@ -1529,7 +1531,7 @@ defineOptions({ name: 'LandingPage' })
 /* ---------- #io ---------- */
 .landing-page .box-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr;
   gap: 20px;
 }
 .landing-page .box-col {
@@ -1599,7 +1601,22 @@ defineOptions({ name: 'LandingPage' })
   color: var(--text-mute);
 }
 
-/* ---------- RESPONSIVE (down to 1024) ---------- */
+/* ---------- RESPONSIVE ---------- */
+/* Desktop tier (≥1024px, contract §1.1): restore the side-by-side grids
+   the page had before the mobile-first base below. */
+@media (min-width: 1024px) {
+  .landing-page .result-grid {
+    grid-template-columns: 1.4fr 1fr;
+  }
+  .landing-page .graph-wrap {
+    grid-template-columns: 1fr 0.9fr;
+  }
+  .landing-page .box-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+/* Tablet + desktop sizing (≤1024px): wrap gutter and type scale only —
+   grids are handled mobile-first, so tablets stay single-column. */
 @media (max-width: 1024px) {
   .landing-page .wrap {
     padding: 0 22px;
@@ -1610,13 +1627,13 @@ defineOptions({ name: 'LandingPage' })
   .landing-page .sec-head h2 {
     font-size: var(--font-size-3xl);
   }
-  .landing-page .result-grid,
-  .landing-page .graph-wrap,
-  .landing-page .box-grid {
-    grid-template-columns: 1fr;
-  }
 }
+/* Mobile tier (<768px, contract §1.1 — the ONLY place max-width: 767px
+   means "mobile only"): vertical stacking + ≥44px touch targets. */
 @media (max-width: 767px) {
+  .landing-page .wrap {
+    padding: 0 16px;
+  }
   .landing-page #intro {
     padding: 56px 0 48px;
   }
@@ -1632,6 +1649,29 @@ defineOptions({ name: 'LandingPage' })
   .landing-page .intro-motifs .motif {
     width: 48px;
     height: 48px;
+  }
+  .landing-page .sec-head {
+    flex-wrap: wrap;
+  }
+  .landing-page .sec-head .desc {
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+  .landing-page .result-grid,
+  .landing-page .graph-wrap {
+    gap: 20px;
+  }
+  .landing-page .umap-card .head {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  /* Skip link is the only focusable jump on the page: give it a
+     touch-friendly hit area on mobile (WCAG 2.5.5 / UX-DR24). */
+  .landing-page a.skip {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    min-width: 44px;
   }
 }
 </style>
