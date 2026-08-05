@@ -1354,6 +1354,15 @@ Epic 15 retro 行动项 A2（baseline 豁免需 owner + deadline）在 Epic 18 �
   summary: `_bmad-output/implementation-artifacts/spec-unified-nav-cite-gene-table.md` 仍描述旧 CSV 文件名与 16 列表格，与实际代码不符
   evidence: 该 spec L30/L65/L82-83 引用 `species_celltype_Core_Broad_Narrow_Unique_gene_names.csv` 与 16 列；本次改为 17 列 + 新文件名后文档失效。历史 spec，非本次变更引入。
 
+## Deferred from: Story 24.A1 真实后端验证 (2026-08-05)
+
+- **TopNav 登录后移动端横向溢出** [frontend/src/components/layout/TopNav.vue:192-207] — 24.0 hub 组件：登录后 `.top-nav-actions`（长邮箱 + logout + 汉堡 44px）无 `min-width:0`/ellipsis 约束，390px 视口下把 `nav-hamburger` 挤出右缘（scrollWidth 426 vs 390，溢出 ~36px）。基线对照：改动前该溢出为 1024（`.lab-dashboard` min-width:1024px 硬约束所致），24.A1 已将其降至 426；剩余 36px 属 TopNav 责任范围（Track A 约束"不得重写 TopNav 移动行为"）。建议 24.C2/后续修：`.user-area{min-width:0}` + `.user-email{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}`。
+- **桌面 E2E 登录后导航断言过期** [frontend/e2e/three-column-layout.spec.ts:36, form-detail.spec.ts, tasks.spec.ts] — `auth.loginViaEmail` 后 `waitForURL('/')`，但自 commit `da1a7f8`（landing 页将 dashboard 移至 `/try`）起非 admin 登录只 `routerViewKey++` 留在 `/try`，不再跳 `/`；三 spec 32 失败中绝大多数因此。stash 对照基线 100% 复现，非 24.A1 引入。建议改为 `waitForURL('/try')` 或断言 `user-email` 可见。
+- **桌面 E2E 配额用例基线失败** [frontend/e2e/tasks.spec.ts:135 (12.11-AC5)] — mock 表单提交后未出现 quota ElMessage（`task.error.quotaExceeded`）；stash 对照基线同样失败，疑为表单校验/上传 mock 时序或 i18n 文案。非 24.A1 引入。
+
+## Deferred from: code review of 24-A1-LabDashboard-响应式（三栏→移动抽屉-底栏-+-AssemblyLine移动布局） (2026-08-05)
+
+- **抽屉无 ESC/焦点陷阱/滚动锁定** [frontend/src/components/layout/LeftSidebar.vue:1-25] — 抽屉为普通 fixed `<div>`：无 Escape 关闭、打开时不移动焦点/关闭后不归还、无 `role="dialog"`/`aria-modal`、无 body 滚动锁定。spec 风险 5 清单（aria-expanded + 可聚焦关闭按钮 + 遮罩点击收起）已全部满足，此项属 AC 外 a11y 增强。建议后续 track 或专门 a11y story 处理。
 ## Deferred from: code review of 24-C1-Landing-Cite-GeneTable-响应式 (2026-08-05)
 
 - **`hint-icon` 表头提示触发目标 14px** [`frontend/src/views/GeneTablePage.vue:387`] — 列头 tooltip 的 `el-icon.hint-icon` 为 14px，低于 WCAG 2.5.5 / UX-DR24 的 44px 触控目标。AC3 未枚举此项、AC1 的 blanket 条款仅限 Landing 页，故非违规；元素为预存在，非本 diff 引入。

@@ -101,6 +101,7 @@ project: web4xener
 project_key: NOKEY
 tracking_system: file-system
 story_location: _bmad-output/implementation-artifacts
+last_updated: 2026-08-05 (24-A1 story review: done)
 last_updated: 2026-08-05 (24-C1 story review → done)
 last_updated: 2026-08-05 (24-B1 story → done; epic-24 in-progress)
 generated: 2026-04-13T00:00:00.000Z
@@ -393,7 +394,8 @@ development_status:
 # 24-0 story review: done, 2026-08-04 (8 patches applied: mobile-iphone chromium engine (WebKit→chromium for CI), .bp-* classes mobile-first realignment to contract §1.3, UmapCanvas tap refactor (consumed pendingTouchTap flag instead of 1s window + direct-legend-tap 44px hit + expanded-band legend classification + 100ms debounce suppressing pinch first-finger tooltip); 2 decisions resolved (CI webkit→chromium, 1024px stays ≥1024 with contract note); 5 deferred written to deferred-work.md; +22 unit tests, 75 related pass, full suite 1064 passed/10 baseline failures unchanged, lint clean, build ok, mobile e2e 8/8 pass; status → done)
   epic-24: in-progress
   24-0-Hub-移动端公共支撑（断点token-+-useBreakpoint-+-TopNav汉堡-+-Umap触摸-+-Playwright移动fixtures）: done
-  24-A1-LabDashboard-响应式（三栏→移动抽屉/底栏-+-AssemblyLine移动布局）: backlog
+  24-A1-LabDashboard-响应式（三栏→移动抽屉/底栏-+-AssemblyLine移动布局）: done
+  # 24-A1 story review: done, 2026-08-05 (1 decision→patch 平板等比例缩放 + 7 patches applied: FAB z-index 80→90, submit-btn 44px, transition 语法修复, E2E umap mock, 单测多块覆盖+3条断言, station box-sizing border-box, drawer-mask ≥768 隐藏; 28 unit tests pass + lint clean + build ok + mobile-lab e2e 8/8; 1 defer 抽屉 ESC/焦点陷阱写入 deferred-work; status → done)
   24-A2-TaskForm-TaskDetail-移动表单重排-+-Lab域移动E2E: backlog
   # 24-B1 story created: ready-for-dev, 2026-08-05
   # 24-B1 story implementation: review, 2026-08-05 (AC1-4 met: report-grid.css mobile-first 单列+overflow auto+窄padding, ≥768px 恢复 2×2; ReportPage.vue 移除 min-width:1024px; SectionEvidence/Subcluster 二级 grid 移动单列; ReportHeader 44px 触控目标+标题省略号; +16 unit tests (report-mobile-layout.test.js); full suite 1083 passed/10 baseline failures unchanged; lint clean; build ok; mobile e2e 10/10 (incl. new mobile-report-layout 2/2); desktop result-page e2e 32 pre-existing stale-spec failures unchanged vs baseline)

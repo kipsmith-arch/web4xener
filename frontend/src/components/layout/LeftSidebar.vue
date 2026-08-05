@@ -1,6 +1,7 @@
 <template>
   <div
     class="left-sidebar"
+    :class="{ 'left-sidebar--open': mobileOpen }"
     data-testid="left-sidebar"
   >
     <div class="sidebar-header">
@@ -12,6 +13,15 @@
       >
         {{ t('task.list.submitNew') }}
       </el-button>
+      <button
+        class="drawer-close-btn"
+        type="button"
+        data-testid="drawer-close-btn"
+        :aria-label="t('task.list.close')"
+        @click="emit('mobile-close')"
+      >
+        ✕
+      </button>
     </div>
     <div
       v-loading="loading"
@@ -72,9 +82,10 @@ const props = defineProps({
   tasks: { type: Array, default: () => [] },
   selectedTaskId: { type: [Number, String], default: null },
   loading: { type: Boolean, default: false },
+  mobileOpen: { type: Boolean, default: false },
 })
 
-const emit = defineEmits(['task-select', 'submit-click'])
+const emit = defineEmits(['task-select', 'submit-click', 'mobile-close'])
 const { t } = useI18n()
 
 function isSelected(task) {
@@ -95,15 +106,87 @@ function isSelected(task) {
   overflow: clip;
 }
 
+/* Tablet (768–1023px): scale proportionally (240px → 24%) so the center-area
+   keeps a usable width instead of collapsing after min-width:1024px removal.
+   Review 24.A1 — decision → patch. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .left-sidebar {
+    width: 24%;
+  }
+}
+
+/* Mobile (<768px): the sidebar becomes a fixed drawer that slides in from
+   the left. Closed state is off-screen + visibility:hidden so a11y tooling
+   and tests treat it as truly hidden. Story 24.A1 (AC1 / Task 2). */
+@media (max-width: 767px) {
+  .left-sidebar {
+    position: fixed;
+    top: 60px;
+    bottom: 0;
+    left: 0;
+    width: 280px;
+    z-index: 90;
+    height: auto;
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition: transform var(--transition-normal), visibility 0s linear 200ms;
+  }
+
+  .left-sidebar--open {
+    transform: translateX(0);
+    visibility: visible;
+    transition: transform var(--transition-normal), visibility 0s linear 0s;
+  }
+}
+
 .sidebar-header {
   padding: var(--space-4);
   flex-shrink: 0;
+  position: relative;
 }
 
 .submit-btn {
   width: 100%;
   background-color: var(--color-primary);
   border-color: var(--color-primary);
+}
+
+.drawer-close-btn {
+  display: none;
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 44px;
+  height: 44px;
+  border: none;
+  background: transparent;
+  border-radius: var(--radius-md);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-lg);
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.drawer-close-btn:hover {
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+}
+
+/* Mobile-only: close button + task items reach ≥44px touch targets. */
+@media (max-width: 767px) {
+  .drawer-close-btn {
+    display: inline-flex;
+  }
+
+  .submit-btn {
+    min-height: 44px;
+  }
+
+  .task-item {
+    min-height: 44px;
+  }
 }
 
 .task-list {

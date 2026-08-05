@@ -39,6 +39,8 @@ export default {
       submitNew: 'Submit New Task',
       empty: 'No tasks',
       loading: 'Loading...',
+      toggle: 'Open task list',
+      close: 'Close task list',
     },
     // Form (TaskForm.vue)
     form: {

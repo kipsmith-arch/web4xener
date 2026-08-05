@@ -4,9 +4,30 @@
       :tasks="sortedTaskList"
       :selected-task-id="selectedTaskId"
       :loading="loadingTasks"
+      :mobile-open="mobileDrawerOpen"
       @task-select="handleTaskSelect"
       @submit-click="handleSubmitClick"
+      @mobile-close="mobileDrawerOpen = false"
     />
+    <div
+      v-if="mobileDrawerOpen"
+      class="drawer-mask"
+      data-testid="drawer-mask"
+      @click="mobileDrawerOpen = false"
+    />
+    <button
+      class="mobile-task-list-btn"
+      type="button"
+      data-testid="mobile-task-list-btn"
+      :aria-expanded="mobileDrawerOpen ? 'true' : 'false'"
+      :aria-label="mobileDrawerOpen ? t('task.list.close') : t('task.list.toggle')"
+      @click="toggleMobileDrawer"
+    >
+      <span
+        class="mobile-task-list-btn__icon"
+        aria-hidden="true"
+      >☰</span>
+    </button>
     <div
       class="center-area"
       data-testid="center-area"
@@ -73,6 +94,7 @@ const toggleLoading = ref({})
 const selectedTaskId = ref(null)
 const showUmap = ref(false)
 const skipUmapAnimation = ref(false)
+const mobileDrawerOpen = ref(false)
 let currentWsSubId = null
 
 const { currentUser, isLoggedIn, checkAuth } = useAuth()
@@ -128,10 +150,18 @@ function handleTaskSelect(task) {
     showUmap.value = false
     skipUmapAnimation.value = false
   }
+  // Mobile drawer: selecting a task closes the drawer so the form/detail
+  // below the center area is not obscured.
+  mobileDrawerOpen.value = false
 }
 
 function handleSubmitClick() {
   selectedTaskId.value = null
+  mobileDrawerOpen.value = false
+}
+
+function toggleMobileDrawer() {
+  mobileDrawerOpen.value = !mobileDrawerOpen.value
 }
 
 function handleSubmitSuccess() {
@@ -248,8 +278,71 @@ onUnmounted(() => {
 .lab-dashboard {
   display: flex;
   height: calc(100vh - 60px);
-  min-width: 1024px;
-  overflow-x: auto;
+}
+
+/* Mobile (<768px): single-column stacking — center-area on top, RightSidebar
+   below; LeftSidebar becomes an off-screen drawer toggled by the floating
+   task-list button (see LeftSidebar.vue). Story 24.A1 (AC1). */
+@media (max-width: 767px) {
+  .lab-dashboard {
+    flex-direction: column;
+    height: auto;
+    min-height: calc(100vh - 60px);
+  }
+}
+
+.drawer-mask {
+  position: fixed;
+  top: 60px;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 79;
+  background: rgba(0, 0, 0, 0.4);
+}
+
+/* If the viewport grows to ≥768px while the drawer is open, drop the mask
+   so it never lingers over the desktop layout. Review 24.A1 — patch. */
+@media (min-width: 768px) {
+  .drawer-mask {
+    display: none;
+  }
+}
+
+.mobile-task-list-btn {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .mobile-task-list-btn {
+    position: fixed;
+    bottom: 16px;
+    left: 16px;
+    z-index: 85;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    border: none;
+    border-radius: var(--radius-xl);
+    background: var(--color-primary);
+    color: var(--color-text-inverse);
+    font-size: var(--font-size-lg);
+    cursor: pointer;
+    box-shadow: var(--shadow-md);
+    transition: background-color var(--transition-fast);
+  }
+}
+
+.mobile-task-list-btn:hover {
+  background: color-mix(in srgb, var(--color-primary) 88%, #000);
+}
+
+.mobile-task-list-btn__icon {
+  font-size: var(--font-size-lg);
+  line-height: 1;
 }
 
 .center-area {
@@ -259,6 +352,13 @@ onUnmounted(() => {
   position: relative;
   display: flex;
   flex-direction: column;
+}
+
+@media (max-width: 767px) {
+  .center-area {
+    flex: none;
+    min-height: 420px;
+  }
 }
 
 .assembly-line-wrapper {

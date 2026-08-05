@@ -37,6 +37,8 @@ export default {
       submitNew: '+ 提交新任务',
       empty: '暂无任务',
       loading: '加载中...',
+      toggle: '打开任务列表',
+      close: '关闭任务列表',
     },
     // 表单
     form: {

@@ -43,4 +43,26 @@ const emit = defineEmits(['submit-success', 'visibility-change'])
   background: var(--color-surface);
   height: 100%;
 }
+
+/* Tablet (768–1023px): scale proportionally (400px → 40%) so the center-area
+   keeps a usable width instead of collapsing after min-width:1024px removal.
+   Review 24.A1 — decision → patch. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .right-sidebar {
+    width: 40%;
+  }
+}
+
+/* Mobile (<768px): full-width block stacked below the center-area instead of
+   a fixed 400px right column. Natural height lets the page scroll. Story
+   24.A1 (AC1 / Task 3). */
+@media (max-width: 767px) {
+  .right-sidebar {
+    width: 100%;
+    height: auto;
+    border-left: none;
+    border-top: 1px solid var(--color-border);
+    overflow-y: visible;
+  }
+}
 </style>
