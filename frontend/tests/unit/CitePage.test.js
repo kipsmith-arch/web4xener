@@ -5,9 +5,15 @@
  *   - Renders a copy button (data-testid="cite-copy")
  *   - Clicking it copies the .bib block verbatim (each child div = one line)
  *   - Shows ElMessage.success on success, ElMessage.error on failure
+ *
+ * Story 24.C1 (Task 2 / AC2) additionally guards the mobile (<768px)
+ * adaptation with static source checks: .people single-column, ≥44px touch
+ * targets for the copy button and links, and no horizontal overflow.
  */
 
 import { describe, test, expect, vi, beforeEach } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 
 vi.mock('element-plus', () => ({
   ElNotification: vi.fn(),
@@ -23,6 +29,10 @@ import i18n from '@/i18n'
 import CitePage from '@/views/CitePage.vue'
 import { ElNotification } from 'element-plus'
 import { copyText } from '@/utils/clipboard'
+import { extractBlock } from './_helpers/css'
+
+const citePagePath = resolve(__dirname, '../../src/views/CitePage.vue')
+const citePageSrc = readFileSync(citePagePath, 'utf8')
 
 function createWrapper() {
   return mount(CitePage, {
@@ -126,5 +136,47 @@ describe('CitePage — links people-col section', () => {
     const github = links[1]
     expect(github.text()).toContain('[ GitHub ]')
     expect(github.find('.p-aff').text()).toContain('github.com/BGIResearch/Xener')
+  })
+})
+
+describe('CitePage mobile adaptation (AC2)', () => {
+  test('uses max-width: 767px for the mobile-only tier (contract §1.1)', () => {
+    expect(citePageSrc).toMatch(/@media \(max-width: 767px\)/)
+    expect(citePageSrc).not.toMatch(/@media \(max-width: 760px\)/)
+  })
+
+  test('people columns stack to a single column on mobile', () => {
+    const mobileBlock = extractBlock(citePageSrc, '@media (max-width: 767px)')
+    expect(mobileBlock).not.toBeNull()
+    expect(mobileBlock).toMatch(/\.people[\s\S]*?grid-template-columns: 1fr/)
+  })
+
+  test('copy button reaches ≥44×44px touch target on mobile', () => {
+    const mobileBlock = extractBlock(citePageSrc, '@media (max-width: 767px)')
+    expect(mobileBlock).not.toBeNull()
+    expect(mobileBlock).toMatch(/\.copy-btn[\s\S]*?min-height: 44px/)
+    expect(mobileBlock).toMatch(/\.copy-btn[\s\S]*?min-width: 44px/)
+  })
+
+  test('links reach ≥44×44px touch targets on mobile', () => {
+    const mobileBlock = extractBlock(citePageSrc, '@media (max-width: 767px)')
+    expect(mobileBlock).not.toBeNull()
+    expect(mobileBlock).toMatch(/\.p-link[\s\S]*?min-height: 44px/)
+    expect(mobileBlock).toMatch(/\.p-link[\s\S]*?min-width: 44px/)
+  })
+
+  test('bib and affiliations can never overflow the viewport', () => {
+    const mobileBlock = extractBlock(citePageSrc, '@media (max-width: 767px)')
+    expect(mobileBlock).not.toBeNull()
+    expect(mobileBlock).toMatch(/\.bib[\s\S]*?overflow-wrap: anywhere/)
+    expect(mobileBlock).toMatch(/\.p-aff[\s\S]*?overflow-wrap: anywhere/)
+    expect(mobileBlock).toMatch(/\.people-col li[\s\S]*?flex-wrap: wrap/)
+  })
+
+  test('mounts with the mobile-relevant structure intact', () => {
+    const wrapper = createWrapper()
+    expect(wrapper.find('.people').exists()).toBe(true)
+    expect(wrapper.findAll('.people-col').length).toBeGreaterThanOrEqual(2)
+    expect(wrapper.find('[data-testid="cite-copy"]').exists()).toBe(true)
   })
 })

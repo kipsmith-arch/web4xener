@@ -142,4 +142,19 @@ function handleCandidateSelect(side, celltype) {
   min-width: 0;
   min-height: 0;
 }
+
+@media (max-width: 767px) {
+  .subcluster-body {
+    flex-direction: column;
+  }
+
+  .candidate-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .panel-area {
+    height: 50vh;
+    flex: none;
+  }
+}
 </style>
