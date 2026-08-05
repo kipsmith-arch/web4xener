@@ -102,6 +102,7 @@ project_key: NOKEY
 tracking_system: file-system
 story_location: _bmad-output/implementation-artifacts
 last_updated: 2026-08-05 (24-C1 story review → done)
+last_updated: 2026-08-05 (24-B1 story → done; epic-24 in-progress)
 generated: 2026-04-13T00:00:00.000Z
 generated_via: "bmad-sprint-planning (v4.1 增量: Epic 18-23 重编号为 Track-based ID, 50 stories)"
 
@@ -394,7 +395,10 @@ development_status:
   24-0-Hub-移动端公共支撑（断点token-+-useBreakpoint-+-TopNav汉堡-+-Umap触摸-+-Playwright移动fixtures）: done
   24-A1-LabDashboard-响应式（三栏→移动抽屉/底栏-+-AssemblyLine移动布局）: backlog
   24-A2-TaskForm-TaskDetail-移动表单重排-+-Lab域移动E2E: backlog
-  24-B1-ReportPage-响应式（report-grid→单列-+-Section*移动布局）: backlog
+  # 24-B1 story created: ready-for-dev, 2026-08-05
+  # 24-B1 story implementation: review, 2026-08-05 (AC1-4 met: report-grid.css mobile-first 单列+overflow auto+窄padding, ≥768px 恢复 2×2; ReportPage.vue 移除 min-width:1024px; SectionEvidence/Subcluster 二级 grid 移动单列; ReportHeader 44px 触控目标+标题省略号; +16 unit tests (report-mobile-layout.test.js); full suite 1083 passed/10 baseline failures unchanged; lint clean; build ok; mobile e2e 10/10 (incl. new mobile-report-layout 2/2); desktop result-page e2e 32 pre-existing stale-spec failures unchanged vs baseline)
+  # 24-B1 story review: done, 2026-08-05 (2 patches applied: SectionEvidence .evidence-right height:50vh + SectionSubcluster .panel-area height:50vh/flex:none 移动定高防护，恢复 GeneCelltypeGraph/子簇UMAP 定高链; +2 unit tests → 18/18 pass; lint/build clean; 1 decision resolved (平板 768-1023 沿用桌面 2×2, contract §1.2 compliant); 3 deferred written to deferred-work.md; status → done)
+  24-B1-ReportPage-响应式（report-grid→单列-+-Section*移动布局）: done
   24-B2-EvidenceTable-WeightTable触摸-+-CurtainDrawer移动全屏-+-报告域移动E2E: backlog
   24-C1-Landing-Cite-GeneTable-响应式: done
   24-C2-AdminPage-+-全局移动E2E冒烟: backlog

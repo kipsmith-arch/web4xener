@@ -149,7 +149,8 @@ watch(
   height: 100vh;
   display: flex;
   flex-direction: column;
-  min-width: 1024px;
+  min-width: 0;
+  overflow-y: auto;
 }
 
 .report-page-loading {

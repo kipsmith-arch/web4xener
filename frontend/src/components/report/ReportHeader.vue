@@ -75,6 +75,8 @@ function handleExport() {
 }
 
 .header-title {
+  flex: 1;
+  min-width: 0;
   font-size: var(--font-size-lg);
   font-weight: var(--font-weight-semibold);
   color: var(--color-text);
@@ -87,5 +89,18 @@ function handleExport() {
   display: flex;
   align-items: center;
   gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+@media (max-width: 767px) {
+  .report-header {
+    padding: 0 var(--space-2);
+    gap: var(--space-2);
+  }
+
+  .report-header .el-button {
+    min-width: 44px;
+    min-height: 44px;
+  }
 }
 </style>

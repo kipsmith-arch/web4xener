@@ -1358,3 +1358,8 @@ Epic 15 retro 行动项 A2（baseline 豁免需 owner + deadline）在 Epic 18 �
 
 - **`hint-icon` 表头提示触发目标 14px** [`frontend/src/views/GeneTablePage.vue:387`] — 列头 tooltip 的 `el-icon.hint-icon` 为 14px，低于 WCAG 2.5.5 / UX-DR24 的 44px 触控目标。AC3 未枚举此项、AC1 的 blanket 条款仅限 Landing 页，故非违规；元素为预存在，非本 diff 引入。
 - **AC3 "列点击高亮" 无对应功能** [`frontend/src/views/GeneTablePage.vue`] — 代码无表头/列点击处理器，仅 onRowClick 行路径（点击行→筛选固定→cell-detail 展开）被实现并经 E2E 验证。AC 措辞中的"列"路径功能本就不存在，非本 diff 引入。
+## Deferred from: code review of story 24-B1-ReportPage-响应式（report-grid→单列-+-Section移动布局） (2026-08-05)
+
+- **`.report-page { height:100vh }` 移动端 URL 栏遮挡** [frontend/src/views/ReportPage.vue:149] — iOS Safari/Chrome 折叠工具栏时视口 <100vh，底部（含 safe-area）可能被遮挡，建议补 `100dvh` 回退。pre-existing，本 story 前已存在，但使移动成为一等公民后暴露。
+- **UmapCanvas `min-height:300px` 与 `.umap-square` aspect-ratio 冲突（<332px 视口）** [frontend/src/assets/report-grid.css:59-65] — Galaxy Fold（280px）等超窄设备上方形 <300px，canvas 容器强制 300px 且 `overflow:hidden` 裁剪 UMAP 底部；e2e 仅覆盖 iPhone13/Pixel7（≥390px），未见于目标设备。
+- **ReportHeader 超窄/大字号/长 i18n 文案下可能横向溢出** [frontend/src/components/report/ReportHeader.vue:73-93] — `.header-left`/`.header-actions` 均 `flex-shrink:0`，标题可省略号收缩，但按钮不收缩/不换行；约 320px 以下或字体缩放 ~200% 时可能溢出页边。低概率边角。
