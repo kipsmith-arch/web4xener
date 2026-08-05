@@ -1354,6 +1354,10 @@ Epic 15 retro 行动项 A2（baseline 豁免需 owner + deadline）在 Epic 18 �
   summary: `_bmad-output/implementation-artifacts/spec-unified-nav-cite-gene-table.md` 仍描述旧 CSV 文件名与 16 列表格，与实际代码不符
   evidence: 该 spec L30/L65/L82-83 引用 `species_celltype_Core_Broad_Narrow_Unique_gene_names.csv` 与 16 列；本次改为 17 列 + 新文件名后文档失效。历史 spec，非本次变更引入。
 
+## Deferred from: code review of 24-C1-Landing-Cite-GeneTable-响应式 (2026-08-05)
+
+- **`hint-icon` 表头提示触发目标 14px** [`frontend/src/views/GeneTablePage.vue:387`] — 列头 tooltip 的 `el-icon.hint-icon` 为 14px，低于 WCAG 2.5.5 / UX-DR24 的 44px 触控目标。AC3 未枚举此项、AC1 的 blanket 条款仅限 Landing 页，故非违规；元素为预存在，非本 diff 引入。
+- **AC3 "列点击高亮" 无对应功能** [`frontend/src/views/GeneTablePage.vue`] — 代码无表头/列点击处理器，仅 onRowClick 行路径（点击行→筛选固定→cell-detail 展开）被实现并经 E2E 验证。AC 措辞中的"列"路径功能本就不存在，非本 diff 引入。
 ## Deferred from: code review of story 24-B1-ReportPage-响应式（report-grid→单列-+-Section移动布局） (2026-08-05)
 
 - **`.report-page { height:100vh }` 移动端 URL 栏遮挡** [frontend/src/views/ReportPage.vue:149] — iOS Safari/Chrome 折叠工具栏时视口 <100vh，底部（含 safe-area）可能被遮挡，建议补 `100dvh` 回退。pre-existing，本 story 前已存在，但使移动成为一等公民后暴露。

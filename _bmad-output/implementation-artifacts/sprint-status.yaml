@@ -101,6 +101,7 @@ project: web4xener
 project_key: NOKEY
 tracking_system: file-system
 story_location: _bmad-output/implementation-artifacts
+last_updated: 2026-08-05 (24-C1 story review → done)
 last_updated: 2026-08-05 (24-B1 story → done; epic-24 in-progress)
 generated: 2026-04-13T00:00:00.000Z
 generated_via: "bmad-sprint-planning (v4.1 增量: Epic 18-23 重编号为 Track-based ID, 50 stories)"
@@ -385,6 +386,9 @@ development_status:
   # v5 追加: 2026-08-04 — 纯前端，7 stories (24.0 hub + A1-A2 + B1-B2 + C1-C2)
   # 并行: 24.0 hub 先行 → A/B/C 三 track 并行，track 间禁止依赖
   # 24-0 story created: ready-for-dev, 2026-08-04
+  # 24-C1 story created: ready-for-dev, 2026-08-05
+# 24-C1 story implementation: review, 2026-08-05 (AC1-3 all met: Landing/CitePage/GeneTablePage mobile adaptation — grids mobile-first single-column + @media (min-width:1024px) desktop restore; CitePage .people 760px→767px + 44px touch targets; GeneTablePage .table-wrap overflow-x:auto + filters column + 44px; +19 unit tests (33 related pass), lint clean, build ok, mobile e2e 6/6 pass, desktop landing smoke pass; 14 pre-existing env failures unchanged (find/rg on Windows + component flaky))
+# 24-C1 story review: done, 2026-08-05 (5 patches applied: E2E real horizontal-scroll assertion (el-scrollbar scrollWidth>clientWidth) + clipboard read-back check (.el-notification--success + readText); unit tests switched from \n\}-regex to _helpers/css.js extractBlock balanced-brace parse; E2E added desktop-restore (≥1024 two columns) + breakpoint-fence (767/768, 1023/1024) suites; gene-table dropdown option scoped to .el-select-dropdown:visible; 2 pre-existing low items deferred (hint-icon 14px, AC3 column-click n/a); full mobile e2e 20/20 pass, 33 related unit pass, lint clean, build ok; status → done)
 # 24-0 story implementation: review, 2026-08-04 (AC1-5 all met: bp tokens + useBreakpoint singleton + TopNav hamburger + SiteFooter/LoginModal mobile + UmapCanvas tap tooltip/touch-action/44px + mobile Playwright projects 8/8 e2e pass + mobile-contract.md with drift guard; lint clean; build ok; full unit 1054 passed, 10 pre-existing baseline failures unchanged)
 # 24-0 story review: done, 2026-08-04 (8 patches applied: mobile-iphone chromium engine (WebKit→chromium for CI), .bp-* classes mobile-first realignment to contract §1.3, UmapCanvas tap refactor (consumed pendingTouchTap flag instead of 1s window + direct-legend-tap 44px hit + expanded-band legend classification + 100ms debounce suppressing pinch first-finger tooltip); 2 decisions resolved (CI webkit→chromium, 1024px stays ≥1024 with contract note); 5 deferred written to deferred-work.md; +22 unit tests, 75 related pass, full suite 1064 passed/10 baseline failures unchanged, lint clean, build ok, mobile e2e 8/8 pass; status → done)
   epic-24: in-progress
@@ -396,7 +400,7 @@ development_status:
   # 24-B1 story review: done, 2026-08-05 (2 patches applied: SectionEvidence .evidence-right height:50vh + SectionSubcluster .panel-area height:50vh/flex:none 移动定高防护，恢复 GeneCelltypeGraph/子簇UMAP 定高链; +2 unit tests → 18/18 pass; lint/build clean; 1 decision resolved (平板 768-1023 沿用桌面 2×2, contract §1.2 compliant); 3 deferred written to deferred-work.md; status → done)
   24-B1-ReportPage-响应式（report-grid→单列-+-Section*移动布局）: done
   24-B2-EvidenceTable-WeightTable触摸-+-CurtainDrawer移动全屏-+-报告域移动E2E: backlog
-  24-C1-Landing-Cite-GeneTable-响应式: backlog
+  24-C1-Landing-Cite-GeneTable-响应式: done
   24-C2-AdminPage-+-全局移动E2E冒烟: backlog
   epic-24-retrospective: optional
 

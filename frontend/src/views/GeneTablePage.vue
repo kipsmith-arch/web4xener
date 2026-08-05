@@ -414,4 +414,37 @@ onMounted(async () => {
   color: var(--color-danger);
   font-size: var(--font-size-base);
 }
+
+/* Mobile tier (<768px — contract §1.1): the table scrolls horizontally
+   INSIDE .table-wrap instead of clipping, filters stack vertically, and
+   every control reaches ≥44×44px. Desktop behavior is untouched. */
+@media (max-width: 767px) {
+  .gene-table-page .wrap {
+    padding: 16px 16px 32px;
+  }
+
+  .page-head .copy-btn {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  .filters {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .filter-select {
+    width: 100%;
+  }
+
+  :deep(.filter-select .el-select__wrapper) {
+    min-height: 44px;
+  }
+
+  .table-wrap {
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+}
 </style>

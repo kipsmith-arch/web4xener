@@ -6,9 +6,15 @@
  *   - Clicking it serializes filteredRows via d3.csvFormat and copies to clipboard
  *   - Shows ElMessage.warning when there are no rows to copy
  *   - Shows ElMessage.success on success, ElMessage.error on failure
+ *
+ * Story 24.C1 (Task 3 / AC3) additionally guards the mobile (<768px)
+ * adaptation with static source checks: horizontally scrollable table-wrap,
+ * stacked ≥44px filters and copy button.
  */
 
 import { describe, test, expect, vi, beforeEach } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 
 const MOCK_ROWS = [
   {
@@ -67,6 +73,10 @@ import GeneTablePage from '@/views/GeneTablePage.vue'
 import { csv, csvFormat } from 'd3'
 import { ElNotification } from 'element-plus'
 import { copyText } from '@/utils/clipboard'
+import { extractBlock } from './_helpers/css'
+
+const geneTablePagePath = resolve(__dirname, '../../src/views/GeneTablePage.vue')
+const geneTablePageSrc = readFileSync(geneTablePagePath, 'utf8')
 
 function createWrapper() {
   return mount(GeneTablePage, {
@@ -251,5 +261,50 @@ describe('GeneTablePage — Marker table interactions (real el-table)', () => {
     await flushPromises()
     expect(wrapper.findAll('.el-table__row')).toHaveLength(1)
     expect(wrapper.find('[data-testid="marker-detail-Core GeneNames"]').exists()).toBe(true)
+  })
+})
+
+describe('GeneTablePage mobile adaptation (AC3)', () => {
+  test('uses max-width: 767px for the mobile-only tier (contract §1.1)', () => {
+    expect(geneTablePageSrc).toMatch(/@media \(max-width: 767px\)/)
+  })
+
+  test('table-wrap scrolls horizontally on mobile (overflow-x: auto)', () => {
+    const mobileBlock = extractBlock(geneTablePageSrc, '@media (max-width: 767px)')
+    expect(mobileBlock).not.toBeNull()
+    expect(mobileBlock).toMatch(/\.table-wrap[\s\S]*?overflow-x: auto/)
+  })
+
+  test('desktop table-wrap keeps clipping behavior (overflow: hidden)', () => {
+    expect(geneTablePageSrc).toMatch(/\.table-wrap \{[\s\S]*?overflow: hidden;/)
+  })
+
+  test('filters stack vertically with full-width selects on mobile', () => {
+    const mobileBlock = extractBlock(geneTablePageSrc, '@media (max-width: 767px)')
+    expect(mobileBlock).not.toBeNull()
+    expect(mobileBlock).toMatch(/\.filters[\s\S]*?flex-direction: column/)
+    expect(mobileBlock).toMatch(/\.filter-select[\s\S]*?width: 100%/)
+  })
+
+  test('selects reach ≥44px touch targets on mobile', () => {
+    const mobileBlock = extractBlock(geneTablePageSrc, '@media (max-width: 767px)')
+    expect(mobileBlock).not.toBeNull()
+    expect(mobileBlock).toMatch(/\.el-select__wrapper[\s\S]*?min-height: 44px/)
+  })
+
+  test('copy button reaches ≥44×44px touch target on mobile', () => {
+    const mobileBlock = extractBlock(geneTablePageSrc, '@media (max-width: 767px)')
+    expect(mobileBlock).not.toBeNull()
+    expect(mobileBlock).toMatch(/\.copy-btn[\s\S]*?min-height: 44px/)
+    expect(mobileBlock).toMatch(/\.copy-btn[\s\S]*?min-width: 44px/)
+  })
+
+  test('mounts with filters, table-wrap and copy button intact', async () => {
+    const wrapper = createWrapper()
+    await flushPromises()
+    expect(wrapper.find('[data-testid="filter-species"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="filter-celltype"]').exists()).toBe(true)
+    expect(wrapper.find('.table-wrap').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="gene-table-copy"]').exists()).toBe(true)
   })
 })
