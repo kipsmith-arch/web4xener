@@ -279,4 +279,49 @@ function getStationIcon(index) {
   min-width: 48px;
   padding: 8px 6px;
 }
+
+/* ---------- mobile (<768px) ----------
+   Story 24.A1 (AC2): 6 stations + done flag must not overflow horizontally.
+   The track wraps into a ~3-per-row grid instead of relying on overflow-x
+   scrolling; the running-station arrow is hidden so it cannot overlap the
+   wrapped row below. */
+@media (max-width: 767px) {
+  .assembly-track {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    gap: 6px;
+    padding: 20px 12px;
+  }
+
+  .station {
+    flex: 0 0 calc(33.333% - 6px);
+    width: auto;
+    min-width: 0;
+    padding: 12px 6px;
+    box-sizing: border-box;
+  }
+
+  .station-name {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .station-arrow {
+    display: none;
+  }
+
+  .assembly-line--compact .assembly-track {
+    flex-wrap: wrap;
+    padding: 8px 12px;
+    gap: 4px;
+  }
+
+  .assembly-line--compact .station {
+    flex: 0 0 auto;
+    width: auto;
+    min-width: 56px;
+    padding: 8px 6px;
+  }
+}
 </style>
