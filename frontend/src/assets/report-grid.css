@@ -1,24 +1,25 @@
 /* ==========================================================================
-   ReportPage Grid Layout — 2x2 紧凑布局
+   ReportPage Grid Layout — 2x2 紧凑布局 (mobile-first, Story 24.B1)
    Story 18.A2: ReportPage 4-Row, 2-Column CSS Grid (refactored to 2x2)
+   Story 24.B1: mobile-first — <768px 单列堆叠, ≥768px 恢复桌面 2×2
    ==========================================================================
    Imported by ReportPage.vue (/result/:taskId).
    Global utility classes — NOT scoped.
+   Breakpoint literals must stay in sync with docs/mobile-contract.md §1.2
+   (768px / 1024px).
    ========================================================================== */
 
-/* ---- Grid Container ---- */
+/* ---- Grid Container (mobile <768px: single column, vertical scroll) ---- */
 .report-grid {
   flex: 1;
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: 1fr 1fr;
+  grid-template-columns: 1fr;
   gap: 12px;
   margin: 0;
-  padding: 0 12px 12px;
+  padding: 0 8px 8px;
   width: 100%;
   min-height: 0;
-  min-width: 1024px;
-  overflow: hidden;
+  overflow: auto;
   box-sizing: border-box;
 }
 
@@ -32,6 +33,7 @@
   position: relative;
   z-index: 2;
   display: flex;
+  flex-direction: column;
   gap: 8px;
   padding: 8px;
   border: 1px solid var(--color-border);
@@ -53,10 +55,11 @@
   flex: 1;
 }
 
-/* ---- UMAP Square Container (1:1 aspect ratio, height-capped) ---- */
+/* ---- UMAP Square Container (mobile: aspect-ratio 1/1 avoids height collapse) ---- */
 .umap-square {
   width: 100%;
-  height: 100%;
+  height: auto;
+  aspect-ratio: 1 / 1;
   max-height: 100%;
   overflow: hidden;
 }
@@ -71,10 +74,10 @@
   font-size: var(--font-size-sm);
 }
 
-/* ---- Sub-grid: two columns inside a cell (e.g. WeightTable + BestHomolo) ---- */
+/* ---- Sub-grid (mobile: single column) ---- */
 .sub-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr;
   grid-template-rows: minmax(0, 1fr);
   gap: 8px;
   height: 100%;
@@ -87,4 +90,29 @@
 .sub-grid > * {
   min-width: 0;
   min-height: 0;
+}
+
+/* ==========================================================================
+   Desktop / tablet (≥768px): restore the 2×2 grid + 50:50 section rows
+   ========================================================================== */
+@media (min-width: 768px) {
+  .report-grid {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    padding: 0 12px 12px;
+    overflow: hidden;
+  }
+
+  .report-row-inner {
+    flex-direction: row;
+  }
+
+  .umap-square {
+    height: 100%;
+    aspect-ratio: auto;
+  }
+
+  .sub-grid {
+    grid-template-columns: 1fr 1fr;
+  }
 }

@@ -177,4 +177,15 @@ defineExpose({
   min-height: 0;
   overflow: auto;
 }
+
+@media (max-width: 767px) {
+  .evidence-grid {
+    grid-template-columns: 1fr;
+    height: auto;
+  }
+
+  .evidence-right {
+    height: 50vh;
+  }
+}
 </style>
