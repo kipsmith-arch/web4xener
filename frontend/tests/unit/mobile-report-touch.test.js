@@ -51,22 +51,30 @@ const enUS = readFileSync(enUSPath, 'utf8')
 const zhCN = readFileSync(zhCNPath, 'utf8')
 
 const MOBILE_MEDIA_RE = /@media \(max-width: 767px\) \{([\s\S]*?)\n\}/
+// EvidenceTable covers mobile AND tablet (<1024px) since 24.0 review deferred
+// (tablet 2×2 columns squeeze below 640px) — its own regex, distinct from the
+// 767px-only WeightTable / CurtainDrawer blocks.
+const EVIDENCE_MEDIA_RE = /@media \(max-width: 1023px\) \{([\s\S]*?)\n\}/
 
 // =============================================================================
 // AC1 — EvidenceTable touch
 // =============================================================================
 describe('EvidenceTable touch (AC1) — static source', () => {
-  test('mobile media query turns the container into a horizontal-scroll container', () => {
-    const mobileBlock = evidenceSrc.match(MOBILE_MEDIA_RE)
+  test('mobile/tablet media query turns the container into a horizontal-scroll container', () => {
+    const mobileBlock = evidenceSrc.match(EVIDENCE_MEDIA_RE)
     expect(mobileBlock).not.toBeNull()
     expect(mobileBlock[1]).toMatch(/\.evidence-table-container[\s\S]*?overflow-x:\s*auto;/)
-    expect(mobileBlock[1]).toMatch(/\.evidence-svg[\s\S]*?width:\s*640px;/)
+    // width stays 100% (fills a ≥640px tablet cell); min-width is the floor.
     expect(mobileBlock[1]).toMatch(/\.evidence-svg[\s\S]*?min-width:\s*640px;/)
+    // Standalone `width: 640px` must NOT exist (the SVG keeps its base
+    // width:100% and only gains a min-width floor). Lookbehind so the
+    // substring inside `min-width` does not false-match.
+    expect(mobileBlock[1]).not.toMatch(/(?<!min-)width:\s*640px;/)
   })
 
-  test('render() uses MIN_CONTENT_WIDTH on mobile so columns never squeeze', () => {
+  test('render() uses MIN_CONTENT_WIDTH on mobile/tablet so columns never squeeze', () => {
     expect(evidenceSrc).toContain('const MIN_CONTENT_WIDTH = 640')
-    expect(evidenceSrc).toMatch(/isMobile\.value \? MIN_CONTENT_WIDTH : rect\.width/)
+    expect(evidenceSrc).toMatch(/isTablet\.value[\s\S]*?Math\.max\(rect\.width, MIN_CONTENT_WIDTH\)/)
   })
 
   test('nodes bind touchstart.tap and stopPropagation so blank-area taps stay hidden', () => {

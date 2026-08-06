@@ -78,7 +78,7 @@ import { filterCompletePaths } from '@/utils/filter-complete-paths.js'
 import { useBreakpoint } from '@/composables/useBreakpoint'
 
 const { t } = useI18n()
-const { isMobile } = useBreakpoint()
+const { isMobile, isTablet } = useBreakpoint()
 
 // Debounce utility — delays fn execution until after `delay` ms have elapsed
 // since the last call. Used to coalesce rapid events like window resize.
@@ -374,15 +374,19 @@ function render() {
   const rect = container.getBoundingClientRect()
   if (rect.width === 0 || rect.height === 0) return
 
-  // Story 24.B2 (AC1): on mobile the table is a horizontal-scroll container —
-  // the SVG keeps a fixed MIN_CONTENT_WIDTH of content width so the three
-  // columns (30/30/40%) never overlap and the CSS `width: 640px` literal stays
-  // in sync for every mobile viewport (641-767px included). `getColumnX`/
-  // `positionNodes`/svg `width` all consume this same width, so nodes stay
-  // under their columns even when the container scrolls. The container's own
+  // Story 24.B2 (AC1) + tablet decision: mobile/tablet the table is a
+  // horizontal-scroll container — the SVG keeps a fixed MIN_CONTENT_WIDTH of
+  // content width so the three columns (30/30/40%) never overlap and the CSS
+  // `min-width: 640px` literal stays in sync for every viewport below 1024px.
+  // `getColumnX`/`positionNodes`/svg `width` all consume this same width, so
+  // nodes stay under their columns even when the container scrolls. On tablet
+  // the width is the larger of the cell and MIN_CONTENT_WIDTH (a ≥640px tablet
+  // cell fills fully, a narrower one scrolls like mobile). The container's own
   // width is unchanged (overflow-x: auto), which keeps the ResizeObserver
   // loop-free.
-  const width = isMobile.value ? MIN_CONTENT_WIDTH : rect.width
+  const width = isTablet.value
+    ? Math.max(rect.width, MIN_CONTENT_WIDTH)
+    : (isMobile.value ? MIN_CONTENT_WIDTH : rect.width)
   const height = rect.height
 
   // Clear previous content
@@ -793,17 +797,20 @@ defineExpose({ svgRef, render })
   cursor: default;
 }
 
-/* Story 24.B2 (AC1): mobile = horizontal-scroll container with a fixed content
+/* Story 24.B2 (AC1) + tablet decision (24.0 review deferred): mobile AND
+   tablet (<1024px) use a horizontal-scroll container with a fixed content
    width so the 3 columns (gene/homolo/celltype = 30/30/40%) never squeeze.
-   Desktop (≥768px) keeps the exact pre-existing behavior. The 640px literal is
-   mirrored by MIN_CONTENT_WIDTH in <script setup>; keep both in sync. */
-@media (max-width: 767px) {
+   Desktop (≥1024px) keeps the exact pre-existing behaviour (SVG width:100%).
+   The SVG only applies min-width:640px (its base width stays 100%) so a
+   tablet cell that is already ≥640px wide fills it fully with no scroll.
+   The 640px literal is mirrored by MIN_CONTENT_WIDTH in <script setup>;
+   keep both in sync. */
+@media (max-width: 1023px) {
   .evidence-table-container {
     overflow-x: auto;
   }
 
   .evidence-svg {
-    width: 640px;
     min-width: 640px;
   }
 

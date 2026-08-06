@@ -16,6 +16,7 @@
       @click="mobileDrawerOpen = false"
     />
     <button
+      ref="mobileTaskListBtnRef"
       class="mobile-task-list-btn"
       type="button"
       data-testid="mobile-task-list-btn"
@@ -163,6 +164,14 @@ function handleSubmitClick() {
 function toggleMobileDrawer() {
   mobileDrawerOpen.value = !mobileDrawerOpen.value
 }
+
+// Mobile drawer a11y (24.A1 review deferred): when the drawer closes, return
+// focus to the task-list toggle so keyboard/screen-reader users are not left
+// stranded. LeftSidebar itself moves focus into the drawer on open.
+const mobileTaskListBtnRef = ref(null)
+watch(mobileDrawerOpen, (open, wasOpen) => {
+  if (wasOpen && !open) mobileTaskListBtnRef.value?.focus()
+})
 
 function handleSubmitSuccess() {
   loadTaskList()

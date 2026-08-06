@@ -1,7 +1,11 @@
 <template>
   <div
+    ref="drawerRef"
     class="left-sidebar"
     :class="{ 'left-sidebar--open': mobileOpen }"
+    :role="mobileOpen ? 'dialog' : undefined"
+    :aria-modal="mobileOpen ? 'true' : undefined"
+    :aria-label="mobileOpen ? t('task.list.toggle') : undefined"
     data-testid="left-sidebar"
   >
     <div class="sidebar-header">
@@ -14,6 +18,7 @@
         {{ t('task.list.submitNew') }}
       </el-button>
       <button
+        ref="closeBtnRef"
         class="drawer-close-btn"
         type="button"
         data-testid="drawer-close-btn"
@@ -75,6 +80,7 @@
 </template>
 
 <script setup>
+import { ref, watch, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatTime } from '@/utils/format.js'
 
@@ -92,6 +98,71 @@ function isSelected(task) {
   if (props.selectedTaskId == null) return false
   return String(task.task_id) === String(props.selectedTaskId) || task.label === props.selectedTaskId
 }
+
+// ===================== Mobile drawer a11y (24.A1 review deferred) ==========
+// The drawer is a plain fixed div on mobile; these add the modal-dialog
+// behaviours that were out of AC scope but expected of a drawer:
+//   - ESC closes (emits mobile-close)
+//   - Tab is trapped inside the drawer while it is open
+//   - the close button receives focus when the drawer opens
+//   - body scroll is locked while the drawer is open
+const drawerRef = ref(null)
+const closeBtnRef = ref(null)
+
+const FOCUSABLE_SELECTOR = [
+  'a[href]',
+  'button:not([disabled])',
+  'input:not([disabled])',
+  'select:not([disabled])',
+  'textarea:not([disabled])',
+  '[tabindex]:not([tabindex="-1"])',
+].join(', ')
+
+function handleDrawerKeydown(e) {
+  if (e.key === 'Escape') {
+    e.preventDefault()
+    emit('mobile-close')
+    return
+  }
+  if (e.key !== 'Tab') return
+  const root = drawerRef.value
+  if (!root) return
+  const focusables = Array.from(root.querySelectorAll(FOCUSABLE_SELECTOR))
+  if (focusables.length === 0) return
+  const first = focusables[0]
+  const last = focusables[focusables.length - 1]
+  const active = document.activeElement
+  const inside = root.contains(active)
+  if (e.shiftKey) {
+    if (!inside || active === first) {
+      e.preventDefault()
+      last.focus()
+    }
+  } else if (!inside || active === last) {
+    e.preventDefault()
+    first.focus()
+  }
+}
+
+watch(
+  () => props.mobileOpen,
+  (open) => {
+    if (open) {
+      window.addEventListener('keydown', handleDrawerKeydown)
+      document.body.style.overflow = 'hidden'
+      closeBtnRef.value?.focus()
+    } else {
+      window.removeEventListener('keydown', handleDrawerKeydown)
+      document.body.style.overflow = ''
+    }
+  },
+  { immediate: true },
+)
+
+onUnmounted(() => {
+  window.removeEventListener('keydown', handleDrawerKeydown)
+  document.body.style.overflow = ''
+})
 </script>
 
 <style scoped>

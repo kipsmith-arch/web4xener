@@ -33,7 +33,7 @@ test.describe('Story 14.2 - Three-Column Layout', () => {
     });
 
     await auth.loginViaEmail('e2e-14-2-layout@xener.dev');
-    await page.waitForURL('/');
+    await page.waitForURL('/try');
 
     // All three columns should be visible
     await expect(page.getByTestId('left-sidebar')).toBeVisible();
@@ -65,7 +65,7 @@ test.describe('Story 14.2 - Three-Column Layout', () => {
     });
 
     await auth.loginViaEmail('e2e-14-2-responsive@xener.dev');
-    await page.waitForURL('/');
+    await page.waitForURL('/try');
 
     // All three columns visible at full HD
     await expect(page.getByTestId('left-sidebar')).toBeVisible();
@@ -84,7 +84,7 @@ test.describe('Story 14.2 - Three-Column Layout', () => {
     });
 
     await auth.loginViaEmail('e2e-14-2-responsive@xener.dev');
-    await page.waitForURL('/');
+    await page.waitForURL('/try');
 
     // Three columns still visible at smaller viewport
     await expect(page.getByTestId('left-sidebar')).toBeVisible();
@@ -105,7 +105,7 @@ test.describe('Story 14.2 - Three-Column Layout', () => {
     });
 
     await auth.loginViaEmail('e2e-14-2-tasklist@xener.dev');
-    await page.waitForURL('/');
+    await page.waitForURL('/try');
 
     // Task labels should be visible in left sidebar
     await expect(page.getByText('Left Sidebar Task Test')).toBeVisible();
@@ -128,7 +128,7 @@ test.describe('Story 14.2 - Three-Column Layout', () => {
     });
 
     await auth.loginViaEmail('e2e-14-2-date@xener.dev');
-    await page.waitForURL('/');
+    await page.waitForURL('/try');
 
     // Date should be visible in left sidebar
     const leftSidebar = page.locator('[data-testid="left-sidebar"]');
@@ -153,7 +153,7 @@ test.describe('Story 14.2 - Three-Column Layout', () => {
     });
 
     await auth.loginViaEmail('e2e-14-2-statusdots@xener.dev');
-    await page.waitForURL('/');
+    await page.waitForURL('/try');
 
     // Each task should have a visible status dot
     for (const task of mockTasks) {
@@ -178,7 +178,7 @@ test.describe('Story 14.2 - Three-Column Layout', () => {
     });
 
     await auth.loginViaEmail('e2e-14-2-click@xener.dev');
-    await page.waitForURL('/');
+    await page.waitForURL('/try');
 
     // Click on the task
     await page.getByText('Click Interaction Test').click();
@@ -202,7 +202,7 @@ test.describe('Story 14.2 - Three-Column Layout', () => {
     });
 
     await auth.loginViaEmail('e2e-14-2-submit@xener.dev');
-    await page.waitForURL('/');
+    await page.waitForURL('/try');
 
     // First click a task to select it
     await page.getByText('Submit Button Test').click();
@@ -232,7 +232,7 @@ test.describe('Story 14.2 - Three-Column Layout', () => {
     });
 
     await auth.loginViaEmail('e2e-14-2-regression@xener.dev');
-    await page.waitForURL('/');
+    await page.waitForURL('/try');
 
     // Task list should be visible
     await expect(page.getByText('Regression Task List')).toBeVisible();
@@ -248,7 +248,7 @@ test.describe('Story 14.2 - Three-Column Layout', () => {
     });
 
     await auth.loginViaEmail('e2e-14-2-empty@xener.dev');
-    await page.waitForURL('/');
+    await page.waitForURL('/try');
 
     // Empty state message should be visible
     await expect(page.getByText('No tasks')).toBeVisible();
@@ -266,7 +266,7 @@ test.describe('Story 14.2 - Three-Column Layout', () => {
     });
 
     await auth.loginViaEmail('e2e-14-2-websocket@xener.dev');
-    await page.waitForURL('/');
+    await page.waitForURL('/try');
 
     // Initial status should be visible
     const taskItem = page.getByText('WebSocket Sync Test').locator('..');

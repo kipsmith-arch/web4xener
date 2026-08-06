@@ -272,9 +272,12 @@ function handlePointerDown (e) {
   document.addEventListener('mousemove', handleMouseMove)
   document.addEventListener('mouseup', handlePointerUp)
 
-  // Touch events
+  // Touch events. touchcancel (system-level: notification / edge gesture /
+  // incoming call) must end the drag too — otherwise isDragging stays true
+  // and the drawer is stuck mid-gesture (24.0 review deferred, fixed).
   document.addEventListener('touchmove', handleTouchMove, { passive: true })
   document.addEventListener('touchend', handlePointerUp)
+  document.addEventListener('touchcancel', handlePointerUp)
 }
 
 function handleMouseMove (e) {
@@ -284,6 +287,10 @@ function handleMouseMove (e) {
 
 function handleTouchMove (e) {
   if (!isDragging.value) return
+  // Pinch guard (24.B2 review deferred): a second finger mid-drag would make
+  // updateDrawerWidth read e.touches[0] and jump the width. Ignore multi-touch
+  // moves so the width stays where the drag left it.
+  if (e.touches.length > 1) return
   const touch = e.touches[0]
   if (touch) {
     updateDrawerWidth(touch.clientX)
@@ -310,6 +317,7 @@ function handlePointerUp () {
   document.removeEventListener('mouseup', handlePointerUp)
   document.removeEventListener('touchmove', handleTouchMove)
   document.removeEventListener('touchend', handlePointerUp)
+  document.removeEventListener('touchcancel', handlePointerUp)
 
   // Edge zone handle visibility cleanup
   if (handleHoverTimer) clearTimeout(handleHoverTimer)
@@ -457,6 +465,7 @@ onUnmounted(() => {
   document.removeEventListener('mouseup', handlePointerUp)
   document.removeEventListener('touchmove', handleTouchMove)
   document.removeEventListener('touchend', handlePointerUp)
+  document.removeEventListener('touchcancel', handlePointerUp)
   document.removeEventListener('mousedown', handleDocumentPointerDown)
   document.removeEventListener('touchstart', handleDocumentPointerDown, { passive: true })
   window.removeEventListener('resize', handleWindowResize)

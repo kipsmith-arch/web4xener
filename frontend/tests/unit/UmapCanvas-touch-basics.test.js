@@ -5,7 +5,7 @@
  * existing UmapCanvas-umap-interaction-polish.test.js) we mirror the pure
  * decision logic and pair it with static source checks that pin the actual
  * component wiring:
- *   - canvas `touch-action: none` (pinch enablement)
+ *   - canvas `touch-action: pan-y` (single-finger scroll / two-finger pinch)
  *   - single-finger tap → tooltip show/hide, pinch excluded
  *   - legend touch-drag preserved (legend branch runs before tap branch)
  *   - legend row hit area expands to ≥44px on touch, stays exact on desktop
@@ -51,10 +51,11 @@ function shouldHideTooltipOnGesture(zoomMoved) {
 // ==================== Static source checks ====================
 
 describe('UmapCanvas touch wiring (AC3) — static source', () => {
-  test('canvas declares touch-action: none (pinch enablement)', () => {
+  test('canvas declares touch-action: pan-y (single-finger scroll / two-finger pinch split)', () => {
     const canvasBlock = src.match(/\.umap-canvas\s*\{([\s\S]*?)\n\}/)
     expect(canvasBlock).not.toBeNull()
-    expect(canvasBlock[1]).toContain('touch-action: none')
+    expect(canvasBlock[1]).toContain('touch-action: pan-y')
+    expect(canvasBlock[1]).not.toContain('touch-action: none')
   })
 
   test('handleTap exists and reuses quadtree.find + createNodeTooltip show/hide', () => {

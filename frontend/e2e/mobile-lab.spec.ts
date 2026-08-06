@@ -285,4 +285,107 @@ test.describe('Story 24.A1 — Lab mobile', () => {
     );
     expect(pageOverflow).toBe(true);
   });
+
+  // 24.A2 review deferred (E2E branch coverage): the finished/owner/private +
+  // anonymous-submit paths were covered; these add the running progress state,
+  // the anonymous detail visibility hiding, and the logged-in visibility +
+  // public confirm flow.
+  test('mobile running task detail shows progress and step text (24.A2 deferred)', async ({ page }) => {
+    await assertViewportIsMobile(page);
+    await page.addInitScript(() => {
+      localStorage.setItem('xener_token', 'mock-token-000');
+    });
+    await page.route('**/api/config/options', async (route) => {
+      await route.fulfill({ json: { success: true, data: { organs: ['Leaf'], species: ['Oryza_sativa'] } } });
+    });
+    await page.route('**/api/auth/me', async (route) => {
+      await route.fulfill({
+        json: { success: true, data: { id: 1, email: 'mobile-running@xener.dev', is_admin: false } },
+      });
+    });
+    const runningTask = createTask({
+      task_id: 202,
+      label: 'Mobile Running Task',
+      status: 'running',
+      progress_percent: 55,
+      step_name: 'gene_weight',
+      visibility: 'private',
+      user_id: 1,
+    });
+    await page.route('**/api/tasks', async (route) => {
+      await route.fulfill({ json: { tasks: [runningTask] } });
+    });
+
+    await page.goto('/try');
+    await page.getByTestId('mobile-task-list-btn').tap();
+    await page.getByTestId('task-item-202').tap();
+
+    const detail = page.getByTestId('task-detail');
+    await expect(detail).toBeVisible();
+    // running → progress bar + step text render (owner sees the visibility row too).
+    await expect(detail.locator('.el-progress')).toBeVisible();
+    await expect(detail.locator('.step-text')).toHaveText('gene_weight');
+    await expect(detail.locator('.visibility-section')).toBeVisible();
+  });
+
+  test('mobile anonymous task detail hides visibility and shows the public hint (24.A2 deferred)', async ({ page }) => {
+    await assertViewportIsMobile(page);
+    // NO token injected → anonymous user.
+    await page.route('**/api/config/options', async (route) => {
+      await route.fulfill({ json: { success: true, data: { organs: ['Leaf'], species: ['Oryza_sativa'] } } });
+    });
+    const publicTask = createTask({
+      task_id: 203,
+      label: 'Mobile Anon Task',
+      status: 'finished',
+      visibility: 'public',
+      user_id: 1,
+    });
+    await page.route('**/api/tasks', async (route) => {
+      await route.fulfill({ json: { tasks: [publicTask] } });
+    });
+    await page.route(
+      url => url.pathname === '/api/tasks/203/result/umap',
+      async (route) => { await route.fulfill({ json: createUmapData(50, 3) }); },
+    );
+
+    await page.goto('/try');
+    // Anonymous submit form shows the auto-public hint.
+    await expect(page.getByTestId('public-task-hint')).toBeVisible();
+    await page.getByTestId('mobile-task-list-btn').tap();
+    await page.getByTestId('task-item-203').tap();
+
+    const detail = page.getByTestId('task-detail');
+    await expect(detail).toBeVisible();
+    // Not the owner → the owner-only visibility section must not render.
+    await expect(detail.locator('.visibility-section')).toBeHidden();
+  });
+
+  test('mobile logged-in submit shows visibility section + public confirm (24.A2 deferred)', async ({ page }) => {
+    await assertViewportIsMobile(page);
+    await page.addInitScript(() => {
+      localStorage.setItem('xener_token', 'mock-token-000');
+    });
+    await page.route('**/api/config/options', async (route) => {
+      await route.fulfill({ json: { success: true, data: { organs: ['Leaf'], species: ['Oryza_sativa'] } } });
+    });
+    await page.route('**/api/auth/me', async (route) => {
+      await route.fulfill({
+        json: { success: true, data: { id: 1, email: 'mobile-vis@xener.dev', is_admin: false } },
+      });
+    });
+    await page.route('**/api/tasks', async (route) => {
+      await route.fulfill({ json: { tasks: [] } });
+    });
+
+    await page.goto('/try');
+    await expect(page.getByTestId('task-form')).toBeVisible();
+    // Logged-in → visibility section + switch render.
+    await expect(page.getByTestId('submit-visibility-section')).toBeVisible();
+    await expect(page.getByTestId('submit-visibility-switch')).toBeVisible();
+    // Toggling private → public fires the ElMessageBox confirm.
+    await page.getByTestId('submit-visibility-switch').tap();
+    await expect(page.getByText('Switch to public?')).toBeVisible();
+    await expect(page.getByText('This task will be visible to everyone')).toBeVisible();
+  });
 });

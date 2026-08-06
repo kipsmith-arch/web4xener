@@ -23,12 +23,26 @@ import { test, expect } from './support/fixtures';
 import { mockAuthAsAdmin } from './support/helpers/result-page';
 import { navigateViaRouter } from './support/helpers/mobile';
 
-/** Assert the page body never scrolls horizontally at the current viewport. */
+/**
+ * Assert the page body never scrolls horizontally at the current viewport.
+ * Tolerance: ≤1px overflow is allowed — classic scrollbars (headless Windows)
+ * shrink clientWidth and mobile DPR3 devices round subpixel widths, so an
+ * exact 0 would false-positive without any real regression (24.C2 review
+ * deferred).
+ */
 async function expectNoHorizontalOverflow(page: Page): Promise<void> {
-  const overflows = await page.evaluate(() => {
-    return document.documentElement.scrollWidth > document.documentElement.clientWidth;
+  const overflow = await page.evaluate(() => {
+    return document.documentElement.scrollWidth - document.documentElement.clientWidth;
   });
-  expect(overflows).toBe(false);
+  expect(overflow).toBeLessThanOrEqual(1);
+}
+
+/** Read the computed touch-target rule for back-btn (min-width/min-height). */
+async function backBtnTouchStyle(page: Page): Promise<{ minWidth: string; minHeight: string }> {
+  return page.getByTestId('back-btn').evaluate((el) => {
+    const cs = getComputedStyle(el as HTMLElement);
+    return { minWidth: cs.minWidth, minHeight: cs.minHeight };
+  });
 }
 
 /** Assert a grid container resolves to exactly the expected number of tracks. */
@@ -59,7 +73,10 @@ async function gotoAdmin(page: Page): Promise<void> {
   );
   await page.goto('/try');
   await meResponse;
-  await expect(page.getByTestId('left-sidebar')).toBeVisible();
+  // Wait for the loaded dashboard, NOT the left-sidebar: on mobile the sidebar
+  // is a closed drawer (visibility:hidden, 24.A1) so toBeVisible would never
+  // pass there. center-area is present on every /try viewport.
+  await expect(page.getByTestId('center-area')).toBeVisible();
   await navigateViaRouter(page, '/admin');
   await expect(page.getByTestId('admin-page')).toBeVisible();
 }
@@ -84,6 +101,12 @@ test.describe('Story 24.C2 — AdminPage mobile', () => {
       expect(box).not.toBeNull();
       expect(box!.height).toBeGreaterThanOrEqual(44);
       expect(box!.width).toBeGreaterThanOrEqual(44);
+      // `.back-btn` is display:block, so its rendered width already fills the
+      // content — the width assertion would pass even if the min-width:44 rule
+      // were dropped. Assert the computed rule itself (24.C2 review deferred).
+      const style = await backBtnTouchStyle(page);
+      expect(style.minHeight).toBe('44px');
+      expect(style.minWidth).toBe('44px');
     });
   });
 
@@ -94,6 +117,15 @@ test.describe('Story 24.C2 — AdminPage mobile', () => {
       await gotoAdmin(page);
       await expectColumnCount(page, '.admin-cards', 3);
       await expectNoHorizontalOverflow(page);
+    });
+
+    test('back-btn keeps its natural size at ≥1024px (AC1 no-desktop-change)', async ({ page }) => {
+      await gotoAdmin(page);
+      const style = await backBtnTouchStyle(page);
+      // The 44px touch target is mobile-only (max-width:767px); desktop must
+      // stay unchanged. Guards against the media query leaking upward.
+      expect(style.minHeight).not.toBe('44px');
+      expect(style.minWidth).not.toBe('44px');
     });
   });
 
@@ -114,6 +146,15 @@ test.describe('Story 24.C2 — AdminPage mobile', () => {
 
       await page.setViewportSize({ width: 1024, height: 800 });
       await expectColumnCount(page, '.admin-cards', 3);
+    });
+
+    test('back-btn 44px applies at 767px but not at 768px (media-query drift fence)', async ({ page }) => {
+      await page.setViewportSize({ width: 767, height: 800 });
+      await gotoAdmin(page);
+      expect((await backBtnTouchStyle(page)).minHeight).toBe('44px');
+
+      await page.setViewportSize({ width: 768, height: 800 });
+      expect((await backBtnTouchStyle(page)).minHeight).not.toBe('44px');
     });
   });
 });

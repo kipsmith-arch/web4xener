@@ -14,21 +14,10 @@ import { expect, Page } from '@playwright/test';
  */
 
 export const MOBILE_BP = 768;
-export const TABLET_BP = 1024;
 
 export function isMobile(page: Page): boolean {
   const vp = page.viewportSize();
   return !!vp && vp.width < MOBILE_BP;
-}
-
-export function isTablet(page: Page): boolean {
-  const vp = page.viewportSize();
-  return !!vp && vp.width >= MOBILE_BP && vp.width < TABLET_BP;
-}
-
-export function isDesktop(page: Page): boolean {
-  const vp = page.viewportSize();
-  return !!vp && vp.width >= TABLET_BP;
 }
 
 /** Assert the current viewport width is strictly below the tablet breakpoint. */
@@ -36,24 +25,6 @@ export async function assertViewportIsMobile(page: Page): Promise<void> {
   const vp = page.viewportSize();
   expect(vp).not.toBeNull();
   expect(vp!.width).toBeLessThan(MOBILE_BP);
-}
-
-/** Assert the current viewport matches the expected width/height exactly. */
-export async function assertViewportSize(page: Page, width: number, height: number): Promise<void> {
-  const vp = page.viewportSize();
-  expect(vp).not.toBeNull();
-  expect(vp!.width).toBe(width);
-  expect(vp!.height).toBe(height);
-}
-
-/** Touch-tap an element by its data-testid (requires a hasTouch project). */
-export async function tapByTestId(page: Page, testId: string): Promise<void> {
-  await page.getByTestId(testId).tap();
-}
-
-/** Touch-tap a CSS locator (e.g. the canvas). */
-export async function tapLocator(page: Page, selector: string): Promise<void> {
-  await page.locator(selector).tap();
 }
 
 /**
@@ -64,6 +35,14 @@ export async function tapLocator(page: Page, selector: string): Promise<void> {
  * Reads the router off the mounted Vue app (`#app.__vue_app__.$router`).
  */
 export async function navigateViaRouter(page: Page, path: string): Promise<void> {
+  // Mount guard (24.C2 review deferred): `#app.__vue_app__` is only present
+  // after the Vue app mounts — push without waiting could throw "Vue app router
+  // not found" on a cold first navigation. waitForFunction retries until the
+  // property exists (or the test timeout elapses).
+  await page.waitForFunction(() => {
+    const app = document.querySelector('#app') as unknown as { __vue_app__?: unknown } | null;
+    return !!(app && app.__vue_app__);
+  });
   await page.evaluate((p) => {
     const app = (window.document.querySelector('#app') as unknown as { __vue_app__?: Record<string, unknown> } | null)
       ?.__vue_app__;

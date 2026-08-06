@@ -90,7 +90,8 @@ const { isMobile, isTablet, isDesktop, current, isReady } = useBreakpoint()
 ### 4.2 与图例/缩放的关系（防回归）
 
 - 图例 touch 拖拽（`onLegendDragStart`）**优先**：命中图例矩形时走拖拽分支；未命中且为单指触摸时才走 tap tooltip 分支。
-- canvas 声明 `touch-action: none`（仅作用于 canvas 元素），确保 d3 zoom 多指 pinch 可用；桌面滚轮缩放（wheel）不受影响。
+- **单指滚动 / 双指缩放分流**（24.0 review deferred 决策）：canvas 声明 `touch-action: pan-y`——浏览器认领单指纵向拖动做**原生页面滚动**（占满视口的 UMAP 不再挡住页面滚动）；pinch 不在 `pan-y` 允许集内，故 touch 事件仍交给 d3 zoom，且 d3 zoom 的 filter 只接受 `touches.length >= 2` 的 touchstart（单指不再 pan 画布）。桌面滚轮缩放 / 鼠标拖拽不受影响。
+- canvas 被浏览器认领滚动触发 `touchcancel` 时取消 pending tap tooltip，避免 tooltip 残留到已滚走的数据点。
 - 手势实际平移/缩放（zoom `zoom` 事件）时隐藏 tap tooltip。
 - 保留：图例 click 高亮 toggle、拖拽/平移后 `suppressClick` 吞掉尾随 click、dblclick 重置视图、tooltip 挂 `<body>`。
 - tap 触发的尾随 click 通过 `lastTouchTime`（`Date.now() - lastTouchTime < 1000`）识别为"触摸来源"，据此对图例行使用**扩展命中区**。
@@ -105,7 +106,7 @@ const { isMobile, isTablet, isDesktop, current, isReady } = useBreakpoint()
 
 - `playwright.config.ts` 新增两个项目：`mobile-iphone`（`devices['iPhone 13']`）、`mobile-pixel`（`devices['Pixel 7']`），均 `hasTouch: true`。
 - **桌面项目 `testIgnore: /mobile-.*\.spec\.ts/`**，移动项目 `testMatch: /mobile-.*\.spec\.ts/`——新移动 spec 以 `mobile-` 前缀命名即自动归入移动项目，不会在桌面项目误跑。
-- 工具：`frontend/e2e/support/helpers/mobile.ts` 导出 `isMobile/isTablet/isDesktop`、`assertViewportIsMobile`、`assertViewportSize`、`tapByTestId`、`tapLocator`。断点阈值与 §1.1 一致（`MOBILE_BP = 768`、`TABLET_BP = 1024`）。
+- 工具：`frontend/e2e/support/helpers/mobile.ts` 导出 `isMobile`、`assertViewportIsMobile`、`navigateViaRouter`。断点阈值与 §1.1 一致（`MOBILE_BP = 768`）。`isTablet`/`isDesktop`/`tapByTestId`/`tapLocator`/`assertViewportSize` 曾为 24.A/B/C 预留，三 track 完成后确认无消费，已在 24.0 review deferred 收尾中移除。
 - 现有移动 spec：`frontend/e2e/mobile-hub.spec.ts`（汉堡展开/收起、UmapCanvas tap tooltip、断点冒烟），全部走 `page.route` mock，无需后端。
 
 ## 6. 消费约定（给 24.A1/A2 · 24.B1/B2 · 24.C1/C2）

@@ -412,6 +412,12 @@ body {
      .bp-desktop-down  → visible <1024px (mobile + tablet)
    Keep the literal px values here in sync with --bp-tablet / --bp-desktop.
    Mobile-first: base = mobile tier, min-width blocks widen the viewport.
+
+   NOTE (24.0 review deferred, closed): these helpers hardcode `display: block`,
+   so a flex/inline consumer must re-set its own `display` after the class —
+   e.g. `display: inline-flex` on the same element loses to the later utility.
+   Preferred for inline/flex elements: bind the breakpoint in JS via
+   useBreakpoint() instead, or wrap the element so the utility lands on a block.
    ========================================================================== */
 .bp-mobile-only { display: block; }
 .bp-tablet-only,

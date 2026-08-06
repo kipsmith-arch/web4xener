@@ -413,7 +413,15 @@ async function handleSubmit() {
   } catch (error) {
     if (error !== false) {
       const detail = error.response?.data?.detail || error.message
-      ElMessage.error(detail || t('task.error.submitGeneric'))
+      // Quota rejection arrives as a non-2xx (axios rejects → this catch
+      // block) with a Chinese/`quota` backend message. Detect it here too so
+      // the user sees the localised `task.error.quotaExceeded` text instead of
+      // the raw backend string — mirror of the success-path branch above.
+      if (detail && (String(detail).includes('上限') || String(detail).includes('quota'))) {
+        ElMessage.error(t('task.error.quotaExceeded'))
+      } else {
+        ElMessage.error(detail || t('task.error.submitGeneric'))
+      }
       console.error('Submission failed:', error)
     }
   } finally {

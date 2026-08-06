@@ -146,7 +146,12 @@ watch(
 <style scoped>
 .report-page {
   background: var(--color-bg);
+  /* 24.B1 review deferred: mobile browsers' collapsing URL bar makes 100vh
+     taller than the visible viewport, hiding the bottom (incl. safe-area).
+     100dvh tracks the dynamic viewport where supported; the vh line is the
+     fallback for older engines. */
   height: 100vh;
+  height: 100dvh;
   display: flex;
   flex-direction: column;
   min-width: 0;

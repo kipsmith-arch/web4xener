@@ -194,15 +194,19 @@ function closeMenu() {
   display: flex;
   align-items: center;
   gap: 12px;
+  min-width: 0;
 }
 
 /* Story 24.0 hub (AC2): groups the login/logout area with the hamburger so
-   the third grid column stays self-contained at every breakpoint. */
+   the third grid column stays self-contained at every breakpoint. min-width:0
+   lets the login area shrink so a long email + logout never push the
+   hamburger off the right edge on narrow (<768px) viewports. */
 .top-nav-actions {
   justify-self: end;
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
 }
 
 /* Hamburger — desktop-hidden by default, mobile-only via the media query. */
@@ -253,6 +257,10 @@ function closeMenu() {
 .user-email {
   font-size: var(--font-size-base);
   color: var(--color-text-secondary);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .login-btn {

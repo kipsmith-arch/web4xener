@@ -84,10 +84,15 @@ test.describe('Story 24.C2 — global mobile smoke (AC2)', () => {
 
     // ---- 2. /try (24.A1 backlog — reachability + key testids + label only) ----
     await navigateViaRouter(page, '/try');
-    await expect(page.getByTestId('left-sidebar')).toBeVisible();
+    // left-sidebar is a CLOSED drawer on mobile (visibility:hidden) — assert
+    // the drawer toggle button + the always-visible columns instead, then open
+    // the drawer to assert the task label inside it (24.A1).
+    await expect(page.getByTestId('mobile-task-list-btn')).toBeVisible();
     await expect(page.getByTestId('center-area')).toBeVisible();
     await expect(page.getByTestId('right-sidebar')).toBeVisible();
+    await page.getByTestId('mobile-task-list-btn').tap();
     await expect(page.getByText(TASK_LABEL)).toBeVisible();
+    await expect(page.getByTestId('drawer-close-btn')).toBeVisible();
 
     // ---- 3. /result/:taskId (24.B1 adapted) ----
     await navigateViaRouter(page, `/result/${TASK_ID}`);

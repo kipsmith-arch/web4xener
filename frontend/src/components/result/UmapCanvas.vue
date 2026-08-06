@@ -591,6 +591,11 @@ function render() {
         // own drag handler can take over. Wheel-zoom stays allowed everywhere.
         .filter((event) => {
           if ((event.ctrlKey && event.type !== 'wheel') || event.button) return false
+          // Single-finger scroll / two-finger pinch split: with
+          // `touch-action: pan-y` the browser claims single-finger drags for
+          // native page scroll, so d3 zoom must only claim multi-touch
+          // (pinch) gestures on touch. Mouse drags keep their old behaviour.
+          if (event.type === 'touchstart' && (!event.touches || event.touches.length < 2)) return false
           if (legendRect && (event.type === 'mousedown' || event.type === 'touchstart')) {
             const p = getCanvasPoint(event)
             if (p && insideRect(p.x, p.y, legendRect)) return false
@@ -668,6 +673,15 @@ function render() {
     // Legend drag start — hoisted handler keeps document listeners cleanable.
     canvas.onmousedown = onLegendDragStart
     canvas.ontouchstart = onLegendDragStart
+    // Native scroll takeover (single-finger drag, touch-action: pan-y) fires a
+    // touchcancel — drop any pending tap tooltip so it never pops on a point
+    // that scrolled away under the finger.
+    canvas.ontouchcancel = () => {
+      cancelPendingTap()
+      tooltip.hide()
+      tooltipVisible = false
+      lastHoverKey = null
+    }
 
     // Canvas click for legend item highlight toggle
     canvas.onclick = (event) => {
@@ -1120,10 +1134,13 @@ onUnmounted(() => {
   height: 100%;
   cursor: grab;
   background: var(--color-surface);
-  /* Story 24.0 hub (AC3): required for d3 zoom multi-touch pinch — without
-     it the browser gesture (scroll/zoom) wins over the canvas handlers.
-     Scoped to the canvas element only; desktop wheel zoom still works. */
-  touch-action: none;
+  /* Mobile scroll decision (24.0 review deferred): single-finger scroll /
+     two-finger pinch split. `pan-y` lets the browser claim single-finger
+     vertical drags for native page scroll — a full-viewport canvas never
+     blocks page scrolling. Pinch is NOT in the permitted set, so the browser
+     keeps delivering touch events to d3 zoom (see the filter's multitouch
+     guard). Desktop wheel / mouse drag zoom unaffected. */
+  touch-action: pan-y;
 }
 
 .umap-minimap {
@@ -1163,6 +1180,18 @@ onUnmounted(() => {
   height: 100%;
   min-height: 300px;
   padding: 40px;
+}
+
+/* Very narrow viewports (<~332px, e.g. Galaxy Fold): `.umap-square` sizes the
+   container by aspect-ratio 1:1, and a 300px floor would force the canvas
+   taller than the square and get cropped by its overflow:hidden. Drop the
+   desktop fallback floor on mobile where aspect-ratio already guarantees a
+   height. */
+@media (max-width: 767px) {
+  .umap-canvas-container,
+  .umap-state {
+    min-height: 0;
+  }
 }
 
 .umap-error {

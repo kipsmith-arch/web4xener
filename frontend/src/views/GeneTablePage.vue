@@ -218,6 +218,9 @@ function rowClassName({ row }) {
 
 // Clicking a row pins BOTH the species and celltype filters at once; the
 // combination narrows the table to that single row, which then expands.
+// Note (24-C1 AC3 wording): the story's "column-click highlight" path has no
+// implementation — only this row path exists (the column headers have no
+// click handler). Documented closure, not a regression.
 function onRowClick(row) {
   selectedSpecies.value = row.Species
   selectedCelltype.value = row.Celltype
@@ -385,9 +388,24 @@ onMounted(async () => {
 }
 
 .hint-icon {
+  position: relative;
   font-size: 14px;
   color: var(--color-text-secondary);
   cursor: help;
+}
+
+/* 24.C1 review deferred: the 14px glyph sits below the 44px touch target
+   (WCAG 2.5.5). The ::after overlay extends the hit area to 44×44 without
+   inflating the header row height or the drawn icon size — pointer/tap
+   events on the overlay hit the el-icon, so the el-tooltip trigger works. */
+.hint-icon::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 44px;
+  height: 44px;
+  transform: translate(-50%, -50%);
 }
 
 /* Expanded state: the full gene list inside its own scrollable cell. */

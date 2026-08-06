@@ -90,7 +90,11 @@ describe('mobile-contract.md vs implementation (AC5 — no drift)', () => {
   })
 
   test('UmapCanvas touch contract matches the implementation', () => {
-    expect(umapSrc).toContain('touch-action: none')
+    // 24.0 review deferred: single-finger scroll / two-finger pinch split —
+    // pan-y lets the browser claim single-finger drags; the d3 zoom filter
+    // then only accepts multi-touch (pinch) gestures.
+    expect(umapSrc).toContain('touch-action: pan-y')
+    expect(umapSrc).toMatch(/event\.type === 'touchstart'[\s\S]*touches\.length < 2/)
     expect(umapSrc).toContain('function handleTap')
     expect(umapSrc).toContain('function findLegendRowAt')
     expect(umapSrc).toContain('const pad = expanded ? 12 : 0')
@@ -117,8 +121,14 @@ describe('mobile-contract.md vs implementation (AC5 — no drift)', () => {
 
   test('mobile helpers exist at the documented path', () => {
     const mobileHelper = readFileSync(resolve(frontendRoot, 'e2e/support/helpers/mobile.ts'), 'utf8')
-    for (const name of ['isMobile', 'isTablet', 'isDesktop', 'assertViewportIsMobile', 'assertViewportSize', 'tapByTestId', 'tapLocator']) {
+    // 24.0 review deferred: isTablet/isDesktop/tapByTestId/tapLocator/
+    // assertViewportSize had no consumers once all three tracks landed and
+    // were removed — the contract now lists the surviving helpers only.
+    for (const name of ['isMobile', 'assertViewportIsMobile', 'navigateViaRouter', 'MOBILE_BP']) {
       expect(mobileHelper).toContain(name)
+    }
+    for (const removed of ['isTablet', 'isDesktop', 'tapByTestId', 'tapLocator', 'assertViewportSize', 'TABLET_BP']) {
+      expect(mobileHelper).not.toContain(removed)
     }
   })
 })

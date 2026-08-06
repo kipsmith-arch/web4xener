@@ -118,16 +118,34 @@ export function createNodeTooltip() {
     }
     return el
   }
+  // Clamp the tooltip inside the viewport (24.0 review deferred: pageX+12 /
+  // pageY-10 overflowed the right/bottom edge on tap + mobile). Measure the
+  // rendered box after content is set, then pull back any overflow.
+  function position(x, y) {
+    const node = el.node()
+    if (!node) return { left: x + 12, top: y - 10 }
+    const tw = node.offsetWidth
+    const th = node.offsetHeight
+    const vw = window.innerWidth
+    const vh = window.innerHeight
+    let left = x + 12
+    let top = y - 10
+    if (left + tw > vw) left = Math.max(0, vw - tw - 8)
+    if (top + th > vh) top = Math.max(0, vh - th - 8)
+    if (top < 0) top = 0
+    return { left, top }
+  }
   return {
     show(event, html) {
-      ensure()
-        .html(html)
-        .style('visibility', 'visible')
-        .style('left', (event.pageX + 12) + 'px')
-        .style('top', (event.pageY - 10) + 'px')
+      ensure().html(html).style('visibility', 'visible')
+      const p = position(event.pageX, event.pageY)
+      el.style('left', p.left + 'px').style('top', p.top + 'px')
     },
     move(event) {
-      if (el) el.style('left', (event.pageX + 12) + 'px').style('top', (event.pageY - 10) + 'px')
+      if (el) {
+        const p = position(event.pageX, event.pageY)
+        el.style('left', p.left + 'px').style('top', p.top + 'px')
+      }
     },
     hide() {
       if (el) el.style('visibility', 'hidden')

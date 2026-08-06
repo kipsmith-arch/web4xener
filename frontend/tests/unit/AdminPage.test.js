@@ -10,7 +10,7 @@
  *   2. A mount check asserts the three admin cards render with their
  *      data-testids intact and no hard `min-width: 280px` remains.
  */
-import { describe, test, expect, vi } from 'vitest'
+import { describe, test, expect, vi, beforeEach } from 'vitest'
 import { ref } from 'vue'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -22,26 +22,34 @@ const src = readFileSync(adminPath, 'utf8')
 
 // ==================== Mocks ====================
 
-const { authState } = vi.hoisted(() => {
+// authState.ref is created lazily by the useAuth mock factory (first import)
+// and shared across all useAuth() calls, so tests can flip isAdmin reactively.
+const { authState, routerMock } = vi.hoisted(() => {
   return {
-    authState: {
-      isAdmin: true,
-    },
+    authState: { isAdmin: true, ref: null },
+    routerMock: { push: vi.fn() },
   }
 })
 
-vi.mock('@/composables/useAuth', () => ({
-  useAuth: () => ({
-    isAdmin: ref(authState.isAdmin),
-    checkAuth: vi.fn(() => Promise.resolve()),
-  }),
-}))
+vi.mock('@/composables/useAuth', () => {
+  const isAdmin = ref(authState.isAdmin)
+  authState.ref = isAdmin
+  return {
+    useAuth: () => ({
+      isAdmin,
+      checkAuth: vi.fn(() => Promise.resolve()),
+    }),
+  }
+})
 
 vi.mock('vue-router', () => ({
-  useRouter: () => ({
-    push: vi.fn(),
-  }),
+  useRouter: () => routerMock,
 }))
+
+beforeEach(() => {
+  authState.ref.value = true
+  routerMock.push.mockClear()
+})
 
 import AdminPage from '@/components/AdminPage.vue'
 
@@ -81,10 +89,13 @@ describe('AdminPage mobile adaptation (AC1)', () => {
   })
 
   test('admin-card no longer carries the min-width: 280px hard floor', () => {
-    expect(src).not.toMatch(/min-width:\s*280px/)
+    // Scoped to the .admin-card rule body (24.C2 review deferred: the old
+    // whole-file `expect(src).not.toMatch(...)` false-positived on comments
+    // or migrated strings mentioning the old value).
     const card = extractBlock(src, '.admin-card')
     expect(card).not.toBeNull()
     expect(card).toMatch(/min-width:\s*0;/)
+    expect(card).not.toMatch(/min-width:\s*280px/)
   })
 
   test('admin-page padding tightens on mobile and loosens at ≥768px', () => {
@@ -115,6 +126,29 @@ describe('AdminPage mobile adaptation (AC1)', () => {
     expect(wrapper.find('[data-testid="admin-card-tasks"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="back-btn"]').exists()).toBe(true)
     expect(wrapper.findAll('.admin-card').length).toBe(3)
+    wrapper.unmount()
+  })
+})
+
+// 24.C2 review deferred: the non-admin redirect guards (onMounted + watch)
+// are existing behaviour that mobile E2E could not catch — unit-test them so
+// an accidental guard removal is detected.
+describe('AdminPage admin guard (24.C2 review deferred)', () => {
+  test('redirects to /try on mount when the user is not an admin', async () => {
+    authState.ref.value = false
+    const wrapper = createWrapper()
+    await new Promise((r) => setTimeout(r, 0))
+    expect(routerMock.push).toHaveBeenCalledWith('/try')
+    wrapper.unmount()
+  })
+
+  test('redirects to /try when isAdmin flips false after authReady', async () => {
+    const wrapper = createWrapper()
+    await new Promise((r) => setTimeout(r, 0))
+    routerMock.push.mockClear()
+    authState.ref.value = false
+    await wrapper.vm.$nextTick()
+    expect(routerMock.push).toHaveBeenCalledWith('/try')
     wrapper.unmount()
   })
 })

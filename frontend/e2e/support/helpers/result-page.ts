@@ -245,6 +245,23 @@ export async function mockAuth(page: Page, email = 'e2e-test@xener.dev') {
     });
   });
 
+  await mockAuthMe(page, { is_admin: false, email });
+}
+
+/**
+ * Mock GET /api/auth/me with a configurable profile — the single source for
+ * the /me route shape shared by mockAuth() and mockAuthAsAdmin().
+ *
+ * 24.C2 review deferred notes (both helpers):
+ *  - Playwright routes are last-registered-wins: NEVER call mockAuth() and
+ *    mockAuthAsAdmin() on the same page — the second /me registration silently
+ *    overrides the first and the two is_admin truth-sources disagree. No
+ *    current spec combines them.
+ *  - No teardown is needed: routes + addInitScript are scoped to the test's
+ *    context/page, which Playwright isolates per test. A storageState reuse
+ *    scenario would need to re-mock explicitly.
+ */
+async function mockAuthMe(page: Page, { is_admin, email }: { is_admin: boolean; email: string }) {
   await page.route('**/api/auth/me', async (route) => {
     await route.fulfill({
       status: 200,
@@ -254,7 +271,7 @@ export async function mockAuth(page: Page, email = 'e2e-test@xener.dev') {
         data: {
           id: 1,
           email,
-          is_admin: false,
+          is_admin,
           created_at: '2026-01-01T00:00:00Z',
           last_login_at: '2026-06-16T00:00:00Z',
         },
@@ -285,22 +302,7 @@ export async function mockAuthAsAdmin(page: Page, email = 'admin-e2e@xener.dev')
     window.localStorage.setItem('xener_token', token);
   }, 'mock-admin-token');
 
-  await page.route('**/api/auth/me', async (route) => {
-    await route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({
-        success: true,
-        data: {
-          id: 1,
-          email,
-          is_admin: true,
-          created_at: '2026-01-01T00:00:00Z',
-          last_login_at: '2026-06-16T00:00:00Z',
-        },
-      }),
-    });
-  });
+  await mockAuthMe(page, { is_admin: true, email });
 }
 
 /** Mock refine save to global endpoint (Story 17.1). */

@@ -33,7 +33,7 @@ test.describe('RightSidebar TaskForm & TaskDetail (Story 14.3)', () => {
     });
 
     await auth.loginViaEmail('e2e-14-3-clear-select@xener.dev');
-    await page.waitForURL('/');
+    await page.waitForURL('/try');
 
     // Select a task first
     await page.getByTestId('task-item-1').click();
@@ -61,7 +61,7 @@ test.describe('RightSidebar TaskForm & TaskDetail (Story 14.3)', () => {
     });
 
     await auth.loginViaEmail('e2e-14-3-detail@xener.dev');
-    await page.waitForURL('/');
+    await page.waitForURL('/try');
 
     // Click task in left sidebar
     await page.getByTestId('task-item-1').click();
@@ -89,7 +89,7 @@ test.describe('RightSidebar TaskForm & TaskDetail (Story 14.3)', () => {
     });
 
     await auth.loginViaEmail('e2e-14-3-browse@xener.dev');
-    await page.waitForURL('/');
+    await page.waitForURL('/try');
 
     // Select the finished task
     await page.getByTestId('task-item-42').click();
@@ -129,7 +129,7 @@ test.describe('RightSidebar TaskForm & TaskDetail (Story 14.3)', () => {
     });
 
     await auth.loginViaEmail('e2e-14-3-submit@xener.dev');
-    await page.waitForURL('/');
+    await page.waitForURL('/try');
 
     // TaskForm should be visible directly (no modal)
     await expect(page.getByTestId('task-form')).toBeVisible();
@@ -169,7 +169,7 @@ test.describe('RightSidebar TaskForm & TaskDetail (Story 14.3)', () => {
     });
 
     await auth.loginViaEmail('e2e-14-3-vis-form@xener.dev');
-    await page.waitForURL('/');
+    await page.waitForURL('/try');
 
     // TaskForm should show visibility section and switch
     await expect(page.getByTestId('submit-visibility-section')).toBeVisible();
@@ -235,7 +235,7 @@ test.describe('RightSidebar TaskForm & TaskDetail (Story 14.3)', () => {
     });
 
     await auth.loginViaEmail('e2e-14-3-progress@xener.dev');
-    await page.waitForURL('/');
+    await page.waitForURL('/try');
 
     // Select the running task
     await page.getByTestId('task-item-1').click();
@@ -262,7 +262,7 @@ test.describe('RightSidebar TaskForm & TaskDetail (Story 14.3)', () => {
     });
 
     await auth.loginViaEmail('e2e-14-3-download@xener.dev');
-    await page.waitForURL('/');
+    await page.waitForURL('/try');
 
     // Select task
     await page.getByTestId('task-item-1').click();
@@ -328,7 +328,7 @@ test.describe('RightSidebar TaskForm & TaskDetail (Story 14.3)', () => {
     });
 
     await auth.loginViaEmail('e2e-14-3-ws-detail@xener.dev');
-    await page.waitForURL('/');
+    await page.waitForURL('/try');
 
     // Select the queued task
     await page.getByTestId('task-item-1').click();
@@ -354,7 +354,7 @@ test.describe('RightSidebar TaskForm & TaskDetail (Story 14.3)', () => {
     });
 
     await auth.loginViaEmail('e2e-14-3-no-modal@xener.dev');
-    await page.waitForURL('/');
+    await page.waitForURL('/try');
 
     // Click the sidebar submit button
     await page.getByTestId('sidebar-submit-btn').click();
@@ -379,7 +379,7 @@ test.describe('RightSidebar TaskForm & TaskDetail (Story 14.3)', () => {
 
     // Login
     await auth.loginViaEmail('e2e-14-3-auth-cycle@xener.dev');
-    await page.waitForURL('/');
+    await page.waitForURL('/try');
 
     // TaskForm still visible, now with visibility toggle
     await expect(page.getByTestId('task-form')).toBeVisible();
@@ -387,7 +387,7 @@ test.describe('RightSidebar TaskForm & TaskDetail (Story 14.3)', () => {
 
     // Logout
     await page.getByTestId('logout-btn').click();
-    await page.waitForURL('/');
+    await page.waitForURL('/try');
 
     // TaskForm still visible, public hint shown, toggle hidden
     await expect(page.getByTestId('task-form')).toBeVisible();
@@ -400,7 +400,7 @@ test.describe('RightSidebar TaskForm & TaskDetail (Story 14.3)', () => {
   // ============================================================
   test('[P1] TaskDetail shows visibility toggle for task owner', async ({ page, auth }) => {
     await auth.loginViaEmail('e2e-14-3-vis-detail@xener.dev');
-    await page.waitForURL('/');
+    await page.waitForURL('/try');
 
     // Get real user_id from JWT
     const userId = await page.evaluate(() => {
@@ -437,7 +437,7 @@ test.describe('RightSidebar TaskForm & TaskDetail (Story 14.3)', () => {
     });
 
     await auth.loginViaEmail('e2e-14-3-failed@xener.dev');
-    await page.waitForURL('/');
+    await page.waitForURL('/try');
 
     // Select failed task
     await page.getByTestId('task-item-1').click();
@@ -460,7 +460,7 @@ test.describe('RightSidebar TaskForm & TaskDetail (Story 14.3)', () => {
     });
 
     await auth.loginViaEmail('e2e-14-3-switch-detail@xener.dev');
-    await page.waitForURL('/');
+    await page.waitForURL('/try');
 
     // Select first task
     await page.getByTestId('task-item-1').click();
@@ -615,7 +615,7 @@ test.describe('RightSidebar TaskForm & TaskDetail (Story 14.3)', () => {
     });
 
     await auth.loginViaEmail('e2e-14-3-timeout@xener.dev');
-    await page.waitForURL('/');
+    await page.waitForURL('/try');
 
     // Select the timeout task
     await page.getByTestId('task-item-1').click();
@@ -641,7 +641,7 @@ test.describe('RightSidebar TaskForm & TaskDetail (Story 14.3)', () => {
     });
 
     await auth.loginViaEmail('e2e-14-3-queued-detail@xener.dev');
-    await page.waitForURL('/');
+    await page.waitForURL('/try');
 
     // Select the queued task
     await page.getByTestId('task-item-1').click();
@@ -658,7 +658,7 @@ test.describe('RightSidebar TaskForm & TaskDetail (Story 14.3)', () => {
   // ============================================================
   test('[P1] TaskDetail visibility toggle hidden for non-owner user', async ({ page, auth }) => {
     await auth.loginViaEmail('e2e-14-3-nonowner@xener.dev');
-    await page.waitForURL('/');
+    await page.waitForURL('/try');
 
     // Get current user's ID from JWT
     const currentUserId = await page.evaluate(() => {
@@ -721,7 +721,7 @@ test.describe('RightSidebar TaskForm & TaskDetail (Story 14.3)', () => {
     let patchBody: any = null;
 
     await auth.loginViaEmail('e2e-14-3-patch-api@xener.dev');
-    await page.waitForURL('/');
+    await page.waitForURL('/try');
 
     // Get real user_id from JWT to create an owned task
     const userId = await page.evaluate(() => {
@@ -776,7 +776,7 @@ test.describe('RightSidebar TaskForm & TaskDetail (Story 14.3)', () => {
     });
 
     await auth.loginViaEmail('e2e-14-3-dl-verify@xener.dev');
-    await page.waitForURL('/');
+    await page.waitForURL('/try');
 
     // Mock window.open to capture the download URL
     // (downloadFile uses window.open(url, '_blank') which opens a new page)
@@ -813,7 +813,7 @@ test.describe('RightSidebar TaskForm & TaskDetail (Story 14.3)', () => {
     });
 
     await auth.loginViaEmail('e2e-14-3-init-progress@xener.dev');
-    await page.waitForURL('/');
+    await page.waitForURL('/try');
 
     // Select the init task
     await page.getByTestId('task-item-1').click();
@@ -844,7 +844,7 @@ test.describe('RightSidebar TaskForm & TaskDetail (Story 14.3)', () => {
     });
 
     await auth.loginViaEmail('e2e-14-3-full-detail@xener.dev');
-    await page.waitForURL('/');
+    await page.waitForURL('/try');
 
     // Select task
     await page.getByTestId('task-item-1').click();

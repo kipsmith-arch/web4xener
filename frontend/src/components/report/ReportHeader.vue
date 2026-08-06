@@ -96,6 +96,19 @@ function handleExport() {
   .report-header {
     padding: 0 var(--space-2);
     gap: var(--space-2);
+    /* 24.B1 review deferred: at ~320px or 200% font scale the shrink-0
+       actions + back button can overflow the single row. Allow the title to
+       drop onto its own line instead of clipping at the page edge. */
+    flex-wrap: wrap;
+    height: auto;
+    min-height: 48px;
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+
+  .header-title {
+    flex-basis: 100%;
+    order: 2;
   }
 
   .report-header .el-button {
