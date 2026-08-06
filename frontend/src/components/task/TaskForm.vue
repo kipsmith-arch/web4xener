@@ -52,6 +52,7 @@
             v-model="form.organ"
             placeholder="Please select organ type"
             style="width: 100%"
+            popper-class="task-form-select-popper"
             :loading="loadingOptions"
           >
             <el-option
@@ -73,6 +74,7 @@
             multiple
             placeholder="Please select reference species (at least 1)"
             style="width: 100%"
+            popper-class="task-form-select-popper"
             :loading="loadingOptions"
           >
             <el-option
@@ -119,7 +121,11 @@
         <div class="section-title">
           Visibility
         </div>
-        <div class="visibility-toggle">
+        <div
+          class="visibility-toggle"
+          data-testid="submit-visibility-toggle"
+          @click="handleVisibilityRowClick"
+        >
           <span class="visibility-label">{{ t('task.form.visibilityLabel') }}</span>
           <el-switch
             :model-value="form.visibility"
@@ -129,6 +135,7 @@
             inactive-color="#CBD5E0"
             data-testid="submit-visibility-switch"
             @change="handleVisibilityChange"
+            @click.stop
           />
           <span class="visibility-text">
             {{ form.visibility === 'private' ? t('common.private') : t('common.public') }}
@@ -285,6 +292,10 @@ async function handleVisibilityChange(newVal) {
   } else {
     form.visibility = 'private'
   }
+}
+
+function handleVisibilityRowClick() {
+  handleVisibilityChange(form.visibility === 'private' ? 'public' : 'private')
 }
 
 const rules = {
@@ -506,5 +517,52 @@ async function handleSubmit() {
 :deep(.el-button--primary:hover) {
   background-color: var(--color-primary-hover);
   border-color: var(--color-primary-hover);
+}
+
+/* Story 24.A2 (AC1/AC2): form lives in the right sidebar, which shrinks to
+   40% on tablets (768–1023px, RightSidebar 24.A1), so the single-column
+   reflow + ≥44px touch targets apply up to 1023px. Desktop ≥1024px (400px
+   sidebar) unchanged. Review D1 — decision → extend mobile rules to tablet. */
+@media (max-width: 1023px) {
+  :deep(.el-col) {
+    width: 100% !important;
+    flex: 0 0 100% !important;
+    max-width: 100% !important;
+  }
+
+  :deep(.el-input__inner) {
+    height: 44px;
+    line-height: 44px;
+  }
+
+  :deep(.el-input__suffix) {
+    line-height: 44px;
+  }
+
+  :deep(.el-select__wrapper) {
+    min-height: 44px;
+  }
+
+  .form-actions :deep(.el-button) {
+    min-height: 44px;
+  }
+
+  .visibility-toggle {
+    min-height: 44px;
+    cursor: pointer;
+  }
+}
+</style>
+
+<style>
+/* Story 24.A2 (AC2): el-select options render in a body-teleported popper, so
+   the scoped :deep rules cannot reach them. Raise option rows to ≥44px touch
+   targets (mobile-contract §6.4) below 1024px, scoped to this form's poppers
+   via popper-class. Review P3 → patch. */
+@media (max-width: 1023px) {
+  .task-form-select-popper .el-select-dropdown__item {
+    height: 44px;
+    line-height: 44px;
+  }
 }
 </style>

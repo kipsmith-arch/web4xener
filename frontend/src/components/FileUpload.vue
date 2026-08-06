@@ -1,5 +1,8 @@
 <template>
-  <div class="file-upload-wrapper">
+  <div
+    class="file-upload-wrapper"
+    data-testid="file-upload-wrapper"
+  >
     <div class="upload-section">
       <div class="upload-title">
         {{ title }}
@@ -312,5 +315,18 @@ defineExpose({
   border-radius: var(--radius-md);
   color: var(--color-danger);
   font-size: var(--font-size-sm);
+}
+
+/* Story 24.A2 (AC2): the Remove link button needs a ≥44×44px touch target
+   (UX-DR24 / mobile-contract.md §6.4). Applied below 1024px to match the
+   form's single-column tablet rules (review D1). Desktop unchanged. */
+@media (max-width: 1023px) {
+  .file-info :deep(.el-button) {
+    min-height: 44px;
+    min-width: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
 }
 </style>
