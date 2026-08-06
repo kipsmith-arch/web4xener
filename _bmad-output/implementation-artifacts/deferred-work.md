@@ -1359,3 +1359,9 @@ Epic 15 retro 行动项 A2（baseline 豁免需 owner + deadline）在 Epic 18 �
 - **`.report-page { height:100vh }` 移动端 URL 栏遮挡** [frontend/src/views/ReportPage.vue:149] — iOS Safari/Chrome 折叠工具栏时视口 <100vh，底部（含 safe-area）可能被遮挡，建议补 `100dvh` 回退。pre-existing，本 story 前已存在，但使移动成为一等公民后暴露。
 - **UmapCanvas `min-height:300px` 与 `.umap-square` aspect-ratio 冲突（<332px 视口）** [frontend/src/assets/report-grid.css:59-65] — Galaxy Fold（280px）等超窄设备上方形 <300px，canvas 容器强制 300px 且 `overflow:hidden` 裁剪 UMAP 底部；e2e 仅覆盖 iPhone13/Pixel7（≥390px），未见于目标设备。
 - **ReportHeader 超窄/大字号/长 i18n 文案下可能横向溢出** [frontend/src/components/report/ReportHeader.vue:73-93] — `.header-left`/`.header-actions` 均 `flex-shrink:0`，标题可省略号收缩，但按钮不收缩/不换行；约 320px 以下或字体缩放 ~200% 时可能溢出页边。低概率边角。
+
+## Deferred from: code review of 24-B2-EvidenceTable-WeightTable触摸-+-CurtainDrawer移动全屏-+-报告域移动E2E (2026-08-06)
+
+- **CurtainDrawer 未处理 touchcancel → isDragging 卡死** [frontend/src/components/report/CurtainDrawer.vue:264] — 系统级 touchcancel（通知/边缘手势/来电）不会结束拖拽手势，isDragging 保持 true，edge-zone 被 -show 隐藏、移动 snapDrawer 分支永不运行。pre-existing，本 story 未引入但移动全屏流放大了影响。
+- **平板档 768-1023px EvidenceTable 三列挤压** [frontend/src/components/result/EvidenceTable.vue:383] — 横向滚动/最小内容宽仅覆盖 <768px；平板沿用桌面 2×2（24.B1 已接受），列间可能重叠。超出本 story 移动档范围，需 24.A/C 或后续 story 决策。
+- **CurtainDrawer 拖拽无多指 pinch 守卫** [frontend/src/components/report/CurtainDrawer.vue:274] — updateDrawerWidth 读 e.touches[0]，拖拽中 pinch 会使宽度跳变到第一根手指且无取消逻辑。pre-existing。

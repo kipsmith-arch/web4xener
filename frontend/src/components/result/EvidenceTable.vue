@@ -75,8 +75,10 @@ import { select, drag } from 'd3'
 import { computeTableHighlight, nextSelectedNode, orderColumnForFocus, orderColumnsByBarycenter } from '@/utils/compute-table-highlight.js'
 import { getNodeColor, getNodeRadius, nodeTooltipHtml, createNodeTooltip } from '@/utils/node-display.js'
 import { filterCompletePaths } from '@/utils/filter-complete-paths.js'
+import { useBreakpoint } from '@/composables/useBreakpoint'
 
 const { t } = useI18n()
+const { isMobile } = useBreakpoint()
 
 // Debounce utility — delays fn execution until after `delay` ms have elapsed
 // since the last call. Used to coalesce rapid events like window resize.
@@ -235,6 +237,23 @@ const HEADER_HEIGHT = 40
 const PADDING_X = 30
 const PADDING_TOP = 60
 
+// Story 24.B2 (AC1): on mobile the three columns must never squeeze together,
+// so the render canvas keeps at least this content width and the container
+// scrolls horizontally (see the @media (max-width: 767px) rule). Mirrored in
+// the CSS below; keep the literal in sync.
+const MIN_CONTENT_WIDTH = 640
+
+// Tap→tooltip debounce (mirrors UmapCanvas TAP_TOOLTIP_DELAY): a pinch's
+// second finger (or a drag that starts moving) cancels a pending tap tooltip.
+const TAP_TOOLTIP_DELAY = 100
+let pendingNodeTapTimer = null
+function clearPendingNodeTap() {
+  if (pendingNodeTapTimer !== null) {
+    clearTimeout(pendingNodeTapTimer)
+    pendingNodeTapTimer = null
+  }
+}
+
 let resizeObserver = null
 let debouncedRender = null
 let svgSelection = null
@@ -355,7 +374,15 @@ function render() {
   const rect = container.getBoundingClientRect()
   if (rect.width === 0 || rect.height === 0) return
 
-  const width = rect.width
+  // Story 24.B2 (AC1): on mobile the table is a horizontal-scroll container —
+  // the SVG keeps a fixed MIN_CONTENT_WIDTH of content width so the three
+  // columns (30/30/40%) never overlap and the CSS `width: 640px` literal stays
+  // in sync for every mobile viewport (641-767px included). `getColumnX`/
+  // `positionNodes`/svg `width` all consume this same width, so nodes stay
+  // under their columns even when the container scrolls. The container's own
+  // width is unchanged (overflow-x: auto), which keeps the ResizeObserver
+  // loop-free.
+  const width = isMobile.value ? MIN_CONTENT_WIDTH : rect.width
   const height = rect.height
 
   // Clear previous content
@@ -429,6 +456,20 @@ function render() {
   svgSelection = select(svg)
     .attr('width', width)
     .attr('height', contentHeight)
+    // Story 24.B2 (AC1): a touch that lands on blank SVG area hides any tap
+    // tooltip (node taps stopPropagation, so they never reach here).
+    .on('touchstart.tap', function () {
+      clearPendingNodeTap()
+      tooltip.hide()
+    })
+    // Story 24.B2 (patch P4): once a touch starts moving (drag / horizontal
+    // swipe) cancel the pending tap and hide any shown tooltip — the 100ms
+    // debounce alone can't catch a drag that begins after TAP_TOOLTIP_DELAY.
+    // Mirrors UmapCanvas's touchmove-cancel pattern.
+    .on('touchmove.tap', function () {
+      clearPendingNodeTap()
+      tooltip.hide()
+    })
 
   // Create arrow markers
   const defs = svgSelection.append('defs')
@@ -564,6 +605,36 @@ function render() {
     }
   })
 
+  // Story 24.B2 (AC1): single-finger tap → show the shared hover tooltip at the
+  // touch point. Debounced so a pinch's second finger or a drag that starts
+  // moving (draggedThisGesture) cancels it — the same trick UmapCanvas uses.
+  // stopPropagation keeps a node tap from hitting the svg's blank-area hide
+  // handler. The synthetic click still fires afterwards, so the existing
+  // highlight logic (celltype → emit, gene/homolo → selectedNode) is untouched.
+  function scheduleNodeTap(event, d) {
+    clearPendingNodeTap()
+    const touch = event.touches?.[0] || event.changedTouches?.[0]
+    if (!touch) return
+    // Snapshot the touch coordinates + HTML: the TouchEvent expires before the
+    // debounced callback runs.
+    const snapshot = { pageX: touch.pageX, pageY: touch.pageY, html: nodeTooltipHtml(tooltipNode(d)) }
+    pendingNodeTapTimer = setTimeout(() => {
+      pendingNodeTapTimer = null
+      if (draggedThisGesture) return
+      tooltip.show({ pageX: snapshot.pageX, pageY: snapshot.pageY }, snapshot.html)
+    }, TAP_TOOLTIP_DELAY)
+  }
+  nodes
+    .on('touchstart.tap', function(event, d) {
+      event.stopPropagation()
+      if (event.touches && event.touches.length > 1) {
+        // Pinch: never flash a tap tooltip.
+        clearPendingNodeTap()
+        return
+      }
+      scheduleNodeTap(event, d)
+    })
+
   // Vertical drag = reorder rows WITHIN the column (horizontal/column fixed). Dragging
   // a node up/down inserts it at the slot under the cursor; the other nodes in that
   // column shift to fill (insert-and-shift). On release the dragged node snaps to its
@@ -624,7 +695,12 @@ function render() {
           .transition().duration(150).attr('d', linkPathD)
       })
   }
-  nodes.call(nodeDrag())
+  // Story 24.B2 (patch P1): reorder-drag is desktop-only. d3-drag sets
+  // `touch-action: none` on the node <g> elements, which blocks the AC1
+  // horizontal-scroll container whenever a swipe starts on a node, and its
+  // vertical-only >4px threshold makes horizontal swipes flash a tap tooltip.
+  // Desktop (≥768px) keeps the exact pre-existing drag behaviour.
+  if (!isMobile.value) nodes.call(nodeDrag())
 
   // The initial render is complete. The current selection / highlight state
   // has already been baked into the renderable node/link sets at the top of
@@ -647,6 +723,7 @@ function cleanup() {
   error.value = null
   selectedNode.value = null
   applyHighlightRef = null
+  clearPendingNodeTap()
   tooltip.remove()
   if (svgRef.value) {
     select(svgRef.value).selectAll('*').remove()
@@ -714,6 +791,28 @@ defineExpose({ svgRef, render })
   display: block;
   width: 100%;
   cursor: default;
+}
+
+/* Story 24.B2 (AC1): mobile = horizontal-scroll container with a fixed content
+   width so the 3 columns (gene/homolo/celltype = 30/30/40%) never squeeze.
+   Desktop (≥768px) keeps the exact pre-existing behavior. The 640px literal is
+   mirrored by MIN_CONTENT_WIDTH in <script setup>; keep both in sync. */
+@media (max-width: 767px) {
+  .evidence-table-container {
+    overflow-x: auto;
+  }
+
+  .evidence-svg {
+    width: 640px;
+    min-width: 640px;
+  }
+
+  /* Story 24.B2 (patch P3): keep the sticky search header glued to the 640px
+     column layout so it doesn't scroll away from the columns horizontally and
+     the three inputs stay aligned with gene/homolo/celltype columns. */
+  .evidence-header-bar {
+    min-width: 640px;
+  }
 }
 
 .evidence-header-bar {

@@ -1,10 +1,16 @@
 <template>
-  <!-- 边缘触发区：关闭状态时鼠标移入显示手柄 -->
+  <!-- 边缘触发区：关闭状态时鼠标移入显示手柄；移动端为可见窄条，tap 打开全屏 -->
   <div
     v-show="!isDragging && drawerWidth === 0"
     class="curtain-edge-zone"
+    role="button"
+    :aria-label="t('curtain.openFullscreen')"
+    tabindex="0"
     @mouseenter="handleEdgeHover"
     @mouseleave="handleEdgeLeave"
+    @click="handleEdgeOpen"
+    @keydown.enter.prevent="handleEdgeOpen"
+    @keydown.space.prevent="handleEdgeOpen"
   >
     <div
       v-show="isHandleVisible"
@@ -23,6 +29,19 @@
     :class="{ 'curtain-drawer--dragging': isDragging }"
     :style="{ width: Math.round(drawerWidth) + 'px' }"
   >
+    <!-- Story 24.B2 (AC3): mobile-only close/collapse target (≥44×44px).
+         Always present in the DOM so tests can tap it; CSS shows it only on
+         mobile (desktop keeps the pre-existing drag-handle affordance). -->
+    <button
+      class="curtain-close-btn"
+      type="button"
+      :aria-label="t('curtain.close')"
+      data-testid="curtain-close-btn"
+      @click="handleKeyboardClose"
+    >
+      <span aria-hidden="true">×</span>
+    </button>
+
     <div
       class="curtain-handle curtain-handle--inline"
       :tabindex="tabIndex"
@@ -114,8 +133,10 @@ import { useI18n } from 'vue-i18n'
 import { parseMarkers } from '@/utils/parse-markers.js'
 import { useChatStream } from '@/composables/useChatStream.js'
 import { useReportStore } from '@/stores/report.js'
+import { useBreakpoint } from '@/composables/useBreakpoint'
 
 const { t } = useI18n()
+const { isMobile } = useBreakpoint()
 
 /**
  * @typedef {Object} DrawerMessage
@@ -199,6 +220,18 @@ function handleEdgeLeave () {
   }, 300)
 }
 
+// Story 24.B2 (AC3): tap/click the collapsed narrow strip → open fullscreen
+// (getMaxWidth() returns window.innerWidth on mobile).
+// Patch P5 (AC5): mobile-only — desktop keeps the pre-existing inert strip
+// (hover-reveal handle + drag are unchanged), so clicking the 20px desktop
+// strip does not change the desktop interaction model.
+function handleEdgeOpen () {
+  if (!isMobile.value) return
+  if (drawerWidth.value === 0) {
+    drawerWidth.value = getMaxWidth()
+  }
+}
+
 // ===================== Keyboard Accessibility =====================
 function handleKeyboardOpen () {
   if (drawerWidth.value === 0) {
@@ -223,7 +256,14 @@ function handlePointerDown (e) {
     currentDragIsTouch = true
   }
 
-  e.preventDefault()
+  if (e.type === 'mousedown') {
+    // Patch P10: preventDefault only for mouse (avoids text selection during
+    // drag). On touch the handle's `touch-action: none` already suppresses
+    // scroll/pan, and a touchstart preventDefault would swallow the
+    // synthesized click that `handleEdgeOpen` relies on when the tap lands on
+    // the visible inner handle of the collapsed strip.
+    e.preventDefault()
+  }
   e.stopPropagation()
   isDragging.value = true
   isHandleVisible.value = true
@@ -283,6 +323,14 @@ function handlePointerUp () {
 // ===================== Snap Logic =====================
 function snapDrawer () {
   const mw = getMaxWidth()
+  if (isMobile.value) {
+    // Story 24.B2 (AC3): mobile fullscreen only — a release never leaves a
+    // partial width (open → snap to full viewport, otherwise stay closed).
+    if (drawerWidth.value > 0 && drawerWidth.value !== mw) {
+      drawerWidth.value = mw
+    }
+    return
+  }
   if (drawerWidth.value > 0 && drawerWidth.value < props.minWidth) {
     drawerWidth.value = 0
   } else if (drawerWidth.value > mw) {
@@ -291,6 +339,8 @@ function snapDrawer () {
 }
 
 function getMaxWidth () {
+  // Story 24.B2 (AC3): mobile fullscreen — the drawer covers the whole viewport.
+  if (isMobile.value) return window.innerWidth
   return Math.min(props.maxWidth, window.innerWidth * 0.6)
 }
 
@@ -305,6 +355,14 @@ function handleDocumentPointerDown (e) {
 // ===================== Window Resize =====================
 function handleWindowResize () {
   const mw = getMaxWidth()
+  if (isMobile.value) {
+    // Patch P2 (AC3 fullscreen invariant): after rotation / URL-bar resize an
+    // open mobile drawer always re-snaps to the new full viewport width —
+    // clamping down alone leaves a partial-width drawer (e.g. 390→844 portrait
+    // → landscape) with no tap recovery (the edge zone stays hidden).
+    if (drawerWidth.value > 0) drawerWidth.value = mw
+    return
+  }
   if (drawerWidth.value > mw) {
     drawerWidth.value = mw
   }
@@ -370,8 +428,11 @@ watch(() => props.visible, (newVal) => {
   }
 })
 
-// Watch drawerWidth for snap (also handles AC5 snap condition)
+// Watch drawerWidth for snap (also handles AC5 snap condition).
+// Mobile fullscreen is exempt: snapDrawer handles full-vs-closed, and the
+// fullscreen width may legally be below props.minWidth on narrow phones.
 watch(drawerWidth, (newVal) => {
+  if (isMobile.value) return
   if (newVal > 0 && newVal < props.minWidth && !isDragging.value) {
     drawerWidth.value = 0
   }
@@ -456,6 +517,7 @@ defineExpose({
   right: 0;
   top: 0;
   height: 100vh;
+  height: 100dvh; /* Story 24.B2: mobile URL-bar safe fallback */
   z-index: 200;
   background: var(--color-curtain-bg, rgba(255, 255, 255, 0.15));
   backdrop-filter: var(--curtain-blur, blur(20px));
@@ -465,6 +527,49 @@ defineExpose({
   transition: width 0.05s linear;
   display: flex;
   overflow: hidden;
+}
+
+/* Story 24.B2 (AC3): mobile-only close/collapse button (≥44×44px). Hidden on
+   desktop so the pre-existing drag-handle interaction is unchanged. */
+.curtain-close-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 10;
+  width: 44px;
+  height: 44px;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text, #1E293B);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.curtain-close-btn:hover {
+  background: var(--color-border, #E2E8F0);
+}
+
+/* Story 24.B2 (AC3): mobile fullscreen drawer — the collapsed edge strip is a
+   visible ≥44px tap target, and the input / send button reach ≥44px (WCAG
+   2.5.5). Desktop (≥768px) keeps the pre-existing 20px hover strip. */
+@media (max-width: 767px) {
+  .curtain-edge-zone {
+    width: 44px;
+  }
+
+  .curtain-close-btn {
+    display: flex;
+  }
+
+  .curtain-input,
+  .curtain-send-btn {
+    min-height: 44px;
+  }
 }
 
 /* Remove transition during active drag to prevent lag */

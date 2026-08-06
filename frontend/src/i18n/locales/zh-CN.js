@@ -310,6 +310,8 @@ export default {
     placeholder: '向 Agent 提问...',
     send: '发送',
     ariaLabel: 'AI 对话面板',
+    close: '关闭面板',
+    openFullscreen: '打开全屏面板',
     sampleMessage1: '该任务包含 {n} 个 cluster，其中 cluster {c} 显示 {celltype} 特征。',
     sampleMessage2: '当前选中 cluster {c} — {celltype}，置信度 {score}。',
     newMessages: '新消息 ↓',

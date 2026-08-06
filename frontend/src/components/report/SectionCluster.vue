@@ -148,4 +148,20 @@ function handleExportUmapCluster() {
 .report-cell-right {
   min-width: 0;
 }
+
+/* Story 24.B2 (AC2/AC4): mobile defensive-height guard for the SectionCluster
+   cells, mirroring 24.B1's .evidence-right / .panel-area height:50vh pattern.
+   Without a definite height, .report-cell's flex-basis:0 collapses both cells
+   to ~58px inside the auto-height column and clips the WeightTable to 0px,
+   making the weight table unusable on mobile. */
+@media (max-width: 767px) {
+  .report-cell-left {
+    flex: none;
+  }
+
+  .report-cell-right {
+    height: 50vh;
+    flex: none;
+  }
+}
 </style>
