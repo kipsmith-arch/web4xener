@@ -1381,3 +1381,18 @@ Epic 15 retro 行动项 A2（baseline 豁免需 owner + deadline）在 Epic 18 �
 - **CurtainDrawer 未处理 touchcancel → isDragging 卡死** [frontend/src/components/report/CurtainDrawer.vue:264] — 系统级 touchcancel（通知/边缘手势/来电）不会结束拖拽手势，isDragging 保持 true，edge-zone 被 -show 隐藏、移动 snapDrawer 分支永不运行。pre-existing，本 story 未引入但移动全屏流放大了影响。
 - **平板档 768-1023px EvidenceTable 三列挤压** [frontend/src/components/result/EvidenceTable.vue:383] — 横向滚动/最小内容宽仅覆盖 <768px；平板沿用桌面 2×2（24.B1 已接受），列间可能重叠。超出本 story 移动档范围，需 24.A/C 或后续 story 决策。
 - **CurtainDrawer 拖拽无多指 pinch 守卫** [frontend/src/components/report/CurtainDrawer.vue:274] — updateDrawerWidth 读 e.touches[0]，拖拽中 pinch 会使宽度跳变到第一根手指且无取消逻辑。pre-existing。
+
+
+## Deferred from: code review of 24-C2-AdminPage-+-全局移动E2E冒烟 (2026-08-06)
+
+- **navigateViaRouter 依赖未文档化的 Vue 内部 `#app.__vue_app__.$router`，无挂载等待守卫** [`frontend/e2e/support/helpers/mobile.ts:66-77`] — Vue 3.3 runtime-core 稳定设置该属性，当前全部调用点均在页面渲染后执行，低风险；Vue 升级时可能失效，届时需换稳定接缝。
+- **mockAuthAsAdmin 无 teardown（unroute / `removeInitScript` / token 清理）** [`frontend/e2e/support/helpers/result-page.ts:283-304`] — story 自身风险 #3 仅"建议"置空；依赖 Playwright per-test 页面隔离，当前无泄漏路径，但复用 helper 时（如 storageState 场景）需注意。
+- **mockAuthAsAdmin 与 mockAuth 均注册 `**/api/auth/me`，组合使用时状态不一致** [`frontend/e2e/support/helpers/result-page.ts:288 vs 248`] — Playwright last-registered-wins，`/login` 返回 `is_admin:false` 而 `/me` 返回 true 时两个真值源冲突；无当前调用点同时使用两者。
+- **expectNoHorizontalOverflow 对垂直滚动条宽度 / 亚像素取整敏感** [`frontend/e2e/mobile-admin.spec.ts:27-32`] — classic scrollbars 在 headless Windows 下 clientWidth 缩小可能误报；mobile-iphone（DPR 3）与 mobile-pixel 亚像素行为可差异。
+- **back-btn E2E 宽度断言因 `display:block` 恒成立** [`frontend/e2e/mobile-admin.spec.ts:69-74`] — `.back-btn` 为 `display:block` 天然撑满内容宽，`min-width:44px` 规则未被 E2E 实际检验（仅单测静态覆盖），仅 min-height 断言真正检验新 CSS。
+- **无 AdminPage 非管理员重定向分支测试** [`frontend/tests/unit/AdminPage.test.js`] — `onMounted !isAdmin → push('/try')` 与 `watch(isAdmin)` 守卫为既有行为，非本 story 移动适配范围；回归删除守卫时移动 E2E 无法察觉。
+- **桌面（≥768px）back-btn 尺寸不变的 AC1 要求无 E2E 断言** [`frontend/e2e/mobile-admin.spec.ts`] — 仅单测确认媒体查询作用域在 `max-width:767px`，桌面恢复用例未验证 back-btn 未被放大。
+- **单测正则可命中注释/字符串** [`frontend/tests/unit/AdminPage.test.js:84,93-95`] — `expect(src).not.toMatch(/min-width:\s*280px/)` 扫全文件，加迁移注释即误伤；正向断言也可匹配到注释文本而非活动 CSS。沿用 24.C1 测试风格。
+- **extractBlock 要求 `"{header} {"` 字面空格** [`frontend/tests/unit/_helpers/css.js:8-9`] — 格式化重排为 `@media (min-width:768px){` 时 `indexOf` 返回 -1 → `.not.toBeNull()` 失败但提示不清。
+- **back-btn 44px 触控目标在 767/768 分界未做 E2E 断言** [`frontend/e2e/mobile-admin.spec.ts:88-104`] — fence 用例只断言列数；媒体查询漂移到 `max-width:768px`（契约 §1.2 违规）时新测试全部通过。
+- **E2E 验证需将 :5173 服务固定到本 worktree** — auditor 实测：对旧树跑 C2 E2E 12/12 全失败且单列断言虚通过；Completion Notes 的通过证据依赖正确树，CI/本地验证脚本需从仓库构建。

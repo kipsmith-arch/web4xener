@@ -55,3 +55,24 @@ export async function tapByTestId(page: Page, testId: string): Promise<void> {
 export async function tapLocator(page: Page, selector: string): Promise<void> {
   await page.locator(selector).tap();
 }
+
+/**
+ * Navigate through the app's own SPA router (client-side pushState).
+ * Story 24.C2: /admin is route-guarded on `currentUser.is_admin`, which is a
+ * module-scoped ref reset on a full page load — so guarded pages must be
+ * reached by client-side router navigation while currentUser stays populated.
+ * Reads the router off the mounted Vue app (`#app.__vue_app__.$router`).
+ */
+export async function navigateViaRouter(page: Page, path: string): Promise<void> {
+  await page.evaluate((p) => {
+    const app = (window.document.querySelector('#app') as unknown as { __vue_app__?: Record<string, unknown> } | null)
+      ?.__vue_app__;
+    const router = (app?.config as Record<string, unknown> | undefined)?.globalProperties as
+      | { $router?: { push: (p: string) => Promise<unknown> } }
+      | undefined;
+    if (!router?.$router) throw new Error('Vue app router not found on #app');
+    return router.$router.push(p);
+  }, path);
+  await page.waitForURL((url) => url.pathname === new URL(path, page.url()).pathname);
+}
+

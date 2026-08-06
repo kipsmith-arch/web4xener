@@ -70,10 +70,12 @@ watch(isAdmin, (val) => {
 </template>
 
 <style scoped>
+/* Mobile-first (contract §1.1/§1.2): tighter padding below the tablet
+   breakpoint so the page never overflows horizontally. */
 .admin-page {
   max-width: 960px;
   margin: 0 auto;
-  padding: 40px 20px;
+  padding: 24px 16px;
 }
 
 .admin-title {
@@ -84,15 +86,16 @@ watch(isAdmin, (val) => {
   margin: 0 0 var(--space-8) 0;
 }
 
+/* Mobile-first grid: single column below the tablet breakpoint, restored to
+   two columns at ≥768px and three columns at ≥1024px (desktop baseline). */
 .admin-cards {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr;
   gap: 24px;
-  flex-wrap: wrap;
 }
 
 .admin-card {
-  flex: 1;
-  min-width: 280px;
+  min-width: 0;
   border: 1px dashed var(--color-border-strong);
   background: var(--color-surface);
   border-radius: var(--radius-lg);
@@ -121,10 +124,37 @@ watch(isAdmin, (val) => {
   margin: 16px 0;
 }
 
+/* Tablet + desktop tiers (contract §1.1): pad the page and spread the cards
+   back out. ≥768px → two columns, ≥1024px → three columns (desktop baseline). */
+@media (min-width: 768px) {
+  .admin-page {
+    padding: 40px 20px;
+  }
+
+  .admin-cards {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 1024px) {
+  .admin-cards {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
 .back-btn {
   display: block;
   margin: var(--space-8) auto 0;
   color: var(--color-primary);
   font-size: var(--font-size-base);
+}
+
+/* Mobile-only touch target (UX-DR24 / WCAG 2.5.5): ≥44×44px. Desktop size
+   stays unchanged. */
+@media (max-width: 767px) {
+  .back-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
 }
 </style>
