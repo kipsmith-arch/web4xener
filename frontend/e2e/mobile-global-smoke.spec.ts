@@ -94,14 +94,21 @@ test.describe('Story 24.C2 — global mobile smoke (AC2)', () => {
     await expect(page.getByText(TASK_LABEL)).toBeVisible();
     await expect(page.getByTestId('drawer-close-btn')).toBeVisible();
 
-    // ---- 3. /result/:taskId (24.B1 adapted) ----
+    // ---- 3. /result/:taskId (24.B1 layout + mobile accordion) ----
     await navigateViaRouter(page, `/result/${TASK_ID}`);
     await expect(page.getByTestId('report-page')).toBeVisible();
     await expectColumnCount(page, '.report-grid', 1);
+    // Accordion (spec-mobile-report-accordion): assert the 4 headers first (they
+    // force the grid to render, so the hidden-section asserts below run against a
+    // rendered grid — not a still-loading one). Only Overview is expanded by default.
+    await expect(page.getByTestId('report-accordion-header-overview')).toBeVisible();
+    await expect(page.getByTestId('report-accordion-header-cluster')).toBeVisible();
+    await expect(page.getByTestId('report-accordion-header-evidence')).toBeVisible();
+    await expect(page.getByTestId('report-accordion-header-subcluster')).toBeVisible();
     await expect(page.getByTestId('section-overview')).toBeVisible();
-    await expect(page.getByTestId('section-cluster')).toBeVisible();
-    await expect(page.getByTestId('section-evidence')).toBeVisible();
-    await expect(page.getByTestId('section-subcluster')).toBeVisible();
+    await expect(page.getByTestId('section-cluster')).toBeHidden();
+    await expect(page.getByTestId('section-evidence')).toBeHidden();
+    await expect(page.getByTestId('section-subcluster')).toBeHidden();
     await expectNoHorizontalOverflow(page);
 
     // ---- 4. /admin (own adaptation) ----

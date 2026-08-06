@@ -51,31 +51,122 @@
       v-else
       class="report-grid"
     >
-      <!-- Row 1: Overview (full UMAP + MetaInfo) -->
+      <!-- Row 1: Overview (full UMAP + MetaInfo).
+           Mobile-only accordion: header bar always visible (44px touch target),
+           body expanded only when activeSection === 'overview' (default). Desktop
+           (≥768px) hides the header and restores the 2×2 via display: contents. -->
       <div class="report-row">
         <div class="report-row-inner">
-          <SectionOverview ref="overviewRef" />
+          <button
+            type="button"
+            class="report-accordion-header"
+            data-testid="report-accordion-header-overview"
+            :class="{ 'is-active': store.activeSection === 'overview' }"
+            :aria-expanded="store.activeSection === 'overview'"
+            :aria-controls="'report-panel-overview'"
+            :aria-label="`${store.activeSection === 'overview' ? $t('report.accordionCollapse') : $t('report.accordionExpand')}: ${$t('report.overview.title')}`"
+            @click="store.setActiveSection('overview')"
+          >
+            <span class="report-accordion-title">{{ $t('report.overview.title') }}</span>
+            <span
+              class="report-accordion-chevron"
+              aria-hidden="true"
+            >▾</span>
+          </button>
+          <div
+            id="report-panel-overview"
+            class="report-accordion-body"
+            :class="{ 'is-active': store.activeSection === 'overview' }"
+          >
+            <SectionOverview ref="overviewRef" />
+          </div>
         </div>
       </div>
 
       <!-- Row 2: Cluster (cluster UMAP + WeightTable/BestHomolo) -->
       <div class="report-row">
         <div class="report-row-inner">
-          <SectionCluster ref="clusterRef" />
+          <button
+            type="button"
+            class="report-accordion-header"
+            data-testid="report-accordion-header-cluster"
+            :class="{ 'is-active': store.activeSection === 'cluster' }"
+            :aria-expanded="store.activeSection === 'cluster'"
+            :aria-controls="'report-panel-cluster'"
+            :aria-label="`${store.activeSection === 'cluster' ? $t('report.accordionCollapse') : $t('report.accordionExpand')}: ${$t('report.cluster.title')}`"
+            @click="store.setActiveSection('cluster')"
+          >
+            <span class="report-accordion-title">{{ $t('report.cluster.title') }}</span>
+            <span
+              class="report-accordion-chevron"
+              aria-hidden="true"
+            >▾</span>
+          </button>
+          <div
+            id="report-panel-cluster"
+            class="report-accordion-body"
+            :class="{ 'is-active': store.activeSection === 'cluster' }"
+          >
+            <SectionCluster ref="clusterRef" />
+          </div>
         </div>
       </div>
 
       <!-- Row 3: Evidence (EvidenceTable + GeneGraph) -->
       <div class="report-row">
         <div class="report-row-inner">
-          <SectionEvidence ref="evidenceRef" />
+          <button
+            type="button"
+            class="report-accordion-header"
+            data-testid="report-accordion-header-evidence"
+            :class="{ 'is-active': store.activeSection === 'evidence' }"
+            :aria-expanded="store.activeSection === 'evidence'"
+            :aria-controls="'report-panel-evidence'"
+            :aria-label="`${store.activeSection === 'evidence' ? $t('report.accordionCollapse') : $t('report.accordionExpand')}: ${$t('report.evidence.title')}`"
+            @click="store.setActiveSection('evidence')"
+          >
+            <span class="report-accordion-title">{{ $t('report.evidence.title') }}</span>
+            <span
+              class="report-accordion-chevron"
+              aria-hidden="true"
+            >▾</span>
+          </button>
+          <div
+            id="report-panel-evidence"
+            class="report-accordion-body"
+            :class="{ 'is-active': store.activeSection === 'evidence' }"
+          >
+            <SectionEvidence ref="evidenceRef" />
+          </div>
         </div>
       </div>
 
       <!-- Row 4: Subcluster (CandidateList + SubclusterPanel) -->
       <div class="report-row">
         <div class="report-row-inner">
-          <SectionSubcluster />
+          <button
+            type="button"
+            class="report-accordion-header"
+            data-testid="report-accordion-header-subcluster"
+            :class="{ 'is-active': store.activeSection === 'subcluster' }"
+            :aria-expanded="store.activeSection === 'subcluster'"
+            :aria-controls="'report-panel-subcluster'"
+            :aria-label="`${store.activeSection === 'subcluster' ? $t('report.accordionCollapse') : $t('report.accordionExpand')}: ${$t('report.subcluster.title')}`"
+            @click="store.setActiveSection('subcluster')"
+          >
+            <span class="report-accordion-title">{{ $t('report.subcluster.title') }}</span>
+            <span
+              class="report-accordion-chevron"
+              aria-hidden="true"
+            >▾</span>
+          </button>
+          <div
+            id="report-panel-subcluster"
+            class="report-accordion-body"
+            :class="{ 'is-active': store.activeSection === 'subcluster' }"
+          >
+            <SectionSubcluster />
+          </div>
         </div>
       </div>
     </div>

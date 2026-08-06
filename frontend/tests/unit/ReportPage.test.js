@@ -46,6 +46,7 @@ const { createMockReportStore } = vi.hoisted(() => {
       subclusterUmapData: [],
       agentFocusTarget: null,
       userBrokeFocus: false,
+      activeSection: 'overview',
 
       // Getters
       celltypeColorMap: {},
@@ -71,6 +72,7 @@ const { createMockReportStore } = vi.hoisted(() => {
       saveSubcluster: vi.fn(),
       setAgentFocus: vi.fn(),
       breakAgentFocus: vi.fn(),
+      setActiveSection: vi.fn(),
       handleRefineSaved: vi.fn(),
       handleDownload: vi.fn(),
       handleCelltypeClick: vi.fn(),

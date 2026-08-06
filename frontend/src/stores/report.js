@@ -76,6 +76,11 @@ export const useReportStore = defineStore('report', () => {
   const subclusterCelltype2 = ref(null)
   const subclusterUmapData = ref([])
 
+  // Mobile accordion state — which section body is expanded. Only consumed by
+  // ReportPage's mobile-only accordion (spec-mobile-report-accordion); desktop
+  // (≥768px) shows all sections regardless.
+  const activeSection = ref('overview')
+
   // Initial-load sentinel — true while loadPageData() drives the first
   // fetchViewData/fetchWeights. Suppresses the selectedCluster watcher so the
   // initial cluster set by fetchClusters doesn't double-fire the same fetches.
@@ -478,6 +483,13 @@ export const useReportStore = defineStore('report', () => {
     userBrokeFocus.value = false
   }
 
+  function setActiveSection(key) {
+    if (key !== 'overview' && key !== 'cluster' && key !== 'evidence' && key !== 'subcluster') return
+    // Exclusive accordion: clicking the active header collapses it (both →
+    // nothing); clicking a different header switches.
+    activeSection.value = activeSection.value === key ? null : key
+  }
+
   function breakAgentFocus() {
     userBrokeFocus.value = true
   }
@@ -507,6 +519,9 @@ export const useReportStore = defineStore('report', () => {
 
   function init(taskIdValue) {
     taskId.value = taskIdValue
+    // Reset mobile accordion to its default (Overview) when navigating to a
+    // different task, so a fresh report always opens on the overview section.
+    activeSection.value = 'overview'
   }
 
   return {
@@ -520,6 +535,7 @@ export const useReportStore = defineStore('report', () => {
     subclusterCelltype1, subclusterCelltype2, subclusterUmapData,
     agentFocusTarget, userBrokeFocus,
     weightsData,
+    activeSection,
 
     // Getters
     activeCelltypes, celltypeColorMap,
@@ -538,6 +554,7 @@ export const useReportStore = defineStore('report', () => {
     fetchTaskDetail, fetchClusters, fetchViewData, fetchWeights,
     generateSubcluster, saveSubcluster,
     setAgentFocus, breakAgentFocus,
+    setActiveSection,
     handleRefineSaved,
     handleCelltypeClick, handleGraphNodeClick,
     handleGraphExpandChange, handleHighlightPathChange, handleHighlightChange,

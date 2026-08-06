@@ -729,3 +729,8 @@ Epic 15 retro 行动项 A2（baseline 豁免需 owner + deadline）在 Epic 18 �
 - ~~**extractBlock 要求 `"{header} {"` 字面空格**~~ [`frontend/tests/unit/_helpers/css.js:8-9`] — `[已解决]` 2026-08-06 改为 `new RegExp(escapeRegex(header) + '\\s*\\{')`，容忍 `@media (min-width:768px){` 无空格形式。
 - ~~**back-btn 44px 触控目标在 767/768 分界未做 E2E 断言**~~ [`frontend/e2e/mobile-admin.spec.ts:88-104`] — `[已解决]` 2026-08-06 新增 fence 用例：767px 下 `minHeight === 44px`、768px 下 `!== 44px`（媒体查询漂移到 `max-width:768px` 时红）。
 - ~~**E2E 验证需将 :5173 服务固定到本 worktree**~~ — `[已关闭-流程说明]` 2026-08-06 已用 `node node_modules/vite/bin/vite.js --host 127.0.0.1`（绑定 IPv4，绕开 PowerShell/`localhost` 代理解析问题）实测：mobile-admin 7/7、mobile-lab 8/8 通过；桌面三栏/表单 E2E 需真实后端栈，`waitForURL('/try')` 修正已入库待后端联跑。CI/本地验证脚本应从仓库构建并固定 worktree。
+
+## Deferred from: code review of spec-mobile-report-accordion (2026-08-06)
+
+- **移动端全折叠后横竖屏/窗口跨 768px 切换，返回移动档时无默认展开** [`frontend/src/stores/report.js:78-82,486-490`] — 用户在全折叠态（activeSection=null）下把视口从移动放大到桌面（≥768px，全 Section 经 display:contents 恢复），再缩回移动 → 四个标题栏全收起、无任何区域展开，违背“默认展开 Overview”契约。修复需在 useBreakpoint 的 matchMedia change 监听里，当进入移动档且 activeSection===null 时重置为 overview；本 story 刻意保持纯 CSS + 无新增 composable，故 deferred。
+- **setActiveSection 的 4 键白名单与模板/单测循环三处硬编码** [`frontend/src/stores/report.js:486-490`] — 新增或重命名 Section 需同步改 store 白名单 + ReportPage.vue 4 个按钮 + report-mobile-layout.test.js 循环，三处漂移时未知键被静默忽略（无失败模式）。可抽单一常量导出；本 story 无新增/重命名需求，deferred。

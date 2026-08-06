@@ -249,6 +249,8 @@ export default {
     overview: { title: 'Overview' },
     cluster: { title: 'Cluster Analysis' },
     evidence: { title: 'Evidence & Gene Graph' },
+    accordionExpand: 'Expand section',
+    accordionCollapse: 'Collapse section',
 
     // --- Shared UMAP legend (impl-5/6) ---
     legend: {

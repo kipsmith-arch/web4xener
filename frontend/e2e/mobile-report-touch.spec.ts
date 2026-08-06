@@ -31,6 +31,9 @@ test.describe('Story 24.B2 — Report domain mobile touch', () => {
     await page.goto('/result/2421');
     await page.waitForURL('/result/2421');
 
+    // Mobile accordion (spec-mobile-report-accordion): the evidence section is
+    // collapsed by default — expand it before interacting.
+    await page.getByTestId('report-accordion-header-evidence').click();
     await expect(page.getByTestId('section-evidence')).toBeVisible({ timeout: 15000 });
 
     // A gene node from createGeneGraphXml (gene:AT1G01010 → homolo → Leaf).
@@ -69,6 +72,9 @@ test.describe('Story 24.B2 — Report domain mobile touch', () => {
     await page.goto('/result/2422');
     await page.waitForURL('/result/2422');
 
+    // Mobile accordion (spec-mobile-report-accordion): the cluster section is
+    // collapsed by default — expand it before interacting.
+    await page.getByTestId('report-accordion-header-cluster').click();
     await expect(page.getByTestId('section-cluster')).toBeVisible({ timeout: 15000 });
     await expect(page.getByTestId('weight-table')).toBeVisible();
 

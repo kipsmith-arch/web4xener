@@ -70,11 +70,15 @@ describe('report-grid.css mobile-first layout (AC1)', () => {
     expect(reportPageSrc).not.toMatch(/\.report-page\s*\{[^}]*min-width:\s*1024px/)
   })
 
-  test('mobile base rule: .report-grid is single column + overflow auto + narrow padding', () => {
+  test('mobile base rule: .report-grid is single column + content-height + narrow padding', () => {
     const gridBlock = gridCss.match(/\.report-grid\s*\{([\s\S]*?)\n\}/)
     expect(gridBlock).not.toBeNull()
     expect(gridBlock[1]).toMatch(/grid-template-columns:\s*1fr;/)
-    expect(gridBlock[1]).toMatch(/overflow:\s*auto;/)
+    // Story Mobile-Accordion: the grid must size to content (not flex:1 fill the
+    // viewport, which stretched the 4 auto rows into ~134px strips). Page scroll
+    // is owned by .report-page's overflow-y:auto.
+    expect(gridBlock[1]).toMatch(/flex:\s*none;/)
+    expect(gridBlock[1]).toMatch(/height:\s*auto;/)
     expect(gridBlock[1]).toMatch(/padding:\s*0 8px 8px;/)
   })
 
@@ -153,6 +157,60 @@ describe('Section component mobile layout (AC2)', () => {
     expect(overview).toMatch(/report-cell-right/)
     expect(cluster).toMatch(/report-cell-left/)
     expect(cluster).toMatch(/report-cell-right/)
+  })
+})
+
+// =============================================================================
+// Mobile Accordion (spec-mobile-report-accordion) — AC: accordion chrome
+// =============================================================================
+describe('ReportPage mobile accordion (spec-mobile-report-accordion)', () => {
+  test('mobile base: .report-accordion-header is a visible 44px touch target', () => {
+    const headerBlock = gridCss.match(/\.report-accordion-header\s*\{([\s\S]*?)\n\}/)
+    expect(headerBlock).not.toBeNull()
+    expect(headerBlock[1]).toMatch(/min-height:\s*44px;/)
+    expect(headerBlock[1]).toMatch(/display:\s*flex;/)
+    expect(headerBlock[1]).toMatch(/cursor:\s*pointer;/)
+  })
+
+  test('mobile base: .report-accordion-body is collapsed by default, .is-active expands as a flex column', () => {
+    const bodyBlock = gridCss.match(/\.report-accordion-body\s*\{([\s\S]*?)\n\}/)
+    expect(bodyBlock).not.toBeNull()
+    expect(bodyBlock[1]).toMatch(/display:\s*none;/)
+    const activeBlock = gridCss.match(/\.report-accordion-body\.is-active\s*\{([\s\S]*?)\n\}/)
+    expect(activeBlock).not.toBeNull()
+    // Flex column preserves the 8px inter-cell gap the row-inner used to provide.
+    expect(activeBlock[1]).toMatch(/display:\s*flex;/)
+    expect(activeBlock[1]).toMatch(/flex-direction:\s*column;/)
+  })
+
+  test('mobile base: active header flips the chevron', () => {
+    const chevronBlock = gridCss.match(/\.report-accordion-header\.is-active \.report-accordion-chevron\s*\{([\s\S]*?)\n\}/)
+    expect(chevronBlock).not.toBeNull()
+    expect(chevronBlock[1]).toMatch(/transform:\s*rotate\(180deg\);/)
+  })
+
+  test('desktop (≥768px): accordion chrome disappears, bodies rejoin the flex row', () => {
+    const desktopBlock = gridCss.match(/@media \(min-width: 768px\) \{([\s\S]*?)\n\}/)
+    expect(desktopBlock).not.toBeNull()
+    expect(desktopBlock[1]).toMatch(/\.report-accordion-header[\s\S]*?display:\s*none;/)
+    expect(desktopBlock[1]).toMatch(/\.report-accordion-body[\s\S]*?display:\s*contents;/)
+  })
+
+  test('ReportPage.vue renders an accordion header + body per section with activeSection bindings', () => {
+    const src = readFileSync(reportPagePath, 'utf8')
+    for (const key of ['overview', 'cluster', 'evidence', 'subcluster']) {
+      expect(src).toContain(`report-accordion-header-${key}`)
+      expect(src).toContain(`store.activeSection === '${key}'`)
+      expect(src).toContain(`store.setActiveSection('${key}')`)
+      expect(src).toContain('report.accordionExpand')
+      expect(src).toContain('report.accordionCollapse')
+    }
+  })
+
+  test('store defaults activeSection to overview and exposes setActiveSection', () => {
+    const storeSrc = readFileSync(resolve(__dirname, '../../src/stores/report.js'), 'utf8')
+    expect(storeSrc).toMatch(/const activeSection = ref\('overview'\)/)
+    expect(storeSrc).toMatch(/function setActiveSection/)
   })
 })
 

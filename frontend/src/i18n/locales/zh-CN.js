@@ -241,6 +241,8 @@ export default {
     overview: { title: '概览' },
     cluster: { title: '簇分析' },
     evidence: { title: '证据与基因图谱' },
+    accordionExpand: '展开区域',
+    accordionCollapse: '收起区域',
 
     // --- 共享 UMAP 图例 (impl-5/6) ---
     legend: {
