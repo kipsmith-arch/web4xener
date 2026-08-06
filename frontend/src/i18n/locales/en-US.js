@@ -320,6 +320,8 @@ export default {
     placeholder: 'Ask Agent...',
     send: 'Send',
     ariaLabel: 'AI Chat Panel',
+    close: 'Close panel',
+    openFullscreen: 'Open fullscreen panel',
     sampleMessage1: 'This task contains {n} clusters, where cluster {c} shows {celltype} features.',
     sampleMessage2: 'Currently selected cluster {c} — {celltype}, confidence {score}.',
     newMessages: 'New messages ↓',

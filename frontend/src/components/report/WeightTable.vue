@@ -108,6 +108,30 @@ function weightRowClassName({ row }) {
 :deep(.el-table__body tr.weight-row-active:hover > td.el-table__cell) {
   background-color: var(--color-primary-lighter) !important;
 }
+
+/* Story 24.B2 (AC2): mobile — rows are ≥44px touch targets (WCAG 2.5.5) and
+   the table may scroll horizontally instead of being clipped by
+   .weight-table's overflow:hidden (el-table's own internal scrollbar handles
+   wide content). Desktop (≥768px) keeps the pre-existing layout exactly. */
+@media (max-width: 767px) {
+  .weight-table {
+    overflow-x: auto;
+  }
+
+  :deep(.el-table__row) {
+    min-height: 44px;
+  }
+
+  :deep(.el-table__row td.el-table__cell) {
+    height: 44px;
+    min-height: 44px;
+    /* Patch P9: no vertical padding so the 44px weight-bar-cell fits the
+       44px border-box content area exactly (padding would shrink the content
+       box to 36px and overflow the bar by 8px). */
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+}
 </style>
 
 <!-- 权重条形可视化样式 (与 FloatingPanel 共用) -->
@@ -121,6 +145,12 @@ function weightRowClassName({ row }) {
   padding: 0 4px;
   overflow: hidden;
   border-radius: 2px;
+}
+@media (max-width: 767px) {
+  /* Story 24.B2 (AC2): ≥44px touch target on mobile (shared with FloatingPanel). */
+  .weight-bar-cell {
+    min-height: 44px;
+  }
 }
 .weight-bar-fill {
   position: absolute;

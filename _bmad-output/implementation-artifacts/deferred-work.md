@@ -1375,3 +1375,9 @@ Epic 15 retro 行动项 A2（baseline 豁免需 owner + deadline）在 Epic 18 �
 ## Deferred from: code review of story 24-A2-TaskForm-TaskDetail-移动表单重排-+-Lab域移动E2E (2026-08-06)
 
 - **E2E 分支覆盖有限（仅 finished/owner/private 详情 + 匿名提交）** [`frontend/e2e/mobile-lab.spec.ts:137-244`] — running/queued 详情（progress+step_text）、非 owner/匿名详情（visibility 区隐藏、public-hint 显示）、登录态提交（visibility 区 + 切 public 时 ElMessageBox confirm）无移动覆盖。AC3 仅要求提交+详情两条主路径（已满足），扩展属后续补测/故事。
+
+## Deferred from: code review of 24-B2-EvidenceTable-WeightTable触摸-+-CurtainDrawer移动全屏-+-报告域移动E2E (2026-08-06)
+
+- **CurtainDrawer 未处理 touchcancel → isDragging 卡死** [frontend/src/components/report/CurtainDrawer.vue:264] — 系统级 touchcancel（通知/边缘手势/来电）不会结束拖拽手势，isDragging 保持 true，edge-zone 被 -show 隐藏、移动 snapDrawer 分支永不运行。pre-existing，本 story 未引入但移动全屏流放大了影响。
+- **平板档 768-1023px EvidenceTable 三列挤压** [frontend/src/components/result/EvidenceTable.vue:383] — 横向滚动/最小内容宽仅覆盖 <768px；平板沿用桌面 2×2（24.B1 已接受），列间可能重叠。超出本 story 移动档范围，需 24.A/C 或后续 story 决策。
+- **CurtainDrawer 拖拽无多指 pinch 守卫** [frontend/src/components/report/CurtainDrawer.vue:274] — updateDrawerWidth 读 e.touches[0]，拖拽中 pinch 会使宽度跳变到第一根手指且无取消逻辑。pre-existing。
