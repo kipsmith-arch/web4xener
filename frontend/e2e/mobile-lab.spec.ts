@@ -133,4 +133,156 @@ test.describe('Story 24.A1 — Lab mobile', () => {
     );
     expect(pageOverflow).toBe(true);
   });
+
+  test('mobile submit task full flow: files + params + success (AC3)', async ({ page }) => {
+    await assertViewportIsMobile(page);
+    // Self-contained mocks — do not rely on the 24.A1 beforeEach (review P5).
+    const optionsLoaded = page.waitForResponse(r => r.url().includes('/api/config/options') && r.request().method() === 'GET');
+    await page.route('**/api/config/options', async (route) => {
+      await route.fulfill({ json: { success: true, data: { organs: ['Leaf'], species: ['Oryza_sativa'] } } });
+    });
+    await page.route('**/api/config/validate-label*', async (route) => {
+      await route.fulfill({ json: { valid: true } });
+    });
+    await page.route('**/api/upload', async (route) => {
+      if (route.request().method() !== 'POST') {
+        await route.continue();
+        return;
+      }
+      // Distinct payloads per file type so a swapped/missing setInputFiles
+      // wiring is caught instead of silently passing (review P6).
+      const isFasta = (route.request().postData() || '').includes('filename="test.fasta"');
+      await route.fulfill({
+        json: {
+          success: true,
+          data: {
+            filepath: isFasta ? '/tmp/test.fasta' : '/tmp/test.h5ad',
+            filename: isFasta ? 'test.fasta' : 'test.h5ad',
+            temp_path: isFasta ? '/tmp/test.fasta' : '/tmp/test.h5ad',
+            original_filename: isFasta ? 'test.fasta' : 'test.h5ad',
+          },
+        },
+      });
+    });
+    await page.route('**/api/tasks', async (route) => {
+      if (route.request().method() === 'POST') {
+        await route.fulfill({ json: { success: true, task_id: 300, label: 'mobile-submit', status: 'queued' } });
+      } else {
+        await route.fulfill({ json: { tasks: [] } });
+      }
+    });
+
+    await page.goto('/try');
+    await optionsLoaded; // config options resolved before interacting (review P7)
+    await expect(page.getByTestId('task-form')).toBeVisible();
+
+    const form = page.getByTestId('task-form');
+
+    // AC1: form page has no horizontal scroll.
+    const pageOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+    );
+    expect(pageOverflow).toBe(true);
+
+    // AC1/AC2 geometry — happy-dom cannot apply media queries, so assert real
+    // layout here: the el-col pair stacks single-column and controls are
+    // ≥44px tall (review P4).
+    const firstCol = await form.locator('.el-col').nth(0).boundingBox();
+    const secondCol = await form.locator('.el-col').nth(1).boundingBox();
+    expect(firstCol).not.toBeNull();
+    expect(secondCol).not.toBeNull();
+    expect(secondCol!.y).toBeGreaterThanOrEqual(firstCol!.y + firstCol!.height - 1);
+    const inputBox = await form.locator('.el-input__inner').first().boundingBox();
+    expect(inputBox).not.toBeNull();
+    expect(inputBox!.height).toBeGreaterThanOrEqual(44);
+    const selectBox = await form.locator('.el-select__wrapper').first().boundingBox();
+    expect(selectBox).not.toBeNull();
+    expect(selectBox!.height).toBeGreaterThanOrEqual(44);
+
+    // Organ select (scoped to the form; options render in a body-teleported popper).
+    await form.getByText('Please select organ type').tap();
+    await page.getByText('Leaf').tap();
+
+    // Reference species multi-select.
+    await form.getByText('Please select reference species').tap();
+    await page.getByText('Oryza sativa').tap();
+    // Close on the popper, not page-level focus (review P8).
+    await page.locator('.el-select__popper').last().press('Escape');
+
+    // Label
+    await page.getByPlaceholder('Please enter a unique label').fill('mobile-e2e-submit');
+
+    // H5AD + FASTA uploads
+    await page.locator('.el-upload__input').first().setInputFiles({
+      name: 'test.h5ad', mimeType: 'application/octet-stream', buffer: Buffer.from('test'),
+    });
+    await page.locator('.el-upload__input').nth(1).setInputFiles({
+      name: 'test.fasta', mimeType: 'application/octet-stream', buffer: Buffer.from('test'),
+    });
+
+    // Submit
+    await page.getByRole('button', { name: 'Submit Task' }).tap();
+
+    // Success ElMessage
+    await expect(page.getByText('Task submitted successfully')).toBeVisible({ timeout: 5000 });
+  });
+
+  test('mobile view task detail: info/status/actions/visibility + no h-scroll (AC3)', async ({ page }) => {
+    await assertViewportIsMobile(page);
+    // Logged-in so the owner-only visibility section renders; all mocked, no backend.
+    await page.addInitScript(() => {
+      localStorage.setItem('xener_token', 'mock-token-000');
+    });
+    // Self-contained mocks — do not rely on the 24.A1 beforeEach (review P5).
+    await page.route('**/api/config/options', async (route) => {
+      await route.fulfill({ json: { success: true, data: { organs: ['Leaf'], species: ['Oryza_sativa'] } } });
+    });
+    await page.route('**/api/auth/me', async (route) => {
+      await route.fulfill({
+        json: {
+          success: true,
+          data: { id: 1, email: 'mobile-detail@xener.dev', is_admin: false },
+        },
+      });
+    });
+
+    const finishedTask = createTask({
+      task_id: 201,
+      label: 'Mobile Detail Task',
+      status: 'finished',
+      visibility: 'private',
+      user_id: 1,
+      organ: 'leaf',
+      model_species: ['arabidopsis_thaliana', 'oryza_sativa'],
+    });
+    await page.route('**/api/tasks', async (route) => {
+      await route.fulfill({ json: { tasks: [finishedTask] } });
+    });
+    // Selecting the finished task mounts UmapCanvas → mock its data too.
+    await page.route(
+      url => url.pathname === '/api/tasks/201/result/umap',
+      async (route) => { await route.fulfill({ json: createUmapData(50, 3) }); },
+    );
+
+    await page.goto('/try');
+    await page.getByTestId('mobile-task-list-btn').tap();
+    await page.getByTestId('task-item-201').tap();
+
+    const detail = page.getByTestId('task-detail');
+    await expect(detail).toBeVisible();
+    // info / status / actions / visibility sections all visible
+    await expect(detail.locator('.info-section')).toBeVisible();
+    await expect(detail.locator('.status-section')).toBeVisible();
+    await expect(detail.locator('.actions-section')).toBeVisible();
+    await expect(detail.locator('.visibility-section')).toBeVisible();
+    // Browse + Download buttons reachable
+    await expect(detail.getByRole('button', { name: 'Browse Results' })).toBeVisible();
+    await expect(detail.getByRole('button', { name: /Download/i }).first()).toBeVisible();
+
+    // No horizontal scroll on mobile.
+    const pageOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+    );
+    expect(pageOverflow).toBe(true);
+  });
 });

@@ -1372,3 +1372,6 @@ Epic 15 retro 行动项 A2（baseline 豁免需 owner + deadline）在 Epic 18 �
 - **`.report-page { height:100vh }` 移动端 URL 栏遮挡** [frontend/src/views/ReportPage.vue:149] — iOS Safari/Chrome 折叠工具栏时视口 <100vh，底部（含 safe-area）可能被遮挡，建议补 `100dvh` 回退。pre-existing，本 story 前已存在，但使移动成为一等公民后暴露。
 - **UmapCanvas `min-height:300px` 与 `.umap-square` aspect-ratio 冲突（<332px 视口）** [frontend/src/assets/report-grid.css:59-65] — Galaxy Fold（280px）等超窄设备上方形 <300px，canvas 容器强制 300px 且 `overflow:hidden` 裁剪 UMAP 底部；e2e 仅覆盖 iPhone13/Pixel7（≥390px），未见于目标设备。
 - **ReportHeader 超窄/大字号/长 i18n 文案下可能横向溢出** [frontend/src/components/report/ReportHeader.vue:73-93] — `.header-left`/`.header-actions` 均 `flex-shrink:0`，标题可省略号收缩，但按钮不收缩/不换行；约 320px 以下或字体缩放 ~200% 时可能溢出页边。低概率边角。
+## Deferred from: code review of story 24-A2-TaskForm-TaskDetail-移动表单重排-+-Lab域移动E2E (2026-08-06)
+
+- **E2E 分支覆盖有限（仅 finished/owner/private 详情 + 匿名提交）** [`frontend/e2e/mobile-lab.spec.ts:137-244`] — running/queued 详情（progress+step_text）、非 owner/匿名详情（visibility 区隐藏、public-hint 显示）、登录态提交（visibility 区 + 切 public 时 ElMessageBox confirm）无移动覆盖。AC3 仅要求提交+详情两条主路径（已满足），扩展属后续补测/故事。

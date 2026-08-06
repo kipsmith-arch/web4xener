@@ -87,7 +87,11 @@
         v-if="isTaskOwner(task)"
         class="detail-section visibility-section"
       >
-        <div class="visibility-toggle">
+        <div
+          class="visibility-toggle"
+          data-testid="detail-visibility-toggle"
+          @click="handleVisibilityRowClick"
+        >
           <span class="visibility-label">{{ t('task.detail.visibilityLabel') }}</span>
           <el-switch
             :model-value="task.visibility"
@@ -98,6 +102,7 @@
             :loading="toggleLoading?.[task.task_id]"
             data-testid="visibility-switch"
             @change="handleVisibilityChange"
+            @click.stop
           />
           <span
             class="visibility-text"
@@ -156,6 +161,11 @@ function downloadFile(filename) {
 async function handleVisibilityChange(newVal) {
   if (!props.task) return
   emit('visibility-change', { task: props.task, newVal: newVal === 'public' })
+}
+
+function handleVisibilityRowClick() {
+  if (!props.task) return
+  handleVisibilityChange(props.task.visibility === 'private' ? 'public' : 'private')
 }
 </script>
 
@@ -313,5 +323,31 @@ async function handleVisibilityChange(newVal) {
 :deep(.el-button--primary:hover) {
   background-color: var(--color-primary-hover);
   border-color: var(--color-primary-hover);
+}
+
+/* Story 24.A2 (AC1/AC2): detail lives in the right sidebar which shrinks to
+   40% on tablets (768–1023px, RightSidebar 24.A1), so the label-over-value
+   stacking + ≥44px touch targets apply up to 1023px. Desktop ≥1024px
+   unchanged. Review D1 — decision → extend mobile rules to tablet. */
+@media (max-width: 1023px) {
+  .detail-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+
+  .detail-row span {
+    text-align: left;
+  }
+
+  .browse-btn,
+  .download-buttons :deep(.el-button) {
+    min-height: 44px;
+  }
+
+  .visibility-toggle {
+    min-height: 44px;
+    cursor: pointer;
+  }
 }
 </style>
