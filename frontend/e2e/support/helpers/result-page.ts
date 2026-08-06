@@ -263,6 +263,46 @@ export async function mockAuth(page: Page, email = 'e2e-test@xener.dev') {
   });
 }
 
+/**
+ * Mock admin auth so the /admin route guard passes without a real backend.
+ * Story 24.C2 (Task 2/3): the admin page is gated by `currentUser.is_admin`,
+ * which is only populated after checkAuth() resolves. checkAuth() reads
+ * localStorage['xener_token'] and skips /me when no token exists, so this
+ * helper:
+ *   1. injects a token via addInitScript (runs before EVERY navigation), and
+ *   2. routes GET /api/auth/me to an is_admin:true profile.
+ *
+ * The admin guard also needs currentUser populated BEFORE /admin is entered,
+ * so tests must visit /try first (LabDashboard onMounted calls checkAuth())
+ * and only then navigate to /admin — the AC2 global path order
+ * (Landing → /try → /result → /admin) satisfies this naturally.
+ *
+ * Unlike mockAuth(), this does NOT touch send-code/login endpoints — the
+ * global smoke navigates with an already-present token, not via the modal.
+ */
+export async function mockAuthAsAdmin(page: Page, email = 'admin-e2e@xener.dev') {
+  await page.addInitScript((token) => {
+    window.localStorage.setItem('xener_token', token);
+  }, 'mock-admin-token');
+
+  await page.route('**/api/auth/me', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        success: true,
+        data: {
+          id: 1,
+          email,
+          is_admin: true,
+          created_at: '2026-01-01T00:00:00Z',
+          last_login_at: '2026-06-16T00:00:00Z',
+        },
+      }),
+    });
+  });
+}
+
 /** Mock refine save to global endpoint (Story 17.1). */
 export async function mockRefineSaveToGlobal(page: Page, taskId: number, response?: Record<string, unknown>) {
   const saveData = response || {

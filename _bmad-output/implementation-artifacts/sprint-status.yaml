@@ -101,8 +101,9 @@ project: web4xener
 project_key: NOKEY
 tracking_system: file-system
 story_location: _bmad-output/implementation-artifacts
-last_updated: 2026-08-05 (24-C1 story review → done)
-last_updated: 2026-08-05 (24-B1 story → done; epic-24 in-progress)
+last_updated: 2026-08-06 (24-C2 story review → done)
+# last_updated: 2026-08-05 (24-C1 story review → done)
+# last_updated: 2026-08-05 (24-B1 story → done; epic-24 in-progress)
 generated: 2026-04-13T00:00:00.000Z
 generated_via: "bmad-sprint-planning (v4.1 增量: Epic 18-23 重编号为 Track-based ID, 50 stories)"
 
@@ -401,7 +402,10 @@ development_status:
   24-B1-ReportPage-响应式（report-grid→单列-+-Section*移动布局）: done
   24-B2-EvidenceTable-WeightTable触摸-+-CurtainDrawer移动全屏-+-报告域移动E2E: backlog
   24-C1-Landing-Cite-GeneTable-响应式: done
-  24-C2-AdminPage-+-全局移动E2E冒烟: backlog
+  # 24-C2 story created: ready-for-dev, 2026-08-06
+  # 24-C2 story implementation: review, 2026-08-06 (AC1-2 met: AdminPage mobile-first grid (base 1fr / ≥768 two / ≥1024 three) + .admin-page mobile padding 24px 16px + .admin-card min-width:0 + back-btn 44px touch target; global mobile smoke Landing→/try→/result→/admin all page.route mock via mockAuthAsAdmin + navigateViaRouter; +1 unit test file AdminPage.test.js 8/8, mobile-admin 5/5 x2, mobile-global-smoke 1/1 x2, existing mobile 22/22 no regression; full unit 1112 passed/10 baseline failures unchanged (find/rg Windows + SubclusterPanel flaky); lint clean; build ok; status → review)
+  # 24-C2 story review: done, 2026-08-06 (bmad-code-review: 1 decision-needed resolved (nav strategy deviation accepted + pageerror collector), 5 patch fixed (gotoAdmin race waitForResponse / expectColumnCount display:grid guard / waitForURL predicate / pageerror assertion / sprint-status duplicate last_updated), 11 defer, 8 dismissed; post-patch re-run mobile-admin+global-smoke 12/12 + existing mobile 22/22 + AdminPage.test.js 8/8 pass)
+  24-C2-AdminPage-+-全局移动E2E冒烟: done
   epic-24-retrospective: optional
 
 # ============================================================
