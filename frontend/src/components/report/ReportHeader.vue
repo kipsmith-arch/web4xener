@@ -63,19 +63,20 @@ function handleExport() {
   height: 48px;
   background: var(--color-surface);
   border-bottom: 1px solid var(--color-border);
-  display: flex;
+  /* Three equal columns keep the title truly centered regardless of the
+     differing widths of the back button and the export button. */
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
   align-items: center;
-  justify-content: space-between;
   padding: 0 var(--space-4);
   box-sizing: border-box;
 }
 
 .header-left {
-  flex-shrink: 0;
+  justify-self: start;
 }
 
 .header-title {
-  flex: 1;
   min-width: 0;
   font-size: var(--font-size-lg);
   font-weight: var(--font-weight-semibold);
@@ -83,23 +84,28 @@ function handleExport() {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  text-align: center;
 }
 
 .header-actions {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  flex-shrink: 0;
+  justify-self: end;
 }
 
 @media (max-width: 767px) {
   .report-header {
-    padding: 0 var(--space-2);
+    /* Back to flex-wrap: title drops onto its own centered line instead of
+       being squeezed between the buttons on narrow viewports. */
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
     gap: var(--space-2);
+    padding: 0 var(--space-2);
     /* 24.B1 review deferred: at ~320px or 200% font scale the shrink-0
        actions + back button can overflow the single row. Allow the title to
        drop onto its own line instead of clipping at the page edge. */
-    flex-wrap: wrap;
     height: auto;
     min-height: 48px;
     padding-top: 4px;
@@ -107,8 +113,9 @@ function handleExport() {
   }
 
   .header-title {
-    flex-basis: 100%;
     order: 2;
+    flex-basis: 100%;
+    text-align: center;
   }
 
   .report-header .el-button {

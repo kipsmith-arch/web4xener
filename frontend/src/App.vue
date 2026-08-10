@@ -2,6 +2,7 @@
   <el-config-provider :locale="elLocale">
     <div id="app">
       <div
+        v-if="route.name === 'Landing'"
         class="bg-cells"
         aria-hidden="true"
       />
@@ -34,7 +35,7 @@
 
 <script setup>
 import { ref, computed } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRouter, useRoute } from 'vue-router'
 import { useAuth } from '@/composables/useAuth'
 import { ElConfigProvider } from 'element-plus'
 import zhCn from 'element-plus/dist/locale/zh-cn.mjs'
@@ -55,6 +56,9 @@ const routerViewKey = ref(0)
 
 const { logout, clearCachedTasks } = useAuth()
 const router = useRouter()
+// Background cell-pattern overlay is home-page (Landing) only; other pages
+// keep a solid --color-bg background.
+const route = useRoute()
 
 // Reactive Element Plus locale bound to vue-i18n's current locale.
 const elLocale = computed(() => {

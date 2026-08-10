@@ -225,13 +225,25 @@ describe('ReportHeader mobile adaptation (AC3)', () => {
     expect(mobileBlock[1]).toMatch(/\.report-header \.el-button[\s\S]*?min-height:\s*44px/)
   })
 
-  test('title keeps ellipsis and can shrink within the flex header', () => {
+  test('title is centered with ellipsis and can shrink within the grid header', () => {
+    const headerBlock = headerSrc.match(/\.report-header\s*\{([\s\S]*?)\n\}/)
+    expect(headerBlock).not.toBeNull()
+    expect(headerBlock[1]).toMatch(/display:\s*grid;/)
+    expect(headerBlock[1]).toMatch(/grid-template-columns:\s*1fr 1fr 1fr;/)
     const titleBlock = headerSrc.match(/\.header-title\s*\{([\s\S]*?)\n\}/)
     expect(titleBlock).not.toBeNull()
-    expect(titleBlock[1]).toMatch(/flex:\s*1;/)
+    expect(titleBlock[1]).toMatch(/text-align:\s*center;/)
     expect(titleBlock[1]).toMatch(/min-width:\s*0;/)
     expect(titleBlock[1]).toMatch(/overflow:\s*hidden;/)
     expect(titleBlock[1]).toMatch(/text-overflow:\s*ellipsis;/)
+  })
+
+  test('mobile (≤767px) title drops onto its own centered line', () => {
+    const mobileBlock = headerSrc.match(/@media \(max-width: 767px\) \{([\s\S]*?)\n\}/)
+    expect(mobileBlock).not.toBeNull()
+    expect(mobileBlock[1]).toMatch(/\.header-title[\s\S]*?order:\s*2;/)
+    expect(mobileBlock[1]).toMatch(/\.header-title[\s\S]*?flex-basis:\s*100%;/)
+    expect(mobileBlock[1]).toMatch(/\.header-title[\s\S]*?text-align:\s*center;/)
   })
 
   test('keeps all report-header data-testids intact', () => {

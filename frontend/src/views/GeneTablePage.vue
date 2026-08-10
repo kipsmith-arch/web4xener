@@ -316,9 +316,8 @@ onMounted(async () => {
   overflow: hidden;
 }
 
-/* Pull el-table internals above the global cell-pattern overlay and make
-   their surfaces transparent, so the background motif reads through the
-   semi-transparent rows instead of being covered. */
+/* Transparent table internals let the solid page background show through;
+   rows are distinguished by translucent white wash levels. */
 :deep(.el-table),
 :deep(.el-table tr),
 :deep(.el-table__body-wrapper),
@@ -328,19 +327,20 @@ onMounted(async () => {
 :deep(.el-table th.el-table__cell) {
   background: rgba(255, 255, 255, 0.85);
 }
-/* Adjacent rows distinguished by different wash levels — the background
-   pattern shows through both, more muted on the denser row. */
+/* Adjacent rows distinguished by different wash levels — the denser
+   striped row is more opaque, the base row more translucent. */
 :deep(.el-table .el-table__row > td.el-table__cell) {
   background-color: rgba(255, 255, 255, 0.42) !important;
 }
 :deep(.el-table .el-table__row--striped > td.el-table__cell) {
   background-color: rgba(255, 255, 255, 0.7) !important;
 }
-/* Hover: drop the wash so the motif shows clearly. The row outline is
-   drawn with INSET box-shadow on each cell — inset stays inside the cell,
-   so it is NOT painted over by the next row's background (which is what
-   killed the <tr> outline). Vertical cell borders are zeroed on hover so
-   neighbouring cells butt flush and the horizontal lines join seamlessly. */
+/* Hover: drop the wash so the row highlights against the page background.
+   The row outline is drawn with INSET box-shadow on each cell — inset stays
+   inside the cell, so it is NOT painted over by the next row's background
+   (which is what killed the <tr> outline). Vertical cell borders are zeroed
+   on hover so neighbouring cells butt flush and the horizontal lines join
+   seamlessly. */
 :deep(.el-table .el-table__row:hover > td.el-table__cell) {
   background-color: rgba(255, 255, 255, 0.08) !important;
   border-left-width: 0 !important;
